@@ -25,6 +25,8 @@ import {
 import { useDecks } from '../context/DeckContext';
 import { useKanji } from '../context/KanjiContext';
 import { ReviewFilterMode, StudyFolder } from '../types/deck';
+import { doesKanjiItemMatchQuery } from '../utils/folderTree';
+import { cleanMeaningsList } from '../utils/kanjiApi';
 import {
   FolderFormModal,
   MoveFolderModal,
@@ -42,6 +44,7 @@ export const DecksView: React.FC = () => {
   const {
     folders,
     items,
+    getFolderPath,
     getDueCountForFolderRecursive,
     getItemsForFolderRecursive,
     buildExportBundle,
@@ -200,6 +203,14 @@ export const DecksView: React.FC = () => {
         ? folders.filter((f) => f.name.toLowerCase().includes(normalizedQuery))
         : null,
     [folders, normalizedQuery]
+  );
+
+  const matchingKanjiItems = useMemo(
+    () =>
+      normalizedQuery
+        ? items.filter((it) => doesKanjiItemMatchQuery(it, searchQuery)).slice(0, 30)
+        : [],
+    [items, normalizedQuery, searchQuery]
   );
 
   const folderIdSet = useMemo(
@@ -1045,7 +1056,7 @@ export const DecksView: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tìm kiếm nhanh thư mục bài học..."
+            placeholder="Tìm kiếm thư mục hoặc tìm thẻ theo Hán-Việt, nghĩa, Kanji..."
             className="flex-1 text-xs sm:text-sm bg-transparent focus:outline-none text-slate-800 placeholder:text-slate-400"
           />
           {searchQuery && (
@@ -1090,11 +1101,61 @@ export const DecksView: React.FC = () => {
 
         <div className="divide-y divide-slate-100">
           {matchingFolders ? (
-            matchingFolders.length > 0 ? (
-              matchingFolders.map((folder) => renderFolderRow(folder, 0))
+            matchingFolders.length > 0 || matchingKanjiItems.length > 0 ? (
+              <>
+                {matchingFolders.map((folder) => renderFolderRow(folder, 0))}
+                {matchingKanjiItems.length > 0 && (
+                  <div className="bg-slate-50/50">
+                    <div className="px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100">
+                      Thẻ Kanji khớp ({matchingKanjiItems.length}
+                      {items.filter((it) => doesKanjiItemMatchQuery(it, searchQuery)).length > 30 ? '+' : ''})
+                    </div>
+                    <div className="divide-y divide-slate-100">
+                      {matchingKanjiItems.map((it) => {
+                        const pathLabel = getFolderPath(it.folderId)
+                          .map((p) => p.name)
+                          .join(' › ');
+                        const meaningsLabel = cleanMeaningsList(it.meanings).join(', ');
+                        return (
+                          <button
+                            key={it.id}
+                            type="button"
+                            onClick={() =>
+                              navigate(`/decks/${it.folderId}?q=${encodeURIComponent(searchQuery.trim())}`)
+                            }
+                            className="w-full px-4 py-2.5 text-left hover:bg-teal-50/60 transition-colors flex items-center justify-between gap-3 cursor-pointer"
+                          >
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                              <span className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center font-kanji text-xl font-black text-slate-900 shrink-0">
+                                {it.kanji}
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                                    {it.hanViet || '—'}
+                                  </span>
+                                  {pathLabel && (
+                                    <span className="text-[11px] text-teal-700 font-medium truncate">
+                                      · {pathLabel}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-xs text-slate-600 truncate">
+                                  {meaningsLabel || 'Chưa có nghĩa'}
+                                </p>
+                              </div>
+                            </div>
+                            <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </>
             ) : (
               <div className="p-10 text-center text-xs text-slate-500">
-                Không tìm thấy thư mục nào khớp với "{searchQuery}".
+                Không tìm thấy thư mục hoặc thẻ Kanji nào khớp với "{searchQuery}".
               </div>
             )
           ) : rootFolders.length > 0 ? (

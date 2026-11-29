@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Play,
-  Plus,
   Download,
   Globe,
   Trash2,
@@ -26,6 +25,7 @@ import {
   Layers3,
   LayoutList,
   Printer,
+  Search,
 } from 'lucide-react';
 import { useDecks } from '../context/DeckContext';
 import { useKanji } from '../context/KanjiContext';
@@ -38,7 +38,11 @@ import {
   cleanReadingsList,
   hasMissingKanjiData,
 } from '../utils/kanjiApi';
-import { buildFolderTreeIndex, doesKanjiItemMatchQuery } from '../utils/folderTree';
+import {
+  buildFolderTreeIndex,
+  doesCompoundWordMatchQuery,
+  doesKanjiItemMatchQuery,
+} from '../utils/folderTree';
 import { BatchImportLessonModal } from './BatchImportLessonModal';
 import { BatchImportCompoundModal } from './BatchImportCompoundModal';
 import { KanjiItemDetailModal } from './KanjiItemDetailModal';
@@ -62,6 +66,7 @@ interface FolderKanjiTableProps {
   onOpenShareModal?: (folderId: string) => void;
   onSelectFolder?: (folderId: string) => void;
   readOnlyBundle?: ReadOnlyFolderBundle;
+  initialSearchQuery?: string;
 }
 
 type TableViewMode = 'kanji' | 'cards';
@@ -85,16 +90,17 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
   onOpenShareModal,
   onSelectFolder,
   readOnlyBundle,
+  initialSearchQuery,
 }) => {
   const navigate = useNavigate();
   const {
     folders: contextFolders,
+    items: contextItems,
     selectedFolderId: contextSelectedFolderId,
     setSelectedFolderId,
     getFolderPath,
     getItemsForFolderRecursive,
     getReviewCardsForFolder,
-    addKanjiListToFolder,
     updateKanjiItem,
     deleteKanjiItem,
     deleteKanjiItems,
@@ -114,8 +120,8 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
 
   const [viewMode, setViewMode] = useState<TableViewMode>('kanji');
   const [includeSubfolders, setIncludeSubfolders] = useState(true);
-  const [kanjiInput, setKanjiInput] = useState('');
-  const [isAdding, setIsAdding] = useState(false);
+  const [deckSearchQuery, setDeckSearchQuery] = useState(initialSearchQuery || '');
+  const [searchScope, setSearchScope] = useState<'all' | 'current'>('all');
   const [isBatchImportOpen, setIsBatchImportOpen] = useState(false);
   const [detailItemId, setDetailItemId] = useState<string | null>(null);
   const [compoundImportItemId, setCompoundImportItemId] = useState<string | null>(null);
@@ -173,22 +179,33 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
     return recursiveFolderItems;
   }, [selectedFolder, isReadOnly, includeSubfolders, directFolderItems, recursiveFolderItems]);
 
-  const activeSearchFilter = readOnlyBundle?.searchQuery?.trim() || '';
+  const activeSearchFilter = isReadOnly
+    ? readOnlyBundle?.searchQuery?.trim() || ''
+    : deckSearchQuery.trim();
+  const isCrossFolderSearch = !isReadOnly && Boolean(activeSearchFilter) && searchScope === 'all';
+
   const selectedFolderMatchesName = Boolean(
-    activeSearchFilter &&
+    isReadOnly &&
+      activeSearchFilter &&
       selectedFolder &&
       (selectedFolder.name.toLowerCase().includes(activeSearchFilter.toLowerCase()) ||
         (selectedFolder.description || '')
           .toLowerCase()
           .includes(activeSearchFilter.toLowerCase()))
   );
+
+  const searchSourceItems = useMemo(() => {
+    if (isCrossFolderSearch) return contextItems;
+    return rawFolderItems;
+  }, [isCrossFolderSearch, contextItems, rawFolderItems]);
+
   const matchingRawItems = useMemo(() => {
     if (!activeSearchFilter) return rawFolderItems;
-    return rawFolderItems.filter((it) => doesKanjiItemMatchQuery(it, activeSearchFilter));
-  }, [rawFolderItems, activeSearchFilter]);
+    return searchSourceItems.filter((it) => doesKanjiItemMatchQuery(it, activeSearchFilter));
+  }, [rawFolderItems, searchSourceItems, activeSearchFilter]);
 
   const isFilteringByFolderNameOnly =
-    Boolean(activeSearchFilter) &&
+    Boolean(isReadOnly && activeSearchFilter) &&
     selectedFolderMatchesName &&
     matchingRawItems.length === 0;
 
@@ -196,6 +213,11 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
     () => (isFilteringByFolderNameOnly ? rawFolderItems : matchingRawItems),
     [isFilteringByFolderNameOnly, rawFolderItems, matchingRawItems]
   );
+
+  const matchedFolderCount = useMemo(() => {
+    if (!isCrossFolderSearch) return 0;
+    return new Set(folderItems.map((it) => it.folderId)).size;
+  }, [isCrossFolderSearch, folderItems]);
 
   const deckKanjiChars = useMemo(
     () => folderItems.map((it) => it.kanji),
@@ -238,23 +260,30 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
 
   const flatCardRows: FlatCardRow[] = useMemo(() => {
     const rows: FlatCardRow[] = [];
+    const filterActive = !isReadOnly && Boolean(activeSearchFilter);
     for (const item of folderItems) {
-      rows.push({
-        rowKey: `k:${item.id}`,
-        kind: 'kanji',
-        kanjiItem: item,
-      });
-      for (const cw of item.compoundWords || []) {
+      const kanjiMatchesDirectly =
+        !filterActive || doesKanjiItemMatchQuery({ ...item, compoundWords: [] }, activeSearchFilter);
+      if (kanjiMatchesDirectly) {
         rows.push({
-          rowKey: `c:${item.id}:${cw.id}`,
-          kind: 'compound',
+          rowKey: `k:${item.id}`,
+          kind: 'kanji',
           kanjiItem: item,
-          compoundWord: cw,
         });
+      }
+      for (const cw of item.compoundWords || []) {
+        if (!filterActive || kanjiMatchesDirectly || doesCompoundWordMatchQuery(cw, activeSearchFilter)) {
+          rows.push({
+            rowKey: `c:${item.id}:${cw.id}`,
+            kind: 'compound',
+            kanjiItem: item,
+            compoundWord: cw,
+          });
+        }
       }
     }
     return rows;
-  }, [folderItems]);
+  }, [folderItems, isReadOnly, activeSearchFilter]);
 
   // Auto-trigger enrichment for cards with missing/placeholder On/Kun/Meanings (personal decks only)
   useEffect(() => {
@@ -274,6 +303,12 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
     setIsHeaderMenuOpen(false);
     setIncludeSubfolders(true);
   }, [activeSelectedFolderId]);
+
+  useEffect(() => {
+    if (initialSearchQuery !== undefined) {
+      setDeckSearchQuery(initialSearchQuery);
+    }
+  }, [initialSearchQuery]);
 
   useEffect(() => {
     setIsBulkDeleteModalOpen(false);
@@ -364,6 +399,12 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
     ? folderIndex.getFolderPath(selectedFolder.id)
     : getFolderPath(selectedFolder.id);
   const folderNameMap = new Map(activeFolders.map((f) => [f.id, f.name]));
+  const folderPathLabelMap = new Map(
+    activeFolders.map((f) => {
+      const path = folderIndex ? folderIndex.getFolderPath(f.id) : getFolderPath(f.id);
+      return [f.id, path.map((p) => p.name).join(' › ')];
+    })
+  );
   const hasSubfolders = activeFolders.some((f) => f.parentId === selectedFolder.id);
 
   const missingDataItems = isReadOnly
@@ -499,18 +540,6 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
       return;
     }
     onStartReview('all', dueCards.length > 0);
-  };
-
-  const handleAddKanjiSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!kanjiInput.trim()) return;
-    setIsAdding(true);
-    try {
-      await addKanjiListToFolder(selectedFolder.id, kanjiInput);
-      setKanjiInput('');
-    } finally {
-      setIsAdding(false);
-    }
   };
 
   const handleStartEditKanji = (item: FolderKanjiItem) => {
@@ -753,6 +782,20 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                         </>
                       )}
 
+                      {!isReadOnly && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsHeaderMenuOpen(false);
+                            setIsBatchImportOpen(true);
+                          }}
+                          className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer font-medium"
+                        >
+                          <ListPlus className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                          <span>Nhập hàng loạt</span>
+                        </button>
+                      )}
+
                       {!isReadOnly && onExportFolder && (
                         <button
                           type="button"
@@ -850,6 +893,18 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
               </>
             )}
 
+            {!isReadOnly && (
+              <button
+                type="button"
+                onClick={() => setIsBatchImportOpen(true)}
+                className="px-3 py-1.5 text-xs sm:text-[13px] font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                title="Nhập hàng loạt Kanji kèm từ ghép bằng Text hoặc JSON"
+              >
+                <ListPlus className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                <span>Nhập hàng loạt</span>
+              </button>
+            )}
+
             {!isReadOnly && onExportFolder && (
               <button
                 type="button"
@@ -882,40 +937,62 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
           </div>
         </div>
 
-        {/* Add Kanji List Bar (editable decks only) */}
+        {/* Search across decks by Han-Viet, meaning, Kanji */}
         {!isReadOnly && (
-          <form onSubmit={handleAddKanjiSubmit} className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-100">
-            <input
-              type="text"
-              value={kanjiInput}
-              onChange={(e) => setKanjiInput(e.target.value)}
-              placeholder="Nhập hoặc dán danh sách chữ Kanji (vd: 漢字勉強)..."
-              className="w-full sm:flex-1 h-11 min-h-[44px] px-3.5 py-2.5 text-[12px]! leading-normal bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 transition-all"
-            />
-            <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
+          <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-100">
+            <div className="relative flex-1 min-w-0 flex items-center">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
+              <input
+                type="text"
+                value={deckSearchQuery}
+                onChange={(e) => setDeckSearchQuery(e.target.value)}
+                placeholder="Tìm kiếm trong các bộ thẻ theo Hán-Việt, nghĩa, Kanji..."
+                aria-label="Tìm kiếm trong các bộ thẻ theo Hán-Việt, nghĩa, Kanji"
+                className="w-full h-11 min-h-[44px] pl-10 pr-9 py-2.5 text-xs sm:text-[13px] leading-normal bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 transition-all"
+              />
+              {deckSearchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setDeckSearchQuery('')}
+                  aria-label="Xóa từ khóa tìm kiếm"
+                  className="absolute right-2.5 p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-lg cursor-pointer transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-2 sm:inline-flex p-1 bg-slate-100 rounded-xl gap-1 shrink-0 h-11 items-center">
               <button
-                type="submit"
-                disabled={!kanjiInput.trim() || isAdding}
-                className="h-9 sm:h-10 px-3 sm:px-4 text-xs sm:text-[13px] font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 disabled:bg-slate-100 disabled:text-slate-400 border border-teal-200 rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                type="button"
+                onClick={() => setSearchScope('all')}
+                className={`h-9 px-3 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap flex items-center justify-center ${
+                  searchScope === 'all'
+                    ? 'bg-white text-teal-800 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
               >
-                <Plus className="w-3.5 h-3.5 shrink-0" />
-                <span>{isAdding ? 'Đang thêm...' : 'Thêm vào bảng'}</span>
+                Tất cả bộ thẻ
               </button>
               <button
                 type="button"
-                onClick={() => setIsBatchImportOpen(true)}
-                className="h-9 sm:h-10 px-3 sm:px-3.5 text-xs sm:text-[13px] font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-                title="Nhập hàng loạt Kanji kèm từ ghép bằng Text hoặc JSON"
+                onClick={() => setSearchScope('current')}
+                className={`h-9 px-3 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap flex items-center justify-center ${
+                  searchScope === 'current'
+                    ? 'bg-white text-teal-800 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
               >
-                <ListPlus className="w-3.5 h-3.5 text-teal-700 shrink-0" />
-                <span>Nhập hàng loạt</span>
+                Thư mục này
               </button>
             </div>
-          </form>
+          </div>
         )}
 
         {/* View Mode Switcher, Subfolder Scope Switcher & Missing Data Retry */}
-        {(rawFolderItems.length > 0 || (isReadOnly && hasSubfolders && directFolderItems.length > 0)) && (
+        {(rawFolderItems.length > 0 ||
+          folderItems.length > 0 ||
+          Boolean(!isReadOnly && activeSearchFilter) ||
+          (isReadOnly && hasSubfolders && directFolderItems.length > 0)) && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-100">
             <div className="flex flex-wrap items-center gap-2">
               {folderItems.length > 0 && (
@@ -942,7 +1019,9 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                     }`}
                   >
                     <Layers className="w-3.5 h-3.5 text-teal-700 shrink-0" />
-                    <span className="tabular-nums truncate">Tất cả thẻ ({totalCards})</span>
+                    <span className="tabular-nums truncate">
+                      Tất cả thẻ ({!isReadOnly && activeSearchFilter ? flatCardRows.length : totalCards})
+                    </span>
                   </button>
                 </div>
               )}
@@ -975,10 +1054,26 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
               )}
             </div>
 
-            {(tableNotice || missingDataItems.length > 0 || (isReadOnly && activeSearchFilter)) && (
+            {(tableNotice || missingDataItems.length > 0 || Boolean(activeSearchFilter)) && (
               <div className="flex items-center flex-wrap gap-2">
                 {tableNotice && (
                   <span className="text-xs font-medium text-teal-800">{tableNotice}</span>
+                )}
+                {!isReadOnly && activeSearchFilter && (
+                  <div className="flex items-center gap-2 text-xs text-slate-600">
+                    <span className="tabular-nums">
+                      {isCrossFolderSearch
+                        ? `Tìm thấy ${folderItems.length} chữ trong ${matchedFolderCount} bộ thẻ`
+                        : `Đang lọc ${folderItems.length}/${rawFolderItems.length} chữ trong ${selectedFolder.name}`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setDeckSearchQuery('')}
+                      className="font-semibold text-teal-700 hover:text-teal-900 hover:underline cursor-pointer"
+                    >
+                      Xóa lọc
+                    </button>
+                  </div>
                 )}
                 {isReadOnly && activeSearchFilter && !isFilteringByFolderNameOnly && (
                   <div className="flex items-center gap-2 text-xs text-slate-600">
@@ -1039,6 +1134,34 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                   </button>
                 )}
               </>
+            ) : !isReadOnly && activeSearchFilter ? (
+              <>
+                <p className="text-sm font-semibold text-slate-700">
+                  Không tìm thấy kết quả cho &ldquo;{activeSearchFilter}&rdquo;
+                  {searchScope === 'current' ? ` trong ${selectedFolder.name}` : ' trong các bộ thẻ'}
+                </p>
+                <p className="text-xs text-slate-500">
+                  Thử tìm theo âm Hán-Việt (vd: chân, quốc), nghĩa tiếng Việt, chữ Kanji hoặc từ ghép.
+                </p>
+                <div className="flex items-center justify-center flex-wrap gap-2 pt-1">
+                  {searchScope === 'current' && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchScope('all')}
+                      className="inline-flex items-center px-3.5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-colors cursor-pointer"
+                    >
+                      Tìm trong tất cả bộ thẻ
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setDeckSearchQuery('')}
+                    className="inline-flex items-center px-3.5 py-2 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition-colors cursor-pointer"
+                  >
+                    Xóa tìm kiếm
+                  </button>
+                </div>
+              </>
             ) : isReadOnly ? (
               <>
                 <p className="text-sm font-semibold text-slate-700">Thư mục này chưa có chữ Kanji nào</p>
@@ -1050,7 +1173,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
               <>
                 <p className="text-sm font-semibold text-slate-700">Thư mục này chưa có chữ Kanji nào</p>
                 <p className="text-xs text-slate-500">
-                  Hãy dán danh sách Kanji vào ô phía trên để tự động tạo bảng học và thêm từ ghép.
+                  Hãy dùng nút <strong className="text-slate-700">Nhập hàng loạt</strong> ở thanh công cụ phía trên để thêm chữ Kanji và từ ghép vào thư mục này.
                 </p>
               </>
             )}
@@ -1185,8 +1308,11 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                 {folderItems.map((item) => {
                   const isDue = item.srsState.dueAt <= Date.now();
                   const cwCount = item.compoundWords?.length || 0;
-                  const belongFolderName =
-                    item.folderId !== selectedFolder.id ? folderNameMap.get(item.folderId) : null;
+                  const belongFolderName = isCrossFolderSearch
+                    ? folderPathLabelMap.get(item.folderId) || folderNameMap.get(item.folderId) || null
+                    : item.folderId !== selectedFolder.id
+                    ? folderNameMap.get(item.folderId) || null
+                    : null;
                   const isSelected = selectedIdSet.has(item.id);
                   const isEnriching = Boolean(enrichingItemIds[item.id]);
 
@@ -1264,9 +1390,28 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                       {!isReadOnly && (
                                         <span className="text-slate-300" aria-hidden="true">·</span>
                                       )}
-                                      <span className="truncate max-w-[160px] text-slate-500">
-                                        {isReadOnly ? `Bài: ${belongFolderName}` : belongFolderName}
-                                      </span>
+                                      {isCrossFolderSearch ? (
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setDeckSearchQuery('');
+                                            if (onSelectFolder) {
+                                              onSelectFolder(item.folderId);
+                                            } else {
+                                              setSelectedFolderId(item.folderId);
+                                            }
+                                          }}
+                                          className="truncate max-w-[190px] text-teal-700 hover:underline font-medium cursor-pointer text-left"
+                                          title={`Mở bộ thẻ: ${belongFolderName}`}
+                                        >
+                                          {belongFolderName}
+                                        </button>
+                                      ) : (
+                                        <span className="truncate max-w-[160px] text-slate-500">
+                                          {isReadOnly ? `Bài: ${belongFolderName}` : belongFolderName}
+                                        </span>
+                                      )}
                                     </>
                                   )}
                                 </div>
@@ -1548,9 +1693,28 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                   {item.hanViet || '—'}
                                 </div>
                                 {belongFolderName && (
-                                  <div className="text-[11px] text-slate-400 truncate">
-                                    Bài: {belongFolderName}
-                                  </div>
+                                  isCrossFolderSearch ? (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setDeckSearchQuery('');
+                                        if (onSelectFolder) {
+                                          onSelectFolder(item.folderId);
+                                        } else {
+                                          setSelectedFolderId(item.folderId);
+                                        }
+                                      }}
+                                      className="text-[11px] text-teal-700 hover:text-teal-900 hover:underline truncate max-w-full block text-left cursor-pointer"
+                                      title={`Mở bộ thẻ: ${belongFolderName}`}
+                                    >
+                                      {belongFolderName}
+                                    </button>
+                                  ) : (
+                                    <div className="text-[11px] text-slate-400 truncate">
+                                      Bài: {belongFolderName}
+                                    </div>
+                                  )
                                 )}
                               </div>
                             )}

@@ -139,6 +139,7 @@ export const DeckDetailView: React.FC = () => {
           )
         }
         onSelectFolder={(id) => navigate(`/decks/${id}`)}
+        initialSearchQuery={searchParams.get('q') || ''}
       />
 
       <SupabaseCloudModal

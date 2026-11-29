@@ -230,10 +230,10 @@ export const HomeView: React.FC = () => {
             Luyện viết chuẩn thứ tự nét có chấm điểm AI, ghi nhớ vĩnh viễn với Flashcard SRS, thách đấu trực tuyến và duy trì chuỗi lửa học tập cùng bạn bè.
           </p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-2">
             <Link
               to="/kanji"
-              className="px-5 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold shadow-md shadow-teal-700/20 transition-all flex items-center gap-2 cursor-pointer"
+              className="w-full sm:w-auto justify-center px-5 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold shadow-md shadow-teal-700/20 transition-all flex items-center gap-2 cursor-pointer"
             >
               <PenTool className="w-4 h-4" />
               <span>Bắt đầu luyện viết</span>
@@ -241,7 +241,7 @@ export const HomeView: React.FC = () => {
 
             <Link
               to="/decks"
-              className="px-5 py-3 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-800 text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer shadow-2xs"
+              className="w-full sm:w-auto justify-center px-5 py-3 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-800 text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer shadow-2xs"
             >
               <BookOpen className="w-4 h-4 text-teal-700" />
               <span>Thư mục bài học SRS</span>
@@ -249,7 +249,7 @@ export const HomeView: React.FC = () => {
 
             <Link
               to="/arena"
-              className="px-5 py-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer"
+              className="w-full sm:w-auto justify-center px-5 py-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer"
             >
               <Swords className="w-4 h-4 text-amber-700" />
               <span>Đấu trường Kanji</span>

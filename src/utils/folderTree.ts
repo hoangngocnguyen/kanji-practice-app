@@ -1,5 +1,27 @@
-import { FolderKanjiItem, StudyFolder } from '../types/deck';
+import { CompoundWordCard, FolderKanjiItem, StudyFolder } from '../types/deck';
 import { cleanMeaningsList, cleanReadingsList } from './kanjiApi';
+
+export function normalizeSearchText(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/đ/g, 'd')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
+
+function matchesSearchText(field: string, rawQuery: string): boolean {
+  if (!field) return false;
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return true;
+  if (field.toLowerCase().includes(q)) return true;
+  const normQ = normalizeSearchText(q);
+  // If user typed without Vietnamese diacritics, allow accent-insensitive match
+  if (normQ && q === normQ) {
+    return normalizeSearchText(field).includes(normQ);
+  }
+  return false;
+}
 
 export interface FolderTreeIndex {
   folderMap: Map<string, StudyFolder>;
@@ -167,12 +189,24 @@ export function buildFolderTreeIndex(
   };
 }
 
+export function doesCompoundWordMatchQuery(cw: CompoundWordCard, rawQuery: string): boolean {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return true;
+
+  return (
+    cw.word.toLowerCase().includes(q) ||
+    (cw.reading || '').toLowerCase().includes(q) ||
+    matchesSearchText(cw.hanViet || '', q) ||
+    matchesSearchText(cw.meaning || '', q)
+  );
+}
+
 export function doesKanjiItemMatchQuery(item: FolderKanjiItem, rawQuery: string): boolean {
   const q = rawQuery.trim().toLowerCase();
   if (!q) return true;
 
   if (item.kanji.toLowerCase().includes(q)) return true;
-  if ((item.hanViet || '').toLowerCase().includes(q)) return true;
+  if (matchesSearchText(item.hanViet || '', q)) return true;
 
   const readings = [
     ...cleanReadingsList(item.onReadings || []),
@@ -181,15 +215,10 @@ export function doesKanjiItemMatchQuery(item: FolderKanjiItem, rawQuery: string)
   if (readings.some((r) => r.toLowerCase().includes(q))) return true;
 
   const meanings = cleanMeaningsList(item.meanings || []);
-  if (meanings.some((m) => m.toLowerCase().includes(q))) return true;
+  if (meanings.some((m) => matchesSearchText(m, q))) return true;
 
   for (const cw of item.compoundWords || []) {
-    if (
-      cw.word.toLowerCase().includes(q) ||
-      (cw.reading || '').toLowerCase().includes(q) ||
-      (cw.hanViet || '').toLowerCase().includes(q) ||
-      (cw.meaning || '').toLowerCase().includes(q)
-    ) {
+    if (doesCompoundWordMatchQuery(cw, q)) {
       return true;
     }
   }
