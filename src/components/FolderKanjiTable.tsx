@@ -26,6 +26,7 @@ import {
   LayoutList,
   Printer,
   Search,
+  Table,
 } from 'lucide-react';
 import { useDecks } from '../context/DeckContext';
 import { useKanji } from '../context/KanjiContext';
@@ -49,6 +50,7 @@ import { KanjiItemDetailModal } from './KanjiItemDetailModal';
 import { MoveKanjiItemsModal } from './MoveKanjiItemsModal';
 import { KanjiPrintModal } from './KanjiPrintModal';
 import { DrillCompoundSeed, InteractiveDrillsModal } from './InteractiveDrillsModal';
+import { DeckTableExporterModal } from './DeckTableExporterModal';
 
 export interface ReadOnlyFolderBundle {
   folders: StudyFolder[];
@@ -128,6 +130,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
   const [openKanjiMenuId, setOpenKanjiMenuId] = useState<string | null>(null);
   const [isHeaderMenuOpen, setIsHeaderMenuOpen] = useState(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [isDeckTableExporterOpen, setIsDeckTableExporterOpen] = useState(false);
   const [isDrillsOpen, setIsDrillsOpen] = useState(false);
 
   const [editingKanjiId, setEditingKanjiId] = useState<string | null>(null);
@@ -424,6 +427,46 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
   const selectedFlatKanjiItems = selectedFlatRows
     .filter((r): r is Extract<FlatCardRow, { kind: 'kanji' }> => r.kind === 'kanji')
     .map((r) => r.kanjiItem);
+
+  const tableExportItems = useMemo<FolderKanjiItem[]>(() => {
+    if (viewMode === 'kanji' && selectedItemIds.length > 0) {
+      return folderItems.filter((it) => selectedIdSet.has(it.id));
+    }
+    if (viewMode === 'cards' && selectedFlatRows.length > 0) {
+      const rootSelectedIds = new Set<string>();
+      const compoundsByItemId = new Map<string, CompoundWordCard[]>();
+
+      for (const row of selectedFlatRows) {
+        if (row.kind === 'kanji') {
+          rootSelectedIds.add(row.kanjiItem.id);
+        } else {
+          const arr = compoundsByItemId.get(row.kanjiItem.id) || [];
+          arr.push(row.compoundWord);
+          compoundsByItemId.set(row.kanjiItem.id, arr);
+        }
+      }
+
+      const result: FolderKanjiItem[] = [];
+      for (const item of folderItems) {
+        const hasRoot = rootSelectedIds.has(item.id);
+        const pickedCompounds = compoundsByItemId.get(item.id);
+        if (!hasRoot && (!pickedCompounds || pickedCompounds.length === 0)) {
+          continue;
+        }
+        if (pickedCompounds && pickedCompounds.length > 0 && !hasRoot) {
+          result.push({ ...item, compoundWords: pickedCompounds });
+        } else {
+          result.push(item);
+        }
+      }
+      return result;
+    }
+    return folderItems;
+  }, [viewMode, selectedItemIds.length, selectedIdSet, selectedFlatRows, folderItems]);
+
+  const isTableExportSelectionScoped =
+    (viewMode === 'kanji' && selectedItemIds.length > 0) ||
+    (viewMode === 'cards' && selectedFlatRows.length > 0);
 
   const toggleSelectAll = () => {
     if (allSelected) {
@@ -766,6 +809,21 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                             </span>
                           </button>
 
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsHeaderMenuOpen(false);
+                              setIsDeckTableExporterOpen(true);
+                            }}
+                            className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer font-medium"
+                          >
+                            <Table className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                            <span>
+                              Xuất bảng
+                              {isTableExportSelectionScoped ? ` (${tableExportItems.length})` : ''}
+                            </span>
+                          </button>
+
                           {folderItems.length >= 2 && (
                             <button
                               type="button"
@@ -876,6 +934,23 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                   <span>
                     In tập viết
                     {selectedItemIds.length > 0 ? ` (${selectedItemIds.length})` : ''}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsDeckTableExporterOpen(true)}
+                  className="px-3 py-1.5 text-xs sm:text-[13px] font-semibold text-teal-800 bg-teal-50/70 hover:bg-teal-100 border border-teal-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  title={
+                    isTableExportSelectionScoped
+                      ? `Xuất bảng tổng quan cho ${tableExportItems.length} cụm Kanji đang chọn`
+                      : `Xuất bảng tổng quan Kanji, từ ghép & ảnh nét vẽ cho "${selectedFolder.name}"`
+                  }
+                >
+                  <Table className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                  <span>
+                    Xuất bảng
+                    {isTableExportSelectionScoped ? ` (${tableExportItems.length})` : ''}
                   </span>
                 </button>
 
@@ -1222,6 +1297,15 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                   >
                     <PenTool className="w-3.5 h-3.5 text-teal-700" />
                     <span>Viết nét</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsDeckTableExporterOpen(true)}
+                    className="px-2.5 sm:px-3 py-1.5 text-xs sm:text-[13px] font-semibold text-teal-800 bg-white hover:bg-teal-50 border border-teal-200 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <Table className="w-3.5 h-3.5 text-teal-700" />
+                    <span>Xuất bảng ({tableExportItems.length})</span>
                   </button>
 
                   {movableKanjiIdsFromSelection.length > 0 && (
@@ -2556,6 +2640,15 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
             ? `${selectedFolder.name} · ${printableDeckItems.length} chữ đã chọn`
             : `Bộ thẻ: ${selectedFolder.name} (${printableDeckItems.length} chữ)`
         }
+      />
+
+      <DeckTableExporterModal
+        isOpen={isDeckTableExporterOpen}
+        onClose={() => setIsDeckTableExporterOpen(false)}
+        folderName={selectedFolder.name}
+        folderPathLabel={breadcrumbs.map((b) => b.name).join(' › ')}
+        items={tableExportItems}
+        isSelectionScoped={isTableExportSelectionScoped}
       />
 
       <InteractiveDrillsModal
