@@ -23,6 +23,7 @@ import {
   Eye,
   Edit3,
   Pencil,
+  BookMarked,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -245,6 +246,14 @@ export const HomeView: React.FC = () => {
             >
               <BookOpen className="w-4 h-4 text-teal-700" />
               <span>Thư mục bài học SRS</span>
+            </Link>
+
+            <Link
+              to="/vocab"
+              className="w-full sm:w-auto justify-center px-5 py-3 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-800 text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer shadow-2xs"
+            >
+              <BookMarked className="w-4 h-4 text-teal-700" />
+              <span>Kho từ vựng &amp; Cloze</span>
             </Link>
 
             <Link

@@ -22,10 +22,12 @@ import {
   Trophy,
   Swords,
   Home,
+  BookMarked,
   LucideIcon,
 } from 'lucide-react';
 import { useKanji } from '../context/KanjiContext';
 import { useDecks } from '../context/DeckContext';
+import { useVocab } from '../context/VocabContext';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface AppSidebarProps {
@@ -108,10 +110,13 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
     setIsSettingsOpen,
   } = useKanji();
   const { folders, getDueCountForFolderRecursive } = useDecks();
+  const { totalDueCount: vocabDueCount } = useVocab();
 
   const totalDueCount = folders
     .filter((f) => f.parentId === null)
     .reduce((sum, f) => sum + getDueCountForFolderRecursive(f.id), 0);
+
+  const combinedReviewDueCount = totalDueCount + vocabDueCount;
 
   const effectiveCollapsed = isMobileOpen ? false : isCollapsed;
 
@@ -191,8 +196,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
     {
       id: 'review',
       label: 'Ôn tập',
-      summaryCount: totalDueCount > 0 ? totalDueCount : null,
-      summaryTitle: 'Số thẻ đến hạn ôn',
+      summaryCount: combinedReviewDueCount > 0 ? combinedReviewDueCount : null,
+      summaryTitle: 'Số thẻ Kanji & Từ vựng đến hạn ôn',
       items: [
         {
           to: '/decks',
@@ -201,6 +206,14 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           icon: FolderKanban,
           badge: totalDueCount > 0 ? totalDueCount : null,
           desc: 'Thư mục bài học, từ ghép & Flashcard SRS',
+        },
+        {
+          to: '/vocab',
+          matchPrefix: ['/vocab'],
+          label: 'Ôn tập Từ vựng',
+          icon: BookMarked,
+          badge: vocabDueCount > 0 ? vocabDueCount : null,
+          desc: 'Kho từ vựng theo chủ đề, Quiz, Điền từ & Cloze Anki',
         },
         {
           to: '/levels',

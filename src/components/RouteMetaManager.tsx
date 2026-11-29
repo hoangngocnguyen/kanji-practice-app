@@ -45,6 +45,11 @@ const ROUTE_SEO_MAP: Record<string, RouteSeoMeta> = {
     description:
       'Quản lý thư mục bài học nhiều tầng, ôn Flashcard SRS với Lật thẻ, Viết mù chấm nét, Nghe, Điền câu, theo dõi Heatmap 365 ngày và đồng bộ Anki.',
   },
+  '/vocab': {
+    title: 'Kho Từ Vựng Theo Chủ Đề, Quiz & Cloze Anki | Luyện Kanji Pro',
+    description:
+      'Lưu trữ từ vựng tiếng Nhật theo chủ đề kèm câu ví dụ, nhập JSON nhanh và ôn luyện 4 chế độ: Flashcard SRS, Quiz, Điền chỗ trống và Cloze kiểu Anki.',
+  },
   '/arena': {
     title: 'Đấu Trường Kanji Trực Tuyến 1v1 & Nhóm | Luyện Kanji Pro',
     description:
@@ -122,6 +127,13 @@ function resolveSeoForPath(pathname: string): RouteSeoMeta {
       title: 'Chi Tiết Bộ Thẻ Flashcard SRS | Luyện Kanji Pro',
       description:
         'Xem danh sách Kanji, từ ghép và bắt đầu phiên ôn tập Flashcard SRS với 4 chế độ luyện trí nhớ ngay trong thư mục bài học.',
+    };
+  }
+  if (pathname.startsWith('/vocab/')) {
+    return {
+      title: 'Chi Tiết Bộ Từ Vựng Chủ Đề & Ôn Cloze | Luyện Kanji Pro',
+      description:
+        'Quản lý từ vựng, câu ví dụ, nhập xuất JSON/CSV và ôn tập Flashcard, Quiz, Điền vào chỗ trống, Cloze kiểu Anki.',
     };
   }
   if (pathname.startsWith('/share/')) {

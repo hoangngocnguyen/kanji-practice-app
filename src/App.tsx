@@ -10,6 +10,7 @@ import { KanjiProvider, useKanji } from './context/KanjiContext';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { DeckProvider } from './context/DeckContext';
+import { VocabProvider } from './context/VocabContext';
 import { LoadingProvider } from './context/LoadingContext';
 import { TopProgressBar } from './components/TopProgressBar';
 import { RouteMetaManager } from './components/RouteMetaManager';
@@ -30,6 +31,8 @@ import { KanjiSearchPage } from './pages/KanjiSearchPage';
 import { StreakLeaderboardPage } from './pages/StreakLeaderboardPage';
 import { StreakInvitePage } from './pages/StreakInvitePage';
 import { ArenaPage } from './pages/ArenaPage';
+import { VocabDecksPage } from './pages/VocabDecksPage';
+import { VocabDetailPage } from './pages/VocabDetailPage';
 import { AuthModal } from './components/auth/AuthModal';
 import { AuthGuardModal } from './components/auth/AuthGuardModal';
 import { SyncConflictModal } from './components/auth/SyncConflictModal';
@@ -166,6 +169,8 @@ function AppLayout() {
               <Route path="/search" element={<KanjiSearchPage />} />
               <Route path="/decks" element={<DecksView />} />
               <Route path="/decks/:folderId" element={<DeckDetailView />} />
+              <Route path="/vocab" element={<VocabDecksPage />} />
+              <Route path="/vocab/:folderId" element={<VocabDetailPage />} />
               <Route path="/arena" element={<ArenaPage />} />
               <Route path="/leaderboard" element={<StreakLeaderboardPage />} />
               <Route path="/invite/streak/:code" element={<StreakInvitePage />} />
@@ -281,7 +286,9 @@ export default function App() {
           <NotificationProvider>
             <KanjiProvider>
               <DeckProvider>
-                <AppLayout />
+                <VocabProvider>
+                  <AppLayout />
+                </VocabProvider>
               </DeckProvider>
             </KanjiProvider>
           </NotificationProvider>

@@ -1,0 +1,1306 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  BookOpen,
+  CheckCircle2,
+  ChevronRight,
+  Download,
+  FileSpreadsheet,
+  Folder,
+  FolderInput,
+  FolderPlus,
+  HelpCircle,
+  Link2,
+  PenLine,
+  Play,
+  Plus,
+  Search,
+  Sparkles,
+  Trash2,
+  Upload,
+  Volume2,
+  X,
+} from 'lucide-react';
+import { useVocab, doesVocabCardMatchQuery } from '../context/VocabContext';
+import { useDecks } from '../context/DeckContext';
+import { VocabCard, VocabPracticeMode } from '../types/vocab';
+import { speakJapanese } from '../utils/speech';
+import { formatIntervalLabel } from '../utils/srsAlgorithm';
+import { stripAnkiClozeTags } from '../utils/vocabParser';
+import { VocabBatchImportModal } from '../components/vocab/VocabBatchImportModal';
+import { VocabCardDetailModal } from '../components/vocab/VocabCardDetailModal';
+import { VocabPracticeSession } from '../components/vocab/VocabPracticeSession';
+
+type FilterTab = 'all' | 'due' | 'with-examples';
+
+function csvEscape(val: string | undefined): string {
+  const s = (val ?? '').replace(/\r\n/g, '\n');
+  if (/[",\n]/.test(s)) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
+export const VocabDetailPage: React.FC = () => {
+  const { folderId } = useParams<{ folderId: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  const {
+    folders,
+    cards,
+    getFolderPath,
+    getCardsForFolderRecursive,
+    createFolder,
+    updateFolderMeta,
+    addCard,
+    deleteCard,
+    deleteCards,
+    moveCards,
+    buildExportBundle,
+  } = useVocab();
+
+  const { folders: kanjiFolders, getFolderPath: getKanjiFolderPath } = useDecks();
+
+  const folder = folders.find((f) => f.id === folderId) || null;
+  const folderPath = useMemo(
+    () => (folder ? getFolderPath(folder.id) : []),
+    [folder, getFolderPath]
+  );
+
+  const childFolders = useMemo(
+    () =>
+      folder
+        ? folders
+            .filter((f) => f.parentId === folder.id)
+            .sort((a, b) => a.sortOrder - b.sortOrder || a.createdAt - b.createdAt)
+        : [],
+    [folders, folder]
+  );
+
+  const [includeSubfolders, setIncludeSubfolders] = useState(true);
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '');
+  const [filterTab, setFilterTab] = useState<FilterTab>('all');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  // Modals / panels
+  const [isImportOpen, setIsImportOpen] = useState(false);
+  const [activeCardId, setActiveCardId] = useState<string | null>(null);
+  const [isAddFormOpen, setIsAddFormOpen] = useState(false);
+  const [isLinkKanjiOpen, setIsLinkKanjiOpen] = useState(false);
+  const [linkKanjiChoice, setLinkKanjiChoice] = useState('');
+  const [isCreateSubOpen, setIsCreateSubOpen] = useState(false);
+  const [subNameInput, setSubNameInput] = useState('');
+  const [isMoveCardsOpen, setIsMoveCardsOpen] = useState(false);
+  const [moveTargetFolderId, setMoveTargetFolderId] = useState('');
+
+  // Add single word form fields
+  const [newWord, setNewWord] = useState('');
+  const [newReading, setNewReading] = useState('');
+  const [newMeaning, setNewMeaning] = useState('');
+  const [newPos, setNewPos] = useState('');
+  const [newHanViet, setNewHanViet] = useState('');
+  const [newNote, setNewNote] = useState('');
+  const [newExJp, setNewExJp] = useState('');
+  const [newExKana, setNewExKana] = useState('');
+  const [newExVi, setNewExVi] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const [practiceSession, setPracticeSession] = useState<{
+    title: string;
+    cards: VocabCard[];
+    mode: VocabPracticeMode;
+  } | null>(null);
+
+  const notify = useCallback((msg: string) => {
+    setToast(msg);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 3200);
+  }, []);
+
+  useEffect(() => {
+    const qParam = searchParams.get('q');
+    if (qParam !== null) {
+      setSearchQuery(qParam);
+    }
+    setSelectedIds(new Set());
+  }, [folderId, searchParams]);
+
+  const linkedKanjiFolder = useMemo(
+    () =>
+      folder?.linkedKanjiFolderId
+        ? kanjiFolders.find((kf) => kf.id === folder.linkedKanjiFolderId) || null
+        : null,
+    [folder, kanjiFolders]
+  );
+
+  const kanjiFolderOptions = useMemo(
+    () =>
+      kanjiFolders
+        .map((kf) => ({
+          id: kf.id,
+          label: getKanjiFolderPath(kf.id)
+            .map((p) => p.name)
+            .join(' › '),
+        }))
+        .sort((a, b) => a.label.localeCompare(b.label, 'vi')),
+    [kanjiFolders, getKanjiFolderPath]
+  );
+
+  const scopeCards = useMemo(() => {
+    if (!folder) return [];
+    if (includeSubfolders && childFolders.length > 0) {
+      return getCardsForFolderRecursive(folder.id);
+    }
+    return cards.filter((c) => c.folderId === folder.id);
+  }, [folder, includeSubfolders, childFolders.length, getCardsForFolderRecursive, cards]);
+
+  const now = Date.now();
+  const dueCards = useMemo(
+    () => scopeCards.filter((c) => (c.srsState?.dueAt || 0) <= now),
+    [scopeCards, now]
+  );
+
+  const exampleTotalCount = useMemo(
+    () => scopeCards.reduce((sum, c) => sum + (c.examples?.length || 0), 0),
+    [scopeCards]
+  );
+
+  const filteredCards = useMemo(() => {
+    const currentNow = Date.now();
+    return scopeCards.filter((c) => {
+      if (filterTab === 'due' && (c.srsState?.dueAt || 0) > currentNow) return false;
+      if (filterTab === 'with-examples' && c.examples.length === 0) return false;
+      if (searchQuery.trim() && !doesVocabCardMatchQuery(c, searchQuery)) return false;
+      return true;
+    });
+  }, [scopeCards, filterTab, searchQuery]);
+
+  const activeCard = useMemo(
+    () => (activeCardId ? cards.find((c) => c.id === activeCardId) || null : null),
+    [activeCardId, cards]
+  );
+
+  const folderNameMap = useMemo(
+    () => new Map(folders.map((f) => [f.id, f.name])),
+    [folders]
+  );
+
+  const startPractice = (mode: VocabPracticeMode, onlyDue = false) => {
+    const pool = filteredCards.length > 0 ? filteredCards : scopeCards;
+    if (pool.length === 0) {
+      notify('Chưa có từ vựng nào trong bộ này để ôn tập.');
+      return;
+    }
+    const currentNow = Date.now();
+    const dueSubset = pool.filter((c) => (c.srsState?.dueAt || 0) <= currentNow);
+    const chosen = onlyDue && dueSubset.length > 0 ? dueSubset : pool;
+    setPracticeSession({
+      title: folder?.name || 'Ôn tập Từ vựng',
+      cards: chosen,
+      mode,
+    });
+  };
+
+  // Optional ?mode=quiz|fill|cloze|flashcard trigger
+  useEffect(() => {
+    const modeParam = searchParams.get('mode') as VocabPracticeMode | null;
+    if (
+      folder &&
+      modeParam &&
+      ['flashcard', 'quiz', 'fill', 'cloze'].includes(modeParam) &&
+      scopeCards.length > 0
+    ) {
+      setSearchParams({}, { replace: true });
+      startPractice(modeParam, modeParam === 'flashcard');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [folder?.id]);
+
+  const handleAddSingleWord = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!folder) return;
+    if (!newWord.trim() || !newMeaning.trim()) {
+      setFormError('Cần nhập ít nhất Từ vựng và Nghĩa tiếng Việt.');
+      return;
+    }
+
+    const examples =
+      newExJp.trim() && newExVi.trim()
+        ? [{ jp: newExJp.trim(), kana: newExKana.trim() || undefined, vi: newExVi.trim() }]
+        : [];
+
+    const res = addCard(folder.id, {
+      word: newWord,
+      reading: newReading,
+      meaning: newMeaning,
+      partOfSpeech: newPos,
+      hanViet: newHanViet,
+      note: newNote,
+      examples,
+    });
+
+    if (res.card) {
+      notify(
+        res.created
+          ? `Đã thêm từ "${res.card.word}".`
+          : `Đã gộp bổ sung thông tin vào từ "${res.card.word}".`
+      );
+      setNewWord('');
+      setNewReading('');
+      setNewMeaning('');
+      setNewPos('');
+      setNewHanViet('');
+      setNewNote('');
+      setNewExJp('');
+      setNewExKana('');
+      setNewExVi('');
+      setFormError(null);
+      setIsAddFormOpen(false);
+    }
+  };
+
+  const handleExportFolderJson = () => {
+    if (!folder) return;
+    const bundle = buildExportBundle(folder.id);
+    if (!bundle) return;
+    const safeName = folder.name
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+
+    const json = JSON.stringify(bundle, null, 2);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${safeName || 'vocab-deck'}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    notify('Đã tải xuống file JSON bộ từ vựng.');
+  };
+
+  const handleExportCsv = (targetCards: VocabCard[]) => {
+    if (!folder || targetCards.length === 0) {
+      notify('Không có từ vựng nào để xuất CSV.');
+      return;
+    }
+    const headers = ['Từ vựng', 'Âm đọc', 'Nghĩa', 'Từ loại', 'Hán-Việt', 'Ghi chú', 'Câu ví dụ', 'Nghĩa ví dụ'];
+    const rows = targetCards.map((c) => {
+      const exJp = c.examples.map((ex) => stripAnkiClozeTags(ex.jp)).join(' | ');
+      const exVi = c.examples.map((ex) => ex.vi).join(' | ');
+      return [
+        csvEscape(c.word),
+        csvEscape(c.reading),
+        csvEscape(c.meaning),
+        csvEscape(c.partOfSpeech),
+        csvEscape(c.hanViet),
+        csvEscape(c.note),
+        csvEscape(exJp),
+        csvEscape(exVi),
+      ].join(',');
+    });
+
+    const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+    const safeName = folder.name
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${safeName || 'vocab-list'}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    notify(`Đã xuất ${targetCards.length} từ vựng ra file CSV.`);
+  };
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const allFilteredSelected =
+    filteredCards.length > 0 && filteredCards.every((c) => selectedIds.has(c.id));
+
+  const toggleSelectAllFiltered = () => {
+    if (allFilteredSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredCards.map((c) => c.id)));
+    }
+  };
+
+  if (!folder) {
+    return (
+      <div className="max-w-xl mx-auto bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-4">
+        <Folder className="w-10 h-10 text-slate-300 mx-auto" />
+        <div className="space-y-1">
+          <h2 className="text-base font-bold text-slate-900">Không tìm thấy thư mục từ vựng</h2>
+          <p className="text-xs text-slate-500">
+            Thư mục này có thể đã bị xóa hoặc đường dẫn không hợp lệ.
+          </p>
+        </div>
+        <Link
+          to="/vocab"
+          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Quay lại kho từ vựng</span>
+        </Link>
+      </div>
+    );
+  }
+
+  const selectedCardList = scopeCards.filter((c) => selectedIds.has(c.id));
+
+  return (
+    <div className="w-full space-y-4 pb-10">
+      {/* Top Breadcrumb */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center flex-wrap gap-1.5 text-xs">
+          <Link
+            to="/vocab"
+            className="inline-flex items-center gap-1.5 font-semibold text-slate-600 hover:text-teal-800 transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Kho từ vựng</span>
+          </Link>
+          {folderPath.map((crumb, idx) => (
+            <React.Fragment key={crumb.id}>
+              <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+              {idx === folderPath.length - 1 ? (
+                <span className="font-bold text-slate-900">{crumb.name}</span>
+              ) : (
+                <Link
+                  to={`/vocab/${crumb.id}`}
+                  className="font-medium text-slate-600 hover:text-teal-800"
+                >
+                  {crumb.name}
+                </Link>
+              )}
+            </React.Fragment>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setSubNameInput('');
+            setIsCreateSubOpen(true);
+          }}
+          className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-900 cursor-pointer"
+        >
+          <FolderPlus className="w-3.5 h-3.5" />
+          <span>Thêm chủ đề con</span>
+        </button>
+      </div>
+
+      {/* Folder Summary & Practice Header */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+          <div className="space-y-1.5 min-w-0 flex-1">
+            <div className="flex items-center flex-wrap gap-2.5">
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+                {folder.name}
+              </h1>
+              {linkedKanjiFolder ? (
+                <Link
+                  to={`/decks/${linkedKanjiFolder.id}`}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg transition-colors"
+                >
+                  <Link2 className="w-3 h-3" />
+                  <span>Kanji: {linkedKanjiFolder.name}</span>
+                </Link>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => {
+                  setLinkKanjiChoice(folder.linkedKanjiFolderId || '');
+                  setIsLinkKanjiOpen(true);
+                }}
+                className="text-[11px] font-medium text-slate-500 hover:text-teal-700 underline cursor-pointer"
+              >
+                {linkedKanjiFolder ? 'Đổi liên kết Kanji' : 'Liên kết bài Kanji'}
+              </button>
+            </div>
+
+            {folder.description && (
+              <p className="text-xs text-slate-500 leading-relaxed">{folder.description}</p>
+            )}
+
+            <div className="flex items-center flex-wrap gap-2 text-xs text-slate-500 tabular-nums pt-0.5">
+              <span>{scopeCards.length} từ vựng</span>
+              <span aria-hidden="true">·</span>
+              <span>{exampleTotalCount} câu ví dụ</span>
+              <span aria-hidden="true">·</span>
+              <span className={dueCards.length > 0 ? 'text-teal-700 font-semibold' : 'text-emerald-700 font-medium'}>
+                {dueCards.length > 0 ? `${dueCards.length} đến hạn ôn` : 'Đã ôn xong hôm nay'}
+              </span>
+              {childFolders.length > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{childFolders.length} chủ đề con</span>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Primary Practice Launchers */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => startPractice('flashcard', dueCards.length > 0)}
+              disabled={scopeCards.length === 0}
+              className="px-4 py-2.5 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-45 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-2xs"
+            >
+              <Play className="w-3.5 h-3.5 fill-current" />
+              <span>
+                {dueCards.length > 0
+                  ? `Ôn tập ngay (${dueCards.length})`
+                  : `Luyện toàn bộ (${scopeCards.length})`}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => startPractice('quiz', false)}
+              disabled={scopeCards.length === 0}
+              className="px-3 py-2.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 disabled:opacity-45 border border-slate-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-teal-700" />
+              <span>Quiz</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => startPractice('fill', false)}
+              disabled={scopeCards.length === 0}
+              className="px-3 py-2.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 disabled:opacity-45 border border-slate-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <PenLine className="w-3.5 h-3.5 text-teal-700" />
+              <span>Điền chỗ trống</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => startPractice('cloze', false)}
+              disabled={scopeCards.length === 0}
+              className="px-3 py-2.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 disabled:opacity-45 border border-teal-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-teal-700" />
+              <span>Cloze Anki</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Child Subfolders Strip */}
+        {childFolders.length > 0 && (
+          <div className="pt-3 border-t border-slate-100 flex items-center flex-wrap gap-2">
+            <span className="text-[11px] font-semibold text-slate-500 mr-1">Chủ đề con:</span>
+            {childFolders.map((sub) => {
+              const count = getCardsForFolderRecursive(sub.id).length;
+              return (
+                <Link
+                  key={sub.id}
+                  to={`/vocab/${sub.id}`}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-xs font-semibold text-slate-700 hover:text-teal-800 transition-colors"
+                >
+                  <Folder className="w-3.5 h-3.5 text-teal-700" />
+                  <span>{sub.name}</span>
+                  <span className="text-[11px] text-slate-400 tabular-nums">({count})</span>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Utility Toolbar */}
+        <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsAddFormOpen((v) => !v)}
+              className="px-3.5 py-2 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Thêm từ mới</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsImportOpen(true)}
+              className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <Upload className="w-3.5 h-3.5 text-teal-700" />
+              <span>Nhập JSON / Text / Từ Kanji</span>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleExportCsv(filteredCards)}
+              disabled={filteredCards.length === 0}
+              className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 disabled:opacity-45 border border-slate-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" />
+              <span>Xuất CSV</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportFolderJson}
+              className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <Download className="w-3.5 h-3.5 text-slate-500" />
+              <span>Xuất JSON</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Toast Notification */}
+      {toast && (
+        <div className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span>{toast}</span>
+        </div>
+      )}
+
+      {/* Collapsible Add Single Word Form */}
+      {isAddFormOpen && (
+        <form
+          onSubmit={handleAddSingleWord}
+          className="bg-white rounded-2xl border border-teal-200 p-4 sm:p-5 space-y-4 shadow-xs"
+        >
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-slate-900">Thêm từ vựng vào &ldquo;{folder.name}&rdquo;</h2>
+            <button
+              type="button"
+              onClick={() => setIsAddFormOpen(false)}
+              className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                Từ vựng <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                autoFocus
+                value={newWord}
+                onChange={(e) => {
+                  setNewWord(e.target.value);
+                  setFormError(null);
+                }}
+                placeholder="Vd: 図書館"
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                Âm đọc (Kana)
+              </label>
+              <input
+                type="text"
+                value={newReading}
+                onChange={(e) => setNewReading(e.target.value)}
+                placeholder="Vd: としょかん"
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                Nghĩa tiếng Việt <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                value={newMeaning}
+                onChange={(e) => {
+                  setNewMeaning(e.target.value);
+                  setFormError(null);
+                }}
+                placeholder="Vd: Thư viện"
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Từ loại</label>
+              <input
+                type="text"
+                value={newPos}
+                onChange={(e) => setNewPos(e.target.value)}
+                placeholder="Vd: Danh từ / Động từ nhóm 3"
+                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Hán-Việt</label>
+              <input
+                type="text"
+                value={newHanViet}
+                onChange={(e) => setNewHanViet(e.target.value)}
+                placeholder="Vd: ĐỒ THƯ QUÁN"
+                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600 uppercase"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Ghi chú</label>
+              <input
+                type="text"
+                value={newNote}
+                onChange={(e) => setNewNote(e.target.value)}
+                placeholder="Cách dùng, từ trái nghĩa..."
+                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
+              />
+            </div>
+          </div>
+
+          <div className="pt-2 border-t border-slate-100 space-y-2">
+            <div className="text-[11px] font-semibold text-slate-500">
+              Câu ví dụ đầu tiên (tùy chọn · hỗ trợ <code className="text-teal-700">{'{{c1::từ}}'}</code> cho Cloze)
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <input
+                type="text"
+                value={newExJp}
+                onChange={(e) => setNewExJp(e.target.value)}
+                placeholder="Câu tiếng Nhật..."
+                className="px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
+              />
+              <input
+                type="text"
+                value={newExKana}
+                onChange={(e) => setNewExKana(e.target.value)}
+                placeholder="Kana câu ví dụ (tùy chọn)..."
+                className="px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
+              />
+              <input
+                type="text"
+                value={newExVi}
+                onChange={(e) => setNewExVi(e.target.value)}
+                placeholder="Nghĩa tiếng Việt câu ví dụ..."
+                className="px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
+              />
+            </div>
+          </div>
+
+          {formError && <p className="text-xs text-rose-600 font-medium">{formError}</p>}
+
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setIsAddFormOpen(false)}
+              className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+            >
+              Đóng
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl cursor-pointer"
+            >
+              Lưu từ vựng
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Search & Filter Strip */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-3.5 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="flex-1 flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/60 focus-within:bg-white focus-within:border-teal-600">
+            <Search className="w-4 h-4 text-slate-400 shrink-0" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tìm từ vựng, Kana, nghĩa tiếng Việt, Hán-Việt, câu ví dụ..."
+              className="flex-1 text-xs sm:text-sm bg-transparent focus:outline-none text-slate-800 placeholder:text-slate-400"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="text-xs text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                Xóa
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center flex-wrap gap-2">
+            <div className="inline-flex p-1 bg-slate-100 rounded-xl">
+              {(
+                [
+                  { id: 'all', label: `Tất cả (${scopeCards.length})` },
+                  { id: 'due', label: `Đến hạn (${dueCards.length})` },
+                  {
+                    id: 'with-examples',
+                    label: `Có ví dụ (${scopeCards.filter((c) => c.examples.length > 0).length})`,
+                  },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFilterTab(tab.id)}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                    filterTab === tab.id
+                      ? 'bg-white text-slate-900 shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {childFolders.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setIncludeSubfolders((v) => !v)}
+                className={`px-3 py-2 text-xs font-semibold rounded-xl border transition-colors cursor-pointer whitespace-nowrap ${
+                  includeSubfolders
+                    ? 'bg-teal-50 border-teal-200 text-teal-800'
+                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {includeSubfolders ? 'Gồm cả thư mục con' : 'Chỉ thư mục này'}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Bulk Action Bar */}
+        {selectedIds.size > 0 && (
+          <div className="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-teal-800 tabular-nums">
+              Đã chọn {selectedIds.size} từ vựng
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleExportCsv(selectedCardList)}
+                className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl flex items-center gap-1.5 cursor-pointer"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" />
+                <span>Xuất CSV đã chọn</span>
+              </button>
+
+              {folders.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const firstOther = folders.find((f) => f.id !== folder.id);
+                    setMoveTargetFolderId(firstOther?.id || folder.id);
+                    setIsMoveCardsOpen(true);
+                  }}
+                  className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl flex items-center gap-1.5 cursor-pointer"
+                >
+                  <FolderInput className="w-3.5 h-3.5 text-teal-700" />
+                  <span>Chuyển thư mục</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  const count = selectedIds.size;
+                  deleteCards(Array.from(selectedIds));
+                  setSelectedIds(new Set());
+                  notify(`Đã xóa ${count} từ vựng.`);
+                }}
+                className="px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl flex items-center gap-1.5 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Xóa đã chọn</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Vocab Cards List / Table */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden">
+        {filteredCards.length === 0 ? (
+          <div className="py-14 px-4 text-center space-y-3">
+            <BookOpen className="w-9 h-9 text-slate-300 mx-auto" />
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-slate-700">
+                {scopeCards.length === 0
+                  ? 'Chưa có từ vựng nào trong chủ đề này'
+                  : 'Không tìm thấy từ vựng phù hợp bộ lọc'}
+              </p>
+              <p className="text-xs text-slate-500">
+                {scopeCards.length === 0
+                  ? 'Bạn có thể thêm từng từ, dán JSON từ AI, hoặc lấy nhanh các từ ghép từ bài Kanji.'
+                  : 'Thử xóa từ khóa tìm kiếm hoặc chuyển sang tab Tất cả.'}
+              </p>
+            </div>
+            {scopeCards.length === 0 && (
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setIsAddFormOpen(true)}
+                  className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Thêm từ mới</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsImportOpen(true)}
+                  className="px-4 py-2 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Nhập JSON / Text</span>
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <>
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th className="py-3 pl-4 pr-2 w-10">
+                      <input
+                        type="checkbox"
+                        checked={allFilteredSelected}
+                        onChange={toggleSelectAllFiltered}
+                        className="rounded border-slate-300 text-teal-700 focus:ring-teal-600 cursor-pointer"
+                        aria-label="Chọn tất cả"
+                      />
+                    </th>
+                    <th className="py-3 px-3">Từ vựng &amp; Âm đọc</th>
+                    <th className="py-3 px-3">Nghĩa &amp; Từ loại</th>
+                    <th className="py-3 px-3">Câu ví dụ</th>
+                    <th className="py-3 px-3 whitespace-nowrap">Trạng thái SRS</th>
+                    <th className="py-3 pl-3 pr-4 text-right">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-sm">
+                  {filteredCards.map((card) => {
+                    const isDue = (card.srsState?.dueAt || 0) <= now;
+                    const firstEx = card.examples[0];
+                    const isChecked = selectedIds.has(card.id);
+                    const originName =
+                      card.folderId !== folder.id ? folderNameMap.get(card.folderId) : null;
+
+                    return (
+                      <tr
+                        key={card.id}
+                        onClick={() => setActiveCardId(card.id)}
+                        className={`transition-colors cursor-pointer ${
+                          isChecked ? 'bg-teal-50/60' : 'hover:bg-slate-50/80'
+                        }`}
+                      >
+                        <td
+                          className="py-3.5 pl-4 pr-2 align-top"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => toggleSelect(card.id)}
+                            className="mt-1 rounded border-slate-300 text-teal-700 focus:ring-teal-600 cursor-pointer"
+                          />
+                        </td>
+                        <td className="py-3.5 px-3 align-top">
+                          <div className="flex items-start gap-2">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                speakJapanese(card.word);
+                              }}
+                              className="p-1.5 mt-0.5 rounded-lg bg-slate-100 hover:bg-teal-100 text-slate-600 hover:text-teal-800 transition-colors shrink-0 cursor-pointer"
+                              title="Nghe phát âm"
+                            >
+                              <Volume2 className="w-3.5 h-3.5" />
+                            </button>
+                            <div className="min-w-0">
+                              <div className="font-kanji text-base font-bold text-slate-900">
+                                {card.word}
+                              </div>
+                              {card.reading && (
+                                <div className="text-xs text-slate-500">{card.reading}</div>
+                              )}
+                              {originName && (
+                                <div className="text-[11px] text-teal-700 mt-0.5">
+                                  Bài: {originName}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-3 align-top max-w-[260px]">
+                          <div className="text-xs sm:text-[13px] font-semibold text-slate-900 leading-snug">
+                            {card.meaning}
+                          </div>
+                          {(card.partOfSpeech || card.hanViet) && (
+                            <div className="text-[11px] text-slate-500 mt-0.5 flex flex-wrap gap-x-1.5">
+                              {card.hanViet && (
+                                <span className="font-semibold text-slate-600">
+                                  {card.hanViet}
+                                </span>
+                              )}
+                              {card.hanViet && card.partOfSpeech && <span>·</span>}
+                              {card.partOfSpeech && <span>{card.partOfSpeech}</span>}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-3 align-top max-w-[360px]">
+                          {firstEx ? (
+                            <div className="space-y-0.5">
+                              <div className="text-xs text-slate-800 font-medium line-clamp-1">
+                                {stripAnkiClozeTags(firstEx.jp)}
+                              </div>
+                              <div className="text-[11px] text-slate-500 line-clamp-1">
+                                {firstEx.vi}
+                              </div>
+                              {card.examples.length > 1 && (
+                                <div className="text-[11px] font-semibold text-teal-700">
+                                  +{card.examples.length - 1} câu ví dụ khác
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-xs text-slate-400 italic">Chưa có ví dụ</span>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-3 align-top whitespace-nowrap">
+                          {isDue ? (
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700">
+                              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                              <span>Đến hạn ôn</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
+                              <span>Ôn sau {formatIntervalLabel(card.srsState.intervalMinutes)}</span>
+                            </span>
+                          )}
+                        </td>
+                        <td
+                          className="py-3.5 pl-3 pr-4 align-top text-right whitespace-nowrap"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              deleteCard(card.id);
+                              notify(`Đã xóa "${card.word}".`);
+                            }}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                            title="Xóa từ này"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Card List */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {filteredCards.map((card) => {
+                const isDue = (card.srsState?.dueAt || 0) <= now;
+                const firstEx = card.examples[0];
+                const isChecked = selectedIds.has(card.id);
+                return (
+                  <div
+                    key={card.id}
+                    onClick={() => setActiveCardId(card.id)}
+                    className={`p-4 space-y-2 cursor-pointer ${
+                      isChecked ? 'bg-teal-50/60' : 'hover:bg-slate-50/60'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => toggleSelect(card.id)}
+                          onClick={(e) => e.stopPropagation()}
+                          className="mt-1.5 rounded border-slate-300 text-teal-700"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-baseline gap-2 flex-wrap">
+                            <span className="font-kanji text-lg font-bold text-slate-900">
+                              {card.word}
+                            </span>
+                            {card.reading && (
+                              <span className="text-xs text-slate-500">{card.reading}</span>
+                            )}
+                          </div>
+                          <div className="text-xs font-semibold text-teal-800 mt-0.5">
+                            {card.meaning}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => speakJapanese(card.word)}
+                          className="p-2 rounded-lg bg-slate-100 text-slate-600 cursor-pointer"
+                          aria-label="Nghe phát âm"
+                        >
+                          <Volume2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteCard(card.id)}
+                          className="p-2 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer"
+                          aria-label="Xóa"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {firstEx && (
+                      <div className="pl-6 text-xs text-slate-600 space-y-0.5">
+                        <div className="line-clamp-1">{stripAnkiClozeTags(firstEx.jp)}</div>
+                        <div className="text-[11px] text-slate-500 line-clamp-1">{firstEx.vi}</div>
+                      </div>
+                    )}
+
+                    <div className="pl-6 flex items-center gap-2 text-[11px] text-slate-500">
+                      <span>{card.examples.length} ví dụ</span>
+                      <span>·</span>
+                      <span className={isDue ? 'text-amber-700 font-semibold' : 'text-emerald-700'}>
+                        {isDue ? 'Đến hạn ôn' : `Ôn sau ${formatIntervalLabel(card.srsState.intervalMinutes)}`}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Create Subfolder Modal */}
+      {isCreateSubOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-sm p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900">Thêm chủ đề con</h3>
+              <button
+                type="button"
+                onClick={() => setIsCreateSubOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const clean = subNameInput.trim();
+                if (!clean) return;
+                const created = createFolder(clean, folder.id);
+                setIsCreateSubOpen(false);
+                if (created) notify(`Đã tạo chủ đề con "${created.name}".`);
+              }}
+              className="space-y-3"
+            >
+              <input
+                type="text"
+                autoFocus
+                value={subNameInput}
+                onChange={(e) => setSubNameInput(e.target.value)}
+                placeholder="Tên chủ đề con..."
+                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsCreateSubOpen(false)}
+                  className="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl cursor-pointer"
+                >
+                  Tạo
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Link Kanji Folder Modal */}
+      {isLinkKanjiOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900">Liên kết thư mục Kanji cùng chủ đề</h3>
+              <button
+                type="button"
+                onClick={() => setIsLinkKanjiOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-500">
+              Gắn liên kết nhanh sang bài Kanji tương ứng để đối chiếu chữ Hán khi học chủ đề này mà vẫn giữ riêng lộ trình SRS.
+            </p>
+            <select
+              value={linkKanjiChoice}
+              onChange={(e) => setLinkKanjiChoice(e.target.value)}
+              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-teal-600"
+            >
+              <option value="">-- Không liên kết --</option>
+              {kanjiFolderOptions.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsLinkKanjiOpen(false)}
+                className="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  updateFolderMeta(folder.id, {
+                    linkedKanjiFolderId: linkKanjiChoice || null,
+                  });
+                  setIsLinkKanjiOpen(false);
+                  notify('Đã cập nhật liên kết thư mục Kanji.');
+                }}
+                className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl cursor-pointer"
+              >
+                Lưu liên kết
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Move Selected Cards Modal */}
+      {isMoveCardsOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900">
+                Chuyển {selectedIds.size} từ vựng sang thư mục khác
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsMoveCardsOpen(false)}
+                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <select
+              value={moveTargetFolderId}
+              onChange={(e) => setMoveTargetFolderId(e.target.value)}
+              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-teal-600"
+            >
+              {folders
+                .filter((f) => f.id !== folder.id)
+                .map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {getFolderPath(f.id)
+                      .map((p) => p.name)
+                      .join(' › ')}
+                  </option>
+                ))}
+            </select>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsMoveCardsOpen(false)}
+                className="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const res = moveCards(Array.from(selectedIds), moveTargetFolderId);
+                  setSelectedIds(new Set());
+                  setIsMoveCardsOpen(false);
+                  notify(
+                    `Đã chuyển ${res.movedCount} từ${res.mergedCount > 0 ? ` và gộp ${res.mergedCount} từ trùng` : ''}.`
+                  );
+                }}
+                className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl cursor-pointer"
+              >
+                Chuyển ngay
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Batch Import Modal */}
+      <VocabBatchImportModal
+        isOpen={isImportOpen}
+        folderId={folder.id}
+        folderName={folder.name}
+        onClose={() => setIsImportOpen(false)}
+      />
+
+      {/* Card Detail & Examples Editor Modal */}
+      <VocabCardDetailModal card={activeCard} onClose={() => setActiveCardId(null)} />
+
+      {/* Practice Session */}
+      {practiceSession && (
+        <VocabPracticeSession
+          title={practiceSession.title}
+          cards={practiceSession.cards}
+          allPoolCards={cards}
+          initialMode={practiceSession.mode}
+          onExit={() => setPracticeSession(null)}
+        />
+      )}
+    </div>
+  );
+};

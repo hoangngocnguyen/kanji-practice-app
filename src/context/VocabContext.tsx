@@ -1,0 +1,998 @@
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import { FolderKanjiItem, SrsRating } from '../types/deck';
+import {
+  VocabCard,
+  VocabDeckExportBundle,
+  VocabExampleSentence,
+  VocabFolder,
+} from '../types/vocab';
+import {
+  calculateNextSrsState,
+  createInitialSrsState,
+  DEFAULT_SRS_CONFIG,
+} from '../utils/srsAlgorithm';
+import {
+  normalizeSearchVi,
+  ParsedVocabExampleInput,
+  ParsedVocabItemInput,
+  stripAnkiClozeTags,
+} from '../utils/vocabParser';
+import { recordStudyReview } from '../services/studyStatsService';
+
+const STORAGE_VOCAB_FOLDERS_KEY = 'vocab_decks_folders_v1';
+const STORAGE_VOCAB_CARDS_KEY = 'vocab_decks_cards_v1';
+const STORAGE_VOCAB_SEEDED_KEY = 'vocab_starter_seeded_v1';
+
+const genId = () =>
+  typeof crypto !== 'undefined' && crypto.randomUUID
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+function createStarterVocabData(): { folders: VocabFolder[]; cards: VocabCard[] } {
+  const now = Date.now();
+  const rootId = 'vocab-starter-topic-life';
+  const sub1Id = 'vocab-starter-places';
+  const sub2Id = 'vocab-starter-actions';
+
+  const folders: VocabFolder[] = [
+    {
+      id: rootId,
+      parentId: null,
+      name: 'Chủ đề mẫu · Đời sống & Du lịch',
+      description: 'Bộ từ vựng mẫu kèm câu ví dụ và Cloze để trải nghiệm ngay các chế độ ôn tập.',
+      sortOrder: 0,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: sub1Id,
+      parentId: rootId,
+      name: 'Địa điểm & Phương tiện',
+      sortOrder: 0,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: sub2Id,
+      parentId: rootId,
+      name: 'Hành động thường ngày',
+      sortOrder: 1,
+      createdAt: now,
+      updatedAt: now,
+    },
+  ];
+
+  const makeCard = (
+    folderId: string,
+    word: string,
+    reading: string,
+    meaning: string,
+    partOfSpeech: string,
+    hanViet: string,
+    note: string,
+    examples: Array<{ jp: string; kana: string; vi: string }>
+  ): VocabCard => ({
+    id: genId(),
+    folderId,
+    word,
+    reading,
+    meaning,
+    partOfSpeech,
+    hanViet,
+    note,
+    examples: examples.map((ex) => ({ id: genId(), ...ex })),
+    srsState: createInitialSrsState(now - 1000),
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  const cards: VocabCard[] = [
+    makeCard(
+      sub1Id,
+      '図書館',
+      'としょかん',
+      'Thư viện',
+      'Danh từ',
+      'ĐỒ THƯ QUÁN',
+      'Nơi đọc sách và mượn tài liệu.',
+      [
+        {
+          jp: '週末はよく{{c1::図書館}}で日本語を勉強します。',
+          kana: 'しゅうまつはよくとしょかんでにほんごをべんきょうします。',
+          vi: 'Cuối tuần tôi thường học tiếng Nhật ở thư viện.',
+        },
+        {
+          jp: '大学の図書館はとても静かです。',
+          kana: 'だいがくのとしょかんはとてもしずかです。',
+          vi: 'Thư viện trường đại học rất yên tĩnh.',
+        },
+      ]
+    ),
+    makeCard(
+      sub1Id,
+      '新幹線',
+      'しんかんせん',
+      'Tàu cao tốc Shinkansen',
+      'Danh từ',
+      'TÂN CÁN TUYẾN',
+      'Tàu siêu tốc đường dài nổi tiếng tại Nhật.',
+      [
+        {
+          jp: '東京から京都まで新幹線で二時間ぐらいです。',
+          kana: 'とうきょうからきょうとまでしんかんせんでにじかんぐらいです。',
+          vi: 'Từ Tokyo đến Kyoto đi bằng tàu Shinkansen mất khoảng 2 tiếng.',
+        },
+      ]
+    ),
+    makeCard(
+      sub1Id,
+      '空港',
+      'くうこう',
+      'Sân bay',
+      'Danh từ',
+      'KHÔNG CẢNG',
+      'Dùng cho cả sân bay nội địa và quốc tế.',
+      [
+        {
+          jp: '明日の朝、友達を空港まで迎えに行きます。',
+          kana: 'あしたのあさ、ともだちをくうこうまでむかえにいきます。',
+          vi: 'Sáng mai tôi sẽ ra sân bay đón bạn.',
+        },
+      ]
+    ),
+    makeCard(
+      sub1Id,
+      '案内所',
+      'あんないじょ',
+      'Quầy hướng dẫn, phòng thông tin',
+      'Danh từ',
+      'ÁN NỘI SỞ',
+      'Thường thấy ở ga tàu, sân bay hoặc trung tâm thương mại.',
+      [
+        {
+          jp: '道に迷ったら、駅の案内所で聞いてみてください。',
+          kana: 'みちにまよったら、えきのあんないじょできいてみてください。',
+          vi: 'Nếu bị lạc đường, hãy thử hỏi ở quầy hướng dẫn tại nhà ga.',
+        },
+      ]
+    ),
+    makeCard(
+      sub2Id,
+      '予約する',
+      'よやくする',
+      'Đặt trước, đặt chỗ',
+      'Động từ nhóm 3',
+      'DỰ ƯỚC',
+      'Dùng cho khách sạn, nhà hàng, vé tàu xe.',
+      [
+        {
+          jp: '旅行の前にホテルを{{c1::予約しました::đã đặt trước}}。',
+          kana: 'りょこうのまえにほてるをよやくしました。',
+          vi: 'Trước chuyến du lịch tôi đã đặt phòng khách sạn.',
+        },
+      ]
+    ),
+    makeCard(
+      sub2Id,
+      '便利',
+      'べんり',
+      'Tiện lợi, thuận tiện',
+      'Tính từ đuôi な',
+      'TIỆN LỢI',
+      'Trái nghĩa với 不便 (ふべん - bất tiện).',
+      [
+        {
+          jp: 'このアプリは毎日復習するのにとても便利です。',
+          kana: 'このあぷりはまいにちふくしゅうするのにとてもべんりです。',
+          vi: 'Ứng dụng này rất tiện lợi để ôn tập mỗi ngày.',
+        },
+      ]
+    ),
+    makeCard(
+      sub2Id,
+      '準備する',
+      'じゅんびする',
+      'Chuẩn bị, sửa soạn',
+      'Động từ nhóm 3',
+      'CHUẨN BỊ',
+      'Chuẩn bị hành lý, bài học hoặc cuộc họp.',
+      [
+        {
+          jp: '出発する前にパスポートを準備してください。',
+          kana: 'しゅっぱつするまえにぱすぽーとをじゅんびしてください。',
+          vi: 'Hãy chuẩn bị hộ chiếu trước khi khởi hành.',
+        },
+      ]
+    ),
+    makeCard(
+      sub2Id,
+      '約束',
+      'やくそく',
+      'Lời hứa, cuộc hẹn',
+      'Danh từ / Nhóm 3',
+      'ƯỚC THÚC',
+      '約束を守る (giữ lời hứa), 約束をする (hẹn).',
+      [
+        {
+          jp: '大切な約束があるので、早く帰らなければなりません。',
+          kana: 'たいせつなやくそくがあるので、はやくかえらなければなりません。',
+          vi: 'Vì có cuộc hẹn quan trọng nên tôi phải về sớm.',
+        },
+      ]
+    ),
+  ];
+
+  return { folders, cards };
+}
+
+function toVocabExamples(
+  parsed: ParsedVocabExampleInput[] | undefined
+): VocabExampleSentence[] {
+  if (!Array.isArray(parsed) || parsed.length === 0) return [];
+  const seen = new Set<string>();
+  const list: VocabExampleSentence[] = [];
+  for (const ex of parsed) {
+    const jp = (ex.jp || '').trim();
+    const kana = (ex.kana || '').trim();
+    const vi = (ex.vi || '').trim();
+    if (!jp || !vi || seen.has(jp)) continue;
+    seen.add(jp);
+    list.push({ id: genId(), jp, kana: kana || undefined, vi });
+  }
+  return list;
+}
+
+export function doesVocabCardMatchQuery(card: VocabCard, rawQuery: string): boolean {
+  const q = rawQuery.trim();
+  if (!q) return true;
+  const qLower = q.toLowerCase();
+  const qNorm = normalizeSearchVi(q);
+
+  if (card.word.toLowerCase().includes(qLower)) return true;
+  if ((card.reading || '').toLowerCase().includes(qLower)) return true;
+  if (normalizeSearchVi(card.meaning).includes(qNorm)) return true;
+  if (card.hanViet && normalizeSearchVi(card.hanViet).includes(qNorm)) return true;
+  if (card.partOfSpeech && normalizeSearchVi(card.partOfSpeech).includes(qNorm)) return true;
+  if (card.note && normalizeSearchVi(card.note).includes(qNorm)) return true;
+
+  for (const ex of card.examples || []) {
+    const cleanJp = stripAnkiClozeTags(ex.jp).toLowerCase();
+    if (cleanJp.includes(qLower)) return true;
+    if (ex.kana && ex.kana.toLowerCase().includes(qLower)) return true;
+    if (normalizeSearchVi(ex.vi).includes(qNorm)) return true;
+  }
+
+  return false;
+}
+
+interface VocabContextValue {
+  folders: VocabFolder[];
+  cards: VocabCard[];
+  getFolderPath: (folderId: string | null) => VocabFolder[];
+  getDescendantFolderIds: (folderId: string) => string[];
+  getCardsForFolderRecursive: (folderId: string) => VocabCard[];
+  getDueCardsForFolderRecursive: (folderId: string) => VocabCard[];
+  totalDueCount: number;
+  createFolder: (
+    name: string,
+    parentId?: string | null,
+    description?: string,
+    linkedKanjiFolderId?: string | null
+  ) => VocabFolder | null;
+  renameFolder: (folderId: string, newName: string) => void;
+  updateFolderMeta: (
+    folderId: string,
+    updates: {
+      name?: string;
+      description?: string;
+      linkedKanjiFolderId?: string | null;
+    }
+  ) => void;
+  moveFolder: (folderId: string, newParentId: string | null) => boolean;
+  deleteFolder: (folderId: string) => void;
+  addCard: (
+    folderId: string,
+    input: {
+      word: string;
+      reading: string;
+      meaning: string;
+      partOfSpeech?: string;
+      hanViet?: string;
+      note?: string;
+      examples?: ParsedVocabExampleInput[];
+    }
+  ) => { card: VocabCard | null; created: boolean };
+  updateCard: (
+    cardId: string,
+    updates: Partial<
+      Pick<VocabCard, 'word' | 'reading' | 'meaning' | 'partOfSpeech' | 'hanViet' | 'note'>
+    >
+  ) => void;
+  deleteCard: (cardId: string) => void;
+  deleteCards: (cardIds: string[]) => void;
+  moveCards: (cardIds: string[], targetFolderId: string) => { movedCount: number; mergedCount: number };
+  addExample: (cardId: string, example: ParsedVocabExampleInput) => void;
+  updateExample: (
+    cardId: string,
+    exampleId: string,
+    updates: { jp: string; kana?: string; vi: string }
+  ) => void;
+  deleteExample: (cardId: string, exampleId: string) => void;
+  batchImportVocabToFolder: (
+    folderId: string,
+    parsedItems: ParsedVocabItemInput[]
+  ) => { addedWords: number; mergedWords: number; addedExamples: number };
+  importCompoundWordsFromKanjiItems: (
+    folderId: string,
+    kanjiItems: FolderKanjiItem[]
+  ) => { addedWords: number; mergedWords: number; addedExamples: number };
+  submitCardReview: (cardId: string, rating: SrsRating) => void;
+  buildExportBundle: (folderId: string) => VocabDeckExportBundle | null;
+  buildFullExportBundle: () => VocabDeckExportBundle;
+  importVocabBundle: (
+    bundle: VocabDeckExportBundle,
+    targetParentId?: string | null
+  ) => { folderCount: number; cardCount: number; rootFolderId: string | null };
+}
+
+const VocabContext = createContext<VocabContextValue | null>(null);
+
+export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [folders, setFolders] = useState<VocabFolder[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_VOCAB_FOLDERS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+      const seeded = localStorage.getItem(STORAGE_VOCAB_SEEDED_KEY);
+      if (!seeded) {
+        const starter = createStarterVocabData();
+        localStorage.setItem(STORAGE_VOCAB_FOLDERS_KEY, JSON.stringify(starter.folders));
+        localStorage.setItem(STORAGE_VOCAB_CARDS_KEY, JSON.stringify(starter.cards));
+        localStorage.setItem(STORAGE_VOCAB_SEEDED_KEY, 'true');
+        return starter.folders;
+      }
+    } catch {}
+    return [];
+  });
+
+  const [cards, setCards] = useState<VocabCard[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_VOCAB_CARDS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return [];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_VOCAB_FOLDERS_KEY, JSON.stringify(folders));
+    } catch {}
+  }, [folders]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_VOCAB_CARDS_KEY, JSON.stringify(cards));
+    } catch {}
+  }, [cards]);
+
+  const getFolderPath = useCallback(
+    (folderId: string | null): VocabFolder[] => {
+      if (!folderId) return [];
+      const map = new Map(folders.map((f) => [f.id, f]));
+      const path: VocabFolder[] = [];
+      let curr = map.get(folderId);
+      const guard = new Set<string>();
+      while (curr && !guard.has(curr.id)) {
+        guard.add(curr.id);
+        path.unshift(curr);
+        curr = curr.parentId ? map.get(curr.parentId) : undefined;
+      }
+      return path;
+    },
+    [folders]
+  );
+
+  const getDescendantFolderIds = useCallback(
+    (folderId: string): string[] => {
+      const result: string[] = [];
+      const queue = [folderId];
+      const visited = new Set<string>();
+      while (queue.length > 0) {
+        const id = queue.shift()!;
+        if (visited.has(id)) continue;
+        visited.add(id);
+        result.push(id);
+        folders
+          .filter((f) => f.parentId === id)
+          .forEach((child) => queue.push(child.id));
+      }
+      return result;
+    },
+    [folders]
+  );
+
+  const getCardsForFolderRecursive = useCallback(
+    (folderId: string): VocabCard[] => {
+      if (folderId === '__ALL__') return cards;
+      const folderSet = new Set(getDescendantFolderIds(folderId));
+      return cards.filter((c) => folderSet.has(c.folderId));
+    },
+    [cards, getDescendantFolderIds]
+  );
+
+  const getDueCardsForFolderRecursive = useCallback(
+    (folderId: string): VocabCard[] => {
+      const now = Date.now();
+      return getCardsForFolderRecursive(folderId).filter(
+        (c) => (c.srsState?.dueAt || 0) <= now
+      );
+    },
+    [getCardsForFolderRecursive]
+  );
+
+  const totalDueCount = useMemo(() => {
+    const now = Date.now();
+    return cards.filter((c) => (c.srsState?.dueAt || 0) <= now).length;
+  }, [cards]);
+
+  const createFolder = useCallback(
+    (
+      name: string,
+      parentId: string | null = null,
+      description?: string,
+      linkedKanjiFolderId?: string | null
+    ): VocabFolder | null => {
+      const cleanName = name.trim();
+      if (!cleanName) return null;
+      const now = Date.now();
+      const siblings = folders.filter((f) => f.parentId === parentId);
+      const created: VocabFolder = {
+        id: genId(),
+        parentId,
+        name: cleanName,
+        description: description?.trim() || undefined,
+        linkedKanjiFolderId: linkedKanjiFolderId || null,
+        sortOrder: siblings.length,
+        createdAt: now,
+        updatedAt: now,
+      };
+      setFolders((prev) => [...prev, created]);
+      return created;
+    },
+    [folders]
+  );
+
+  const renameFolder = useCallback((folderId: string, newName: string) => {
+    const clean = newName.trim();
+    if (!clean) return;
+    setFolders((prev) =>
+      prev.map((f) => (f.id === folderId ? { ...f, name: clean, updatedAt: Date.now() } : f))
+    );
+  }, []);
+
+  const updateFolderMeta = useCallback(
+    (
+      folderId: string,
+      updates: {
+        name?: string;
+        description?: string;
+        linkedKanjiFolderId?: string | null;
+      }
+    ) => {
+      setFolders((prev) =>
+        prev.map((f) => {
+          if (f.id !== folderId) return f;
+          return {
+            ...f,
+            ...(updates.name !== undefined && updates.name.trim()
+              ? { name: updates.name.trim() }
+              : {}),
+            ...(updates.description !== undefined
+              ? { description: updates.description.trim() || undefined }
+              : {}),
+            ...(updates.linkedKanjiFolderId !== undefined
+              ? { linkedKanjiFolderId: updates.linkedKanjiFolderId }
+              : {}),
+            updatedAt: Date.now(),
+          };
+        })
+      );
+    },
+    []
+  );
+
+  const moveFolder = useCallback(
+    (folderId: string, newParentId: string | null): boolean => {
+      if (folderId === newParentId) return false;
+      const descendants = new Set(getDescendantFolderIds(folderId));
+      if (newParentId && descendants.has(newParentId)) return false;
+      setFolders((prev) =>
+        prev.map((f) =>
+          f.id === folderId ? { ...f, parentId: newParentId, updatedAt: Date.now() } : f
+        )
+      );
+      return true;
+    },
+    [getDescendantFolderIds]
+  );
+
+  const deleteFolder = useCallback(
+    (folderId: string) => {
+      const toDelete = new Set(getDescendantFolderIds(folderId));
+      setFolders((prev) => prev.filter((f) => !toDelete.has(f.id)));
+      setCards((prev) => prev.filter((c) => !toDelete.has(c.folderId)));
+    },
+    [getDescendantFolderIds]
+  );
+
+  const addCard = useCallback(
+    (
+      folderId: string,
+      input: {
+        word: string;
+        reading: string;
+        meaning: string;
+        partOfSpeech?: string;
+        hanViet?: string;
+        note?: string;
+        examples?: ParsedVocabExampleInput[];
+      }
+    ): { card: VocabCard | null; created: boolean } => {
+      const cleanWord = input.word.trim();
+      const cleanMeaning = input.meaning.trim();
+      if (!cleanWord || !cleanMeaning) return { card: null, created: false };
+
+      const now = Date.now();
+      const existing = cards.find(
+        (c) => c.folderId === folderId && c.word.trim() === cleanWord
+      );
+
+      if (existing) {
+        const incomingEx = toVocabExamples(input.examples);
+        const seenJp = new Set(existing.examples.map((e) => e.jp.trim()));
+        const mergedExamples = [
+          ...existing.examples,
+          ...incomingEx.filter((e) => !seenJp.has(e.jp.trim())),
+        ];
+        const updated: VocabCard = {
+          ...existing,
+          reading: input.reading.trim() || existing.reading,
+          meaning: cleanMeaning || existing.meaning,
+          partOfSpeech: input.partOfSpeech?.trim() || existing.partOfSpeech,
+          hanViet: input.hanViet?.trim().toUpperCase() || existing.hanViet,
+          note: input.note?.trim() || existing.note,
+          examples: mergedExamples,
+          updatedAt: now,
+        };
+        setCards((prev) => prev.map((c) => (c.id === existing.id ? updated : c)));
+        return { card: updated, created: false };
+      }
+
+      const createdCard: VocabCard = {
+        id: genId(),
+        folderId,
+        word: cleanWord,
+        reading: input.reading.trim(),
+        meaning: cleanMeaning,
+        partOfSpeech: input.partOfSpeech?.trim() || undefined,
+        hanViet: input.hanViet?.trim().toUpperCase() || undefined,
+        note: input.note?.trim() || undefined,
+        examples: toVocabExamples(input.examples),
+        srsState: createInitialSrsState(now - 1000),
+        createdAt: now,
+        updatedAt: now,
+      };
+      setCards((prev) => [createdCard, ...prev]);
+      return { card: createdCard, created: true };
+    },
+    [cards]
+  );
+
+  const updateCard = useCallback(
+    (
+      cardId: string,
+      updates: Partial<
+        Pick<VocabCard, 'word' | 'reading' | 'meaning' | 'partOfSpeech' | 'hanViet' | 'note'>
+      >
+    ) => {
+      setCards((prev) =>
+        prev.map((c) => {
+          if (c.id !== cardId) return c;
+          return {
+            ...c,
+            ...updates,
+            ...(updates.hanViet !== undefined
+              ? { hanViet: updates.hanViet.trim().toUpperCase() || undefined }
+              : {}),
+            updatedAt: Date.now(),
+          };
+        })
+      );
+    },
+    []
+  );
+
+  const deleteCard = useCallback((cardId: string) => {
+    setCards((prev) => prev.filter((c) => c.id !== cardId));
+  }, []);
+
+  const deleteCards = useCallback((cardIds: string[]) => {
+    const idSet = new Set(cardIds);
+    setCards((prev) => prev.filter((c) => !idSet.has(c.id)));
+  }, []);
+
+  const moveCards = useCallback(
+    (cardIds: string[], targetFolderId: string) => {
+      const idSet = new Set(cardIds);
+      let movedCount = 0;
+      let mergedCount = 0;
+
+      setCards((prev) => {
+        const targetByWord = new Map<string, VocabCard>();
+        for (const c of prev) {
+          if (c.folderId === targetFolderId) {
+            targetByWord.set(c.word.trim(), c);
+          }
+        }
+
+        const removedIds = new Set<string>();
+        const mergedUpdates = new Map<string, VocabCard>();
+
+        for (const c of prev) {
+          if (!idSet.has(c.id) || c.folderId === targetFolderId) continue;
+          const dup = targetByWord.get(c.word.trim());
+          if (dup) {
+            const seenJp = new Set(dup.examples.map((e) => e.jp.trim()));
+            const extraEx = c.examples.filter((e) => !seenJp.has(e.jp.trim()));
+            mergedUpdates.set(dup.id, {
+              ...dup,
+              reading: dup.reading || c.reading,
+              hanViet: dup.hanViet || c.hanViet,
+              partOfSpeech: dup.partOfSpeech || c.partOfSpeech,
+              note: dup.note || c.note,
+              examples: [...dup.examples, ...extraEx],
+              updatedAt: Date.now(),
+            });
+            removedIds.add(c.id);
+            mergedCount += 1;
+          } else {
+            movedCount += 1;
+          }
+        }
+
+        return prev
+          .filter((c) => !removedIds.has(c.id))
+          .map((c) => {
+            if (mergedUpdates.has(c.id)) return mergedUpdates.get(c.id)!;
+            if (idSet.has(c.id) && c.folderId !== targetFolderId) {
+              return { ...c, folderId: targetFolderId, updatedAt: Date.now() };
+            }
+            return c;
+          });
+      });
+
+      return { movedCount, mergedCount };
+    },
+    []
+  );
+
+  const addExample = useCallback((cardId: string, example: ParsedVocabExampleInput) => {
+    const jp = example.jp.trim();
+    const vi = example.vi.trim();
+    if (!jp || !vi) return;
+    setCards((prev) =>
+      prev.map((c) => {
+        if (c.id !== cardId) return c;
+        if (c.examples.some((e) => e.jp.trim() === jp)) return c;
+        return {
+          ...c,
+          examples: [
+            ...c.examples,
+            {
+              id: genId(),
+              jp,
+              kana: example.kana?.trim() || undefined,
+              vi,
+            },
+          ],
+          updatedAt: Date.now(),
+        };
+      })
+    );
+  }, []);
+
+  const updateExample = useCallback(
+    (
+      cardId: string,
+      exampleId: string,
+      updates: { jp: string; kana?: string; vi: string }
+    ) => {
+      const jp = updates.jp.trim();
+      const vi = updates.vi.trim();
+      if (!jp || !vi) return;
+      setCards((prev) =>
+        prev.map((c) => {
+          if (c.id !== cardId) return c;
+          return {
+            ...c,
+            examples: c.examples.map((ex) =>
+              ex.id === exampleId
+                ? {
+                    ...ex,
+                    jp,
+                    kana: updates.kana?.trim() || undefined,
+                    vi,
+                  }
+                : ex
+            ),
+            updatedAt: Date.now(),
+          };
+        })
+      );
+    },
+    []
+  );
+
+  const deleteExample = useCallback((cardId: string, exampleId: string) => {
+    setCards((prev) =>
+      prev.map((c) => {
+        if (c.id !== cardId) return c;
+        return {
+          ...c,
+          examples: c.examples.filter((ex) => ex.id !== exampleId),
+          updatedAt: Date.now(),
+        };
+      })
+    );
+  }, []);
+
+  const batchImportVocabToFolder = useCallback(
+    (folderId: string, parsedItems: ParsedVocabItemInput[]) => {
+      if (!folderId || parsedItems.length === 0) {
+        return { addedWords: 0, mergedWords: 0, addedExamples: 0 };
+      }
+
+      const now = Date.now();
+      let addedWords = 0;
+      let mergedWords = 0;
+      let addedExamples = 0;
+
+      setCards((prev) => {
+        const next = [...prev];
+        const byWord = new Map<string, number>();
+        next.forEach((c, idx) => {
+          if (c.folderId === folderId) {
+            byWord.set(c.word.trim(), idx);
+          }
+        });
+
+        for (const item of parsedItems) {
+          const cleanWord = item.word.trim();
+          const cleanMeaning = item.meaning.trim();
+          if (!cleanWord || !cleanMeaning) continue;
+
+          const incomingExamples = toVocabExamples(item.examples);
+          const existingIdx = byWord.get(cleanWord);
+
+          if (existingIdx !== undefined) {
+            const existing = next[existingIdx];
+            const seenJp = new Set(existing.examples.map((e) => e.jp.trim()));
+            const newEx = incomingExamples.filter((e) => !seenJp.has(e.jp.trim()));
+            addedExamples += newEx.length;
+            next[existingIdx] = {
+              ...existing,
+              reading: existing.reading || item.reading.trim(),
+              meaning: existing.meaning || cleanMeaning,
+              partOfSpeech: existing.partOfSpeech || item.partOfSpeech,
+              hanViet: existing.hanViet || item.hanViet,
+              note: existing.note || item.note,
+              examples: [...existing.examples, ...newEx],
+              updatedAt: now,
+            };
+            mergedWords += 1;
+          } else {
+            const created: VocabCard = {
+              id: genId(),
+              folderId,
+              word: cleanWord,
+              reading: item.reading.trim(),
+              meaning: cleanMeaning,
+              partOfSpeech: item.partOfSpeech,
+              hanViet: item.hanViet,
+              note: item.note,
+              examples: incomingExamples,
+              srsState: createInitialSrsState(now - 1000),
+              createdAt: now,
+              updatedAt: now,
+            };
+            next.unshift(created);
+            addedWords += 1;
+            addedExamples += incomingExamples.length;
+            // Rebuild index map for newly shifted items
+            byWord.clear();
+            next.forEach((c, idx) => {
+              if (c.folderId === folderId) {
+                byWord.set(c.word.trim(), idx);
+              }
+            });
+          }
+        }
+
+        return next;
+      });
+
+      return { addedWords, mergedWords, addedExamples };
+    },
+    []
+  );
+
+  const importCompoundWordsFromKanjiItems = useCallback(
+    (folderId: string, kanjiItems: FolderKanjiItem[]) => {
+      const parsed: ParsedVocabItemInput[] = [];
+      for (const item of kanjiItems) {
+        for (const cw of item.compoundWords || []) {
+          if (!cw.word?.trim() || !cw.meaning?.trim()) continue;
+          parsed.push({
+            word: cw.word.trim(),
+            reading: (cw.reading || '').trim(),
+            meaning: cw.meaning.trim(),
+            hanViet: (cw.hanViet || '').trim().toUpperCase() || undefined,
+            examples: (cw.examples || []).map((ex) => ({
+              jp: ex.jp,
+              kana: ex.kana,
+              vi: ex.vi,
+            })),
+          });
+        }
+      }
+      return batchImportVocabToFolder(folderId, parsed);
+    },
+    [batchImportVocabToFolder]
+  );
+
+  const submitCardReview = useCallback((cardId: string, rating: SrsRating) => {
+    const now = Date.now();
+    setCards((prev) =>
+      prev.map((c) => {
+        if (c.id !== cardId) return c;
+        return {
+          ...c,
+          srsState: calculateNextSrsState(c.srsState, rating, DEFAULT_SRS_CONFIG, now),
+          updatedAt: now,
+        };
+      })
+    );
+    recordStudyReview(rating);
+  }, []);
+
+  const buildExportBundle = useCallback(
+    (folderId: string): VocabDeckExportBundle | null => {
+      const root = folders.find((f) => f.id === folderId);
+      if (!root) return null;
+      const scopeIds = new Set(getDescendantFolderIds(folderId));
+      return {
+        schemaVersion: 1,
+        appName: 'NekoKanjiVocab',
+        exportedAt: Date.now(),
+        rootFolderId: folderId,
+        folders: folders.filter((f) => scopeIds.has(f.id)),
+        cards: cards.filter((c) => scopeIds.has(c.folderId)),
+      };
+    },
+    [folders, cards, getDescendantFolderIds]
+  );
+
+  const buildFullExportBundle = useCallback((): VocabDeckExportBundle => {
+    return {
+      schemaVersion: 1,
+      appName: 'NekoKanjiVocab',
+      exportedAt: Date.now(),
+      rootFolderId: '__ALL__',
+      folders,
+      cards,
+    };
+  }, [folders, cards]);
+
+  const importVocabBundle = useCallback(
+    (bundle: VocabDeckExportBundle, targetParentId: string | null = null) => {
+      if (!bundle || !Array.isArray(bundle.folders) || !Array.isArray(bundle.cards)) {
+        return { folderCount: 0, cardCount: 0, rootFolderId: null };
+      }
+
+      const now = Date.now();
+      const idMap = new Map<string, string>();
+      bundle.folders.forEach((f) => idMap.set(f.id, genId()));
+
+      const sourceFolderIds = new Set(bundle.folders.map((f) => f.id));
+      const newFolders: VocabFolder[] = bundle.folders.map((f, idx) => {
+        const mappedParent =
+          f.parentId && sourceFolderIds.has(f.parentId)
+            ? idMap.get(f.parentId)!
+            : targetParentId;
+        return {
+          ...f,
+          id: idMap.get(f.id)!,
+          parentId: mappedParent,
+          sortOrder: idx,
+          createdAt: now,
+          updatedAt: now,
+        };
+      });
+
+      const fallbackFolderId = newFolders[0]?.id;
+      const newCards: VocabCard[] = bundle.cards
+        .filter((c) => c.word?.trim() && c.meaning?.trim())
+        .map((c) => ({
+          ...c,
+          id: genId(),
+          folderId: idMap.get(c.folderId) || fallbackFolderId || '',
+          examples: (c.examples || []).map((ex) => ({ ...ex, id: genId() })),
+          srsState: c.srsState || createInitialSrsState(now - 1000),
+          createdAt: now,
+          updatedAt: now,
+        }))
+        .filter((c) => Boolean(c.folderId));
+
+      setFolders((prev) => [...prev, ...newFolders]);
+      setCards((prev) => [...newCards, ...prev]);
+
+      return {
+        folderCount: newFolders.length,
+        cardCount: newCards.length,
+        rootFolderId: idMap.get(bundle.rootFolderId) || fallbackFolderId || null,
+      };
+    },
+    []
+  );
+
+  const value: VocabContextValue = {
+    folders,
+    cards,
+    getFolderPath,
+    getDescendantFolderIds,
+    getCardsForFolderRecursive,
+    getDueCardsForFolderRecursive,
+    totalDueCount,
+    createFolder,
+    renameFolder,
+    updateFolderMeta,
+    moveFolder,
+    deleteFolder,
+    addCard,
+    updateCard,
+    deleteCard,
+    deleteCards,
+    moveCards,
+    addExample,
+    updateExample,
+    deleteExample,
+    batchImportVocabToFolder,
+    importCompoundWordsFromKanjiItems,
+    submitCardReview,
+    buildExportBundle,
+    buildFullExportBundle,
+    importVocabBundle,
+  };
+
+  return <VocabContext.Provider value={value}>{children}</VocabContext.Provider>;
+};
+
+export function useVocab(): VocabContextValue {
+  const ctx = useContext(VocabContext);
+  if (!ctx) {
+    throw new Error('useVocab must be used within a VocabProvider');
+  }
+  return ctx;
+}
