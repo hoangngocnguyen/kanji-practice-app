@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import React, { useState, useEffect, useLayoutEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ArrowUp } from 'lucide-react';
 import { KanjiProvider, useKanji } from './context/KanjiContext';
 import { AuthProvider } from './context/AuthContext';
@@ -51,6 +51,25 @@ import { GoogleDocsTableExporter } from './components/GoogleDocsTableExporter';
 import { LicenseModal } from './components/LicenseModal';
 import { Footer } from './components/Footer';
 import { OfflineIndicator } from './components/OfflineIndicator';
+
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+
+  useLayoutEffect(() => {
+    if (hash) {
+      const target = document.getElementById(hash.slice(1));
+      if (target) {
+        target.scrollIntoView();
+        return;
+      }
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [pathname, hash]);
+
+  return null;
+}
 
 function AppLayout() {
   const {
@@ -121,6 +140,7 @@ function AppLayout() {
 
   return (
     <div className="min-h-screen flex w-full bg-slate-50/70 text-slate-800 antialiased selection:bg-teal-700 selection:text-white relative">
+      <ScrollToTop />
       <RouteMetaManager />
       <TopProgressBar />
       {/* Sidebar with NavLinks */}

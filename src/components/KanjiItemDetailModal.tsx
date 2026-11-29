@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   X,
   Volume2,
@@ -58,12 +58,16 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
   const [newHanViet, setNewHanViet] = useState('');
   const [newMeaning, setNewMeaning] = useState('');
 
+  const bodyScrollRef = useRef<HTMLDivElement | null>(null);
   const [selectedWordIds, setSelectedWordIds] = useState<string[]>([]);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
 
   useEffect(() => {
     setSelectedWordIds([]);
     setConfirmBulkDelete(false);
+    if (bodyScrollRef.current) {
+      bodyScrollRef.current.scrollTop = 0;
+    }
   }, [item?.id]);
 
   useEffect(() => {
@@ -188,7 +192,10 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
         </div>
 
         {/* Scrollable Content */}
-        <div className="p-4 sm:p-5 overflow-y-auto overscroll-contain space-y-5 flex-1 min-h-0">
+        <div
+          ref={bodyScrollRef}
+          className="p-4 sm:p-5 overflow-y-auto overscroll-contain space-y-5 flex-1 min-h-0"
+        >
           {/* Root Kanji Info Card */}
           <div className="bg-slate-50/80 border border-slate-200/90 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row gap-4 sm:items-start">
             <div className="flex items-center gap-3 shrink-0">

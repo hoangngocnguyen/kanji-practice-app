@@ -205,18 +205,20 @@ export const PublicShareView: React.FC = () => {
   const activeFolderId =
     folderParam && folderTree.folderMap.has(folderParam) ? folderParam : null;
 
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [activeFolderId]);
+
   const openFolderDetail = (folderId: string) => {
     const next = new URLSearchParams(searchParams);
     next.set('folder', folderId);
     setSearchParams(next);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const backToFolderTree = () => {
     const next = new URLSearchParams(searchParams);
     next.delete('folder');
     setSearchParams(next);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const allGuestCards: GuestCard[] = useMemo(

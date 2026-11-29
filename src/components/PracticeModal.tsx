@@ -101,8 +101,15 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
   const [exampleSentences, setExampleSentences] = useState<KanjiExampleSentence[]>([]);
   const [nestedKanjiItem, setNestedKanjiItem] = useState<KanjiItem | null>(null);
   const [isTranslatingExamples, setIsTranslatingExamples] = useState(false);
+  const bodyScrollRef = useRef<HTMLDivElement | null>(null);
   const onDetailLoadedRef = useRef(onDetailLoaded);
   onDetailLoadedRef.current = onDetailLoaded;
+
+  useEffect(() => {
+    if (bodyScrollRef.current) {
+      bodyScrollRef.current.scrollTop = 0;
+    }
+  }, [item?.kanji, activeTab]);
 
   const openNestedKanji = useCallback(
     (char: string) => {
@@ -892,7 +899,10 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
         </div>
 
         {/* Tab Content Body */}
-        <div className="p-3.5 sm:p-6 overflow-y-auto overscroll-contain flex-1 min-h-0 space-y-4 sm:space-y-5">
+        <div
+          ref={bodyScrollRef}
+          className="p-3.5 sm:p-6 overflow-y-auto overscroll-contain flex-1 min-h-0 space-y-4 sm:space-y-5"
+        >
           {/* TAB 1: STROKE ANIMATION (Kept mounted via CSS so drawn strokes remain intact across tab switches) */}
           <div className={activeTab === 'animation' ? 'space-y-4 sm:space-y-5' : 'hidden'}>
             <StrokeAnimation
