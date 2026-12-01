@@ -1,4 +1,5 @@
 import { getSupabaseAccessToken } from '../utils/supabaseClient';
+import { formatUserError } from '../utils/errorFormatter';
 
 export interface NotificationActor {
   id: string;
@@ -50,7 +51,7 @@ export async function apiListNotifications(
   );
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error || 'Không thể tải danh sách thông báo.');
+    throw new Error(formatUserError(data?.error, 'Không thể tải danh sách thông báo.'));
   }
   return {
     tableReady: Boolean(data?.tableReady),
@@ -78,7 +79,7 @@ export async function apiMarkNotificationRead(params: {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error || 'Không thể cập nhật trạng thái thông báo.');
+    throw new Error(formatUserError(data?.error, 'Không thể cập nhật trạng thái thông báo.'));
   }
   return {
     tableReady: Boolean(data?.tableReady),
@@ -104,7 +105,7 @@ export async function apiDeleteNotification(
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error || 'Không thể xóa thông báo.');
+    throw new Error(formatUserError(data?.error, 'Không thể xóa thông báo.'));
   }
   return {
     tableReady: Boolean(data?.tableReady),
@@ -226,7 +227,7 @@ export async function subscribeBrowserToWebPush(): Promise<{
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error || 'Không thể lưu đăng ký thông báo đẩy.');
+    throw new Error(formatUserError(data?.error, 'Không thể lưu đăng ký thông báo đẩy.'));
   }
   return { subscribed: Boolean(data?.subscribed), permission };
 }

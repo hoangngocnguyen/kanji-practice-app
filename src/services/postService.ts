@@ -1,4 +1,5 @@
 import { getSupabaseAccessToken } from '../utils/supabaseClient';
+import { formatUserError } from '../utils/errorFormatter';
 
 export interface PostItem {
   id: string;
@@ -58,7 +59,7 @@ export async function createPost(payload: {
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error || 'Không thể đăng bài viết.');
+    throw new Error(formatUserError(data?.error, 'Không thể đăng bài viết.'));
   }
 
   return data.post as PostItem;
@@ -90,7 +91,7 @@ export async function updatePost(
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error || 'Không thể cập nhật bài viết.');
+    throw new Error(formatUserError(data?.error, 'Không thể cập nhật bài viết.'));
   }
 
   return data.post as PostItem;
@@ -111,6 +112,6 @@ export async function deletePost(postId: string): Promise<void> {
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error || 'Không thể xóa bài viết.');
+    throw new Error(formatUserError(data?.error, 'Không thể xóa bài viết.'));
   }
 }

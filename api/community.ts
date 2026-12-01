@@ -7,6 +7,7 @@ import {
   requireAuth,
   setCorsHeaders,
 } from './_lib/auth.js';
+import { formatSafeServerError } from './_lib/errorFormatter.js';
 import {
   createNotificationAndPush,
   isMissingTableError,
@@ -2586,7 +2587,7 @@ export default async function handler(
   } catch (err: any) {
     console.error(`Lỗi /api/community [${action}]:`, err);
     return res.status(500).json({
-      error: err?.message || 'Lỗi máy chủ xử lý tính năng cộng đồng.',
+      error: formatSafeServerError(err, 'Không thể xử lý tính năng cộng đồng lúc này. Vui lòng thử lại.'),
     });
   }
 }

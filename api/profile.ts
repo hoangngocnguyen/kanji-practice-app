@@ -6,6 +6,7 @@ import {
   sanitizeHttpAvatarUrl,
   setCorsHeaders,
 } from './_lib/auth.js';
+import { formatSafeServerError } from './_lib/errorFormatter.js';
 
 export default async function handler(req: VercelRequest | any, res: VercelResponse | any) {
   setCorsHeaders(res);
@@ -107,6 +108,8 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
     return res.status(405).json({ error: 'Phương thức không được hỗ trợ.' });
   } catch (err: any) {
     console.error('Lỗi /api/profile:', err);
-    return res.status(500).json({ error: err?.message || 'Lỗi xử lý thông tin tài khoản.' });
+    return res.status(500).json({
+      error: formatSafeServerError(err, 'Không thể xử lý thông tin tài khoản lúc này.'),
+    });
   }
 }

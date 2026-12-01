@@ -1149,7 +1149,10 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                     decomposition={decomposition}
                     onSelectKanji={(k) => openNestedKanji(k)}
                   />
-                  <MnemonicStoryCard decomposition={decomposition} />
+                  <MnemonicStoryCard
+                    decomposition={decomposition}
+                    meaning={detail?.meanings?.join(', ')}
+                  />
                 </>
               ) : (
                 <div className="py-12 text-center text-slate-400 text-xs animate-pulse">

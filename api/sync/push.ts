@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { ensureUserProfile, requireAuth, setCorsHeaders } from '../_lib/auth.js';
+import { formatSafeServerError } from '../_lib/errorFormatter.js';
 import {
   computeServerDeckHash,
   folderToDbRow,
@@ -153,6 +154,8 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
     });
   } catch (err: any) {
     console.error('Lỗi /api/sync/push:', err);
-    return res.status(500).json({ error: err?.message || 'Lỗi ghi đè dữ liệu lên Cloud.' });
+    return res.status(500).json({
+      error: formatSafeServerError(err, 'Không thể tải dữ liệu lên Cloud lúc này.'),
+    });
   }
 }

@@ -1,4 +1,5 @@
 import { getSupabaseAccessToken } from '../utils/supabaseClient';
+import { formatUserError } from '../utils/errorFormatter';
 
 export interface PublicUserSummary {
   id: string;
@@ -110,7 +111,7 @@ async function communityRequest<T>(
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error || `Lỗi máy chủ (${res.status}).`);
+    throw new Error(formatUserError(data?.error, 'Không thể kết nối tính năng cộng đồng lúc này.'));
   }
 
   return data as T;

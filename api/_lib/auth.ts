@@ -1,5 +1,6 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { getSupabaseAdmin, isServerSupabaseConfigured } from './supabaseAdmin.js';
+import { formatSafeServerError } from './errorFormatter.js';
 
 export function setCorsHeaders(res: any) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -53,8 +54,9 @@ export async function requireAuth(req: any, res: any): Promise<AuthContext | nul
       supabaseAdmin,
     };
   } catch (err: any) {
+    console.error('Lỗi xác thực Supabase:', err);
     res.status(500).json({
-      error: err?.message || 'Lỗi xác thực người dùng với Supabase.',
+      error: formatSafeServerError(err, 'Không thể xác thực tài khoản lúc này. Vui lòng thử lại.'),
       code: 'AUTH_INTERNAL_ERROR',
     });
     return null;

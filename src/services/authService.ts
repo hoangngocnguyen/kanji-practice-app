@@ -7,6 +7,7 @@ import {
   signUpWithSupabase,
   supabase,
 } from '../utils/supabaseClient';
+import { formatUserError } from '../utils/errorFormatter';
 
 export interface UserProfile {
   id: string;
@@ -56,7 +57,7 @@ export function mapSupabaseAuthError(err: any): string {
   if (raw.includes('access_denied')) {
     return 'Bạn đã hủy đăng nhập Google.';
   }
-  return err?.message || 'Đã xảy ra lỗi xác thực. Vui lòng thử lại.';
+  return formatUserError(err, 'Đã xảy ra lỗi xác thực. Vui lòng thử lại.');
 }
 
 export async function loginAccount(email: string, password: string) {
@@ -119,7 +120,7 @@ export async function fetchUserProfile(): Promise<UserProfile> {
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error || 'Không thể tải thông tin tài khoản.');
+    throw new Error(formatUserError(data?.error, 'Không thể tải thông tin tài khoản.'));
   }
 
   return data as UserProfile;
@@ -142,7 +143,7 @@ export async function updateUserDisplayName(displayName: string): Promise<UserPr
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error || 'Không thể cập nhật tên hiển thị.');
+    throw new Error(formatUserError(data?.error, 'Không thể cập nhật tên hiển thị.'));
   }
 
   // Refresh client session metadata so Header avatar updates immediately

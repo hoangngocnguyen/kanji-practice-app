@@ -579,19 +579,8 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                 </div>
 
                 {!isFlipped ? (
-                  <div className="flex flex-col items-center gap-3 pt-2">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setIsFlipped(true);
-                      }}
-                      className="px-6 py-3 text-xs sm:text-sm font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl inline-flex items-center gap-2 cursor-pointer min-h-[44px]"
-                    >
-                      <Eye className="w-4 h-4" />
-                      <span>Lật xem đáp án &amp; ví dụ (Space)</span>
-                    </button>
-                    <span className="text-[11px] text-slate-400">
+                  <div className="text-center pt-2 pb-4">
+                    <span className="text-xs text-slate-400 italic">
                       Nhấp vào thẻ hoặc nhấn Space để lật
                     </span>
                   </div>

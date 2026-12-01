@@ -1,5 +1,6 @@
 import { SrsRating } from '../types/deck';
 import { getSupabaseAccessToken } from '../utils/supabaseClient';
+import { formatUserError } from '../utils/errorFormatter';
 
 export interface DailyActivityRecord {
   reviewed: number;
@@ -451,7 +452,7 @@ export async function apiGetStreakLeaderboard(
   );
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error || 'Không thể tải bảng xếp hạng Streak.');
+    throw new Error(formatUserError(data?.error, 'Không thể tải bảng xếp hạng Streak.'));
   }
   return {
     tableReady: Boolean(data?.tableReady),

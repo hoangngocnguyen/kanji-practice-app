@@ -5,6 +5,7 @@ import {
   StudyFolder,
 } from '../types/deck';
 import { getSupabaseAccessToken } from '../utils/supabaseClient';
+import { formatUserError } from '../utils/errorFormatter';
 
 export const STORAGE_SYNC_META_KEY = 'kanji_sync_meta_v1';
 export const STORAGE_SYNC_BASELINE_KEY = 'kanji_sync_baseline_v1';
@@ -287,7 +288,9 @@ async function authorizedFetch(url: string, init: RequestInit = {}) {
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {
-    const err: any = new Error(data?.error || `Lỗi đồng bộ (${res.status}).`);
+    const err: any = new Error(
+      formatUserError(data?.error, 'Không thể đồng bộ dữ liệu Cloud lúc này.')
+    );
     err.status = res.status;
     err.code = data?.code;
     throw err;

@@ -1,4 +1,5 @@
 import { getSupabaseAccessToken } from '../utils/supabaseClient';
+import { formatUserError } from '../utils/errorFormatter';
 
 export const FRIEND_STREAKS_UPDATED_EVENT = 'lk-friend-streaks-updated';
 
@@ -112,7 +113,7 @@ export async function apiGetFriendStreaksHub(): Promise<FriendStreaksHubData> {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error || 'Không thể tải danh sách Streak bạn bè.');
+    throw new Error(formatUserError(data?.error, 'Không thể tải danh sách Streak bạn bè.'));
   }
   return data as FriendStreaksHubData;
 }
@@ -131,7 +132,7 @@ export async function apiGetFriendStreakInvitePreview(
   );
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error || 'Không thể tải thông tin lời mời nối Streak.');
+    throw new Error(formatUserError(data?.error, 'Không thể tải thông tin lời mời nối Streak.'));
   }
   return data as FriendStreakInvitePreview;
 }
@@ -157,7 +158,7 @@ export async function apiCreateFriendStreakInvite(
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error || 'Không thể tạo lời mời nối Streak.');
+    throw new Error(formatUserError(data?.error, 'Không thể tạo lời mời nối Streak.'));
   }
   return data;
 }
@@ -182,7 +183,7 @@ export async function apiRespondFriendStreakInvite(params: {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error || 'Không thể xử lý lời mời nối Streak.');
+    throw new Error(formatUserError(data?.error, 'Không thể xử lý lời mời nối Streak.'));
   }
   return data;
 }
@@ -203,7 +204,7 @@ export async function apiNudgeFriendStreak(pairId: string): Promise<void> {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error || 'Không thể gửi nhắc học lúc này.');
+    throw new Error(formatUserError(data?.error, 'Không thể gửi nhắc học lúc này.'));
   }
 }
 
@@ -227,7 +228,7 @@ export async function apiRescueFriendStreak(pairId: string): Promise<{
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error || 'Không thể cứu Streak cho bạn bè lúc này.');
+    throw new Error(formatUserError(data?.error, 'Không thể cứu Streak cho bạn bè lúc này.'));
   }
   return data;
 }
@@ -248,6 +249,6 @@ export async function apiEndFriendStreak(pairId: string): Promise<void> {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error || 'Không thể ngắt kết nối Streak bạn bè.');
+    throw new Error(formatUserError(data?.error, 'Không thể ngắt kết nối Streak bạn bè.'));
   }
 }

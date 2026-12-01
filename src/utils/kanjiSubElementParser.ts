@@ -1,6 +1,7 @@
 import { RadicalComponent, RadicalPositionType, KanjiDecomposition } from '../types/radical';
 import { RADICALS_LIST, KANJI_DECOMPOSITIONS } from '../data/radicalsData';
 import { KANJI_DICTIONARY, SINO_VIETNAMESE_MAP } from '../data/kanjiDictionary';
+import { getStaticMnemonicSync, preloadStaticMnemonics } from '../services/mnemonicService';
 
 const DECOMPOSITION_CACHE = new Map<string, KanjiDecomposition>();
 
@@ -670,7 +671,11 @@ export async function fetchAndDecomposeKanji(
     return DECOMPOSITION_CACHE.get(kanji)!;
   }
 
+  // Ensure static bundled mnemonics are loaded before resolving decomposition
+  await preloadStaticMnemonics();
+
   const staticPreset = KANJI_DECOMPOSITIONS[kanji];
+  const staticStory = getStaticMnemonicSync(kanji);
   const resolvedHv = hanVietName || SINO_VIETNAMESE_MAP[kanji] || staticPreset?.hanViet || '';
 
   // 1. Ưu tiên Fetch KanjiVG SVG online để phân rã đệ quy đầy đủ tới tận bộ phận gốc (không giới hạn cấp)
@@ -700,6 +705,7 @@ export async function fetchAndDecomposeKanji(
         directComponents,
         components: activeComponents,
         mnemonicStory:
+          staticStory ||
           staticPreset?.mnemonicStory ||
           (storyParts.length > 0
             ? `Ghi nhớ chữ ${kanji}${resolvedHv ? ' (' + resolvedHv + ')' : ''} bằng cách kết hợp các bộ phận: ${storyParts.join(', ')}.`

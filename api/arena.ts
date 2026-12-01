@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { createHash } from 'node:crypto';
 import { optionalAuth, requireAuth, setCorsHeaders } from './_lib/auth.js';
 import { getSupabaseAdmin, isServerSupabaseConfigured } from './_lib/supabaseAdmin.js';
+import { formatSafeServerError } from './_lib/errorFormatter.js';
 
 function getAdminOnly(res: any): SupabaseClient | null {
   if (!isServerSupabaseConfigured()) {
@@ -1003,8 +1004,9 @@ export default async function handler(
 
     return res.status(400).json({ error: `Action '${action}' không được hỗ trợ.` });
   } catch (err: any) {
+    console.error('Lỗi /api/arena:', err);
     return res.status(500).json({
-      error: err?.message || 'Lỗi máy chủ Đấu trường Kanji.',
+      error: formatSafeServerError(err, 'Không thể kết nối Đấu trường Kanji lúc này. Vui lòng thử lại.'),
     });
   }
 }

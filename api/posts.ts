@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { optionalAuth, requireAuth, setCorsHeaders } from './_lib/auth.js';
+import { formatSafeServerError } from './_lib/errorFormatter.js';
 
 const DEFAULT_SEED_POSTS = [
   {
@@ -229,6 +230,8 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
     return res.status(405).json({ error: 'Phương thức không được hỗ trợ.' });
   } catch (err: any) {
     console.error('Lỗi /api/posts:', err);
-    return res.status(500).json({ error: err?.message || 'Lỗi xử lý bảng tin.' });
+    return res.status(500).json({
+      error: formatSafeServerError(err, 'Không thể tải hoặc cập nhật bảng tin lúc này.'),
+    });
   }
 }

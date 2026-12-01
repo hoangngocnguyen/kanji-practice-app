@@ -6,6 +6,7 @@ import {
   getVapidConfig,
   isMissingTableError,
 } from './_lib/notifications.js';
+import { formatSafeServerError } from './_lib/errorFormatter.js';
 
 function getTodayVn(): string {
   return new Intl.DateTimeFormat('en-CA', {
@@ -342,7 +343,7 @@ export default async function handler(
   } catch (err: any) {
     console.error(`Lỗi /api/notifications [${action}]:`, err);
     return res.status(500).json({
-      error: err?.message || 'Lỗi máy chủ xử lý thông báo.',
+      error: formatSafeServerError(err, 'Không thể tải hoặc cập nhật thông báo lúc này.'),
     });
   }
 }

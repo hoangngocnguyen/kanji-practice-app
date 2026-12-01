@@ -25,6 +25,7 @@ import {
   sanitizeKanjiDetail,
 } from '../utils/kanjiApi';
 import { speakJapanese } from '../utils/speech';
+import { resolveBestMnemonicText } from '../services/mnemonicService';
 
 export interface DrillCompoundSeed {
   word: string;
@@ -322,11 +323,13 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
           cleanMeanings.slice(0, 3).join(', ') ||
           (hv ? `Chữ Hán ${hv}` : 'Lắp ghép theo cấu tạo bộ thủ');
 
+        const bestStory = await resolveBestMnemonicText(char, dec.mnemonicStory);
+
         questions.push({
           kanji: char,
           hanViet: hv,
           meaning,
-          mnemonicStory: dec.mnemonicStory,
+          mnemonicStory: bestStory,
           requiredGlyphs: cleanParts.map((p) => p.glyph),
           trayTiles: buildRadicalTray(char, cleanParts),
         });

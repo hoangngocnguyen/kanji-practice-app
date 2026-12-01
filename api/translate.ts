@@ -1,5 +1,6 @@
 import dns from 'node:dns';
 import { GoogleGenAI } from '@google/genai';
+import { formatSafeServerError } from './_lib/errorFormatter.js';
 
 try {
   dns.setDefaultResultOrder('ipv4first');
@@ -172,23 +173,14 @@ QUY TẮC BẮT BUỘC:
 3. Nếu văn bản là thành ngữ, tục ngữ, quán dụng ngữ: hãy dịch đúng nghĩa bóng kết hợp giải nghĩa sâu sắc (ví dụ: 七転び八起き -> Thất chuyển bát khởi: Bảy lần ngã, tám lần đứng dậy).
 4. Giữ đúng sắc thái trang trọng/thân mật và ngữ pháp của câu gốc.`;
 
-    let response;
-    try {
-      response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: prompt,
-      });
-    } catch (modelErr) {
-      console.warn('gemini-2.5-flash gặp lỗi, thử chuyển sang gemini-3.8-flash:', modelErr);
-      response = await ai.models.generateContent({
-        model: 'gemini-3.8-flash',
-        contents: prompt,
-      });
-    }
+    const response = await ai.models.generateContent({
+      model: 'gemini-4-hydrogen',
+      contents: prompt,
+    });
 
     const translatedText = response.text?.trim() || '';
     if (!translatedText) {
-      throw new Error('AI không tạo được nội dung dịch hợp lệ');
+      throw new Error('Không thể tạo bản dịch phù hợp.');
     }
 
     return res.status(200).json({
@@ -208,7 +200,7 @@ QUY TẮC BẮT BUỘC:
     }
 
     return res.status(500).json({
-      error: err.message || 'Lỗi khi dịch thuật qua Gemini AI',
+      error: formatSafeServerError(err, 'Không thể dịch văn bản lúc này. Vui lòng thử lại sau.'),
     });
   }
 }

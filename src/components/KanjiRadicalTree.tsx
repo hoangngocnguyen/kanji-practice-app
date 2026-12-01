@@ -315,6 +315,7 @@ export const KanjiRadicalTree: React.FC<KanjiRadicalTreeProps> = ({
 
   const handleSelectNode = useCallback(
     (comp: RadicalComponent, pathKey: string) => {
+      if (hasPannedRef.current) return;
       if (selectedPath === pathKey) {
         setSelectedPath(null);
         setActiveRadical(null);
@@ -342,13 +343,23 @@ export const KanjiRadicalTree: React.FC<KanjiRadicalTreeProps> = ({
     viewportRef.current?.scrollTo({ left: 0, top: 0, behavior: 'smooth' });
   };
 
-  // Kéo di chuyển bằng nút chuột phải (Right-click Grab & Pan)
+  const hasPannedRef = useRef(false);
+
+  // Kéo di chuyển bằng chuột (Left / Right / Middle click Grab & Pan)
   const handleViewportMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.button !== 2 && e.button !== 1) return;
+    if (e.button !== 0 && e.button !== 1 && e.button !== 2) return;
     const viewport = viewportRef.current;
     if (!viewport) return;
 
-    e.preventDefault();
+    const target = e.target as HTMLElement;
+    if (
+      e.button === 0 &&
+      (target.closest('button') || target.closest('input') || target.closest('select'))
+    ) {
+      return;
+    }
+
+    hasPannedRef.current = false;
     panOriginRef.current = {
       startX: e.clientX,
       startY: e.clientY,
@@ -368,8 +379,13 @@ export const KanjiRadicalTree: React.FC<KanjiRadicalTreeProps> = ({
 
       const dx = e.clientX - origin.startX;
       const dy = e.clientY - origin.startY;
-      viewport.scrollLeft = origin.scrollLeft - dx;
-      viewport.scrollTop = origin.scrollTop - dy;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+        hasPannedRef.current = true;
+      }
+      if (hasPannedRef.current) {
+        viewport.scrollLeft = origin.scrollLeft - dx;
+        viewport.scrollTop = origin.scrollTop - dy;
+      }
     };
 
     const stopPanning = () => {
@@ -512,7 +528,7 @@ export const KanjiRadicalTree: React.FC<KanjiRadicalTreeProps> = ({
           <span className="inline-flex items-center gap-1.5">
             <Hand className="w-3.5 h-3.5 text-teal-700 shrink-0" />
             <span>
-              Giữ <strong className="font-semibold text-slate-700">chuột phải</strong> và kéo để
+              Giữ <strong className="font-semibold text-slate-700">chuột trái hoặc phải</strong> và kéo để
               di chuyển sơ đồ · Bấm <strong className="font-semibold text-slate-700">+ / −</strong>{' '}
               để gấp gọn hoặc mở nhánh
             </span>

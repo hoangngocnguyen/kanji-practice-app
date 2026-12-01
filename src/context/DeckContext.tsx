@@ -9,6 +9,7 @@ import React, {
 } from 'react';
 import { User } from '@supabase/supabase-js';
 import { useLocation } from 'react-router-dom';
+import { formatUserError } from '../utils/errorFormatter';
 import {
   CardExampleSentence,
   CompoundWordCard,
@@ -2103,9 +2104,9 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const snap = await apiForcePullSync();
       setCloudSnapshot(snap);
       return snap;
-    } catch (err: any) {
+    } catch (err: unknown) {
       setCloudSnapshotError(
-        err?.message || 'Không thể tải dữ liệu xem trước từ Cloud.'
+        formatUserError(err, 'Không thể tải dữ liệu xem trước từ Cloud.')
       );
       return null;
     } finally {
@@ -2172,9 +2173,9 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
         `Đã tải ${curFolders.length} thư mục (${curItems.length} Kanji) từ máy lên Cloud (v${pushRes.syncVersion}).`
       );
       refreshProfile();
-    } catch (err: any) {
+    } catch (err: unknown) {
       setSyncStatus('error');
-      setSyncError(err?.message || 'Lỗi tải dữ liệu lên Cloud.');
+      setSyncError(formatUserError(err, 'Lỗi tải dữ liệu lên Cloud.'));
       throw err;
     }
   }, [openAuthGuard, refreshProfile, updateSyncMeta]);
@@ -2215,9 +2216,9 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
         `Đã tải ${pullRes.folders.length} thư mục (${pullRes.items.length} Kanji) từ Cloud về máy (v${pullRes.syncVersion}).`
       );
       refreshProfile();
-    } catch (err: any) {
+    } catch (err: unknown) {
       setSyncStatus('error');
-      setSyncError(err?.message || 'Lỗi tải dữ liệu từ Cloud.');
+      setSyncError(formatUserError(err, 'Lỗi tải dữ liệu từ Cloud.'));
       throw err;
     }
   }, [syncConflict, openAuthGuard, applyServerSnapshot, refreshProfile]);
@@ -2277,9 +2278,9 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
           syncGateReadyCallbackRef.current = null;
           pendingCallback();
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         setSyncStatus('error');
-        setSyncError(err?.message || 'Lỗi khi hoàn tất gộp dữ liệu.');
+        setSyncError(formatUserError(err, 'Lỗi khi hoàn tất gộp dữ liệu.'));
         throw err;
       }
     },
@@ -2344,9 +2345,9 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
         syncGateReadyCallbackRef.current = null;
         pendingCallback();
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setSyncStatus('error');
-      setSyncError(err?.message || 'Không thể gộp dữ liệu 2 chiều.');
+      setSyncError(formatUserError(err, 'Không thể gộp dữ liệu 2 chiều.'));
       throw err;
     }
   }, [openAuthGuard, applyServerSnapshot, refreshProfile]);
@@ -2763,8 +2764,8 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
           // 'conflict' from /api/sync/check -> automatically resolve via Git-style 3-way merge!
           return await executeThreeWayMergeWithRetry(checkRes.reason);
-        } catch (err: any) {
-          const message = err?.message || 'Lỗi kiểm tra đồng bộ Cloud.';
+        } catch (err: unknown) {
+          const message = formatUserError(err, 'Lỗi kiểm tra đồng bộ Cloud.');
           setSyncStatus('error');
           setSyncError(message);
           return { outcome: 'error', errorText: message };

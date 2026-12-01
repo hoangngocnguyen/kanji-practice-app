@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { ensureUserProfile, requireAuth, setCorsHeaders } from '../_lib/auth.js';
+import { formatSafeServerError } from '../_lib/errorFormatter.js';
 
 export type SyncCheckDecision = 'up_to_date' | 'auto_push' | 'auto_pull' | 'conflict';
 
@@ -152,6 +153,8 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
     });
   } catch (err: any) {
     console.error('Lỗi /api/sync/check:', err);
-    return res.status(500).json({ error: err?.message || 'Lỗi kiểm tra trạng thái đồng bộ.' });
+    return res.status(500).json({
+      error: formatSafeServerError(err, 'Không thể kiểm tra trạng thái đồng bộ lúc này.'),
+    });
   }
 }

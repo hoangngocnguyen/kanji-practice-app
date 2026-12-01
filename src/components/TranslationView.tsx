@@ -14,6 +14,7 @@ import { useKanji } from '../context/KanjiContext';
 import { translateWithDetails, TranslationEngine } from '../utils/translation';
 import { speakJapanese } from '../utils/speech';
 import { useNavigate } from 'react-router-dom';
+import { formatUserError } from '../utils/errorFormatter';
 
 export const TranslationView: React.FC = () => {
   const { inputText, setInputText } = useKanji();
@@ -35,8 +36,8 @@ export const TranslationView: React.FC = () => {
       const res = await translateWithDetails(inputText, targetEngine);
       setTranslatedText(res.text);
       setSourceName(res.source);
-    } catch (err: any) {
-      setError(err.message || 'Không thể kết nối máy chủ dịch thuật');
+    } catch (err: unknown) {
+      setError(formatUserError(err, 'Không thể kết nối máy chủ dịch thuật lúc này.'));
     } finally {
       setIsTranslating(false);
     }

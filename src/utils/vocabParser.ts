@@ -152,10 +152,10 @@ export function parseVocabJson(raw: string): ParseVocabResult {
   let parsed: any;
   try {
     parsed = JSON.parse(cleaned);
-  } catch (err: any) {
+  } catch {
     return {
       items: [],
-      errors: [`JSON không hợp lệ: ${err?.message || 'Lỗi cú pháp'}`],
+      errors: ['Dữ liệu JSON chưa đúng định dạng (hãy kiểm tra lại dấu phẩy hoặc dấu ngoặc).'],
     };
   }
 

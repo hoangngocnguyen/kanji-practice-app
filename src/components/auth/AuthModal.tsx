@@ -19,6 +19,7 @@ import {
   loginAccount,
   registerAccount,
 } from '../../services/authService';
+import { formatUserError } from '../../utils/errorFormatter';
 
 export const AuthModal: React.FC = () => {
   const {
@@ -110,8 +111,8 @@ export const AuthModal: React.FC = () => {
         });
         await refreshProfile();
         closeAuthModal();
-      } catch (err: any) {
-        setError(err?.message || 'Không thể hoàn tất đăng nhập Google.');
+      } catch (err: unknown) {
+        setError(formatUserError(err, 'Không thể hoàn tất đăng nhập Google.'));
       } finally {
         setGoogleLoading(false);
       }
@@ -183,7 +184,7 @@ export const AuthModal: React.FC = () => {
         popup.close();
       } catch {}
       setGoogleLoading(false);
-      setError(err?.message || 'Không thể mở đăng nhập Google.');
+      setError(formatUserError(err, 'Không thể mở đăng nhập Google.'));
     }
   };
 
@@ -222,8 +223,8 @@ export const AuthModal: React.FC = () => {
           setMode('login');
         }
       }
-    } catch (err: any) {
-      setError(err?.message || 'Không thể xác thực tài khoản.');
+    } catch (err: unknown) {
+      setError(formatUserError(err, 'Không thể xác thực tài khoản lúc này.'));
     } finally {
       setLoading(false);
     }
