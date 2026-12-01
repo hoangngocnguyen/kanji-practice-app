@@ -6,7 +6,6 @@ import {
   Copy,
   Check,
   Trash2,
-  Sparkles,
   ArrowRight,
   BookOpen,
   Volume2

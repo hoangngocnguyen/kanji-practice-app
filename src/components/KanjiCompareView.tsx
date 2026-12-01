@@ -17,7 +17,6 @@ import {
   ChevronRight,
   ChevronDown,
   ChevronUp,
-  Star,
   GitBranch,
 } from 'lucide-react';
 import { useKanji } from '../context/KanjiContext';
@@ -674,8 +673,7 @@ export const KanjiCompareView: React.FC = () => {
                             Tách bộ thủ
                           </span>
                           {decomp?.isSelfRadical ? (
-                            <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-900 border border-amber-300 flex items-center gap-0.5">
-                              <Star className="w-2.5 h-2.5 fill-amber-600 text-amber-600" />
+                            <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-900 border border-amber-300">
                               Bộ thủ độc lập
                             </span>
                           ) : decomp && (decomp.directComponents || decomp.components).length > 0 ? (

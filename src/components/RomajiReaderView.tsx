@@ -6,7 +6,6 @@ import {
   Check,
   Volume2,
   Trash2,
-  Sparkles,
   ArrowRight
 } from 'lucide-react';
 import { useKanji } from '../context/KanjiContext';

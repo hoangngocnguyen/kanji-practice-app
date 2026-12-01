@@ -7,7 +7,6 @@ import {
   Copy,
   Check,
   Upload,
-  Sparkles,
   AlertCircle,
   CheckCircle2,
   ListPlus,
@@ -267,9 +266,8 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
                     </>
                   ) : (
                     <>
-                      <Sparkles className="w-3.5 h-3.5 text-teal-700" />
+                      <Copy className="w-3.5 h-3.5 text-teal-700" />
                       <span>Sao chép Prompt cho AI</span>
-                      <Copy className="w-3 h-3 opacity-70" />
                     </>
                   )}
                 </button>

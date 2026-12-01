@@ -6,7 +6,6 @@ import {
   RefreshCw,
   HelpCircle,
   ArrowRight,
-  Sparkles,
   BookOpen
 } from 'lucide-react';
 import { useKanji } from '../context/KanjiContext';

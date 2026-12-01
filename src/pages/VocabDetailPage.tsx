@@ -11,12 +11,12 @@ import {
   FolderInput,
   FolderPlus,
   HelpCircle,
+  Layers,
   Link2,
   PenLine,
   Play,
   Plus,
   Search,
-  Sparkles,
   Trash2,
   Upload,
   Volume2,
@@ -506,7 +506,7 @@ export const VocabDetailPage: React.FC = () => {
               disabled={scopeCards.length === 0}
               className="px-3 py-2.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 disabled:opacity-45 border border-teal-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <Sparkles className="w-3.5 h-3.5 text-teal-700" />
+              <Layers className="w-3.5 h-3.5 text-teal-700" />
               <span>Cloze Anki</span>
             </button>
           </div>

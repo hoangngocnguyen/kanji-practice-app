@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, AlertCircle, Info } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Info } from 'lucide-react';
 import { ToastInfo } from '../types/kanji';
 
 interface ToastProps {
@@ -20,7 +20,7 @@ export const Toast: React.FC<ToastProps> = ({ toast }) => {
             : 'bg-slate-800 text-white border-slate-700 shadow-slate-900/30'
         }`}
       >
-        {toast.type === 'success' && <Sparkles className="w-4 h-4 shrink-0 text-amber-300" />}
+        {toast.type === 'success' && <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-300" />}
         {toast.type === 'error' && <AlertCircle className="w-4 h-4 shrink-0" />}
         {toast.type === 'info' && <Info className="w-4 h-4 shrink-0 text-sky-300" />}
         <span>{toast.text}</span>

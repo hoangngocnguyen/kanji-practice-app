@@ -13,7 +13,6 @@ import {
   PenLine,
   RotateCcw,
   RotateCw,
-  Sparkles,
   ThumbsUp,
   Volume2,
   X,
@@ -1519,7 +1518,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                   </div>
                 ) : (
                   <div className="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-2 text-xs text-slate-600">
-                    <Sparkles className="w-6 h-6 text-teal-600 mx-auto" />
+                    <BookOpen className="w-6 h-6 text-teal-600 mx-auto" />
                     <p>
                       Từ <strong className="font-kanji text-sm">{currentCard.word}</strong> chỉ có
                       1 ký tự và chưa có câu ví dụ cho Cloze. Hãy thêm câu ví dụ hoặc chuyển sang

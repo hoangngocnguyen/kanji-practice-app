@@ -20,7 +20,6 @@ import {
   MousePointerClick,
   ListPlus,
   Download,
-  Sparkles,
   Cloud,
   UserCheck,
   ShieldCheck,
@@ -209,7 +208,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
 
                 <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-teal-900">
-                    <Sparkles className="w-4 h-4 text-teal-600" />
+                    <Layers className="w-4 h-4 text-teal-600" />
                     Ôn tập Flashcard SRS tập trung
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed">

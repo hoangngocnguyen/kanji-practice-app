@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   X,
   BookOpen,
-  Sparkles,
   Copy,
   FileSpreadsheet,
   Printer,
@@ -186,7 +185,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
 
                 <div className="p-3.5 bg-gradient-to-r from-teal-50 to-indigo-50/50 rounded-xl border border-teal-200 shadow-2xs space-y-2 md:col-span-2">
                   <div className="flex items-center gap-2 text-teal-800 font-bold text-xs sm:text-sm">
-                    <Sparkles className="w-4 h-4 text-amber-500" />
+                    <Languages className="w-4 h-4 text-teal-600" />
                     Bộ Gõ IME Nhật Bản: Romaji → Hiragana → Kanji Trực Tiếp (Phím Space / Tab)
                   </div>
                   <p className="text-slate-600 text-xs leading-relaxed">
@@ -207,7 +206,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
 
                 <div className="p-3.5 bg-white rounded-xl border border-slate-200 shadow-2xs space-y-2 md:col-span-2">
                   <div className="flex items-center gap-2 text-teal-700 font-semibold text-xs sm:text-sm">
-                    <Sparkles className="w-4 h-4 text-teal-600" />
+                    <ChevronRight className="w-4 h-4 text-teal-600" />
                     Điều Hướng Trái / Phải Nhanh Giữa Các Chữ (Phím ← / →)
                   </div>
                   <p className="text-slate-600 text-xs leading-normal">
@@ -281,7 +280,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
             <div className="space-y-4 animate-in fade-in duration-150">
               <div className="bg-gradient-to-br from-purple-50 to-teal-50/50 p-4 rounded-xl border border-purple-100">
                 <h3 className="font-bold text-purple-900 text-sm sm:text-base flex items-center gap-2 mb-1">
-                  <Sparkles className="w-4 h-4 text-purple-600" />
+                  <Camera className="w-4 h-4 text-purple-600" />
                   3. Quét Ảnh OCR Chữ Hán & Dịch Câu Tự Động
                 </h3>
                 <p className="text-slate-600 leading-relaxed">

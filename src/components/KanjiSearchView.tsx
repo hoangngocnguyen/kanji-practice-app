@@ -7,7 +7,6 @@ import {
   Table as TableIcon,
   Grid as GridIcon,
   BookOpen,
-  Sparkles,
   ExternalLink,
   Languages
 } from 'lucide-react';

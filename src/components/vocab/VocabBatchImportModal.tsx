@@ -9,7 +9,6 @@ import {
   FileText,
   FolderKanban,
   ListPlus,
-  Sparkles,
   Upload,
   X,
 } from 'lucide-react';
@@ -337,7 +336,7 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
                     </>
                   ) : (
                     <>
-                      <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                      <Copy className="w-3.5 h-3.5 text-amber-600" />
                       <span>Chép Prompt nhờ AI tạo JSON</span>
                     </>
                   )}
