@@ -65,7 +65,7 @@ async function startServer() {
   } else {
     // Mount Vite dev server middlewares
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, hmr: false },
       appType: 'spa',
     });
     app.use(vite.middlewares);

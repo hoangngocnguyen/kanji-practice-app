@@ -1257,39 +1257,30 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
             </div>
 
             {/* 3. Bottom Thumb-Zone Action Bar */}
-            <div className="w-full space-y-2 shrink-0">
-              {!isFlipped ? (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handlePrevCard}
-                    disabled={currentIndex <= 0}
-                    className="sm:hidden min-w-[44px] h-11 rounded-xl bg-white border border-slate-200 text-slate-700 disabled:opacity-30 flex items-center justify-center shrink-0"
-                    aria-label="Thẻ trước"
-                  >
-                    <ChevronLeft className="w-5 h-5" />
-                  </button>
+            {!isFlipped ? (
+              <div className="w-full flex sm:hidden items-center justify-between gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handlePrevCard}
+                  disabled={currentIndex <= 0}
+                  className="flex-1 h-10 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 disabled:opacity-30 flex items-center justify-center gap-1"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  <span>Thẻ trước</span>
+                </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setIsFlipped(true)}
-                    className="flex-1 h-11 bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs sm:text-[13px] rounded-xl transition-colors cursor-pointer"
-                  >
-                    Hiện đáp án (Space)
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleNextCard}
-                    disabled={currentIndex >= queue.length - 1}
-                    className="sm:hidden min-w-[44px] h-11 rounded-xl bg-white border border-slate-200 text-slate-700 disabled:opacity-30 flex items-center justify-center shrink-0"
-                    aria-label="Thẻ tiếp theo"
-                  >
-                    <ChevronRight className="w-5 h-5" />
-                  </button>
-                </div>
-              ) : (
-                <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={handleNextCard}
+                  disabled={currentIndex >= queue.length - 1}
+                  className="flex-1 h-10 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 disabled:opacity-30 flex items-center justify-center gap-1"
+                >
+                  <span>Thẻ sau</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <div className="w-full space-y-2 shrink-0">
                   <div className="grid grid-cols-3 gap-2 sm:gap-3">
                     <button
                       type="button"
@@ -1356,8 +1347,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                     </button>
                   </div>
                 </div>
-              )}
-            </div>
+            )}
           </div>
         )}
       </div>

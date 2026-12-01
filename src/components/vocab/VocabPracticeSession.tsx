@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
   BookOpen,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Eye,
   HelpCircle,
   Layers,
@@ -11,8 +14,10 @@ import {
   RotateCcw,
   RotateCw,
   Sparkles,
+  ThumbsUp,
   Volume2,
   X,
+  Zap,
 } from 'lucide-react';
 import { SrsRating } from '../../types/deck';
 import { VocabCard, VocabPracticeMode } from '../../types/vocab';
@@ -50,6 +55,37 @@ const MODE_LABELS: Array<{ id: VocabPracticeMode; label: string }> = [
   { id: 'fill', label: 'Điền chỗ trống' },
   { id: 'cloze', label: 'Cloze Anki' },
 ];
+
+function getFrontWordSizeClass(word: string): string {
+  const len = Array.from(word || '').length;
+  if (len <= 3) return 'text-6xl sm:text-8xl lg:text-[116px]';
+  if (len <= 5) return 'text-5xl sm:text-7xl lg:text-8xl';
+  if (len <= 8) return 'text-4xl sm:text-6xl lg:text-7xl';
+  return 'text-3xl sm:text-5xl lg:text-6xl';
+}
+
+function getBackWordSizeClass(word: string): string {
+  const len = Array.from(word || '').length;
+  if (len <= 2) return 'text-5xl sm:text-6xl lg:text-7xl';
+  if (len <= 4) return 'text-4xl sm:text-5xl lg:text-[52px]';
+  if (len <= 7) return 'text-3xl sm:text-4xl lg:text-[42px]';
+  return 'text-2xl sm:text-3xl lg:text-4xl';
+}
+
+function renderHighlightedSentence(sentence: string, targets: string[]) {
+  const target = targets.find((t) => t && sentence.includes(t));
+  if (!target) return sentence;
+  return sentence.split(target).map((seg, idx, arr) => (
+    <React.Fragment key={idx}>
+      {seg}
+      {idx < arr.length - 1 && (
+        <span className="text-teal-700 font-black underline decoration-teal-300 underline-offset-2">
+          {target}
+        </span>
+      )}
+    </React.Fragment>
+  ));
+}
 
 export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   title,
@@ -126,6 +162,12 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     },
     [submitCardReview]
   );
+
+  const goPrev = useCallback(() => {
+    if (currentIndex <= 0) return;
+    setCurrentIndex((i) => i - 1);
+    resetCardInteractionState();
+  }, [currentIndex, resetCardInteractionState]);
 
   const goNext = useCallback(() => {
     if (currentIndex + 1 >= sessionCards.length) {
@@ -308,6 +350,15 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
         if (e.code === 'Space') {
           e.preventDefault();
           setIsFlipped((v) => !v);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          goPrev();
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          if (currentIndex + 1 < sessionCards.length) {
+            setCurrentIndex((i) => i + 1);
+            resetCardInteractionState();
+          }
         } else if (isFlipped && e.key === '1') {
           handleFlashcardRate('hard');
         } else if (isFlipped && e.key === '2') {
@@ -337,13 +388,17 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     onExit,
     isFinished,
     currentCard,
+    currentIndex,
+    sessionCards.length,
     mode,
     isFlipped,
     handleFlashcardRate,
     quizOptions,
     selectedOptionId,
     handlePickQuizOption,
+    goPrev,
     goNext,
+    resetCardInteractionState,
     effectiveClozeKind,
     sentenceClozeRevealed,
   ]);
@@ -395,11 +450,15 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     ? 100
     : Math.round(((currentIndex + 1) / sessionCards.length) * 100);
   const missedCards = cards.filter((c) => missedCardIds.includes(c.id));
+  const isFullStageFlashcard = mode === 'flashcard' && !isFinished && Boolean(currentCard);
+  const srsIntervals = currentCard
+    ? previewNextIntervals(currentCard.srsState, DEFAULT_SRS_CONFIG)
+    : null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-50 flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 w-screen h-[100dvh] bg-slate-50 flex flex-col overflow-hidden">
       {/* Top Bar */}
-      <header className="shrink-0 bg-white border-b border-slate-200 px-3.5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5">
+      <header className="shrink-0 bg-white border-b border-slate-200 px-3.5 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
@@ -446,7 +505,13 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
       </div>
 
       {/* Main Stage */}
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 sm:px-6 py-6 flex flex-col items-center">
+      <div
+        className={
+          isFullStageFlashcard
+            ? 'flex-1 min-h-0 overflow-hidden p-2.5 sm:p-4 lg:px-6 lg:py-4 flex flex-col justify-between gap-2.5 sm:gap-3'
+            : 'flex-1 min-h-0 overflow-y-auto overscroll-contain px-3.5 sm:px-6 py-6 flex flex-col items-center'
+        }
+      >
         {isFinished ? (
           <div className="w-full max-w-2xl bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-6 my-auto">
             <div className="text-center space-y-2">
@@ -525,135 +590,308 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
               </button>
             </div>
           </div>
-        ) : currentCard ? (
-          <div className="w-full max-w-3xl space-y-4 my-auto">
-            {/* MODE 1: FLASHCARD SRS */}
-            {mode === 'flashcard' && (
+        ) : currentCard && mode === 'flashcard' ? (
+          <div className="flex-1 min-h-0 flex flex-col justify-between gap-2.5 sm:gap-3">
+            {/* Card Row + Desktop Left/Right Arrows */}
+            <div className="flex-1 min-h-0 w-full flex items-stretch justify-center gap-2 sm:gap-3 lg:gap-4">
+              {/* Desktop Left Arrow */}
+              <button
+                type="button"
+                onClick={goPrev}
+                disabled={currentIndex <= 0}
+                className="hidden sm:flex self-center w-10 h-10 rounded-full bg-white border border-slate-200 hover:border-teal-300 hover:bg-teal-50 text-slate-600 hover:text-teal-800 disabled:opacity-30 disabled:pointer-events-none items-center justify-center shadow-2xs transition-all cursor-pointer shrink-0"
+                title="Thẻ trước (←)"
+                aria-label="Thẻ trước"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+
+              {/* Expanded Full-Height Flashcard Container */}
               <div
                 onClick={() => setIsFlipped((f) => !f)}
-                className="bg-white rounded-2xl border border-slate-200 hover:border-teal-300 p-5 sm:p-8 space-y-6 cursor-pointer select-none transition-colors"
+                className="flex-1 min-w-0 h-full bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5 lg:p-6 flex flex-col justify-between select-none cursor-pointer transition-transform duration-150 overflow-hidden"
               >
-                <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
-                  <span>{currentCard.partOfSpeech || 'Từ vựng'}</span>
+                {/* Card Metadata Header */}
+                <div className="flex items-center justify-between text-xs text-slate-500 shrink-0 pb-2 border-b border-slate-100">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="font-semibold text-teal-800 shrink-0">Thẻ Từ vựng</span>
+                    {currentCard.partOfSpeech && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="truncate">{currentCard.partOfSpeech}</span>
+                      </>
+                    )}
+                  </div>
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       speakJapanese(currentCard.reading || currentCard.word);
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 text-slate-700 hover:text-teal-800 inline-flex items-center gap-1.5 cursor-pointer font-semibold"
+                    className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-teal-700 hover:bg-teal-50 rounded-xl transition-colors cursor-pointer shrink-0"
+                    title="Nghe phát âm tiếng Nhật"
+                    aria-label="Nghe phát âm từ đang học"
                   >
-                    <Volume2 className="w-3.5 h-3.5 text-teal-700" />
-                    <span>Nghe phát âm</span>
+                    <Volume2 className="w-4 h-4" />
                   </button>
                 </div>
 
-                <div className="text-center py-6 space-y-2">
-                  <div className="font-kanji text-4xl sm:text-5xl font-black text-slate-900 tracking-tight">
-                    {currentCard.word}
-                  </div>
-                  {isFlipped && (
-                    <div className="space-y-1.5 pt-2 animate-in fade-in duration-150">
-                      <div className="flex items-center justify-center flex-wrap gap-2 text-sm">
-                        {currentCard.reading && (
-                          <span className="font-kanji font-bold text-teal-700 text-lg">
-                            {currentCard.reading}
-                          </span>
-                        )}
-                        {currentCard.hanViet && (
-                          <span className="text-xs font-bold text-slate-500 uppercase">
-                            · {currentCard.hanViet}
-                          </span>
-                        )}
+                {/* Card Center Content */}
+                <div
+                  className={`flex-1 min-h-0 flex flex-col py-2 sm:py-3 ${
+                    isFlipped
+                      ? 'overflow-y-auto sm:overflow-hidden overscroll-contain'
+                      : 'overflow-y-auto overscroll-contain'
+                  }`}
+                >
+                  {!isFlipped ? (
+                    <div className="text-center space-y-4 my-auto px-4">
+                      <div
+                        className={`font-kanji font-black text-slate-900 tracking-wide leading-tight ${getFrontWordSizeClass(
+                          currentCard.word
+                        )}`}
+                      >
+                        {currentCard.word}
                       </div>
-                      <p className="text-lg sm:text-xl font-bold text-slate-900">
-                        {currentCard.meaning}
+                      <p className="text-xs sm:text-sm text-slate-400">
+                        Chạm vào thẻ hoặc nhấn Space để lật
                       </p>
-                      {currentCard.note && (
-                        <p className="text-xs text-slate-600 max-w-lg mx-auto">
-                          {currentCard.note}
-                        </p>
-                      )}
+                    </div>
+                  ) : (
+                    <div className="w-full sm:h-full sm:min-h-0 animate-in fade-in duration-150">
+                      <div className="w-full sm:h-full sm:min-h-0 grid grid-cols-1 sm:grid-cols-[2fr_3fr] gap-4 sm:gap-0 items-stretch">
+                        {/* Left Column (40%): Vertically Centered Word + Reading + Han-Viet + Note */}
+                        <div className="sm:h-full sm:min-h-0 sm:overflow-y-auto sm:border-r sm:border-slate-100 sm:pr-6 flex flex-col">
+                          <div className="my-auto text-center space-y-2.5 py-2 w-full">
+                            <div
+                              className={`font-kanji font-black text-teal-900 leading-tight break-words ${getBackWordSizeClass(
+                                currentCard.word
+                              )}`}
+                            >
+                              {currentCard.word}
+                            </div>
+
+                            {currentCard.reading && (
+                              <div className="font-mono text-sm sm:text-base lg:text-lg font-bold text-slate-700">
+                                {currentCard.reading}
+                              </div>
+                            )}
+
+                            {currentCard.hanViet && (
+                              <div className="text-sm sm:text-base font-bold text-teal-700 uppercase">
+                                {currentCard.hanViet}
+                              </div>
+                            )}
+
+                            {currentCard.note && (
+                              <p className="text-xs sm:text-sm text-slate-600 max-w-sm mx-auto pt-1 leading-relaxed">
+                                {currentCard.note}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Right Column (60%): Meaning + Practical Example Sentences */}
+                        <div className="sm:h-full sm:min-h-0 sm:overflow-y-auto overscroll-contain sm:pl-6 sm:pr-2 flex flex-col">
+                          <div className="sm:my-auto py-1 sm:py-3 space-y-3 sm:space-y-3.5 w-full max-w-3xl mx-auto">
+                            <div className="p-3.5 sm:p-4 rounded-xl bg-teal-50/60 border border-teal-100 text-center sm:text-left">
+                              <span className="text-[11px] font-semibold text-teal-800 block mb-1">
+                                Nghĩa tiếng Việt
+                              </span>
+                              <p className="text-base sm:text-lg lg:text-xl font-bold text-slate-900 leading-snug">
+                                {currentCard.meaning}
+                              </p>
+                            </div>
+
+                            {currentCard.examples.length > 0 && (
+                              <div className="space-y-2 text-left">
+                                <div className="text-[11px] font-semibold text-slate-500">
+                                  Ví dụ áp dụng ({currentCard.examples.length})
+                                </div>
+                                <div className="rounded-xl bg-slate-50 border border-slate-200/80 divide-y divide-slate-200/70">
+                                  {currentCard.examples.map((ex) => {
+                                    const cleanJp = stripAnkiClozeTags(ex.jp);
+                                    return (
+                                      <div
+                                        key={ex.id}
+                                        className="p-3 sm:p-3.5 flex items-start gap-3"
+                                      >
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            speakJapanese(cleanJp);
+                                          }}
+                                          className="w-9 h-9 flex items-center justify-center text-slate-500 hover:text-teal-700 bg-white hover:bg-teal-50 border border-slate-200 rounded-lg cursor-pointer shrink-0 shadow-2xs transition-colors"
+                                          title="Nghe câu ví dụ"
+                                          aria-label="Nghe câu ví dụ"
+                                        >
+                                          <Volume2 className="w-4 h-4" />
+                                        </button>
+                                        <div className="space-y-1 min-w-0 flex-1">
+                                          <p className="font-kanji text-sm sm:text-base font-medium text-slate-900 leading-snug break-words">
+                                            {renderHighlightedSentence(cleanJp, [
+                                              currentCard.word,
+                                              currentCard.reading || '',
+                                            ])}
+                                          </p>
+                                          {ex.kana && (
+                                            <p className="text-xs sm:text-[13px] font-kanji text-teal-800 font-semibold leading-snug">
+                                              {ex.kana}
+                                            </p>
+                                          )}
+                                          <p className="text-xs sm:text-sm text-slate-600 leading-snug">
+                                            {ex.vi}
+                                          </p>
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>
 
-                {!isFlipped ? (
-                  <div className="text-center pt-2 pb-4">
-                    <span className="text-xs text-slate-400 italic">
-                      Nhấp vào thẻ hoặc nhấn Space để lật
+                {/* Card Footer Hint */}
+                <div className="flex items-center justify-center text-[11px] text-slate-400 shrink-0 pt-1.5 border-t border-slate-100/80">
+                  {isFlipped ? (
+                    <span>Chọn mức đánh giá bên dưới (1 · 2 · 3)</span>
+                  ) : (
+                    <span className="flex items-center gap-1">
+                      <RotateCw className="w-3 h-3" />
+                      <span>Lật thẻ</span>
                     </span>
-                  </div>
-                ) : (
-                  <div className="space-y-5 pt-2 border-t border-slate-100">
-                    {currentCard.examples.length > 0 && (
-                      <div className="space-y-2">
-                        <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                          Câu ví dụ ({currentCard.examples.length})
-                        </div>
-                        <div className="space-y-2">
-                          {currentCard.examples.map((ex) => {
-                            const cleanJp = stripAnkiClozeTags(ex.jp);
-                            return (
-                              <div
-                                key={ex.id}
-                                className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-start justify-between gap-3"
-                              >
-                                <div className="space-y-0.5 min-w-0">
-                                  <p className="font-kanji text-sm font-semibold text-slate-900">
-                                    {cleanJp}
-                                  </p>
-                                  {ex.kana && (
-                                    <p className="font-kanji text-xs text-slate-500">{ex.kana}</p>
-                                  )}
-                                  <p className="text-xs text-slate-700">{ex.vi}</p>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    speakJapanese(cleanJp);
-                                  }}
-                                  className="p-1.5 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-white cursor-pointer shrink-0"
-                                  title="Nghe câu ví dụ"
-                                >
-                                  <Volume2 className="w-4 h-4" />
-                                </button>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
+                  )}
+                </div>
+              </div>
 
-                    <div
-                      onClick={(e) => e.stopPropagation()}
-                      className="grid grid-cols-3 gap-2.5"
-                    >
-                      {(
-                        [
-                          { rating: 'hard' as SrsRating, label: '1 · Khó', cls: 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-200' },
-                          { rating: 'good' as SrsRating, label: '2 · Nhớ', cls: 'bg-teal-50 hover:bg-teal-100 text-teal-800 border-teal-200' },
-                          { rating: 'easy' as SrsRating, label: '3 · Dễ', cls: 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200' },
-                        ] as const
-                      ).map((btn) => (
-                        <button
-                          key={btn.rating}
-                          type="button"
-                          onClick={() => handleFlashcardRate(btn.rating)}
-                          className={`py-2.5 px-3 rounded-xl border text-center transition-colors cursor-pointer min-h-[48px] ${btn.cls}`}
-                        >
-                          <div className="text-xs sm:text-sm font-bold">{btn.label}</div>
-                          <div className="text-[11px] opacity-80 tabular-nums">
-                            {previewNextIntervals(currentCard.srsState, DEFAULT_SRS_CONFIG)[btn.rating]}
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
+              {/* Desktop Right Arrow */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (currentIndex + 1 < sessionCards.length) {
+                    setCurrentIndex((i) => i + 1);
+                    resetCardInteractionState();
+                  }
+                }}
+                disabled={currentIndex >= sessionCards.length - 1}
+                className="hidden sm:flex self-center w-10 h-10 rounded-full bg-white border border-slate-200 hover:border-teal-300 hover:bg-teal-50 text-slate-600 hover:text-teal-800 disabled:opacity-30 disabled:pointer-events-none items-center justify-center shadow-2xs transition-all cursor-pointer shrink-0"
+                title="Thẻ tiếp theo (→)"
+                aria-label="Thẻ tiếp theo"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Bottom Thumb-Zone Action Bar */}
+            {!isFlipped ? (
+              <div className="w-full flex sm:hidden items-center justify-between gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={goPrev}
+                  disabled={currentIndex <= 0}
+                  className="flex-1 h-10 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 disabled:opacity-30 flex items-center justify-center gap-1"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  <span>Thẻ trước</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (currentIndex + 1 < sessionCards.length) {
+                      setCurrentIndex((i) => i + 1);
+                      resetCardInteractionState();
+                    }
+                  }}
+                  disabled={currentIndex >= sessionCards.length - 1}
+                  className="flex-1 h-10 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 disabled:opacity-30 flex items-center justify-center gap-1"
+                >
+                  <span>Thẻ sau</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <div className="w-full space-y-2 shrink-0">
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                  <button
+                    type="button"
+                    onClick={() => handleFlashcardRate('hard')}
+                    className="min-h-[48px] py-2 px-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-900 transition-colors cursor-pointer flex flex-col items-center justify-center"
+                  >
+                    <span className="flex items-center gap-1 text-xs sm:text-[13px] font-bold">
+                      <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
+                      <span>1. Khó</span>
+                    </span>
+                    <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-rose-700">
+                      {srsIntervals?.hard}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleFlashcardRate('good')}
+                    className="min-h-[48px] py-2 px-2 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 transition-colors cursor-pointer flex flex-col items-center justify-center"
+                  >
+                    <span className="flex items-center gap-1 text-xs sm:text-[13px] font-bold">
+                      <ThumbsUp className="w-3.5 h-3.5 text-sky-600" />
+                      <span>2. Tốt</span>
+                    </span>
+                    <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-sky-700">
+                      {srsIntervals?.good}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleFlashcardRate('easy')}
+                    className="min-h-[48px] py-2 px-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 transition-colors cursor-pointer flex flex-col items-center justify-center"
+                  >
+                    <span className="flex items-center gap-1 text-xs sm:text-[13px] font-bold">
+                      <Zap className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>3. Dễ</span>
+                    </span>
+                    <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-emerald-700">
+                      {srsIntervals?.easy}
+                    </span>
+                  </button>
+                </div>
+
+                {/* Mobile Prev/Next strip when flipped */}
+                <div className="flex sm:hidden items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={goPrev}
+                    disabled={currentIndex <= 0}
+                    className="flex-1 h-10 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 disabled:opacity-30 flex items-center justify-center gap-1"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span>Thẻ trước</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (currentIndex + 1 < sessionCards.length) {
+                        setCurrentIndex((i) => i + 1);
+                        resetCardInteractionState();
+                      }
+                    }}
+                    disabled={currentIndex >= sessionCards.length - 1}
+                    className="flex-1 h-10 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 disabled:opacity-30 flex items-center justify-center gap-1"
+                  >
+                    <span>Thẻ sau</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             )}
+          </div>
+        ) : currentCard ? (
+          <div className="w-full max-w-3xl space-y-4 my-auto">
 
             {/* MODE 2: QUIZ TRẮC NGHIỆM */}
             {mode === 'quiz' && (
