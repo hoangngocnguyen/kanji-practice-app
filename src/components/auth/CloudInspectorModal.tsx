@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
+  BookMarked,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -16,12 +17,15 @@ import {
   X,
 } from 'lucide-react';
 import { useDecks } from '../../context/DeckContext';
+import { useVocab } from '../../context/VocabContext';
 import {
   computeSyncDiff,
   DiffFolderEntry,
   DiffStatus,
+  DiffVocabFolderEntry,
 } from '../../services/syncService';
 import { FolderKanjiItem, StudyFolder } from '../../types/deck';
+import { VocabCard, VocabFolder } from '../../types/vocab';
 
 function formatInspectorTime(ts: number | null | undefined): string {
   if (!ts) return 'Chưa từng đồng bộ';
@@ -87,7 +91,13 @@ export const CloudInspectorModal: React.FC = () => {
     syncConflict,
   } = useDecks();
 
+  const {
+    folders: localVocabFolders,
+    cards: localVocabCards,
+  } = useVocab();
+
   const [activeTab, setActiveTab] = useState<'diff' | 'cloud_tree'>('diff');
+  const [moduleFilter, setModuleFilter] = useState<'all' | 'kanji' | 'vocab'>('all');
   const [diffFilter, setDiffFilter] = useState<'all' | DiffStatus>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedDiffIds, setExpandedDiffIds] = useState<Record<string, boolean>>({});
@@ -95,7 +105,8 @@ export const CloudInspectorModal: React.FC = () => {
 
   useEffect(() => {
     if (!isCloudInspectorOpen) return;
-    setActiveTab(syncConflict ? 'diff' : 'diff');
+    setActiveTab('diff');
+    setModuleFilter('all');
     setDiffFilter('all');
     setSearchQuery('');
     const onKeyDown = (e: KeyboardEvent) => {
@@ -111,9 +122,13 @@ export const CloudInspectorModal: React.FC = () => {
       localFolders,
       localItems,
       cloudSnapshot.folders,
-      cloudSnapshot.items
+      cloudSnapshot.items,
+      localVocabFolders,
+      localVocabCards,
+      cloudSnapshot.vocabFolders || [],
+      cloudSnapshot.vocabCards || []
     );
-  }, [localFolders, localItems, cloudSnapshot]);
+  }, [localFolders, localItems, localVocabFolders, localVocabCards, cloudSnapshot]);
 
   // Auto-expand folders with differences when snapshot loads
   useEffect(() => {
@@ -122,7 +137,13 @@ export const CloudInspectorModal: React.FC = () => {
     let count = 0;
     for (const fd of diffReport.folderDiffs) {
       if (fd.status !== 'matched' && count < 4) {
-        autoExpand[fd.id] = true;
+        autoExpand[`kanji:${fd.id}`] = true;
+        count += 1;
+      }
+    }
+    for (const vfd of diffReport.vocabFolderDiffs) {
+      if (vfd.status !== 'matched' && count < 6) {
+        autoExpand[`vocab:${vfd.id}`] = true;
         count += 1;
       }
     }
@@ -136,7 +157,12 @@ export const CloudInspectorModal: React.FC = () => {
     cloudSnapshot.folders
       .filter((f) => f.parentId === null)
       .forEach((f) => {
-        roots[f.id] = true;
+        roots[`kanji:${f.id}`] = true;
+      });
+    (cloudSnapshot.vocabFolders || [])
+      .filter((f) => f.parentId === null)
+      .forEach((f) => {
+        roots[`vocab:${f.id}`] = true;
       });
     setExpandedCloudIds(roots);
   }, [cloudSnapshot]);
@@ -144,7 +170,7 @@ export const CloudInspectorModal: React.FC = () => {
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
   const filteredDiffFolders = useMemo(() => {
-    if (!diffReport) return [];
+    if (!diffReport || moduleFilter === 'vocab') return [];
     return diffReport.folderDiffs.filter((fd) => {
       if (diffFilter !== 'all' && fd.status !== diffFilter) {
         return false;
@@ -157,18 +183,64 @@ export const CloudInspectorModal: React.FC = () => {
           c.hanViet.toLowerCase().includes(normalizedQuery)
       );
     });
-  }, [diffReport, diffFilter, normalizedQuery]);
+  }, [diffReport, diffFilter, normalizedQuery, moduleFilter]);
+
+  const filteredDiffVocabFolders = useMemo(() => {
+    if (!diffReport || moduleFilter === 'kanji') return [];
+    return diffReport.vocabFolderDiffs.filter((fd) => {
+      if (diffFilter !== 'all' && fd.status !== diffFilter) {
+        return false;
+      }
+      if (!normalizedQuery) return true;
+      if (fd.pathLabel.toLowerCase().includes(normalizedQuery)) return true;
+      return fd.cardDiffs.some(
+        (c) =>
+          c.word.toLowerCase().includes(normalizedQuery) ||
+          c.reading.toLowerCase().includes(normalizedQuery) ||
+          c.meaning.toLowerCase().includes(normalizedQuery)
+      );
+    });
+  }, [diffReport, diffFilter, normalizedQuery, moduleFilter]);
+
+  const activeFilterCounts = useMemo(() => {
+    if (!diffReport) {
+      return { total: 0, localOnly: 0, cloudOnly: 0, modified: 0, matched: 0 };
+    }
+    const k = diffReport.folderStats;
+    const v = diffReport.vocabFolderStats;
+    if (moduleFilter === 'kanji') return k;
+    if (moduleFilter === 'vocab') return v;
+    return {
+      total: k.total + v.total,
+      localOnly: k.localOnly + v.localOnly,
+      cloudOnly: k.cloudOnly + v.cloudOnly,
+      modified: k.modified + v.modified,
+      matched: k.matched + v.matched,
+    };
+  }, [diffReport, moduleFilter]);
 
   const cloudStats = useMemo(() => {
-    if (!cloudSnapshot) return { deckCount: 0, cardCount: 0, compoundCount: 0 };
+    if (!cloudSnapshot) {
+      return {
+        deckCount: 0,
+        cardCount: 0,
+        compoundCount: 0,
+        vocabDeckCount: 0,
+        vocabCardCount: 0,
+      };
+    }
     const compoundCount = cloudSnapshot.items.reduce(
       (sum, it) => sum + (it.compoundWords?.length || 0),
       0
     );
+    const vocabFolders = cloudSnapshot.vocabFolders || [];
+    const vocabCards = cloudSnapshot.vocabCards || [];
     return {
       deckCount: cloudSnapshot.folders.length,
       cardCount: cloudSnapshot.items.length,
       compoundCount,
+      vocabDeckCount: vocabFolders.length,
+      vocabCardCount: vocabCards.length,
     };
   }, [cloudSnapshot]);
 
@@ -183,8 +255,19 @@ export const CloudInspectorModal: React.FC = () => {
     return map;
   }, [cloudSnapshot]);
 
+  const cloudVocabCardsByFolder = useMemo(() => {
+    const map = new Map<string, VocabCard[]>();
+    if (!cloudSnapshot) return map;
+    for (const card of cloudSnapshot.vocabCards || []) {
+      const list = map.get(card.folderId) || [];
+      list.push(card);
+      map.set(card.folderId, list);
+    }
+    return map;
+  }, [cloudSnapshot]);
+
   const matchingCloudFolders = useMemo(() => {
-    if (!cloudSnapshot || !normalizedQuery) return null;
+    if (!cloudSnapshot || !normalizedQuery || moduleFilter === 'vocab') return null;
     return cloudSnapshot.folders.filter((f) => {
       if (f.name.toLowerCase().includes(normalizedQuery)) return true;
       const folderItems = cloudItemsByFolder.get(f.id) || [];
@@ -195,12 +278,27 @@ export const CloudInspectorModal: React.FC = () => {
           (it.meanings || []).some((m) => m.toLowerCase().includes(normalizedQuery))
       );
     });
-  }, [cloudSnapshot, normalizedQuery, cloudItemsByFolder]);
+  }, [cloudSnapshot, normalizedQuery, cloudItemsByFolder, moduleFilter]);
+
+  const matchingCloudVocabFolders = useMemo(() => {
+    if (!cloudSnapshot || !normalizedQuery || moduleFilter === 'kanji') return null;
+    return (cloudSnapshot.vocabFolders || []).filter((f) => {
+      if (f.name.toLowerCase().includes(normalizedQuery)) return true;
+      const folderCards = cloudVocabCardsByFolder.get(f.id) || [];
+      return folderCards.some(
+        (c) =>
+          c.word.toLowerCase().includes(normalizedQuery) ||
+          (c.reading || '').toLowerCase().includes(normalizedQuery) ||
+          (c.meaning || '').toLowerCase().includes(normalizedQuery)
+      );
+    });
+  }, [cloudSnapshot, normalizedQuery, cloudVocabCardsByFolder, moduleFilter]);
 
   if (!isCloudInspectorOpen) return null;
 
   const renderDiffFolderRow = (fd: DiffFolderEntry) => {
-    const isExpanded = Boolean(expandedDiffIds[fd.id]);
+    const expandKey = `kanji:${fd.id}`;
+    const isExpanded = Boolean(expandedDiffIds[expandKey]);
     const meta = STATUS_META[fd.status];
     const StatusIcon = meta.icon;
 
@@ -214,11 +312,11 @@ export const CloudInspectorModal: React.FC = () => {
       : fd.cardDiffs;
 
     return (
-      <div key={fd.id} className="border border-slate-200 rounded-xl overflow-hidden">
+      <div key={expandKey} className="border border-slate-200 rounded-xl overflow-hidden">
         <button
           type="button"
           onClick={() =>
-            setExpandedDiffIds((prev) => ({ ...prev, [fd.id]: !prev[fd.id] }))
+            setExpandedDiffIds((prev) => ({ ...prev, [expandKey]: !prev[expandKey] }))
           }
           className={`w-full px-4 py-3 text-left flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition-colors hover:bg-slate-50/80 cursor-pointer ${meta.rowClass}`}
         >
@@ -315,22 +413,144 @@ export const CloudInspectorModal: React.FC = () => {
     );
   };
 
+  const renderDiffVocabFolderRow = (fd: DiffVocabFolderEntry) => {
+    const expandKey = `vocab:${fd.id}`;
+    const isExpanded = Boolean(expandedDiffIds[expandKey]);
+    const meta = STATUS_META[fd.status];
+    const StatusIcon = meta.icon;
+
+    const visibleCards = normalizedQuery
+      ? fd.cardDiffs.filter(
+          (c) =>
+            fd.pathLabel.toLowerCase().includes(normalizedQuery) ||
+            c.word.toLowerCase().includes(normalizedQuery) ||
+            c.reading.toLowerCase().includes(normalizedQuery) ||
+            c.meaning.toLowerCase().includes(normalizedQuery)
+        )
+      : fd.cardDiffs;
+
+    return (
+      <div key={expandKey} className="border border-slate-200 rounded-xl overflow-hidden">
+        <button
+          type="button"
+          onClick={() =>
+            setExpandedDiffIds((prev) => ({ ...prev, [expandKey]: !prev[expandKey] }))
+          }
+          className={`w-full px-4 py-3 text-left flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 transition-colors hover:bg-slate-50/80 cursor-pointer ${meta.rowClass}`}
+        >
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+            <span className="p-0.5 text-slate-400 shrink-0 mt-0.5 sm:mt-0">
+              {isExpanded ? (
+                <ChevronDown className="w-4 h-4" />
+              ) : (
+                <ChevronRight className="w-4 h-4" />
+              )}
+            </span>
+            <BookMarked className="w-4 h-4 text-teal-700 shrink-0 mt-0.5 sm:mt-0" />
+            <div className="min-w-0">
+              <div className="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                {fd.pathLabel}
+              </div>
+              {fd.nameConflictHint && (
+                <div className="text-[11px] text-amber-700 mt-0.5">
+                  Lưu ý: {fd.nameConflictHint}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center flex-wrap gap-2.5 shrink-0 pl-7 sm:pl-0">
+            <div className="text-[11px] text-slate-600 tabular-nums flex items-center gap-2">
+              <span>
+                Máy: <strong className="text-slate-900">{fd.localCardCount}</strong>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                Cloud: <strong className="text-slate-900">{fd.cloudCardCount}</strong>
+              </span>
+            </div>
+
+            <span
+              className={`inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] font-semibold border rounded-md whitespace-nowrap ${meta.badgeClass}`}
+            >
+              <StatusIcon className="w-3 h-3 shrink-0" />
+              <span>{meta.shortLabel}</span>
+            </span>
+          </div>
+        </button>
+
+        {isExpanded && (
+          <div className="border-t border-slate-200 bg-white divide-y divide-slate-100">
+            {visibleCards.length === 0 ? (
+              <div className="px-4 py-3 text-xs text-slate-500">
+                Chủ đề này chưa có từ vựng nào.
+              </div>
+            ) : (
+              visibleCards.map((card) => {
+                const cMeta = STATUS_META[card.status];
+                const CardIcon = cMeta.icon;
+                return (
+                  <div
+                    key={card.id}
+                    className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-slate-50/70"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-baseline gap-2 flex-wrap">
+                        <span className="font-kanji text-sm font-bold text-slate-900">
+                          {card.word}
+                        </span>
+                        {card.reading && (
+                          <span className="text-[11px] text-slate-500">{card.reading}</span>
+                        )}
+                        <span className="font-medium text-teal-800">
+                          · {card.meaning || 'Chưa có nghĩa'}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        {card.changeDetails.length > 0
+                          ? card.changeDetails.join(' · ')
+                          : 'Nội dung và tiến độ SRS khớp nhau'}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3 shrink-0 tabular-nums">
+                      <span className="text-[11px] text-slate-500">
+                        Ví dụ: {card.localExampleCount} / {card.cloudExampleCount}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold border rounded-md whitespace-nowrap ${cMeta.badgeClass}`}
+                      >
+                        <CardIcon className="w-3 h-3 shrink-0" />
+                        <span>{cMeta.shortLabel}</span>
+                      </span>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const renderCloudTreeFolder = (folder: StudyFolder, depth = 0) => {
     if (!cloudSnapshot) return null;
+    const expandKey = `kanji:${folder.id}`;
     const children = cloudSnapshot.folders
       .filter((f) => f.parentId === folder.id)
       .sort((a, b) => a.sortOrder - b.sortOrder);
     const folderItems = cloudItemsByFolder.get(folder.id) || [];
-    const isExpanded = Boolean(expandedCloudIds[folder.id]);
+    const isExpanded = Boolean(expandedCloudIds[expandKey]);
     const hasChildrenOrItems = children.length > 0 || folderItems.length > 0;
 
     return (
-      <div key={folder.id}>
+      <div key={expandKey}>
         <div
           onClick={() =>
             setExpandedCloudIds((prev) => ({
               ...prev,
-              [folder.id]: !prev[folder.id],
+              [expandKey]: !prev[expandKey],
             }))
           }
           style={{ paddingLeft: `${depth * 20 + 14}px` }}
@@ -403,6 +623,92 @@ export const CloudInspectorModal: React.FC = () => {
     );
   };
 
+  const renderCloudVocabTreeFolder = (folder: VocabFolder, depth = 0) => {
+    if (!cloudSnapshot) return null;
+    const vocabFolders = cloudSnapshot.vocabFolders || [];
+    const expandKey = `vocab:${folder.id}`;
+    const children = vocabFolders
+      .filter((f) => f.parentId === folder.id)
+      .sort((a, b) => a.sortOrder - b.sortOrder);
+    const folderCards = cloudVocabCardsByFolder.get(folder.id) || [];
+    const isExpanded = Boolean(expandedCloudIds[expandKey]);
+    const hasChildrenOrCards = children.length > 0 || folderCards.length > 0;
+
+    return (
+      <div key={expandKey}>
+        <div
+          onClick={() =>
+            setExpandedCloudIds((prev) => ({
+              ...prev,
+              [expandKey]: !prev[expandKey],
+            }))
+          }
+          style={{ paddingLeft: `${depth * 20 + 14}px` }}
+          className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-slate-50 transition-colors cursor-pointer select-none"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="p-0.5 text-slate-400 shrink-0">
+              {hasChildrenOrCards ? (
+                isExpanded ? (
+                  <ChevronDown className="w-4 h-4" />
+                ) : (
+                  <ChevronRight className="w-4 h-4" />
+                )
+              ) : (
+                <span className="w-4 h-4 inline-block" />
+              )}
+            </span>
+            <BookMarked className="w-4 h-4 text-teal-700 shrink-0" />
+            <span className="text-xs sm:text-sm font-semibold text-slate-900 truncate">
+              {folder.name}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 text-[11px] text-slate-500 tabular-nums shrink-0">
+            <span>{folderCards.length} từ vựng</span>
+            {children.length > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{children.length} chủ đề con</span>
+              </>
+            )}
+          </div>
+        </div>
+
+        {isExpanded && (
+          <div className="divide-y divide-slate-100">
+            {folderCards.length > 0 && (
+              <div
+                style={{ paddingLeft: `${depth * 20 + 44}px` }}
+                className="pr-4 py-2 bg-slate-50/60 flex flex-wrap gap-2"
+              >
+                {folderCards.map((c) => (
+                  <div
+                    key={c.id}
+                    className="inline-flex items-center gap-2 px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs"
+                  >
+                    <span className="font-kanji text-sm font-bold text-slate-900">
+                      {c.word}
+                    </span>
+                    <span className="text-slate-700 font-medium truncate max-w-[160px]">
+                      {c.meaning || '—'}
+                    </span>
+                    <span className="text-[11px] text-slate-400 tabular-nums">
+                      · {c.examples?.length || 0} vd · Ôn {c.srsState?.repetitions || 0}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {!matchingCloudVocabFolders &&
+              children.map((child) => renderCloudVocabTreeFolder(child, depth + 1))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const cloudFolderIdSet = cloudSnapshot
     ? new Set(cloudSnapshot.folders.map((f) => f.id))
     : new Set<string>();
@@ -412,6 +718,25 @@ export const CloudInspectorModal: React.FC = () => {
         .filter((f) => !f.parentId || !cloudFolderIdSet.has(f.parentId))
         .sort((a, b) => a.sortOrder - b.sortOrder)
     : [];
+
+  const cloudVocabFolderIdSet = cloudSnapshot
+    ? new Set((cloudSnapshot.vocabFolders || []).map((f) => f.id))
+    : new Set<string>();
+
+  const rootCloudVocabFolders = cloudSnapshot
+    ? (cloudSnapshot.vocabFolders || [])
+        .filter((f) => !f.parentId || !cloudVocabFolderIdSet.has(f.parentId))
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+    : [];
+
+  const showKanjiSectionInTree =
+    moduleFilter !== 'vocab' &&
+    (matchingCloudFolders ? matchingCloudFolders.length > 0 : rootCloudFolders.length > 0);
+  const showVocabSectionInTree =
+    moduleFilter !== 'kanji' &&
+    (matchingCloudVocabFolders
+      ? matchingCloudVocabFolders.length > 0
+      : rootCloudVocabFolders.length > 0);
 
   return (
     <div
@@ -440,11 +765,13 @@ export const CloudInspectorModal: React.FC = () => {
                   </strong>
                 </span>
                 <span aria-hidden="true">·</span>
-                <span>{cloudStats.deckCount} thư mục</span>
+                <span>
+                  {cloudStats.deckCount} thư mục · {cloudStats.cardCount} Kanji
+                </span>
                 <span aria-hidden="true">·</span>
-                <span>{cloudStats.cardCount} chữ Kanji</span>
-                <span aria-hidden="true">·</span>
-                <span>{cloudStats.compoundCount} từ ghép</span>
+                <span>
+                  {cloudStats.vocabDeckCount} chủ đề · {cloudStats.vocabCardCount} từ vựng
+                </span>
                 {cloudSnapshot?.syncedAt ? (
                   <>
                     <span aria-hidden="true">·</span>
@@ -512,8 +839,8 @@ export const CloudInspectorModal: React.FC = () => {
                 <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center gap-2.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
                   <span>
-                    <strong>Khớp 100%:</strong> Bộ thẻ trên máy và trên Cloud đang
-                    giống hệt nhau, không có dữ liệu bị thiếu hay sai lệch.
+                    <strong>Khớp 100%:</strong> Bộ thẻ Kanji và Từ vựng trên máy và trên
+                    Cloud đang giống hệt nhau, không có dữ liệu bị thiếu hay sai lệch.
                   </span>
                 </div>
               ) : (
@@ -524,95 +851,127 @@ export const CloudInspectorModal: React.FC = () => {
                   </div>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-700 tabular-nums">
                     <span>
-                      Chỉ có trên Máy:{' '}
+                      Chỉ trên Máy:{' '}
                       <strong className="text-sky-800">
                         {diffReport.folderStats.localOnly} thư mục ·{' '}
-                        {diffReport.cardStats.localOnly} Kanji
+                        {diffReport.cardStats.localOnly} Kanji ·{' '}
+                        {diffReport.vocabFolderStats.localOnly} chủ đề ·{' '}
+                        {diffReport.vocabCardStats.localOnly} từ vựng
                       </strong>
                     </span>
                     <span>
-                      Chỉ có trên Cloud:{' '}
+                      Chỉ trên Cloud:{' '}
                       <strong className="text-amber-800">
                         {diffReport.folderStats.cloudOnly} thư mục ·{' '}
-                        {diffReport.cardStats.cloudOnly} Kanji
+                        {diffReport.cardStats.cloudOnly} Kanji ·{' '}
+                        {diffReport.vocabFolderStats.cloudOnly} chủ đề ·{' '}
+                        {diffReport.vocabCardStats.cloudOnly} từ vựng
                       </strong>
                     </span>
                     <span>
                       Khác nội dung / SRS:{' '}
                       <strong className="text-violet-800">
-                        {diffReport.cardStats.modified} Kanji
+                        {diffReport.cardStats.modified} Kanji ·{' '}
+                        {diffReport.vocabCardStats.modified} từ vựng
                       </strong>
                     </span>
                   </div>
                 </div>
               )}
 
-              {/* Tabs & Search */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl self-start">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('diff')}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
-                      activeTab === 'diff'
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <GitCompare className="w-3.5 h-3.5" />
-                    <span>So sánh Máy vs Cloud</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('cloud_tree')}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
-                      activeTab === 'cloud_tree'
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <Folder className="w-3.5 h-3.5" />
-                    <span>Cây thư mục Cloud ({cloudStats.deckCount})</span>
-                  </button>
+              {/* Tabs, Module Switcher & Search */}
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('diff')}
+                      className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                        activeTab === 'diff'
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      <GitCompare className="w-3.5 h-3.5" />
+                      <span>So sánh Máy vs Cloud</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('cloud_tree')}
+                      className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                        activeTab === 'cloud_tree'
+                          ? 'bg-white text-slate-900 shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      <Folder className="w-3.5 h-3.5" />
+                      <span>
+                        Cây Cloud ({cloudStats.deckCount + cloudStats.vocabDeckCount})
+                      </span>
+                    </button>
+                  </div>
+
+                  <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl">
+                    {(
+                      [
+                        { id: 'all', label: 'Tất cả' },
+                        { id: 'kanji', label: 'Kanji' },
+                        { id: 'vocab', label: 'Từ vựng' },
+                      ] as const
+                    ).map((mod) => (
+                      <button
+                        key={mod.id}
+                        type="button"
+                        onClick={() => setModuleFilter(mod.id)}
+                        className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                          moduleFilter === mod.id
+                            ? 'bg-white text-teal-800 shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {mod.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
-                <div className="relative flex-1 sm:max-w-xs">
+                <div className="relative flex-1 md:max-w-xs">
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Tìm thư mục hoặc chữ Kanji..."
+                    placeholder="Tìm thư mục, Kanji hoặc từ vựng..."
                     className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 focus:bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
                   />
                 </div>
               </div>
 
               {activeTab === 'diff' ? (
-                <div className="space-y-3">
+                <div className="space-y-4">
                   {/* Diff Filter Bar */}
                   <div className="flex items-center flex-wrap gap-1.5 tabular-nums">
                     {(
                       [
                         {
                           id: 'all',
-                          label: `Tất cả (${diffReport.folderStats.total})`,
+                          label: `Tất cả (${activeFilterCounts.total})`,
                         },
                         {
                           id: 'local_only',
-                          label: `Chỉ trên Máy (${diffReport.folderStats.localOnly})`,
+                          label: `Chỉ trên Máy (${activeFilterCounts.localOnly})`,
                         },
                         {
                           id: 'cloud_only',
-                          label: `Chỉ trên Cloud (${diffReport.folderStats.cloudOnly})`,
+                          label: `Chỉ trên Cloud (${activeFilterCounts.cloudOnly})`,
                         },
                         {
                           id: 'modified',
-                          label: `Khác biệt (${diffReport.folderStats.modified})`,
+                          label: `Khác biệt (${activeFilterCounts.modified})`,
                         },
                         {
                           id: 'matched',
-                          label: `Khớp (${diffReport.folderStats.matched})`,
+                          label: `Khớp (${activeFilterCounts.matched})`,
                         },
                       ] as const
                     ).map((f) => (
@@ -631,40 +990,94 @@ export const CloudInspectorModal: React.FC = () => {
                     ))}
                   </div>
 
-                  {filteredDiffFolders.length === 0 ? (
+                  {filteredDiffFolders.length === 0 &&
+                  filteredDiffVocabFolders.length === 0 ? (
                     <div className="p-8 text-center border border-slate-200 rounded-xl text-xs text-slate-500">
-                      Không có thư mục nào thuộc bộ lọc hiện tại.
+                      Không có thư mục hoặc chủ đề nào thuộc bộ lọc hiện tại.
                     </div>
                   ) : (
-                    <div className="space-y-2.5">
-                      {filteredDiffFolders.map(renderDiffFolderRow)}
+                    <div className="space-y-4">
+                      {filteredDiffFolders.length > 0 && (
+                        <div className="space-y-2">
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                            <Folder className="w-3.5 h-3.5 text-teal-700" />
+                            <span>Thư mục Kanji ({filteredDiffFolders.length})</span>
+                          </div>
+                          <div className="space-y-2.5">
+                            {filteredDiffFolders.map(renderDiffFolderRow)}
+                          </div>
+                        </div>
+                      )}
+
+                      {filteredDiffVocabFolders.length > 0 && (
+                        <div className="space-y-2">
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                            <BookMarked className="w-3.5 h-3.5 text-teal-700" />
+                            <span>
+                              Chủ đề Từ vựng ({filteredDiffVocabFolders.length})
+                            </span>
+                          </div>
+                          <div className="space-y-2.5">
+                            {filteredDiffVocabFolders.map(renderDiffVocabFolderRow)}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
               ) : (
-                <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden">
-                  {cloudSnapshot.folders.length === 0 ? (
-                    <div className="p-10 text-center space-y-1.5">
+                <div className="space-y-4">
+                  {cloudStats.deckCount === 0 && cloudStats.vocabDeckCount === 0 ? (
+                    <div className="border border-slate-200 rounded-xl p-10 text-center space-y-1.5">
                       <Cloud className="w-8 h-8 text-slate-300 mx-auto" />
                       <p className="text-sm font-semibold text-slate-700">
                         Cloud hiện đang trống (0 thư mục / 0 thẻ)
                       </p>
                       <p className="text-xs text-slate-500">
-                        Khi bạn bấm Đồng bộ Cloud, dữ liệu từ máy sẽ được đẩy lên
-                        đây để lưu trữ.
+                        Khi bạn bấm Đồng bộ Cloud, dữ liệu Kanji và Từ vựng từ máy sẽ
+                        được đẩy lên đây để lưu trữ.
                       </p>
                     </div>
-                  ) : matchingCloudFolders ? (
-                    matchingCloudFolders.length > 0 ? (
-                      matchingCloudFolders.map((f) => renderCloudTreeFolder(f, 0))
-                    ) : (
-                      <div className="p-8 text-center text-xs text-slate-500">
-                        Không tìm thấy thư mục hoặc chữ Kanji nào khớp với "
-                        {searchQuery}".
-                      </div>
-                    )
+                  ) : !showKanjiSectionInTree && !showVocabSectionInTree ? (
+                    <div className="border border-slate-200 rounded-xl p-8 text-center text-xs text-slate-500">
+                      Không tìm thấy thư mục, chữ Kanji hoặc từ vựng nào phù hợp.
+                    </div>
                   ) : (
-                    rootCloudFolders.map((f) => renderCloudTreeFolder(f, 0))
+                    <>
+                      {showKanjiSectionInTree && (
+                        <div className="space-y-1.5">
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                            <Folder className="w-3.5 h-3.5 text-teal-700" />
+                            <span>Thư mục Kanji ({cloudStats.deckCount})</span>
+                          </div>
+                          <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden">
+                            {matchingCloudFolders
+                              ? matchingCloudFolders.map((f) => renderCloudTreeFolder(f, 0))
+                              : rootCloudFolders.map((f) => renderCloudTreeFolder(f, 0))}
+                          </div>
+                        </div>
+                      )}
+
+                      {showVocabSectionInTree && (
+                        <div className="space-y-1.5">
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                            <BookMarked className="w-3.5 h-3.5 text-teal-700" />
+                            <span>
+                              Chủ đề Từ vựng ({cloudStats.vocabDeckCount})
+                            </span>
+                          </div>
+                          <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden">
+                            {matchingCloudVocabFolders
+                              ? matchingCloudVocabFolders.map((f) =>
+                                  renderCloudVocabTreeFolder(f, 0)
+                                )
+                              : rootCloudVocabFolders.map((f) =>
+                                  renderCloudVocabTreeFolder(f, 0)
+                                )}
+                          </div>
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               )}

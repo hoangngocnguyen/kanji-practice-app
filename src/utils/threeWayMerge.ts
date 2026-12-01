@@ -5,6 +5,7 @@ import {
   SrsState,
   StudyFolder,
 } from '../types/deck';
+import { VocabCard, VocabExampleSentence, VocabFolder } from '../types/vocab';
 import {
   DeletedCompoundTombstone,
   DeletedTombstone,
@@ -14,21 +15,42 @@ import {
 } from '../services/syncService';
 
 export interface ThreeWayMergeInput {
-  base: { folders: StudyFolder[]; items: FolderKanjiItem[] } | null;
-  local: { folders: StudyFolder[]; items: FolderKanjiItem[] };
-  cloud: { folders: StudyFolder[]; items: FolderKanjiItem[] };
+  base: {
+    folders: StudyFolder[];
+    items: FolderKanjiItem[];
+    vocabFolders?: VocabFolder[];
+    vocabCards?: VocabCard[];
+  } | null;
+  local: {
+    folders: StudyFolder[];
+    items: FolderKanjiItem[];
+    vocabFolders: VocabFolder[];
+    vocabCards: VocabCard[];
+  };
+  cloud: {
+    folders: StudyFolder[];
+    items: FolderKanjiItem[];
+    vocabFolders: VocabFolder[];
+    vocabCards: VocabCard[];
+  };
   tombstones: {
     deletedFolderIds: DeletedTombstone[];
     deletedItemIds: DeletedTombstone[];
     deletedCompoundKeys: DeletedCompoundTombstone[];
+    deletedVocabFolderIds?: DeletedTombstone[];
+    deletedVocabCardIds?: DeletedTombstone[];
   };
 }
 
 export interface ThreeWayMergeResult {
   folders: StudyFolder[];
   items: FolderKanjiItem[];
+  vocabFolders: VocabFolder[];
+  vocabCards: VocabCard[];
   deletedFolderIdsToPush: DeletedTombstone[];
   deletedItemIdsToPush: DeletedTombstone[];
+  deletedVocabFolderIdsToPush: DeletedTombstone[];
+  deletedVocabCardIdsToPush: DeletedTombstone[];
   collisions: SyncCollisionItem[];
   stats: MergeSummaryStats;
 }
@@ -102,6 +124,16 @@ function folderMetaEqual(a: StudyFolder, b: StudyFolder): boolean {
   );
 }
 
+function vocabFolderMetaEqual(a: VocabFolder, b: VocabFolder): boolean {
+  return (
+    (a.parentId ?? null) === (b.parentId ?? null) &&
+    a.name.trim() === b.name.trim() &&
+    (a.description || '').trim() === (b.description || '').trim() &&
+    (a.linkedKanjiFolderId ?? null) === (b.linkedKanjiFolderId ?? null) &&
+    Number(a.sortOrder || 0) === Number(b.sortOrder || 0)
+  );
+}
+
 function arrEqual(a: string[] | undefined, b: string[] | undefined): boolean {
   const aa = Array.isArray(a) ? a : [];
   const bb = Array.isArray(b) ? b : [];
@@ -113,8 +145,8 @@ function arrEqual(a: string[] | undefined, b: string[] | undefined): boolean {
 }
 
 function examplesEqual(
-  a: CardExampleSentence[] | undefined,
-  b: CardExampleSentence[] | undefined
+  a: Array<CardExampleSentence | VocabExampleSentence> | undefined,
+  b: Array<CardExampleSentence | VocabExampleSentence> | undefined
 ): boolean {
   const aa = Array.isArray(a) ? a : [];
   const bb = Array.isArray(b) ? b : [];
@@ -140,6 +172,19 @@ function kanjiFieldsEqual(a: FolderKanjiItem, b: FolderKanjiItem): boolean {
     arrEqual(a.kunReadings, b.kunReadings) &&
     arrEqual(a.meanings, b.meanings) &&
     (a.strokeCount ?? null) === (b.strokeCount ?? null) &&
+    examplesEqual(a.examples, b.examples)
+  );
+}
+
+function vocabCardFieldsEqual(a: VocabCard, b: VocabCard): boolean {
+  return (
+    a.folderId === b.folderId &&
+    a.word.trim() === b.word.trim() &&
+    (a.reading || '').trim() === (b.reading || '').trim() &&
+    (a.meaning || '').trim() === (b.meaning || '').trim() &&
+    (a.partOfSpeech || '').trim() === (b.partOfSpeech || '').trim() &&
+    (a.hanViet || '').trim() === (b.hanViet || '').trim() &&
+    (a.note || '').trim() === (b.note || '').trim() &&
     examplesEqual(a.examples, b.examples)
   );
 }
@@ -182,6 +227,15 @@ function hasItemActivitySinceBase(
   return hasCompoundActivitySinceBase(item, baseItem);
 }
 
+function hasVocabCardActivitySinceBase(
+  card: VocabCard,
+  baseCard: VocabCard | undefined
+): boolean {
+  if (!baseCard) return true;
+  if (!vocabCardFieldsEqual(card, baseCard)) return true;
+  return !srsEqual(card.srsState, baseCard.srsState);
+}
+
 function mergeCompoundWordLists(
   baseWords: CompoundWordCard[] | undefined,
   localWords: CompoundWordCard[] | undefined,
@@ -196,7 +250,6 @@ function mergeCompoundWordLists(
   const deletedWordSet = new Set(deletedWordTombstones.map((d) => d.word.trim()));
   const deletedWordIdSet = new Set(deletedWordTombstones.map((d) => d.wordId));
 
-  // Match primarily by normalized word text so same compound added on both sides merges cleanly
   const bMap = new Map<string, CompoundWordCard>();
   bList.forEach((cw) => bMap.set(cw.word.trim(), cw));
 
@@ -223,7 +276,6 @@ function mergeCompoundWordLists(
       deletedWordSet.has(wordKey) || (c ? deletedWordIdSet.has(c.id) : false);
 
     if (l && c) {
-      // Both exist -> merge text fields (3-way / updatedAt) + SRS Last-Write-Wins
       let chosenMeta = c;
       if (b) {
         const lChanged = !compoundFieldsEqual(l, b);
@@ -262,34 +314,28 @@ function mergeCompoundWordLists(
       });
     } else if (l && !c) {
       if (b) {
-        // Cloud deleted this compound word since base
         const localEdited =
           !compoundFieldsEqual(l, b) || !srsEqual(l.srsState, b.srsState);
         if (localEdited) {
-          // Preserve locally edited/reviewed compound word safely
           merged.push(l);
         } else {
           stats.deletedCleanly += 1;
         }
       } else {
-        // Added offline on Local
         merged.push(l);
       }
     } else if (!l && c) {
       if (locallyDeleted || b) {
-        // Deleted locally since base
         const cloudEdited = b
           ? !compoundFieldsEqual(c, b) || !srsEqual(c.srsState, b.srsState)
           : false;
         if (cloudEdited) {
-          // Cloud updated/reviewed it -> preserve safely
           merged.push(c);
           stats.srsUpdatedFromCloud += 1;
         } else {
           stats.deletedCleanly += 1;
         }
       } else {
-        // Added on Cloud (another device)
         merged.push(c);
       }
     }
@@ -395,10 +441,148 @@ function mergeTwoKanjiItems(
   };
 }
 
+function mergeVocabExampleLists(
+  baseExamples: VocabExampleSentence[] | undefined,
+  localExamples: VocabExampleSentence[] | undefined,
+  cloudExamples: VocabExampleSentence[] | undefined,
+  localNewer: boolean
+): VocabExampleSentence[] {
+  const lList = Array.isArray(localExamples) ? localExamples : [];
+  const cList = Array.isArray(cloudExamples) ? cloudExamples : [];
+  if (baseExamples) {
+    const lChanged = !examplesEqual(lList, baseExamples);
+    const cChanged = !examplesEqual(cList, baseExamples);
+    if (lChanged && !cChanged) return lList;
+    if (!lChanged && cChanged) return cList;
+    if (!lChanged && !cChanged) return cList;
+  }
+  const seen = new Set<string>();
+  const primary = localNewer ? lList : cList;
+  const secondary = localNewer ? cList : lList;
+  const merged: VocabExampleSentence[] = [];
+  for (const ex of [...primary, ...secondary]) {
+    const key = (ex.jp || '').trim();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    merged.push(ex);
+  }
+  return merged;
+}
+
+function mergeTwoVocabCards(
+  baseCard: VocabCard | undefined,
+  localCard: VocabCard,
+  cloudCard: VocabCard,
+  stats: MergeSummaryStats
+): VocabCard {
+  const localNewer =
+    (localCard.updatedAt || localCard.createdAt || 0) >
+    (cloudCard.updatedAt || cloudCard.createdAt || 0);
+
+  let metaSource = cloudCard;
+  if (baseCard) {
+    const lChanged = !vocabCardFieldsEqual(localCard, baseCard);
+    const cChanged = !vocabCardFieldsEqual(cloudCard, baseCard);
+    if (lChanged && !cChanged) {
+      metaSource = localCard;
+    } else if (lChanged && cChanged && !vocabCardFieldsEqual(localCard, cloudCard)) {
+      metaSource = localNewer ? localCard : cloudCard;
+    }
+  } else if (!vocabCardFieldsEqual(localCard, cloudCard)) {
+    metaSource = localNewer ? localCard : cloudCard;
+  }
+
+  const srsRes = mergeSrsState(
+    localCard.srsState,
+    cloudCard.srsState,
+    baseCard?.srsState
+  );
+  if (srsRes.source === 'cloud' && !srsEqual(localCard.srsState, cloudCard.srsState)) {
+    stats.srsUpdatedFromCloud += 1;
+  } else if (srsRes.source === 'local' && !srsEqual(localCard.srsState, cloudCard.srsState)) {
+    stats.srsKeptFromLocal += 1;
+  }
+
+  const mergedExamples = mergeVocabExampleLists(
+    baseCard?.examples,
+    localCard.examples,
+    cloudCard.examples,
+    localNewer
+  );
+
+  return {
+    ...metaSource,
+    id: cloudCard.id || localCard.id,
+    folderId: metaSource.folderId,
+    word: metaSource.word || localCard.word || cloudCard.word,
+    reading: metaSource.reading || localCard.reading || cloudCard.reading || '',
+    meaning: metaSource.meaning || localCard.meaning || cloudCard.meaning || '',
+    partOfSpeech:
+      metaSource.partOfSpeech || localCard.partOfSpeech || cloudCard.partOfSpeech,
+    hanViet: metaSource.hanViet || localCard.hanViet || cloudCard.hanViet,
+    note: metaSource.note || localCard.note || cloudCard.note,
+    examples: mergedExamples,
+    srsState: srsRes.state,
+    createdAt: Math.min(
+      localCard.createdAt || Date.now(),
+      cloudCard.createdAt || Date.now()
+    ),
+    updatedAt: Math.max(
+      localCard.updatedAt || localCard.createdAt || Date.now(),
+      cloudCard.updatedAt || cloudCard.createdAt || Date.now()
+    ),
+  };
+}
+
+function buildFolderIdRemap<T extends { id: string; parentId: string | null; name: string }>(
+  localList: T[],
+  cloudList: T[]
+): Map<string, string> {
+  const remap = new Map<string, string>();
+  const cloudByParentAndName = new Map<string, T>();
+  const mapFolderKey = (parentId: string | null, name: string) =>
+    `${parentId || '__ROOT__'}::${name.trim().toLowerCase()}`;
+
+  const remapParent = (pid: string | null): string | null =>
+    pid ? remap.get(pid) || pid : null;
+
+  const cloudIdSet = new Set(cloudList.map((f) => f.id));
+  cloudList.forEach((cf) => {
+    cloudByParentAndName.set(mapFolderKey(cf.parentId ?? null, cf.name), cf);
+  });
+
+  let progressed = true;
+  const processed = new Set<string>();
+  while (progressed) {
+    progressed = false;
+    for (const lf of localList) {
+      if (processed.has(lf.id)) continue;
+      if (cloudIdSet.has(lf.id)) {
+        processed.add(lf.id);
+        progressed = true;
+        continue;
+      }
+      const parentResolved =
+        lf.parentId === null ||
+        processed.has(lf.parentId) ||
+        cloudIdSet.has(lf.parentId);
+      if (!parentResolved) continue;
+
+      const mappedParent = remapParent(lf.parentId ?? null);
+      const match = cloudByParentAndName.get(mapFolderKey(mappedParent, lf.name));
+      if (match && !localList.some((x) => x.id === match.id)) {
+        remap.set(lf.id, match.id);
+      }
+      processed.add(lf.id);
+      progressed = true;
+    }
+  }
+  return remap;
+}
+
 /**
- * Thực hiện gộp 3 chiều (Git-Style 3-Way Merge) cho toàn bộ cây thư mục, chữ Kanji,
- * từ ghép và trạng thái SRS. Tự động gộp các phần không đụng độ và chỉ tách riêng
- * các mục đụng độ thực sự (Delete-vs-Edit) để hỏi người dùng.
+ * Thực hiện gộp 3 chiều (Git-Style 3-Way Merge) hợp nhất cho cả Kanji lẫn Từ vựng.
+ * Tự động gộp các phần không đụng độ và chỉ tách riêng các mục đụng độ thực sự (Delete-vs-Edit).
  */
 export function threeWayMergeDecks(input: ThreeWayMergeInput): ThreeWayMergeResult {
   const { base, local, cloud, tombstones } = input;
@@ -413,56 +597,25 @@ export function threeWayMergeDecks(input: ThreeWayMergeInput): ThreeWayMergeResu
 
   const baseFolders = base?.folders || [];
   const baseItems = base?.items || [];
+  const baseVocabFolders = base?.vocabFolders || [];
+  const baseVocabCards = base?.vocabCards || [];
 
   const deletedFolderMap = new Map(tombstones.deletedFolderIds.map((d) => [d.id, d]));
   const deletedItemMap = new Map(tombstones.deletedItemIds.map((d) => [d.id, d]));
+  const deletedVocabFolderMap = new Map(
+    (tombstones.deletedVocabFolderIds || []).map((d) => [d.id, d])
+  );
+  const deletedVocabCardMap = new Map(
+    (tombstones.deletedVocabCardIds || []).map((d) => [d.id, d])
+  );
 
-  // When base is null (no previous baseline snapshot), match newly-created / unlinked
-  // folders with the exact same (parentId, lowercase name) onto Cloud IDs so devices
-  // that created the same folder offline don't duplicate folders.
-  const folderIdRemap = new Map<string, string>();
-  if (!base) {
-    const cloudByParentAndName = new Map<string, StudyFolder>();
-    const mapFolderKey = (parentId: string | null, name: string) =>
-      `${parentId || '__ROOT__'}::${name.trim().toLowerCase()}`;
-
-    const remapParent = (pid: string | null): string | null =>
-      pid ? folderIdRemap.get(pid) || pid : null;
-
-    // Resolve top-down (roots first, then descendants)
-    const remainingLocal = [...local.folders];
-    const cloudIdSet = new Set(cloud.folders.map((f) => f.id));
-    cloud.folders.forEach((cf) => {
-      cloudByParentAndName.set(mapFolderKey(cf.parentId ?? null, cf.name), cf);
-    });
-
-    let progressed = true;
-    const processed = new Set<string>();
-    while (progressed) {
-      progressed = false;
-      for (const lf of remainingLocal) {
-        if (processed.has(lf.id)) continue;
-        if (cloudIdSet.has(lf.id)) {
-          processed.add(lf.id);
-          progressed = true;
-          continue;
-        }
-        const parentResolved =
-          lf.parentId === null ||
-          processed.has(lf.parentId) ||
-          cloudIdSet.has(lf.parentId);
-        if (!parentResolved) continue;
-
-        const mappedParent = remapParent(lf.parentId ?? null);
-        const match = cloudByParentAndName.get(mapFolderKey(mappedParent, lf.name));
-        if (match && !local.folders.some((x) => x.id === match.id)) {
-          folderIdRemap.set(lf.id, match.id);
-        }
-        processed.add(lf.id);
-        progressed = true;
-      }
-    }
-  }
+  // Remap unlinked folders when no previous baseline snapshot exists
+  const folderIdRemap = !base
+    ? buildFolderIdRemap(local.folders, cloud.folders)
+    : new Map<string, string>();
+  const vocabFolderIdRemap = !base
+    ? buildFolderIdRemap(local.vocabFolders || [], cloud.vocabFolders || [])
+    : new Map<string, string>();
 
   const normalizedLocalFolders = local.folders.map((lf) => ({
     ...lf,
@@ -492,10 +645,11 @@ export function threeWayMergeDecks(input: ThreeWayMergeInput): ThreeWayMergeResu
   const mergedFolders: StudyFolder[] = [];
   const deletedFolderIdsToPush: DeletedTombstone[] = [];
   const deletedItemIdsToPush: DeletedTombstone[] = [];
+  const deletedVocabFolderIdsToPush: DeletedTombstone[] = [];
+  const deletedVocabCardIdsToPush: DeletedTombstone[] = [];
   const collisions: SyncCollisionItem[] = [];
   const collisionFolderIds = new Set<string>();
 
-  // Pre-compute items grouped by folderId to detect changes inside a deleted folder
   const itemsInFolderLocal = new Map<string, FolderKanjiItem[]>();
   normalizedLocalItems.forEach((it) => {
     const arr = itemsInFolderLocal.get(it.folderId) || [];
@@ -526,7 +680,7 @@ export function threeWayMergeDecks(input: ThreeWayMergeInput): ThreeWayMergeResu
     return false;
   };
 
-  // 1. Merge Folders
+  // 1. Merge Kanji Folders
   for (const fid of folderIds) {
     const b = bFolderMap.get(fid);
     const l = lFolderMap.get(fid);
@@ -549,7 +703,6 @@ export function threeWayMergeDecks(input: ThreeWayMergeInput): ThreeWayMergeResu
       mergedFolders.push(chosen);
     } else if (l && !c) {
       if (b) {
-        // Folder existed in common ancestor, removed on Cloud
         const localTouchedFolder =
           !folderMetaEqual(l, b) || didLocalModifyInsideFolder(fid);
         if (localTouchedFolder) {
@@ -558,7 +711,7 @@ export function threeWayMergeDecks(input: ThreeWayMergeInput): ThreeWayMergeResu
             key: `folder:${fid}`,
             entityType: 'folder',
             id: fid,
-            label: `Thư mục "${l.name}"`,
+            label: `Thư mục Kanji "${l.name}"`,
             subLabel: `${(itemsInFolderLocal.get(fid) || []).length} chữ Kanji trên máy`,
             collisionType: 'deleted_cloud_modified_locally',
             localDescription: 'Máy này có thêm/sửa thẻ hoặc vừa cập nhật thư mục.',
@@ -569,13 +722,11 @@ export function threeWayMergeDecks(input: ThreeWayMergeInput): ThreeWayMergeResu
           stats.deletedCleanly += 1;
         }
       } else {
-        // Newly created offline on Local
         mergedFolders.push(l);
         stats.addedFromLocal += 1;
       }
     } else if (!l && c) {
       if (deletedLocally || b) {
-        // Folder existed in common ancestor or marked deleted locally
         const cloudTouchedFolder = b
           ? !folderMetaEqual(c, b) || didCloudModifyInsideFolder(fid)
           : didCloudModifyInsideFolder(fid);
@@ -585,7 +736,7 @@ export function threeWayMergeDecks(input: ThreeWayMergeInput): ThreeWayMergeResu
             key: `folder:${fid}`,
             entityType: 'folder',
             id: fid,
-            label: `Thư mục "${c.name}"`,
+            label: `Thư mục Kanji "${c.name}"`,
             subLabel: `${(itemsInFolderCloud.get(fid) || []).length} chữ Kanji trên Cloud`,
             collisionType: 'deleted_locally_modified_cloud',
             localDescription: 'Bạn đã xóa thư mục này trên máy.',
@@ -599,14 +750,12 @@ export function threeWayMergeDecks(input: ThreeWayMergeInput): ThreeWayMergeResu
           stats.deletedCleanly += 1;
         }
       } else {
-        // Newly created on Cloud (other device)
         mergedFolders.push(c);
         stats.addedFromCloud += 1;
       }
     }
   }
 
-  // Ensure valid folder tree (break cycles, lift orphan child folders if parent deleted)
   const survivingFolderIds = new Set(mergedFolders.map((f) => f.id));
   const sanitizedFolders = mergedFolders.map((f) => {
     const parentId =
@@ -617,7 +766,6 @@ export function threeWayMergeDecks(input: ThreeWayMergeInput): ThreeWayMergeResu
   });
 
   // 2. Merge Kanji Items
-  // Detect newly created items on both sides with same (folderId, kanji) but different IDs
   const matchedLocalIds = new Set<string>();
   const localNewByFolderAndKanji = new Map<string, FolderKanjiItem>();
   for (const lf of normalizedLocalItems) {
@@ -655,7 +803,6 @@ export function threeWayMergeDecks(input: ThreeWayMergeInput): ThreeWayMergeResu
 
   for (const itemId of itemIds) {
     if (matchedLocalIds.has(itemId)) {
-      // Already merged into its paired cloud item below
       continue;
     }
 
@@ -672,17 +819,12 @@ export function threeWayMergeDecks(input: ThreeWayMergeInput): ThreeWayMergeResu
         tombstones.deletedCompoundKeys,
         stats
       );
-      if (survivingFolderIds.has(mergedItem.folderId)) {
-        mergedItems.push(mergedItem);
-      } else if (collisionFolderIds.has(mergedItem.folderId)) {
-        // Keep provisionally inside folder collision handling
+      if (survivingFolderIds.has(mergedItem.folderId) || collisionFolderIds.has(mergedItem.folderId)) {
         mergedItems.push(mergedItem);
       }
     } else if (l && !c) {
       if (b) {
-        // Existed in base, removed from Cloud
         if (collisionFolderIds.has(l.folderId)) {
-          // Parent folder itself is already flagged as a collision; preserve card if folder is kept
           mergedItems.push(l);
         } else if (hasItemActivitySinceBase(l, b)) {
           collisions.push({
@@ -690,7 +832,7 @@ export function threeWayMergeDecks(input: ThreeWayMergeInput): ThreeWayMergeResu
             entityType: 'kanji',
             id: l.id,
             label: `Chữ ${l.kanji}${l.hanViet ? ` (${l.hanViet})` : ''}`,
-            subLabel: folderNameLookup.get(l.folderId) || 'Thư mục',
+            subLabel: folderNameLookup.get(l.folderId) || 'Thư mục Kanji',
             collisionType: 'deleted_cloud_modified_locally',
             localDescription: 'Máy này vừa sửa, thêm từ ghép hoặc ôn tập chữ này.',
             cloudDescription: 'Thiết bị khác đã xóa chữ này khỏi Cloud.',
@@ -700,7 +842,6 @@ export function threeWayMergeDecks(input: ThreeWayMergeInput): ThreeWayMergeResu
           stats.deletedCleanly += 1;
         }
       } else {
-        // Newly added offline on Local
         if (survivingFolderIds.has(l.folderId) || collisionFolderIds.has(l.folderId)) {
           mergedItems.push(l);
           stats.addedFromLocal += 1;
@@ -718,7 +859,7 @@ export function threeWayMergeDecks(input: ThreeWayMergeInput): ThreeWayMergeResu
               entityType: 'kanji',
               id: c.id,
               label: `Chữ ${c.kanji}${c.hanViet ? ` (${c.hanViet})` : ''}`,
-              subLabel: folderNameLookup.get(c.folderId) || 'Thư mục',
+              subLabel: folderNameLookup.get(c.folderId) || 'Thư mục Kanji',
               collisionType: 'deleted_locally_modified_cloud',
               localDescription: 'Bạn đã xóa chữ Kanji này trên máy.',
               cloudDescription: 'Thiết bị khác vừa cập nhật hoặc ôn tập chữ này.',
@@ -732,9 +873,279 @@ export function threeWayMergeDecks(input: ThreeWayMergeInput): ThreeWayMergeResu
           }
         }
       } else {
-        // Newly added on Cloud (e.g., from phone!)
         if (survivingFolderIds.has(c.folderId) || collisionFolderIds.has(c.folderId)) {
           mergedItems.push(c);
+          stats.addedFromCloud += 1;
+        }
+      }
+    }
+  }
+
+  // 3. Merge Vocab Folders
+  const normalizedLocalVocabFolders = (local.vocabFolders || []).map((vf) => ({
+    ...vf,
+    id: vocabFolderIdRemap.get(vf.id) || vf.id,
+    parentId: vf.parentId ? vocabFolderIdRemap.get(vf.parentId) || vf.parentId : null,
+    linkedKanjiFolderId: vf.linkedKanjiFolderId
+      ? folderIdRemap.get(vf.linkedKanjiFolderId) || vf.linkedKanjiFolderId
+      : null,
+  }));
+
+  const normalizedLocalVocabCards = (local.vocabCards || []).map((vc) => ({
+    ...vc,
+    folderId: vocabFolderIdRemap.get(vc.folderId) || vc.folderId,
+  }));
+
+  const cloudVocabFolders = cloud.vocabFolders || [];
+  const cloudVocabCards = cloud.vocabCards || [];
+
+  const bVFolderMap = new Map(baseVocabFolders.map((f) => [f.id, f]));
+  const lVFolderMap = new Map(normalizedLocalVocabFolders.map((f) => [f.id, f]));
+  const cVFolderMap = new Map(cloudVocabFolders.map((f) => [f.id, f]));
+
+  const bVCardMap = new Map(baseVocabCards.map((c) => [c.id, c]));
+  const lVCardMap = new Map(normalizedLocalVocabCards.map((c) => [c.id, c]));
+  const cVCardMap = new Map(cloudVocabCards.map((c) => [c.id, c]));
+
+  const vocabFolderIds = new Set<string>([
+    ...cloudVocabFolders.map((f) => f.id),
+    ...normalizedLocalVocabFolders.map((f) => f.id),
+    ...baseVocabFolders.map((f) => f.id),
+  ]);
+
+  const mergedVocabFolders: VocabFolder[] = [];
+  const collisionVocabFolderIds = new Set<string>();
+
+  const vocabCardsInFolderLocal = new Map<string, VocabCard[]>();
+  normalizedLocalVocabCards.forEach((c) => {
+    const arr = vocabCardsInFolderLocal.get(c.folderId) || [];
+    arr.push(c);
+    vocabCardsInFolderLocal.set(c.folderId, arr);
+  });
+
+  const vocabCardsInFolderCloud = new Map<string, VocabCard[]>();
+  cloudVocabCards.forEach((c) => {
+    const arr = vocabCardsInFolderCloud.get(c.folderId) || [];
+    arr.push(c);
+    vocabCardsInFolderCloud.set(c.folderId, arr);
+  });
+
+  const didLocalModifyInsideVocabFolder = (folderId: string): boolean => {
+    const lCards = vocabCardsInFolderLocal.get(folderId) || [];
+    for (const lc of lCards) {
+      if (hasVocabCardActivitySinceBase(lc, bVCardMap.get(lc.id))) return true;
+    }
+    return false;
+  };
+
+  const didCloudModifyInsideVocabFolder = (folderId: string): boolean => {
+    const cCards = vocabCardsInFolderCloud.get(folderId) || [];
+    for (const cc of cCards) {
+      if (hasVocabCardActivitySinceBase(cc, bVCardMap.get(cc.id))) return true;
+    }
+    return false;
+  };
+
+  for (const vfid of vocabFolderIds) {
+    const b = bVFolderMap.get(vfid);
+    const l = lVFolderMap.get(vfid);
+    const c = cVFolderMap.get(vfid);
+    const deletedLocally = deletedVocabFolderMap.has(vfid);
+
+    if (l && c) {
+      let chosen = c;
+      if (b) {
+        const lChanged = !vocabFolderMetaEqual(l, b);
+        const cChanged = !vocabFolderMetaEqual(c, b);
+        if (lChanged && !cChanged) {
+          chosen = l;
+        } else if (lChanged && cChanged && !vocabFolderMetaEqual(l, c)) {
+          chosen = (l.updatedAt || 0) > (c.updatedAt || 0) ? l : c;
+        }
+      } else if (!vocabFolderMetaEqual(l, c)) {
+        chosen = (l.updatedAt || 0) > (c.updatedAt || 0) ? l : c;
+      }
+      mergedVocabFolders.push(chosen);
+    } else if (l && !c) {
+      if (b) {
+        const localTouched =
+          !vocabFolderMetaEqual(l, b) || didLocalModifyInsideVocabFolder(vfid);
+        if (localTouched) {
+          collisionVocabFolderIds.add(vfid);
+          collisions.push({
+            key: `vocab_folder:${vfid}`,
+            entityType: 'vocab_folder',
+            id: vfid,
+            label: `Chủ đề từ vựng "${l.name}"`,
+            subLabel: `${(vocabCardsInFolderLocal.get(vfid) || []).length} từ vựng trên máy`,
+            collisionType: 'deleted_cloud_modified_locally',
+            localDescription: 'Máy này vừa cập nhật chủ đề hoặc sửa/ôn thẻ từ vựng.',
+            cloudDescription: 'Thiết bị khác đã xóa chủ đề từ vựng này khỏi Cloud.',
+            keepCandidateVocabFolder: l,
+          });
+        } else {
+          stats.deletedCleanly += 1;
+        }
+      } else {
+        mergedVocabFolders.push(l);
+        stats.addedFromLocal += 1;
+      }
+    } else if (!l && c) {
+      if (deletedLocally || b) {
+        const cloudTouched = b
+          ? !vocabFolderMetaEqual(c, b) || didCloudModifyInsideVocabFolder(vfid)
+          : didCloudModifyInsideVocabFolder(vfid);
+        if (cloudTouched) {
+          collisionVocabFolderIds.add(vfid);
+          collisions.push({
+            key: `vocab_folder:${vfid}`,
+            entityType: 'vocab_folder',
+            id: vfid,
+            label: `Chủ đề từ vựng "${c.name}"`,
+            subLabel: `${(vocabCardsInFolderCloud.get(vfid) || []).length} từ vựng trên Cloud`,
+            collisionType: 'deleted_locally_modified_cloud',
+            localDescription: 'Bạn đã xóa chủ đề từ vựng này trên máy.',
+            cloudDescription: 'Thiết bị khác vừa thêm/sửa hoặc ôn tập từ bên trong.',
+            keepCandidateVocabFolder: c,
+          });
+        } else {
+          deletedVocabFolderIdsToPush.push(
+            deletedVocabFolderMap.get(vfid) || { id: vfid, deletedAt: Date.now() }
+          );
+          stats.deletedCleanly += 1;
+        }
+      } else {
+        mergedVocabFolders.push(c);
+        stats.addedFromCloud += 1;
+      }
+    }
+  }
+
+  const survivingVocabFolderIds = new Set(mergedVocabFolders.map((f) => f.id));
+  const sanitizedVocabFolders = mergedVocabFolders.map((f) => ({
+    ...f,
+    parentId:
+      f.parentId && f.parentId !== f.id && survivingVocabFolderIds.has(f.parentId)
+        ? f.parentId
+        : null,
+  }));
+
+  // 4. Merge Vocab Cards
+  const matchedLocalVocabIds = new Set<string>();
+  const localNewVocabByFolderAndWord = new Map<string, VocabCard>();
+  for (const lc of normalizedLocalVocabCards) {
+    if (!cVCardMap.has(lc.id) && !bVCardMap.has(lc.id)) {
+      localNewVocabByFolderAndWord.set(
+        `${lc.folderId}::${lc.word.trim().toLowerCase()}`,
+        lc
+      );
+    }
+  }
+
+  const pairedCloudVocabWithLocal = new Map<string, VocabCard>();
+  for (const cc of cloudVocabCards) {
+    if (!lVCardMap.has(cc.id) && !bVCardMap.has(cc.id)) {
+      const localMatch = localNewVocabByFolderAndWord.get(
+        `${cc.folderId}::${cc.word.trim().toLowerCase()}`
+      );
+      if (localMatch) {
+        pairedCloudVocabWithLocal.set(cc.id, localMatch);
+        matchedLocalVocabIds.add(localMatch.id);
+      }
+    }
+  }
+
+  const vocabCardIds = new Set<string>([
+    ...cloudVocabCards.map((c) => c.id),
+    ...normalizedLocalVocabCards.map((c) => c.id),
+    ...baseVocabCards.map((c) => c.id),
+  ]);
+
+  const mergedVocabCards: VocabCard[] = [];
+  const vocabFolderNameLookup = new Map<string, string>();
+  sanitizedVocabFolders.forEach((f) => vocabFolderNameLookup.set(f.id, f.name));
+  normalizedLocalVocabFolders.forEach((f) => {
+    if (!vocabFolderNameLookup.has(f.id)) vocabFolderNameLookup.set(f.id, f.name);
+  });
+  cloudVocabFolders.forEach((f) => {
+    if (!vocabFolderNameLookup.has(f.id)) vocabFolderNameLookup.set(f.id, f.name);
+  });
+
+  for (const cardId of vocabCardIds) {
+    if (matchedLocalVocabIds.has(cardId)) continue;
+
+    const b = bVCardMap.get(cardId);
+    const l = lVCardMap.get(cardId) || pairedCloudVocabWithLocal.get(cardId);
+    const c = cVCardMap.get(cardId);
+    const deletedLocally = deletedVocabCardMap.has(cardId);
+
+    if (l && c) {
+      const mergedCard = mergeTwoVocabCards(b, l, c, stats);
+      if (
+        survivingVocabFolderIds.has(mergedCard.folderId) ||
+        collisionVocabFolderIds.has(mergedCard.folderId)
+      ) {
+        mergedVocabCards.push(mergedCard);
+      }
+    } else if (l && !c) {
+      if (b) {
+        if (collisionVocabFolderIds.has(l.folderId)) {
+          mergedVocabCards.push(l);
+        } else if (hasVocabCardActivitySinceBase(l, b)) {
+          collisions.push({
+            key: `vocab_card:${l.id}`,
+            entityType: 'vocab_card',
+            id: l.id,
+            label: `Từ "${l.word}"${l.reading ? ` (${l.reading})` : ''}`,
+            subLabel: vocabFolderNameLookup.get(l.folderId) || 'Chủ đề từ vựng',
+            collisionType: 'deleted_cloud_modified_locally',
+            localDescription: 'Máy này vừa sửa nghĩa, thêm ví dụ hoặc ôn tập từ này.',
+            cloudDescription: 'Thiết bị khác đã xóa từ vựng này khỏi Cloud.',
+            keepCandidateVocabCard: l,
+          });
+        } else {
+          stats.deletedCleanly += 1;
+        }
+      } else {
+        if (
+          survivingVocabFolderIds.has(l.folderId) ||
+          collisionVocabFolderIds.has(l.folderId)
+        ) {
+          mergedVocabCards.push(l);
+          stats.addedFromLocal += 1;
+        }
+      }
+    } else if (!l && c) {
+      if (deletedLocally || b) {
+        if (collisionVocabFolderIds.has(c.folderId)) {
+          mergedVocabCards.push(c);
+        } else {
+          const cloudModified = b ? hasVocabCardActivitySinceBase(c, b) : false;
+          if (cloudModified) {
+            collisions.push({
+              key: `vocab_card:${c.id}`,
+              entityType: 'vocab_card',
+              id: c.id,
+              label: `Từ "${c.word}"${c.reading ? ` (${c.reading})` : ''}`,
+              subLabel: vocabFolderNameLookup.get(c.folderId) || 'Chủ đề từ vựng',
+              collisionType: 'deleted_locally_modified_cloud',
+              localDescription: 'Bạn đã xóa từ vựng này trên máy.',
+              cloudDescription: 'Thiết bị khác vừa cập nhật hoặc ôn tập từ này.',
+              keepCandidateVocabCard: c,
+            });
+          } else {
+            deletedVocabCardIdsToPush.push(
+              deletedVocabCardMap.get(cardId) || { id: cardId, deletedAt: Date.now() }
+            );
+            stats.deletedCleanly += 1;
+          }
+        }
+      } else {
+        if (
+          survivingVocabFolderIds.has(c.folderId) ||
+          collisionVocabFolderIds.has(c.folderId)
+        ) {
+          mergedVocabCards.push(c);
           stats.addedFromCloud += 1;
         }
       }
@@ -744,15 +1155,19 @@ export function threeWayMergeDecks(input: ThreeWayMergeInput): ThreeWayMergeResu
   return {
     folders: sanitizedFolders,
     items: mergedItems,
+    vocabFolders: sanitizedVocabFolders,
+    vocabCards: mergedVocabCards,
     deletedFolderIdsToPush,
     deletedItemIdsToPush,
+    deletedVocabFolderIdsToPush,
+    deletedVocabCardIdsToPush,
     collisions,
     stats,
   };
 }
 
 /**
- * Áp dụng lựa chọn giải quyết đụng độ của người dùng ('keep' | 'delete') lên bản nháp gộp.
+ * Áp dụng lựa chọn giải quyết đụng độ của người dùng ('keep' | 'delete') lên bản nháp gộp hợp nhất.
  */
 export function applyCollisionResolutions(
   draft: PendingMergeDraft,
@@ -761,16 +1176,27 @@ export function applyCollisionResolutions(
 ): {
   folders: StudyFolder[];
   items: FolderKanjiItem[];
+  vocabFolders: VocabFolder[];
+  vocabCards: VocabCard[];
   deletedFolderIds: DeletedTombstone[];
   deletedItemIds: DeletedTombstone[];
+  deletedVocabFolderIds: DeletedTombstone[];
+  deletedVocabCardIds: DeletedTombstone[];
 } {
   const now = Date.now();
   const folders = [...draft.folders];
   const items = [...draft.items];
+  const vocabFolders = [...(draft.vocabFolders || [])];
+  const vocabCards = [...(draft.vocabCards || [])];
   const deletedFolderIds = [...draft.deletedFolderIds];
   const deletedItemIds = [...draft.deletedItemIds];
+  const deletedVocabFolderIds = [...(draft.deletedVocabFolderIds || [])];
+  const deletedVocabCardIds = [...(draft.deletedVocabCardIds || [])];
 
   const deletedFolderIdSet = new Set<string>(deletedFolderIds.map((d) => d.id));
+  const deletedVocabFolderIdSet = new Set<string>(
+    deletedVocabFolderIds.map((d) => d.id)
+  );
 
   for (const col of collisions) {
     const choice = resolutions[col.key] || 'keep';
@@ -796,6 +1222,27 @@ export function applyCollisionResolutions(
           deletedItemIds.push({ id: col.id, deletedAt: now });
         }
       }
+    } else if (col.entityType === 'vocab_folder') {
+      if (choice === 'keep' && col.keepCandidateVocabFolder) {
+        if (!vocabFolders.some((f) => f.id === col.id)) {
+          vocabFolders.push(col.keepCandidateVocabFolder);
+        }
+      } else {
+        deletedVocabFolderIdSet.add(col.id);
+        if (!deletedVocabFolderIds.some((d) => d.id === col.id)) {
+          deletedVocabFolderIds.push({ id: col.id, deletedAt: now });
+        }
+      }
+    } else if (col.entityType === 'vocab_card') {
+      if (choice === 'keep' && col.keepCandidateVocabCard) {
+        if (!vocabCards.some((c) => c.id === col.id)) {
+          vocabCards.push(col.keepCandidateVocabCard);
+        }
+      } else {
+        if (!deletedVocabCardIds.some((d) => d.id === col.id)) {
+          deletedVocabCardIds.push({ id: col.id, deletedAt: now });
+        }
+      }
     }
   }
 
@@ -818,10 +1265,35 @@ export function applyCollisionResolutions(
     (it) => validFolderIds.has(it.folderId) && !deletedItemSet.has(it.id)
   );
 
+  const validVocabFolderIds = new Set(
+    vocabFolders
+      .filter((f) => !deletedVocabFolderIdSet.has(f.id))
+      .map((f) => f.id)
+  );
+
+  const finalVocabFolders = vocabFolders
+    .filter((f) => validVocabFolderIds.has(f.id))
+    .map((f) => ({
+      ...f,
+      parentId:
+        f.parentId && f.parentId !== f.id && validVocabFolderIds.has(f.parentId)
+          ? f.parentId
+          : null,
+    }));
+
+  const deletedVocabCardSet = new Set(deletedVocabCardIds.map((d) => d.id));
+  const finalVocabCards = vocabCards.filter(
+    (c) => validVocabFolderIds.has(c.folderId) && !deletedVocabCardSet.has(c.id)
+  );
+
   return {
     folders: finalFolders,
     items: finalItems,
+    vocabFolders: finalVocabFolders,
+    vocabCards: finalVocabCards,
     deletedFolderIds,
     deletedItemIds,
+    deletedVocabFolderIds,
+    deletedVocabCardIds,
   };
 }

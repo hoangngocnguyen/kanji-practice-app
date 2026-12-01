@@ -7,8 +7,10 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Cloud,
   Download,
   ExternalLink,
+  Eye,
   Folder,
   FolderInput,
   FolderOpen,
@@ -50,7 +52,30 @@ export const VocabDecksPage: React.FC = () => {
     importVocabBundle,
   } = useVocab();
 
-  const { folders: kanjiFolders, getFolderPath: getKanjiFolderPath } = useDecks();
+  const {
+    folders: kanjiFolders,
+    getFolderPath: getKanjiFolderPath,
+    cloudUser,
+    isSyncing,
+    syncStatus,
+    lastSyncedVersion,
+    hasUnsyncedChanges,
+    triggerAnkiSync,
+    openCloudInspector,
+    runSyncGate,
+    syncMessage,
+    syncError,
+    clearSyncMessage,
+  } = useDecks();
+
+  const latestFoldersRef = useRef(folders);
+  latestFoldersRef.current = folders;
+  const latestCardsRef = useRef(cards);
+  latestCardsRef.current = cards;
+  const getCardsRecursiveRef = useRef(getCardsForFolderRecursive);
+  getCardsRecursiveRef.current = getCardsForFolderRecursive;
+  const getDueCardsRecursiveRef = useRef(getDueCardsForFolderRecursive);
+  getDueCardsRecursiveRef.current = getDueCardsForFolderRecursive;
 
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>(() => {
@@ -102,6 +127,16 @@ export const VocabDecksPage: React.FC = () => {
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3500);
   }, []);
+
+  useEffect(() => {
+    if (syncMessage) {
+      showToast('success', syncMessage);
+      clearSyncMessage();
+    } else if (syncError) {
+      showToast('error', syncError);
+      clearSyncMessage();
+    }
+  }, [syncMessage, syncError, showToast, clearSyncMessage]);
 
   // Track pointer type (Desktop mouse vs Mobile touch)
   useEffect(() => {
@@ -237,30 +272,46 @@ export const VocabDecksPage: React.FC = () => {
       showToast('error', 'Chưa có từ vựng nào. Hãy mở một thư mục và thêm hoặc nhập JSON.');
       return;
     }
-    const due = getDueCardsForFolderRecursive('__ALL__');
-    const selected = onlyDue && due.length > 0 ? due : cards;
-    setPracticeSession({
-      title:
-        onlyDue && due.length > 0
-          ? `Ôn tập Từ vựng đến hạn (${due.length} từ)`
-          : `Ôn toàn bộ Từ vựng (${cards.length} từ)`,
-      cards: selected,
-      mode,
+    void runSyncGate('start_session', () => {
+      const freshCards = latestCardsRef.current;
+      if (freshCards.length === 0) {
+        showToast('error', 'Chưa có từ vựng nào. Hãy mở một thư mục và thêm hoặc nhập JSON.');
+        return;
+      }
+      const due = getDueCardsRecursiveRef.current('__ALL__');
+      const selected = onlyDue && due.length > 0 ? due : freshCards;
+      setPracticeSession({
+        title:
+          onlyDue && due.length > 0
+            ? `Ôn tập Từ vựng đến hạn (${due.length} từ)`
+            : `Ôn toàn bộ Từ vựng (${freshCards.length} từ)`,
+        cards: selected,
+        mode,
+      });
     });
   };
 
   const startFolderPractice = (folder: VocabFolder, mode: VocabPracticeMode = 'flashcard') => {
-    const allFolderCards = getCardsForFolderRecursive(folder.id);
-    if (allFolderCards.length === 0) {
+    const preCheckCards = getCardsForFolderRecursive(folder.id);
+    if (preCheckCards.length === 0) {
       navigate(`/vocab/${folder.id}`);
       return;
     }
-    const dueCards = getDueCardsForFolderRecursive(folder.id);
-    const selected = dueCards.length > 0 ? dueCards : allFolderCards;
-    setPracticeSession({
-      title: folder.name,
-      cards: selected,
-      mode,
+    void runSyncGate('start_session', () => {
+      const currentFolder =
+        latestFoldersRef.current.find((f) => f.id === folder.id) || folder;
+      const allFolderCards = getCardsRecursiveRef.current(currentFolder.id);
+      if (allFolderCards.length === 0) {
+        navigate(`/vocab/${currentFolder.id}`);
+        return;
+      }
+      const dueCards = getDueCardsRecursiveRef.current(currentFolder.id);
+      const selected = dueCards.length > 0 ? dueCards : allFolderCards;
+      setPracticeSession({
+        title: currentFolder.name,
+        cards: selected,
+        mode,
+      });
     });
   };
 
@@ -1043,6 +1094,13 @@ export const VocabDecksPage: React.FC = () => {
                 Kho từ vựng theo chủ đề
               </h1>
             </div>
+            <div className="text-xs text-slate-500 flex flex-wrap items-center gap-2 tabular-nums">
+              <span>{folders.length} thư mục</span>
+              <span aria-hidden="true">·</span>
+              <span>{cards.length} từ vựng</span>
+              <span aria-hidden="true">·</span>
+              <span>{totalExampleCount} câu ví dụ</span>
+            </div>
           </div>
 
           <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -1058,12 +1116,54 @@ export const VocabDecksPage: React.FC = () => {
         </div>
 
         <div className="pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-          <div className="text-xs text-slate-500 flex flex-wrap items-center gap-2 tabular-nums">
-            <span>{folders.length} thư mục</span>
-            <span aria-hidden="true">·</span>
-            <span>{cards.length} từ vựng</span>
-            <span aria-hidden="true">·</span>
-            <span>{totalExampleCount} câu ví dụ</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={isSyncing}
+              onClick={() => triggerAnkiSync()}
+              className={`px-3.5 py-2 text-xs sm:text-[13px] font-semibold border rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60 ${
+                cloudUser
+                  ? 'text-teal-800 bg-teal-50/80 hover:bg-teal-100 border-teal-200'
+                  : 'text-slate-700 bg-slate-50 hover:bg-slate-100 border-slate-200'
+              }`}
+              title={
+                cloudUser
+                  ? 'Kiểm tra và đồng bộ đồng thời Từ vựng & Kanji lên Cloud'
+                  : 'Đăng nhập để đồng bộ bộ thẻ Từ vựng & Kanji lên Cloud'
+              }
+            >
+              <Cloud
+                className={`w-3.5 h-3.5 shrink-0 ${
+                  isSyncing
+                    ? 'animate-spin text-teal-700'
+                    : cloudUser
+                    ? 'text-teal-700'
+                    : 'text-slate-400'
+                }`}
+              />
+              <span className="tabular-nums">
+                {isSyncing
+                  ? 'Đang đồng bộ...'
+                  : cloudUser && hasUnsyncedChanges
+                  ? 'Chờ đồng bộ Cloud*'
+                  : cloudUser && syncStatus === 'error'
+                  ? 'Thử đồng bộ lại'
+                  : cloudUser && lastSyncedVersion > 0
+                  ? `Đã đồng bộ · v${lastSyncedVersion}`
+                  : 'Đồng bộ Cloud'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isSyncing}
+              onClick={() => openCloudInspector()}
+              className="px-3.5 py-2 text-xs sm:text-[13px] font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60"
+              title="Xem dữ liệu hiện có trên Cloud và so sánh khác biệt trước/sau khi sync"
+            >
+              <Eye className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+              <span>Xem Cloud</span>
+            </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

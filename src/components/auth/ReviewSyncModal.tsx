@@ -30,8 +30,8 @@ export const ReviewSyncModal: React.FC = () => {
 
   const subtitle =
     context === 'start_session'
-      ? 'Đảm bảo hàng đợi thẻ đến hạn phản ánh kết quả học mới nhất từ mọi thiết bị'
-      : 'Tự động kiểm tra và gộp thay đổi từ Cloud trước khi hiển thị bộ bài học';
+      ? 'Đảm bảo hàng đợi thẻ Kanji & Từ vựng phản ánh kết quả học mới nhất từ mọi thiết bị'
+      : 'Tự động kiểm tra và gộp thay đổi Kanji & Từ vựng từ Cloud trước khi mở danh sách';
 
   const steps = [
     {
@@ -42,7 +42,7 @@ export const ReviewSyncModal: React.FC = () => {
     },
     {
       id: 'merging',
-      label: 'Đối soát & gộp thẻ mới, lịch ôn SRS gần nhất',
+      label: 'Đối soát & gộp thẻ Kanji, Từ vựng và lịch ôn SRS gần nhất',
       active: isMerging,
       completed: isDone,
     },
@@ -50,7 +50,7 @@ export const ReviewSyncModal: React.FC = () => {
       id: 'done',
       label:
         context === 'start_session'
-          ? 'Sẵn sàng mở phiên ôn tập Flashcard'
+          ? 'Sẵn sàng mở phiên ôn tập'
           : 'Hoàn tất đồng bộ danh sách bộ thẻ',
       active: isDone,
       completed: isDone,

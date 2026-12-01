@@ -4,6 +4,7 @@ import {
   SrsState,
   StudyFolder,
 } from '../types/deck';
+import { VocabCard, VocabExampleSentence, VocabFolder } from '../types/vocab';
 import { getSupabaseAccessToken } from '../utils/supabaseClient';
 import { formatUserError } from '../utils/errorFormatter';
 
@@ -27,6 +28,8 @@ export interface SyncBaselineSnapshot {
   version: number;
   folders: StudyFolder[];
   items: FolderKanjiItem[];
+  vocabFolders?: VocabFolder[];
+  vocabCards?: VocabCard[];
 }
 
 export interface LocalSyncMeta {
@@ -37,9 +40,12 @@ export interface LocalSyncMeta {
   dirtySinceLastSync: boolean;
   lastLocalModifiedAt: number;
   hasUserModifiedData: boolean;
+  hasUserModifiedVocab: boolean;
   deletedFolderIds: DeletedTombstone[];
   deletedItemIds: DeletedTombstone[];
   deletedCompoundKeys: DeletedCompoundTombstone[];
+  deletedVocabFolderIds: DeletedTombstone[];
+  deletedVocabCardIds: DeletedTombstone[];
 }
 
 export const DEFAULT_SYNC_META: LocalSyncMeta = {
@@ -50,9 +56,12 @@ export const DEFAULT_SYNC_META: LocalSyncMeta = {
   dirtySinceLastSync: false,
   lastLocalModifiedAt: 0,
   hasUserModifiedData: false,
+  hasUserModifiedVocab: false,
   deletedFolderIds: [],
   deletedItemIds: [],
   deletedCompoundKeys: [],
+  deletedVocabFolderIds: [],
+  deletedVocabCardIds: [],
 };
 
 export function loadLocalSyncMeta(): LocalSyncMeta {
@@ -63,12 +72,19 @@ export function loadLocalSyncMeta(): LocalSyncMeta {
     return {
       ...DEFAULT_SYNC_META,
       ...parsed,
+      hasUserModifiedVocab: Boolean(parsed.hasUserModifiedVocab),
       deletedFolderIds: Array.isArray(parsed.deletedFolderIds)
         ? parsed.deletedFolderIds
         : [],
       deletedItemIds: Array.isArray(parsed.deletedItemIds) ? parsed.deletedItemIds : [],
       deletedCompoundKeys: Array.isArray(parsed.deletedCompoundKeys)
         ? parsed.deletedCompoundKeys
+        : [],
+      deletedVocabFolderIds: Array.isArray(parsed.deletedVocabFolderIds)
+        ? parsed.deletedVocabFolderIds
+        : [],
+      deletedVocabCardIds: Array.isArray(parsed.deletedVocabCardIds)
+        ? parsed.deletedVocabCardIds
         : [],
     };
   } catch {
@@ -93,7 +109,11 @@ export function loadSyncBaselineSnapshot(): SyncBaselineSnapshot | null {
       Array.isArray(parsed.folders) &&
       Array.isArray(parsed.items)
     ) {
-      return parsed as SyncBaselineSnapshot;
+      return {
+        ...parsed,
+        vocabFolders: Array.isArray(parsed.vocabFolders) ? parsed.vocabFolders : [],
+        vocabCards: Array.isArray(parsed.vocabCards) ? parsed.vocabCards : [],
+      } as SyncBaselineSnapshot;
     }
     return null;
   } catch {
@@ -124,7 +144,9 @@ function normalizeSrsState(srs: Partial<SrsState> | undefined) {
   };
 }
 
-function normalizeCanonicalExamples(examples: CardExampleSentence[] | undefined) {
+function normalizeCanonicalExamples(
+  examples: Array<CardExampleSentence | VocabExampleSentence> | undefined
+) {
   if (!Array.isArray(examples)) return [];
   return examples
     .map((ex) => ({
@@ -137,7 +159,9 @@ function normalizeCanonicalExamples(examples: CardExampleSentence[] | undefined)
 
 export function buildClientCanonicalPayload(
   folders: StudyFolder[],
-  items: FolderKanjiItem[]
+  items: FolderKanjiItem[],
+  vocabFolders: VocabFolder[] = [],
+  vocabCards: VocabCard[] = []
 ): string {
   const normalizedFolders = [...folders]
     .sort((a, b) => a.id.localeCompare(b.id))
@@ -189,17 +213,52 @@ export function buildClientCanonicalPayload(
       return baseObj;
     });
 
+  const normalizedVocabFolders = [...vocabFolders]
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((f) => ({
+      id: String(f.id),
+      parentId: f.parentId ?? null,
+      name: String(f.name || ''),
+      description: String(f.description || ''),
+      linkedKanjiFolderId: f.linkedKanjiFolderId ?? null,
+      sortOrder: Number(f.sortOrder || 0),
+    }));
+
+  const normalizedVocabCards = [...vocabCards]
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((c) => ({
+      id: String(c.id),
+      folderId: String(c.folderId),
+      word: String(c.word || ''),
+      reading: String(c.reading || ''),
+      meaning: String(c.meaning || ''),
+      partOfSpeech: String(c.partOfSpeech || ''),
+      hanViet: String(c.hanViet || ''),
+      note: String(c.note || ''),
+      examples: normalizeCanonicalExamples(c.examples),
+      srsState: normalizeSrsState(c.srsState),
+    }));
+
   return JSON.stringify({
     folders: normalizedFolders,
     items: normalizedItems,
+    vocabFolders: normalizedVocabFolders,
+    vocabCards: normalizedVocabCards,
   });
 }
 
 export async function computeClientDeckHash(
   folders: StudyFolder[],
-  items: FolderKanjiItem[]
+  items: FolderKanjiItem[],
+  vocabFolders: VocabFolder[] = [],
+  vocabCards: VocabCard[] = []
 ): Promise<string> {
-  const canonical = buildClientCanonicalPayload(folders, items);
+  const canonical = buildClientCanonicalPayload(
+    folders,
+    items,
+    vocabFolders,
+    vocabCards
+  );
   if (typeof crypto !== 'undefined' && crypto.subtle) {
     const encoded = new TextEncoder().encode(canonical);
     const buffer = await crypto.subtle.digest('SHA-256', encoded);
@@ -216,6 +275,8 @@ export interface SyncSideSummary {
   deckCount: number;
   cardCount: number;
   compoundCount: number;
+  vocabDeckCount: number;
+  vocabCardCount: number;
   lastModifiedAt: number | null;
   syncVersion?: number;
 }
@@ -230,12 +291,14 @@ export interface SyncCheckResponse {
     deckCount: number;
     cardCount: number;
     compoundCount: number;
+    vocabDeckCount: number;
+    vocabCardCount: number;
   };
 }
 
 export interface SyncCollisionItem {
   key: string;
-  entityType: 'folder' | 'kanji';
+  entityType: 'folder' | 'kanji' | 'vocab_folder' | 'vocab_card';
   id: string;
   label: string;
   subLabel?: string;
@@ -244,6 +307,8 @@ export interface SyncCollisionItem {
   cloudDescription: string;
   keepCandidateFolder?: StudyFolder;
   keepCandidateItem?: FolderKanjiItem;
+  keepCandidateVocabFolder?: VocabFolder;
+  keepCandidateVocabCard?: VocabCard;
 }
 
 export interface MergeSummaryStats {
@@ -258,8 +323,12 @@ export interface PendingMergeDraft {
   baseVersion: number;
   folders: StudyFolder[];
   items: FolderKanjiItem[];
+  vocabFolders: VocabFolder[];
+  vocabCards: VocabCard[];
   deletedFolderIds: DeletedTombstone[];
   deletedItemIds: DeletedTombstone[];
+  deletedVocabFolderIds: DeletedTombstone[];
+  deletedVocabCardIds: DeletedTombstone[];
   summaryStats: MergeSummaryStats;
 }
 
@@ -308,9 +377,13 @@ export async function apiCheckSyncStatus(payload: {
     deckCount: number;
     cardCount: number;
     compoundCount: number;
+    vocabDeckCount: number;
+    vocabCardCount: number;
     lastModifiedAt: number;
     deletedDeckCount: number;
     deletedCardCount: number;
+    deletedVocabDeckCount: number;
+    deletedVocabCardCount: number;
     hasUserModifiedData: boolean;
     isUntouchedStarter: boolean;
   };
@@ -344,12 +417,50 @@ export function isUntouchedStarterDeck(
   return allFoldersAreStarter && allItemsAreStarter;
 }
 
+const STARTER_VOCAB_FOLDER_IDS = new Set([
+  'vocab-starter-topic-life',
+  'vocab-starter-places',
+  'vocab-starter-actions',
+]);
+const STARTER_VOCAB_WORDS = new Set([
+  '図書館',
+  '新幹線',
+  '空港',
+  '案内所',
+  '予約する',
+  '便利',
+  '準備する',
+  '約束',
+]);
+
+export function isUntouchedStarterVocab(
+  vocabFolders: VocabFolder[],
+  vocabCards: VocabCard[],
+  hasUserModifiedVocab: boolean
+): boolean {
+  if (hasUserModifiedVocab) return false;
+  if (vocabFolders.length === 0 && vocabCards.length === 0) return true;
+  if (vocabFolders.length !== 3 || vocabCards.length !== 8) return false;
+  const allFoldersAreStarter = vocabFolders.every((f) =>
+    STARTER_VOCAB_FOLDER_IDS.has(f.id)
+  );
+  const allCardsAreStarter = vocabCards.every(
+    (c) =>
+      STARTER_VOCAB_FOLDER_IDS.has(c.folderId) &&
+      STARTER_VOCAB_WORDS.has(c.word) &&
+      (c.srsState?.repetitions || 0) === 0
+  );
+  return allFoldersAreStarter && allCardsAreStarter;
+}
+
 export interface CloudSnapshot {
   syncVersion: number;
   syncedAt: number;
   dataHash: string;
   folders: StudyFolder[];
   items: FolderKanjiItem[];
+  vocabFolders: VocabFolder[];
+  vocabCards: VocabCard[];
 }
 
 export type DiffStatus = 'matched' | 'local_only' | 'cloud_only' | 'modified';
@@ -381,6 +492,32 @@ export interface DiffFolderEntry {
   cardDiffs: DiffCardEntry[];
 }
 
+export interface DiffVocabCardEntry {
+  id: string;
+  word: string;
+  reading: string;
+  meaning: string;
+  status: DiffStatus;
+  changeDetails: string[];
+  localExampleCount: number;
+  cloudExampleCount: number;
+  localReps: number;
+  cloudReps: number;
+}
+
+export interface DiffVocabFolderEntry {
+  id: string;
+  name: string;
+  pathLabel: string;
+  status: DiffStatus;
+  nameConflictHint?: string;
+  localFolder?: VocabFolder;
+  cloudFolder?: VocabFolder;
+  localCardCount: number;
+  cloudCardCount: number;
+  cardDiffs: DiffVocabCardEntry[];
+}
+
 export interface SyncDiffReport {
   isExactMatch: boolean;
   folderStats: {
@@ -398,11 +535,26 @@ export interface SyncDiffReport {
     modified: number;
   };
   folderDiffs: DiffFolderEntry[];
+  vocabFolderStats: {
+    total: number;
+    matched: number;
+    localOnly: number;
+    cloudOnly: number;
+    modified: number;
+  };
+  vocabCardStats: {
+    total: number;
+    matched: number;
+    localOnly: number;
+    cloudOnly: number;
+    modified: number;
+  };
+  vocabFolderDiffs: DiffVocabFolderEntry[];
 }
 
-function buildFolderPathLabel(
+function buildFolderPathLabel<T extends { id: string; parentId: string | null; name: string }>(
   folderId: string,
-  folderMap: Map<string, StudyFolder>
+  folderMap: Map<string, T>
 ): string {
   const parts: string[] = [];
   let curr = folderMap.get(folderId);
@@ -438,11 +590,29 @@ function canonicalItemFingerprint(item: FolderKanjiItem): string {
   });
 }
 
+function canonicalVocabCardFingerprint(card: VocabCard): string {
+  return JSON.stringify({
+    folderId: card.folderId,
+    word: card.word,
+    reading: card.reading || '',
+    meaning: card.meaning || '',
+    partOfSpeech: card.partOfSpeech || '',
+    hanViet: card.hanViet || '',
+    note: card.note || '',
+    examples: normalizeCanonicalExamples(card.examples),
+    srsState: normalizeSrsState(card.srsState),
+  });
+}
+
 export function computeSyncDiff(
   localFolders: StudyFolder[],
   localItems: FolderKanjiItem[],
   cloudFolders: StudyFolder[],
-  cloudItems: FolderKanjiItem[]
+  cloudItems: FolderKanjiItem[],
+  localVocabFolders: VocabFolder[] = [],
+  localVocabCards: VocabCard[] = [],
+  cloudVocabFolders: VocabFolder[] = [],
+  cloudVocabCards: VocabCard[] = []
 ): SyncDiffReport {
   const localFolderMap = new Map(localFolders.map((f) => [f.id, f]));
   const cloudFolderMap = new Map(cloudFolders.map((f) => [f.id, f]));
@@ -625,6 +795,191 @@ export function computeSyncDiff(
     });
   }
 
+  // Vocab Diffs
+  const localVocabFolderMap = new Map(localVocabFolders.map((f) => [f.id, f]));
+  const cloudVocabFolderMap = new Map(cloudVocabFolders.map((f) => [f.id, f]));
+
+  const localVocabPathSet = new Map<string, string>();
+  localVocabFolders.forEach((f) => {
+    localVocabPathSet.set(
+      buildFolderPathLabel(f.id, localVocabFolderMap).toLowerCase(),
+      f.id
+    );
+  });
+  const cloudVocabPathSet = new Map<string, string>();
+  cloudVocabFolders.forEach((f) => {
+    cloudVocabPathSet.set(
+      buildFolderPathLabel(f.id, cloudVocabFolderMap).toLowerCase(),
+      f.id
+    );
+  });
+
+  const allVocabFolderIds = Array.from(
+    new Set([
+      ...localVocabFolders.map((f) => f.id),
+      ...cloudVocabFolders.map((f) => f.id),
+    ])
+  );
+
+  const vocabFolderDiffs: DiffVocabFolderEntry[] = [];
+  const vocabFolderStats = { total: 0, matched: 0, localOnly: 0, cloudOnly: 0, modified: 0 };
+  const vocabCardStats = { total: 0, matched: 0, localOnly: 0, cloudOnly: 0, modified: 0 };
+
+  for (const folderId of allVocabFolderIds) {
+    const lf = localVocabFolderMap.get(folderId);
+    const cf = cloudVocabFolderMap.get(folderId);
+
+    const lCards = localVocabCards.filter((c) => c.folderId === folderId);
+    const cCards = cloudVocabCards.filter((c) => c.folderId === folderId);
+
+    const lCardMap = new Map(lCards.map((c) => [c.id, c]));
+    const cCardMap = new Map(cCards.map((c) => [c.id, c]));
+    const allCardIds = Array.from(new Set([...lCardMap.keys(), ...cCardMap.keys()]));
+
+    const cardDiffs: DiffVocabCardEntry[] = [];
+    let hasCardDiff = false;
+
+    for (const cardId of allCardIds) {
+      const lc = lCardMap.get(cardId);
+      const cc = cCardMap.get(cardId);
+      vocabCardStats.total += 1;
+
+      if (lc && !cc) {
+        hasCardDiff = true;
+        vocabCardStats.localOnly += 1;
+        cardDiffs.push({
+          id: cardId,
+          word: lc.word,
+          reading: lc.reading || '',
+          meaning: lc.meaning || '',
+          status: 'local_only',
+          changeDetails: ['Chỉ tồn tại trên máy này'],
+          localExampleCount: lc.examples?.length || 0,
+          cloudExampleCount: 0,
+          localReps: lc.srsState?.repetitions || 0,
+          cloudReps: 0,
+        });
+      } else if (!lc && cc) {
+        hasCardDiff = true;
+        vocabCardStats.cloudOnly += 1;
+        cardDiffs.push({
+          id: cardId,
+          word: cc.word,
+          reading: cc.reading || '',
+          meaning: cc.meaning || '',
+          status: 'cloud_only',
+          changeDetails: ['Chỉ tồn tại trên Cloud'],
+          localExampleCount: 0,
+          cloudExampleCount: cc.examples?.length || 0,
+          localReps: 0,
+          cloudReps: cc.srsState?.repetitions || 0,
+        });
+      } else if (lc && cc) {
+        const lFp = canonicalVocabCardFingerprint(lc);
+        const cFp = canonicalVocabCardFingerprint(cc);
+        const lExCount = lc.examples?.length || 0;
+        const cExCount = cc.examples?.length || 0;
+        const lReps = lc.srsState?.repetitions || 0;
+        const cReps = cc.srsState?.repetitions || 0;
+
+        if (lFp === cFp) {
+          vocabCardStats.matched += 1;
+          cardDiffs.push({
+            id: cardId,
+            word: lc.word,
+            reading: lc.reading || '',
+            meaning: lc.meaning || '',
+            status: 'matched',
+            changeDetails: [],
+            localExampleCount: lExCount,
+            cloudExampleCount: cExCount,
+            localReps: lReps,
+            cloudReps: cReps,
+          });
+        } else {
+          hasCardDiff = true;
+          vocabCardStats.modified += 1;
+          const details: string[] = [];
+          if (lExCount !== cExCount) {
+            details.push(`Ví dụ: Máy ${lExCount} / Cloud ${cExCount}`);
+          }
+          if (
+            JSON.stringify(normalizeSrsState(lc.srsState)) !==
+            JSON.stringify(normalizeSrsState(cc.srsState))
+          ) {
+            details.push(`Tiến độ SRS khác (Ôn: Máy ${lReps} / Cloud ${cReps})`);
+          }
+          if (details.length === 0) {
+            details.push('Nghĩa, phiên âm hoặc ghi chú khác nhau');
+          }
+          cardDiffs.push({
+            id: cardId,
+            word: lc.word,
+            reading: lc.reading || '',
+            meaning: lc.meaning || '',
+            status: 'modified',
+            changeDetails: details,
+            localExampleCount: lExCount,
+            cloudExampleCount: cExCount,
+            localReps: lReps,
+            cloudReps: cReps,
+          });
+        }
+      }
+    }
+
+    const pathLabel = lf
+      ? buildFolderPathLabel(lf.id, localVocabFolderMap)
+      : buildFolderPathLabel(cf!.id, cloudVocabFolderMap);
+
+    let folderStatus: DiffStatus = 'matched';
+    let nameConflictHint: string | undefined;
+
+    if (lf && !cf) {
+      folderStatus = 'local_only';
+      vocabFolderStats.localOnly += 1;
+      const otherId = cloudVocabPathSet.get(pathLabel.toLowerCase());
+      if (otherId && otherId !== lf.id) {
+        nameConflictHint = 'Cloud cũng có chủ đề cùng tên nhưng khác ID nội bộ';
+      }
+    } else if (!lf && cf) {
+      folderStatus = 'cloud_only';
+      vocabFolderStats.cloudOnly += 1;
+      const otherId = localVocabPathSet.get(pathLabel.toLowerCase());
+      if (otherId && otherId !== cf.id) {
+        nameConflictHint = 'Máy cũng có chủ đề cùng tên nhưng khác ID nội bộ';
+      }
+    } else if (lf && cf) {
+      const folderMetaDiff =
+        lf.name !== cf.name ||
+        (lf.description || '') !== (cf.description || '') ||
+        (lf.parentId ?? null) !== (cf.parentId ?? null) ||
+        (lf.linkedKanjiFolderId ?? null) !== (cf.linkedKanjiFolderId ?? null) ||
+        Number(lf.sortOrder || 0) !== Number(cf.sortOrder || 0);
+      if (folderMetaDiff || hasCardDiff) {
+        folderStatus = 'modified';
+        vocabFolderStats.modified += 1;
+      } else {
+        folderStatus = 'matched';
+        vocabFolderStats.matched += 1;
+      }
+    }
+
+    vocabFolderStats.total += 1;
+    vocabFolderDiffs.push({
+      id: folderId,
+      name: (lf || cf)!.name,
+      pathLabel,
+      status: folderStatus,
+      nameConflictHint,
+      localFolder: lf,
+      cloudFolder: cf,
+      localCardCount: lCards.length,
+      cloudCardCount: cCards.length,
+      cardDiffs,
+    });
+  }
+
   // Sort: differences first, then matched, alphabetically by path
   const statusPriority: Record<DiffStatus, number> = {
     local_only: 0,
@@ -637,6 +992,11 @@ export function computeSyncDiff(
     if (pDiff !== 0) return pDiff;
     return a.pathLabel.localeCompare(b.pathLabel, 'vi');
   });
+  vocabFolderDiffs.sort((a, b) => {
+    const pDiff = statusPriority[a.status] - statusPriority[b.status];
+    if (pDiff !== 0) return pDiff;
+    return a.pathLabel.localeCompare(b.pathLabel, 'vi');
+  });
 
   const isExactMatch =
     folderStats.localOnly === 0 &&
@@ -644,13 +1004,22 @@ export function computeSyncDiff(
     folderStats.modified === 0 &&
     cardStats.localOnly === 0 &&
     cardStats.cloudOnly === 0 &&
-    cardStats.modified === 0;
+    cardStats.modified === 0 &&
+    vocabFolderStats.localOnly === 0 &&
+    vocabFolderStats.cloudOnly === 0 &&
+    vocabFolderStats.modified === 0 &&
+    vocabCardStats.localOnly === 0 &&
+    vocabCardStats.cloudOnly === 0 &&
+    vocabCardStats.modified === 0;
 
   return {
     isExactMatch,
     folderStats,
     cardStats,
     folderDiffs,
+    vocabFolderStats,
+    vocabCardStats,
+    vocabFolderDiffs,
   };
 }
 
@@ -660,6 +1029,10 @@ export async function apiMergeSync(payload: {
   items: FolderKanjiItem[];
   deletedFolderIds: DeletedTombstone[];
   deletedItemIds: DeletedTombstone[];
+  vocabFolders: VocabFolder[];
+  vocabCards: VocabCard[];
+  deletedVocabFolderIds: DeletedTombstone[];
+  deletedVocabCardIds: DeletedTombstone[];
 }): Promise<{
   ok: boolean;
   syncVersion: number;
@@ -667,6 +1040,8 @@ export async function apiMergeSync(payload: {
   dataHash: string;
   folders: StudyFolder[];
   items: FolderKanjiItem[];
+  vocabFolders: VocabFolder[];
+  vocabCards: VocabCard[];
 }> {
   return authorizedFetch('/api/sync/merge', {
     method: 'POST',
@@ -677,6 +1052,8 @@ export async function apiMergeSync(payload: {
 export async function apiForcePushSync(payload: {
   folders: StudyFolder[];
   items: FolderKanjiItem[];
+  vocabFolders: VocabFolder[];
+  vocabCards: VocabCard[];
 }): Promise<{
   ok: boolean;
   syncVersion: number;
@@ -684,6 +1061,8 @@ export async function apiForcePushSync(payload: {
   dataHash: string;
   deckCount: number;
   cardCount: number;
+  vocabDeckCount: number;
+  vocabCardCount: number;
 }> {
   return authorizedFetch('/api/sync/push', {
     method: 'POST',

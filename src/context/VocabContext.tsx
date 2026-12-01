@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { FolderKanjiItem, SrsRating } from '../types/deck';
@@ -70,6 +71,7 @@ function createStarterVocabData(): { folders: VocabFolder[]; cards: VocabCard[] 
   ];
 
   const makeCard = (
+    cardId: string,
     folderId: string,
     word: string,
     reading: string,
@@ -79,7 +81,7 @@ function createStarterVocabData(): { folders: VocabFolder[]; cards: VocabCard[] 
     note: string,
     examples: Array<{ jp: string; kana: string; vi: string }>
   ): VocabCard => ({
-    id: genId(),
+    id: cardId,
     folderId,
     word,
     reading,
@@ -87,7 +89,7 @@ function createStarterVocabData(): { folders: VocabFolder[]; cards: VocabCard[] 
     partOfSpeech,
     hanViet,
     note,
-    examples: examples.map((ex) => ({ id: genId(), ...ex })),
+    examples: examples.map((ex, idx) => ({ id: `${cardId}-ex-${idx + 1}`, ...ex })),
     srsState: createInitialSrsState(now - 1000),
     createdAt: now,
     updatedAt: now,
@@ -95,6 +97,7 @@ function createStarterVocabData(): { folders: VocabFolder[]; cards: VocabCard[] 
 
   const cards: VocabCard[] = [
     makeCard(
+      'vocab-starter-c1',
       sub1Id,
       '図書館',
       'としょかん',
@@ -116,6 +119,7 @@ function createStarterVocabData(): { folders: VocabFolder[]; cards: VocabCard[] 
       ]
     ),
     makeCard(
+      'vocab-starter-c2',
       sub1Id,
       '新幹線',
       'しんかんせん',
@@ -132,6 +136,7 @@ function createStarterVocabData(): { folders: VocabFolder[]; cards: VocabCard[] 
       ]
     ),
     makeCard(
+      'vocab-starter-c3',
       sub1Id,
       '空港',
       'くうこう',
@@ -148,6 +153,7 @@ function createStarterVocabData(): { folders: VocabFolder[]; cards: VocabCard[] 
       ]
     ),
     makeCard(
+      'vocab-starter-c4',
       sub1Id,
       '案内所',
       'あんないじょ',
@@ -164,6 +170,7 @@ function createStarterVocabData(): { folders: VocabFolder[]; cards: VocabCard[] 
       ]
     ),
     makeCard(
+      'vocab-starter-c5',
       sub2Id,
       '予約する',
       'よやくする',
@@ -180,6 +187,7 @@ function createStarterVocabData(): { folders: VocabFolder[]; cards: VocabCard[] 
       ]
     ),
     makeCard(
+      'vocab-starter-c6',
       sub2Id,
       '便利',
       'べんり',
@@ -196,6 +204,7 @@ function createStarterVocabData(): { folders: VocabFolder[]; cards: VocabCard[] 
       ]
     ),
     makeCard(
+      'vocab-starter-c7',
       sub2Id,
       '準備する',
       'じゅんびする',
@@ -212,6 +221,7 @@ function createStarterVocabData(): { folders: VocabFolder[]; cards: VocabCard[] 
       ]
     ),
     makeCard(
+      'vocab-starter-c8',
       sub2Id,
       '約束',
       'やくそく',
@@ -270,6 +280,11 @@ export function doesVocabCardMatchQuery(card: VocabCard, rawQuery: string): bool
   }
 
   return false;
+}
+
+export interface VocabMutationEvent {
+  deletedVocabFolders?: string[];
+  deletedVocabCards?: string[];
 }
 
 interface VocabContextValue {
@@ -340,6 +355,10 @@ interface VocabContextValue {
     bundle: VocabDeckExportBundle,
     targetParentId?: string | null
   ) => { folderCount: number; cardCount: number; rootFolderId: string | null };
+  replaceAllVocabData: (nextFolders: VocabFolder[], nextCards: VocabCard[]) => void;
+  registerMutationObserver: (
+    observer: ((event?: VocabMutationEvent) => void) | null
+  ) => void;
 }
 
 const VocabContext = createContext<VocabContextValue | null>(null);
@@ -374,6 +393,52 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } catch {}
     return [];
   });
+
+  const latestFoldersRef = useRef<VocabFolder[]>(folders);
+  const latestCardsRef = useRef<VocabCard[]>(cards);
+  latestFoldersRef.current = folders;
+  latestCardsRef.current = cards;
+
+  const mutationObserverRef = useRef<((event?: VocabMutationEvent) => void) | null>(
+    null
+  );
+
+  const registerMutationObserver = useCallback(
+    (observer: ((event?: VocabMutationEvent) => void) | null) => {
+      mutationObserverRef.current = observer;
+    },
+    []
+  );
+
+  const notifyMutated = useCallback((event?: VocabMutationEvent) => {
+    mutationObserverRef.current?.(event);
+  }, []);
+
+  const replaceAllVocabData = useCallback(
+    (nextFolders: VocabFolder[], nextCards: VocabCard[]) => {
+      const validIds = new Set(nextFolders.map((f) => f.id));
+      const normalizedFolders = nextFolders.map((f) => ({
+        ...f,
+        parentId:
+          f.parentId && f.parentId !== f.id && validIds.has(f.parentId)
+            ? f.parentId
+            : null,
+      }));
+      latestFoldersRef.current = normalizedFolders;
+      latestCardsRef.current = nextCards;
+      setFolders(normalizedFolders);
+      setCards(nextCards);
+      try {
+        localStorage.setItem(
+          STORAGE_VOCAB_FOLDERS_KEY,
+          JSON.stringify(normalizedFolders)
+        );
+        localStorage.setItem(STORAGE_VOCAB_CARDS_KEY, JSON.stringify(nextCards));
+        localStorage.setItem(STORAGE_VOCAB_SEEDED_KEY, 'true');
+      } catch {}
+    },
+    []
+  );
 
   useEffect(() => {
     try {
@@ -468,19 +533,27 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         createdAt: now,
         updatedAt: now,
       };
+      latestFoldersRef.current = [...latestFoldersRef.current, created];
       setFolders((prev) => [...prev, created]);
+      notifyMutated();
       return created;
     },
-    [folders]
+    [folders, notifyMutated]
   );
 
-  const renameFolder = useCallback((folderId: string, newName: string) => {
-    const clean = newName.trim();
-    if (!clean) return;
-    setFolders((prev) =>
-      prev.map((f) => (f.id === folderId ? { ...f, name: clean, updatedAt: Date.now() } : f))
-    );
-  }, []);
+  const renameFolder = useCallback(
+    (folderId: string, newName: string) => {
+      const clean = newName.trim();
+      if (!clean) return;
+      const next = latestFoldersRef.current.map((f) =>
+        f.id === folderId ? { ...f, name: clean, updatedAt: Date.now() } : f
+      );
+      latestFoldersRef.current = next;
+      setFolders(next);
+      notifyMutated();
+    },
+    [notifyMutated]
+  );
 
   const updateFolderMeta = useCallback(
     (
@@ -491,26 +564,27 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         linkedKanjiFolderId?: string | null;
       }
     ) => {
-      setFolders((prev) =>
-        prev.map((f) => {
-          if (f.id !== folderId) return f;
-          return {
-            ...f,
-            ...(updates.name !== undefined && updates.name.trim()
-              ? { name: updates.name.trim() }
-              : {}),
-            ...(updates.description !== undefined
-              ? { description: updates.description.trim() || undefined }
-              : {}),
-            ...(updates.linkedKanjiFolderId !== undefined
-              ? { linkedKanjiFolderId: updates.linkedKanjiFolderId }
-              : {}),
-            updatedAt: Date.now(),
-          };
-        })
-      );
+      const next = latestFoldersRef.current.map((f) => {
+        if (f.id !== folderId) return f;
+        return {
+          ...f,
+          ...(updates.name !== undefined && updates.name.trim()
+            ? { name: updates.name.trim() }
+            : {}),
+          ...(updates.description !== undefined
+            ? { description: updates.description.trim() || undefined }
+            : {}),
+          ...(updates.linkedKanjiFolderId !== undefined
+            ? { linkedKanjiFolderId: updates.linkedKanjiFolderId }
+            : {}),
+          updatedAt: Date.now(),
+        };
+      });
+      latestFoldersRef.current = next;
+      setFolders(next);
+      notifyMutated();
     },
-    []
+    [notifyMutated]
   );
 
   const moveFolder = useCallback(
@@ -518,23 +592,36 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (folderId === newParentId) return false;
       const descendants = new Set(getDescendantFolderIds(folderId));
       if (newParentId && descendants.has(newParentId)) return false;
-      setFolders((prev) =>
-        prev.map((f) =>
-          f.id === folderId ? { ...f, parentId: newParentId, updatedAt: Date.now() } : f
-        )
+      const next = latestFoldersRef.current.map((f) =>
+        f.id === folderId ? { ...f, parentId: newParentId, updatedAt: Date.now() } : f
       );
+      latestFoldersRef.current = next;
+      setFolders(next);
+      notifyMutated();
       return true;
     },
-    [getDescendantFolderIds]
+    [getDescendantFolderIds, notifyMutated]
   );
 
   const deleteFolder = useCallback(
     (folderId: string) => {
       const toDelete = new Set(getDescendantFolderIds(folderId));
-      setFolders((prev) => prev.filter((f) => !toDelete.has(f.id)));
-      setCards((prev) => prev.filter((c) => !toDelete.has(c.folderId)));
+      const deletedCardIds = latestCardsRef.current
+        .filter((c) => toDelete.has(c.folderId))
+        .map((c) => c.id);
+
+      const nextFolders = latestFoldersRef.current.filter((f) => !toDelete.has(f.id));
+      const nextCards = latestCardsRef.current.filter((c) => !toDelete.has(c.folderId));
+      latestFoldersRef.current = nextFolders;
+      latestCardsRef.current = nextCards;
+      setFolders(nextFolders);
+      setCards(nextCards);
+      notifyMutated({
+        deletedVocabFolders: Array.from(toDelete),
+        deletedVocabCards: deletedCardIds,
+      });
     },
-    [getDescendantFolderIds]
+    [getDescendantFolderIds, notifyMutated]
   );
 
   const addCard = useCallback(
@@ -555,7 +642,7 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!cleanWord || !cleanMeaning) return { card: null, created: false };
 
       const now = Date.now();
-      const existing = cards.find(
+      const existing = latestCardsRef.current.find(
         (c) => c.folderId === folderId && c.word.trim() === cleanWord
       );
 
@@ -576,7 +663,12 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           examples: mergedExamples,
           updatedAt: now,
         };
-        setCards((prev) => prev.map((c) => (c.id === existing.id ? updated : c)));
+        const next = latestCardsRef.current.map((c) =>
+          c.id === existing.id ? updated : c
+        );
+        latestCardsRef.current = next;
+        setCards(next);
+        notifyMutated();
         return { card: updated, created: false };
       }
 
@@ -594,10 +686,13 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         createdAt: now,
         updatedAt: now,
       };
-      setCards((prev) => [createdCard, ...prev]);
+      const next = [createdCard, ...latestCardsRef.current];
+      latestCardsRef.current = next;
+      setCards(next);
+      notifyMutated();
       return { card: createdCard, created: true };
     },
-    [cards]
+    [notifyMutated]
   );
 
   const updateCard = useCallback(
@@ -607,72 +702,88 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         Pick<VocabCard, 'word' | 'reading' | 'meaning' | 'partOfSpeech' | 'hanViet' | 'note'>
       >
     ) => {
-      setCards((prev) =>
-        prev.map((c) => {
-          if (c.id !== cardId) return c;
-          return {
-            ...c,
-            ...updates,
-            ...(updates.hanViet !== undefined
-              ? { hanViet: updates.hanViet.trim().toUpperCase() || undefined }
-              : {}),
-            updatedAt: Date.now(),
-          };
-        })
-      );
+      const next = latestCardsRef.current.map((c) => {
+        if (c.id !== cardId) return c;
+        return {
+          ...c,
+          ...updates,
+          ...(updates.hanViet !== undefined
+            ? { hanViet: updates.hanViet.trim().toUpperCase() || undefined }
+            : {}),
+          updatedAt: Date.now(),
+        };
+      });
+      latestCardsRef.current = next;
+      setCards(next);
+      notifyMutated();
     },
-    []
+    [notifyMutated]
   );
 
-  const deleteCard = useCallback((cardId: string) => {
-    setCards((prev) => prev.filter((c) => c.id !== cardId));
-  }, []);
+  const deleteCard = useCallback(
+    (cardId: string) => {
+      const next = latestCardsRef.current.filter((c) => c.id !== cardId);
+      latestCardsRef.current = next;
+      setCards(next);
+      notifyMutated({ deletedVocabCards: [cardId] });
+    },
+    [notifyMutated]
+  );
 
-  const deleteCards = useCallback((cardIds: string[]) => {
-    const idSet = new Set(cardIds);
-    setCards((prev) => prev.filter((c) => !idSet.has(c.id)));
-  }, []);
+  const deleteCards = useCallback(
+    (cardIds: string[]) => {
+      const uniqueIds = Array.from(new Set(cardIds.filter(Boolean)));
+      if (uniqueIds.length === 0) return;
+      const idSet = new Set(uniqueIds);
+      const next = latestCardsRef.current.filter((c) => !idSet.has(c.id));
+      latestCardsRef.current = next;
+      setCards(next);
+      notifyMutated({ deletedVocabCards: uniqueIds });
+    },
+    [notifyMutated]
+  );
 
   const moveCards = useCallback(
     (cardIds: string[], targetFolderId: string) => {
+      const prev = latestCardsRef.current;
       const idSet = new Set(cardIds);
       let movedCount = 0;
       let mergedCount = 0;
 
-      setCards((prev) => {
-        const targetByWord = new Map<string, VocabCard>();
-        for (const c of prev) {
-          if (c.folderId === targetFolderId) {
-            targetByWord.set(c.word.trim(), c);
-          }
+      const targetByWord = new Map<string, VocabCard>();
+      for (const c of prev) {
+        if (c.folderId === targetFolderId) {
+          targetByWord.set(c.word.trim(), c);
         }
+      }
 
-        const removedIds = new Set<string>();
-        const mergedUpdates = new Map<string, VocabCard>();
+      const removedIds = new Set<string>();
+      const mergedUpdates = new Map<string, VocabCard>();
 
-        for (const c of prev) {
-          if (!idSet.has(c.id) || c.folderId === targetFolderId) continue;
-          const dup = targetByWord.get(c.word.trim());
-          if (dup) {
-            const seenJp = new Set(dup.examples.map((e) => e.jp.trim()));
-            const extraEx = c.examples.filter((e) => !seenJp.has(e.jp.trim()));
-            mergedUpdates.set(dup.id, {
-              ...dup,
-              reading: dup.reading || c.reading,
-              hanViet: dup.hanViet || c.hanViet,
-              partOfSpeech: dup.partOfSpeech || c.partOfSpeech,
-              note: dup.note || c.note,
-              examples: [...dup.examples, ...extraEx],
-              updatedAt: Date.now(),
-            });
-            removedIds.add(c.id);
-            mergedCount += 1;
-          } else {
-            movedCount += 1;
-          }
+      for (const c of prev) {
+        if (!idSet.has(c.id) || c.folderId === targetFolderId) continue;
+        const dup = targetByWord.get(c.word.trim());
+        if (dup) {
+          const seenJp = new Set(dup.examples.map((e) => e.jp.trim()));
+          const extraEx = c.examples.filter((e) => !seenJp.has(e.jp.trim()));
+          mergedUpdates.set(dup.id, {
+            ...dup,
+            reading: dup.reading || c.reading,
+            hanViet: dup.hanViet || c.hanViet,
+            partOfSpeech: dup.partOfSpeech || c.partOfSpeech,
+            note: dup.note || c.note,
+            examples: [...dup.examples, ...extraEx],
+            updatedAt: Date.now(),
+          });
+          removedIds.add(c.id);
+          mergedCount += 1;
+        } else {
+          movedCount += 1;
         }
+      }
 
-        return prev
+      if (movedCount > 0 || mergedCount > 0) {
+        const next = prev
           .filter((c) => !removedIds.has(c.id))
           .map((c) => {
             if (mergedUpdates.has(c.id)) return mergedUpdates.get(c.id)!;
@@ -681,21 +792,30 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             }
             return c;
           });
-      });
+        latestCardsRef.current = next;
+        setCards(next);
+        notifyMutated(
+          removedIds.size > 0
+            ? { deletedVocabCards: Array.from(removedIds) }
+            : undefined
+        );
+      }
 
       return { movedCount, mergedCount };
     },
-    []
+    [notifyMutated]
   );
 
-  const addExample = useCallback((cardId: string, example: ParsedVocabExampleInput) => {
-    const jp = example.jp.trim();
-    const vi = example.vi.trim();
-    if (!jp || !vi) return;
-    setCards((prev) =>
-      prev.map((c) => {
+  const addExample = useCallback(
+    (cardId: string, example: ParsedVocabExampleInput) => {
+      const jp = example.jp.trim();
+      const vi = example.vi.trim();
+      if (!jp || !vi) return;
+      let changed = false;
+      const next = latestCardsRef.current.map((c) => {
         if (c.id !== cardId) return c;
         if (c.examples.some((e) => e.jp.trim() === jp)) return c;
+        changed = true;
         return {
           ...c,
           examples: [
@@ -709,9 +829,15 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ],
           updatedAt: Date.now(),
         };
-      })
-    );
-  }, []);
+      });
+      if (changed) {
+        latestCardsRef.current = next;
+        setCards(next);
+        notifyMutated();
+      }
+    },
+    [notifyMutated]
+  );
 
   const updateExample = useCallback(
     (
@@ -722,41 +848,56 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const jp = updates.jp.trim();
       const vi = updates.vi.trim();
       if (!jp || !vi) return;
-      setCards((prev) =>
-        prev.map((c) => {
-          if (c.id !== cardId) return c;
-          return {
-            ...c,
-            examples: c.examples.map((ex) =>
-              ex.id === exampleId
-                ? {
-                    ...ex,
-                    jp,
-                    kana: updates.kana?.trim() || undefined,
-                    vi,
-                  }
-                : ex
-            ),
-            updatedAt: Date.now(),
-          };
-        })
-      );
-    },
-    []
-  );
-
-  const deleteExample = useCallback((cardId: string, exampleId: string) => {
-    setCards((prev) =>
-      prev.map((c) => {
+      let changed = false;
+      const next = latestCardsRef.current.map((c) => {
         if (c.id !== cardId) return c;
+        changed = true;
         return {
           ...c,
-          examples: c.examples.filter((ex) => ex.id !== exampleId),
+          examples: c.examples.map((ex) =>
+            ex.id === exampleId
+              ? {
+                  ...ex,
+                  jp,
+                  kana: updates.kana?.trim() || undefined,
+                  vi,
+                }
+              : ex
+          ),
           updatedAt: Date.now(),
         };
-      })
-    );
-  }, []);
+      });
+      if (changed) {
+        latestCardsRef.current = next;
+        setCards(next);
+        notifyMutated();
+      }
+    },
+    [notifyMutated]
+  );
+
+  const deleteExample = useCallback(
+    (cardId: string, exampleId: string) => {
+      let changed = false;
+      const next = latestCardsRef.current.map((c) => {
+        if (c.id !== cardId) return c;
+        const filtered = c.examples.filter((ex) => ex.id !== exampleId);
+        if (filtered.length === c.examples.length) return c;
+        changed = true;
+        return {
+          ...c,
+          examples: filtered,
+          updatedAt: Date.now(),
+        };
+      });
+      if (changed) {
+        latestCardsRef.current = next;
+        setCards(next);
+        notifyMutated();
+      }
+    },
+    [notifyMutated]
+  );
 
   const batchImportVocabToFolder = useCallback(
     (folderId: string, parsedItems: ParsedVocabItemInput[]) => {
@@ -769,73 +910,74 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       let mergedWords = 0;
       let addedExamples = 0;
 
-      setCards((prev) => {
-        const next = [...prev];
-        const byWord = new Map<string, number>();
-        next.forEach((c, idx) => {
-          if (c.folderId === folderId) {
-            byWord.set(c.word.trim(), idx);
-          }
-        });
-
-        for (const item of parsedItems) {
-          const cleanWord = item.word.trim();
-          const cleanMeaning = item.meaning.trim();
-          if (!cleanWord || !cleanMeaning) continue;
-
-          const incomingExamples = toVocabExamples(item.examples);
-          const existingIdx = byWord.get(cleanWord);
-
-          if (existingIdx !== undefined) {
-            const existing = next[existingIdx];
-            const seenJp = new Set(existing.examples.map((e) => e.jp.trim()));
-            const newEx = incomingExamples.filter((e) => !seenJp.has(e.jp.trim()));
-            addedExamples += newEx.length;
-            next[existingIdx] = {
-              ...existing,
-              reading: existing.reading || item.reading.trim(),
-              meaning: existing.meaning || cleanMeaning,
-              partOfSpeech: existing.partOfSpeech || item.partOfSpeech,
-              hanViet: existing.hanViet || item.hanViet,
-              note: existing.note || item.note,
-              examples: [...existing.examples, ...newEx],
-              updatedAt: now,
-            };
-            mergedWords += 1;
-          } else {
-            const created: VocabCard = {
-              id: genId(),
-              folderId,
-              word: cleanWord,
-              reading: item.reading.trim(),
-              meaning: cleanMeaning,
-              partOfSpeech: item.partOfSpeech,
-              hanViet: item.hanViet,
-              note: item.note,
-              examples: incomingExamples,
-              srsState: createInitialSrsState(now - 1000),
-              createdAt: now,
-              updatedAt: now,
-            };
-            next.unshift(created);
-            addedWords += 1;
-            addedExamples += incomingExamples.length;
-            // Rebuild index map for newly shifted items
-            byWord.clear();
-            next.forEach((c, idx) => {
-              if (c.folderId === folderId) {
-                byWord.set(c.word.trim(), idx);
-              }
-            });
-          }
+      const next = [...latestCardsRef.current];
+      const byWord = new Map<string, number>();
+      next.forEach((c, idx) => {
+        if (c.folderId === folderId) {
+          byWord.set(c.word.trim(), idx);
         }
-
-        return next;
       });
+
+      for (const item of parsedItems) {
+        const cleanWord = item.word.trim();
+        const cleanMeaning = item.meaning.trim();
+        if (!cleanWord || !cleanMeaning) continue;
+
+        const incomingExamples = toVocabExamples(item.examples);
+        const existingIdx = byWord.get(cleanWord);
+
+        if (existingIdx !== undefined) {
+          const existing = next[existingIdx];
+          const seenJp = new Set(existing.examples.map((e) => e.jp.trim()));
+          const newEx = incomingExamples.filter((e) => !seenJp.has(e.jp.trim()));
+          addedExamples += newEx.length;
+          next[existingIdx] = {
+            ...existing,
+            reading: existing.reading || item.reading.trim(),
+            meaning: existing.meaning || cleanMeaning,
+            partOfSpeech: existing.partOfSpeech || item.partOfSpeech,
+            hanViet: existing.hanViet || item.hanViet,
+            note: existing.note || item.note,
+            examples: [...existing.examples, ...newEx],
+            updatedAt: now,
+          };
+          mergedWords += 1;
+        } else {
+          const created: VocabCard = {
+            id: genId(),
+            folderId,
+            word: cleanWord,
+            reading: item.reading.trim(),
+            meaning: cleanMeaning,
+            partOfSpeech: item.partOfSpeech,
+            hanViet: item.hanViet,
+            note: item.note,
+            examples: incomingExamples,
+            srsState: createInitialSrsState(now - 1000),
+            createdAt: now,
+            updatedAt: now,
+          };
+          next.unshift(created);
+          addedWords += 1;
+          addedExamples += incomingExamples.length;
+          byWord.clear();
+          next.forEach((c, idx) => {
+            if (c.folderId === folderId) {
+              byWord.set(c.word.trim(), idx);
+            }
+          });
+        }
+      }
+
+      if (addedWords > 0 || mergedWords > 0 || addedExamples > 0) {
+        latestCardsRef.current = next;
+        setCards(next);
+        notifyMutated();
+      }
 
       return { addedWords, mergedWords, addedExamples };
     },
-    []
+    [notifyMutated]
   );
 
   const importCompoundWordsFromKanjiItems = useCallback(
@@ -862,20 +1004,24 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [batchImportVocabToFolder]
   );
 
-  const submitCardReview = useCallback((cardId: string, rating: SrsRating) => {
-    const now = Date.now();
-    setCards((prev) =>
-      prev.map((c) => {
+  const submitCardReview = useCallback(
+    (cardId: string, rating: SrsRating) => {
+      const now = Date.now();
+      const next = latestCardsRef.current.map((c) => {
         if (c.id !== cardId) return c;
         return {
           ...c,
           srsState: calculateNextSrsState(c.srsState, rating, DEFAULT_SRS_CONFIG, now),
           updatedAt: now,
         };
-      })
-    );
-    recordStudyReview(rating);
-  }, []);
+      });
+      latestCardsRef.current = next;
+      setCards(next);
+      recordStudyReview(rating);
+      notifyMutated();
+    },
+    [notifyMutated]
+  );
 
   const buildExportBundle = useCallback(
     (folderId: string): VocabDeckExportBundle | null => {
@@ -945,8 +1091,15 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }))
         .filter((c) => Boolean(c.folderId));
 
-      setFolders((prev) => [...prev, ...newFolders]);
-      setCards((prev) => [...newCards, ...prev]);
+      const nextFolders = [...latestFoldersRef.current, ...newFolders];
+      const nextCards = [...newCards, ...latestCardsRef.current];
+      latestFoldersRef.current = nextFolders;
+      latestCardsRef.current = nextCards;
+      setFolders(nextFolders);
+      setCards(nextCards);
+      if (newFolders.length > 0 || newCards.length > 0) {
+        notifyMutated();
+      }
 
       return {
         folderCount: newFolders.length,
@@ -954,7 +1107,7 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         rootFolderId: idMap.get(bundle.rootFolderId) || fallbackFolderId || null,
       };
     },
-    []
+    [notifyMutated]
   );
 
   const value: VocabContextValue = {
@@ -984,6 +1137,8 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     buildExportBundle,
     buildFullExportBundle,
     importVocabBundle,
+    replaceAllVocabData,
+    registerMutationObserver,
   };
 
   return <VocabContext.Provider value={value}>{children}</VocabContext.Provider>;

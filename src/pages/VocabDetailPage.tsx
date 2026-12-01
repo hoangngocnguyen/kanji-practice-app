@@ -1,11 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
+  AlertCircle,
   ArrowLeft,
   BookOpen,
   CheckCircle2,
   ChevronRight,
+  Cloud,
   Download,
+  Eye,
   FileSpreadsheet,
   Folder,
   FolderInput,
@@ -61,7 +64,21 @@ export const VocabDetailPage: React.FC = () => {
     buildExportBundle,
   } = useVocab();
 
-  const { folders: kanjiFolders, getFolderPath: getKanjiFolderPath } = useDecks();
+  const {
+    folders: kanjiFolders,
+    getFolderPath: getKanjiFolderPath,
+    cloudUser,
+    isSyncing,
+    syncStatus,
+    lastSyncedVersion,
+    hasUnsyncedChanges,
+    triggerAnkiSync,
+    openCloudInspector,
+    runSyncGate,
+    syncMessage,
+    syncError,
+    clearSyncMessage,
+  } = useDecks();
 
   const folder = folders.find((f) => f.id === folderId) || null;
   const folderPath = useMemo(
@@ -107,7 +124,7 @@ export const VocabDetailPage: React.FC = () => {
   const [newExVi, setNewExVi] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
   const [practiceSession, setPracticeSession] = useState<{
@@ -116,11 +133,24 @@ export const VocabDetailPage: React.FC = () => {
     mode: VocabPracticeMode;
   } | null>(null);
 
-  const notify = useCallback((msg: string) => {
-    setToast(msg);
-    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 3200);
-  }, []);
+  const notify = useCallback(
+    (msg: string, type: 'success' | 'error' = 'success') => {
+      setToast({ type, message: msg });
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = window.setTimeout(() => setToast(null), 3200);
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (syncMessage) {
+      notify(syncMessage, 'success');
+      clearSyncMessage();
+    } else if (syncError) {
+      notify(syncError, 'error');
+      clearSyncMessage();
+    }
+  }, [syncMessage, syncError, notify, clearSyncMessage]);
 
   useEffect(() => {
     const qParam = searchParams.get('q');
@@ -190,19 +220,77 @@ export const VocabDetailPage: React.FC = () => {
     [folders]
   );
 
+  const latestFoldersRef = useRef(folders);
+  latestFoldersRef.current = folders;
+  const latestCardsRef = useRef(cards);
+  latestCardsRef.current = cards;
+  const getCardsRecursiveRef = useRef(getCardsForFolderRecursive);
+  getCardsRecursiveRef.current = getCardsForFolderRecursive;
+  const filterPrefsRef = useRef({
+    includeSubfolders,
+    filterTab,
+    searchQuery,
+  });
+  filterPrefsRef.current = { includeSubfolders, filterTab, searchQuery };
+
   const startPractice = (mode: VocabPracticeMode, onlyDue = false) => {
-    const pool = filteredCards.length > 0 ? filteredCards : scopeCards;
-    if (pool.length === 0) {
-      notify('Chưa có từ vựng nào trong bộ này để ôn tập.');
+    const prePool = filteredCards.length > 0 ? filteredCards : scopeCards;
+    if (prePool.length === 0) {
+      notify('Chưa có từ vựng nào trong bộ này để ôn tập.', 'error');
       return;
     }
-    const currentNow = Date.now();
-    const dueSubset = pool.filter((c) => (c.srsState?.dueAt || 0) <= currentNow);
-    const chosen = onlyDue && dueSubset.length > 0 ? dueSubset : pool;
-    setPracticeSession({
-      title: folder?.name || 'Ôn tập Từ vựng',
-      cards: chosen,
-      mode,
+
+    const activeFolderId = folder?.id;
+    const fallbackTitle = folder?.name || 'Ôn tập Từ vựng';
+
+    void runSyncGate('start_session', () => {
+      const freshFolder = activeFolderId
+        ? latestFoldersRef.current.find((f) => f.id === activeFolderId) || folder
+        : folder;
+      if (!freshFolder) {
+        notify('Không tìm thấy thư mục từ vựng.', 'error');
+        return;
+      }
+
+      const freshHasChildren = latestFoldersRef.current.some(
+        (f) => f.parentId === freshFolder.id
+      );
+      const prefs = filterPrefsRef.current;
+      const freshScopeCards =
+        prefs.includeSubfolders && freshHasChildren
+          ? getCardsRecursiveRef.current(freshFolder.id)
+          : latestCardsRef.current.filter((c) => c.folderId === freshFolder.id);
+
+      const currentNow = Date.now();
+      const freshFilteredCards = freshScopeCards.filter((c) => {
+        if (prefs.filterTab === 'due' && (c.srsState?.dueAt || 0) > currentNow) {
+          return false;
+        }
+        if (prefs.filterTab === 'with-examples' && c.examples.length === 0) {
+          return false;
+        }
+        if (
+          prefs.searchQuery.trim() &&
+          !doesVocabCardMatchQuery(c, prefs.searchQuery)
+        ) {
+          return false;
+        }
+        return true;
+      });
+
+      const pool =
+        freshFilteredCards.length > 0 ? freshFilteredCards : freshScopeCards;
+      if (pool.length === 0) {
+        notify('Chưa có từ vựng nào trong bộ này để ôn tập.', 'error');
+        return;
+      }
+      const dueSubset = pool.filter((c) => (c.srsState?.dueAt || 0) <= currentNow);
+      const chosen = onlyDue && dueSubset.length > 0 ? dueSubset : pool;
+      setPracticeSession({
+        title: freshFolder.name || fallbackTitle,
+        cards: chosen,
+        mode,
+      });
     });
   };
 
@@ -558,6 +646,53 @@ export const VocabDetailPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              disabled={isSyncing}
+              onClick={() => triggerAnkiSync()}
+              className={`px-3.5 py-2 text-xs font-semibold border rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60 ${
+                cloudUser
+                  ? 'text-teal-800 bg-teal-50/80 hover:bg-teal-100 border-teal-200'
+                  : 'text-slate-700 bg-slate-50 hover:bg-slate-100 border-slate-200'
+              }`}
+              title={
+                cloudUser
+                  ? 'Kiểm tra và đồng bộ đồng thời Từ vựng & Kanji lên Cloud'
+                  : 'Đăng nhập để đồng bộ Từ vựng & Kanji lên Cloud'
+              }
+            >
+              <Cloud
+                className={`w-3.5 h-3.5 shrink-0 ${
+                  isSyncing
+                    ? 'animate-spin text-teal-700'
+                    : cloudUser
+                    ? 'text-teal-700'
+                    : 'text-slate-400'
+                }`}
+              />
+              <span className="tabular-nums">
+                {isSyncing
+                  ? 'Đang đồng bộ...'
+                  : cloudUser && hasUnsyncedChanges
+                  ? 'Chờ đồng bộ Cloud*'
+                  : cloudUser && syncStatus === 'error'
+                  ? 'Thử đồng bộ lại'
+                  : cloudUser && lastSyncedVersion > 0
+                  ? `Đã đồng bộ · v${lastSyncedVersion}`
+                  : 'Đồng bộ Cloud'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isSyncing}
+              onClick={() => openCloudInspector()}
+              className="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60"
+            >
+              <Eye className="w-3.5 h-3.5 text-teal-700" />
+              <span>Xem Cloud</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => handleExportCsv(filteredCards)}
               disabled={filteredCards.length === 0}
               className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 disabled:opacity-45 border border-slate-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
@@ -580,9 +715,19 @@ export const VocabDetailPage: React.FC = () => {
 
       {/* Toast Notification */}
       {toast && (
-        <div className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>{toast}</span>
+        <div
+          className={`px-4 py-2.5 rounded-xl border text-xs font-medium flex items-center gap-2 ${
+            toast.type === 'error'
+              ? 'bg-rose-50 border-rose-200 text-rose-800'
+              : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+          }`}
+        >
+          {toast.type === 'error' ? (
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+          ) : (
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          )}
+          <span>{toast.message}</span>
         </div>
       )}
 

@@ -46,6 +46,7 @@ import {
   unpublishFolderShareFromCloud,
 } from '../utils/supabaseClient';
 import { useAuth } from './AuthContext';
+import { useVocab } from './VocabContext';
 import {
   apiCheckSyncStatus,
   apiForcePullSync,
@@ -57,6 +58,7 @@ import {
   DEFAULT_SYNC_META,
   DeletedCompoundTombstone,
   isUntouchedStarterDeck,
+  isUntouchedStarterVocab,
   loadLocalSyncMeta,
   loadSyncBaselineSnapshot,
   LocalSyncMeta,
@@ -64,6 +66,7 @@ import {
   saveSyncBaselineSnapshot,
   SyncConflictInfo,
 } from '../services/syncService';
+import { VocabCard, VocabFolder } from '../types/vocab';
 import {
   applyCollisionResolutions,
   threeWayMergeDecks,
@@ -516,9 +519,29 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const attemptedEnrichRef = useRef<Set<string>>(new Set());
   const activeEnrichRef = useRef<Set<string>>(new Set());
 
+  const {
+    folders: vocabFolders,
+    cards: vocabCards,
+    replaceAllVocabData,
+    registerMutationObserver: registerVocabMutationObserver,
+  } = useVocab();
+
   const isStarterUntouched = useMemo(
-    () => isUntouchedStarterDeck(folders, items, syncMeta.hasUserModifiedData),
-    [folders, items, syncMeta.hasUserModifiedData]
+    () =>
+      isUntouchedStarterDeck(folders, items, syncMeta.hasUserModifiedData) &&
+      isUntouchedStarterVocab(
+        vocabFolders,
+        vocabCards,
+        syncMeta.hasUserModifiedVocab
+      ),
+    [
+      folders,
+      items,
+      vocabFolders,
+      vocabCards,
+      syncMeta.hasUserModifiedData,
+      syncMeta.hasUserModifiedVocab,
+    ]
   );
 
   const isSyncing = syncStatus === 'checking' || syncStatus === 'syncing';
@@ -529,23 +552,35 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
     syncMeta.deletedFolderIds.length > 0 ||
     syncMeta.deletedItemIds.length > 0 ||
     syncMeta.deletedCompoundKeys.length > 0 ||
+    syncMeta.deletedVocabFolderIds.length > 0 ||
+    syncMeta.deletedVocabCardIds.length > 0 ||
     (syncMeta.lastSyncedVersion === 0 &&
-      (folders.length > 0 || items.length > 0) &&
+      (folders.length > 0 ||
+        items.length > 0 ||
+        vocabFolders.length > 0 ||
+        vocabCards.length > 0) &&
       !isStarterUntouched);
 
   // Fresh refs to prevent stale closures inside async sync & debounced timers
   const latestFoldersRef = useRef<StudyFolder[]>(folders);
   const latestItemsRef = useRef<FolderKanjiItem[]>(items);
+  const latestVocabFoldersRef = useRef<VocabFolder[]>(vocabFolders);
+  const latestVocabCardsRef = useRef<VocabCard[]>(vocabCards);
   const latestSyncMetaRef = useRef<LocalSyncMeta>(syncMeta);
   const latestCloudUserRef = useRef<User | null>(cloudUser);
   latestFoldersRef.current = folders;
   latestItemsRef.current = items;
+  latestVocabFoldersRef.current = vocabFolders;
+  latestVocabCardsRef.current = vocabCards;
   latestSyncMetaRef.current = syncMeta;
   latestCloudUserRef.current = cloudUser;
 
   const location = useLocation();
   const isDecksRoute =
-    location.pathname === '/decks' || location.pathname.startsWith('/decks/');
+    location.pathname === '/decks' ||
+    location.pathname.startsWith('/decks/') ||
+    location.pathname === '/vocab' ||
+    location.pathname.startsWith('/vocab/');
   const isDecksRouteRef = useRef(isDecksRoute);
   isDecksRouteRef.current = isDecksRoute;
   const wasInDecksRouteRef = useRef<boolean>(false);
@@ -617,6 +652,9 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
       deletedFolders?: string[];
       deletedItems?: string[];
       deletedCompounds?: Array<{ itemId: string; wordId: string; word: string }>;
+      deletedVocabFolders?: string[];
+      deletedVocabCards?: string[];
+      isVocab?: boolean;
     }) => {
       const now = Date.now();
       mutationSeqRef.current += 1;
@@ -645,20 +683,48 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
           });
         });
 
+        const existingDeletedVocabFolders = new Map(
+          prev.deletedVocabFolderIds.map((d) => [d.id, d])
+        );
+        (opts?.deletedVocabFolders || []).forEach((id) => {
+          existingDeletedVocabFolders.set(id, { id, deletedAt: now });
+        });
+
+        const existingDeletedVocabCards = new Map(
+          prev.deletedVocabCardIds.map((d) => [d.id, d])
+        );
+        (opts?.deletedVocabCards || []).forEach((id) => {
+          existingDeletedVocabCards.set(id, { id, deletedAt: now });
+        });
+
         return {
           ...prev,
           dirtySinceLastSync: true,
-          hasUserModifiedData: true,
+          hasUserModifiedData: prev.hasUserModifiedData || !opts?.isVocab,
+          hasUserModifiedVocab: prev.hasUserModifiedVocab || Boolean(opts?.isVocab),
           lastLocalModifiedAt: now,
           deletedFolderIds: Array.from(existingDeletedFolders.values()),
           deletedItemIds: Array.from(existingDeletedItems.values()),
           deletedCompoundKeys: Array.from(existingDeletedCompounds.values()),
+          deletedVocabFolderIds: Array.from(existingDeletedVocabFolders.values()),
+          deletedVocabCardIds: Array.from(existingDeletedVocabCards.values()),
         };
       });
       scheduleDebouncedAutoSync();
     },
     [updateSyncMeta, scheduleDebouncedAutoSync]
   );
+
+  useEffect(() => {
+    registerVocabMutationObserver((event) => {
+      markLocalMutation({
+        isVocab: true,
+        deletedVocabFolders: event?.deletedVocabFolders,
+        deletedVocabCards: event?.deletedVocabCards,
+      });
+    });
+    return () => registerVocabMutationObserver(null);
+  }, [registerVocabMutationObserver, markLocalMutation]);
 
   // Tree Helpers
   const getDescendantFolderIds = useCallback(
@@ -2024,7 +2090,7 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [folders, markLocalMutation]
   );
 
-  // AnkiDroid-style Cloud Sync & Conflict Resolution
+  // AnkiDroid-style Cloud Sync & Conflict Resolution (Unified: Kanji + Từ vựng)
   const buildLocalSummary = useCallback(() => {
     const compoundCount = items.reduce(
       (sum, it) => sum + (it.compoundWords ? it.compoundWords.length : 0),
@@ -2034,15 +2100,19 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
       deckCount: folders.length,
       cardCount: items.length,
       compoundCount,
+      vocabDeckCount: vocabFolders.length,
+      vocabCardCount: vocabCards.length,
       lastModifiedAt: syncMeta.lastLocalModifiedAt || null,
       syncVersion: syncMeta.lastSyncedVersion,
     };
-  }, [folders, items, syncMeta]);
+  }, [folders, items, vocabFolders, vocabCards, syncMeta]);
 
   const applyServerSnapshot = useCallback(
     (
       nextFolders: StudyFolder[],
       nextItems: FolderKanjiItem[],
+      nextVocabFolders: VocabFolder[],
+      nextVocabCards: VocabCard[],
       version: number,
       syncedAt: number,
       dataHash: string,
@@ -2072,11 +2142,17 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
         localStorage.setItem(STORAGE_STARTER_SEEDED_KEY, '1');
       } catch {}
 
+      latestVocabFoldersRef.current = nextVocabFolders;
+      latestVocabCardsRef.current = nextVocabCards;
+      replaceAllVocabData(nextVocabFolders, nextVocabCards);
+
       saveSyncBaselineSnapshot({
         userId,
         version,
         folders: normalizedFolders,
         items: nextItems,
+        vocabFolders: nextVocabFolders,
+        vocabCards: nextVocabCards,
       });
 
       updateSyncMeta(() => ({
@@ -2088,12 +2164,15 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
         dirtySinceLastSync: false,
         lastLocalModifiedAt: syncedAt,
         hasUserModifiedData: true,
+        hasUserModifiedVocab: true,
         deletedFolderIds: [],
         deletedItemIds: [],
         deletedCompoundKeys: [],
+        deletedVocabFolderIds: [],
+        deletedVocabCardIds: [],
       }));
     },
-    [updateSyncMeta]
+    [updateSyncMeta, replaceAllVocabData]
   );
 
   const refreshCloudSnapshot = useCallback(async (): Promise<CloudSnapshot | null> => {
@@ -2102,7 +2181,11 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCloudSnapshotError(null);
     try {
       const snap = await apiForcePullSync();
-      setCloudSnapshot(snap);
+      setCloudSnapshot({
+        ...snap,
+        vocabFolders: Array.isArray(snap.vocabFolders) ? snap.vocabFolders : [],
+        vocabCards: Array.isArray(snap.vocabCards) ? snap.vocabCards : [],
+      });
       return snap;
     } catch (err: unknown) {
       setCloudSnapshotError(
@@ -2135,16 +2218,25 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     const curFolders = latestFoldersRef.current;
     const curItems = latestItemsRef.current;
+    const curVocabFolders = latestVocabFoldersRef.current;
+    const curVocabCards = latestVocabCardsRef.current;
     setSyncStatus('syncing');
     setSyncError(null);
     setSyncMessage(null);
     try {
-      const pushRes = await apiForcePushSync({ folders: curFolders, items: curItems });
+      const pushRes = await apiForcePushSync({
+        folders: curFolders,
+        items: curItems,
+        vocabFolders: curVocabFolders,
+        vocabCards: curVocabCards,
+      });
       saveSyncBaselineSnapshot({
         userId: activeUser.id,
         version: pushRes.syncVersion,
         folders: curFolders,
         items: curItems,
+        vocabFolders: curVocabFolders,
+        vocabCards: curVocabCards,
       });
       updateSyncMeta(() => ({
         ...DEFAULT_SYNC_META,
@@ -2155,9 +2247,12 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
         dirtySinceLastSync: false,
         lastLocalModifiedAt: pushRes.syncedAt,
         hasUserModifiedData: true,
+        hasUserModifiedVocab: true,
         deletedFolderIds: [],
         deletedItemIds: [],
         deletedCompoundKeys: [],
+        deletedVocabFolderIds: [],
+        deletedVocabCardIds: [],
       }));
       setCloudSnapshot({
         syncVersion: pushRes.syncVersion,
@@ -2165,12 +2260,14 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
         dataHash: pushRes.dataHash,
         folders: [...curFolders],
         items: [...curItems],
+        vocabFolders: [...curVocabFolders],
+        vocabCards: [...curVocabCards],
       });
       setSyncConflict(null);
       setSyncStatus('synced');
       lastSuccessfulCheckAtRef.current = Date.now();
       setSyncMessage(
-        `Đã tải ${curFolders.length} thư mục (${curItems.length} Kanji) từ máy lên Cloud (v${pushRes.syncVersion}).`
+        `Đã tải ${curItems.length} Kanji và ${curVocabCards.length} từ vựng từ máy lên Cloud (v${pushRes.syncVersion}).`
       );
       refreshProfile();
     } catch (err: unknown) {
@@ -2191,10 +2288,18 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setSyncMessage(null);
     try {
       const pullRes = await apiForcePullSync();
+      const pulledVocabFolders = Array.isArray(pullRes.vocabFolders)
+        ? pullRes.vocabFolders
+        : [];
+      const pulledVocabCards = Array.isArray(pullRes.vocabCards)
+        ? pullRes.vocabCards
+        : [];
       if (
         syncConflict &&
-        syncConflict.serverSummary.deckCount > 0 &&
-        pullRes.folders.length === 0
+        (syncConflict.serverSummary.deckCount > 0 ||
+          syncConflict.serverSummary.vocabDeckCount > 0) &&
+        pullRes.folders.length === 0 &&
+        pulledVocabFolders.length === 0
       ) {
         throw new Error(
           'Cloud báo đang có dữ liệu nhưng kết quả tải về bị rỗng. Đã hủy ghi đè để bảo vệ bộ thẻ trên máy.'
@@ -2203,17 +2308,23 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
       applyServerSnapshot(
         pullRes.folders,
         pullRes.items,
+        pulledVocabFolders,
+        pulledVocabCards,
         pullRes.syncVersion,
         pullRes.syncedAt,
         pullRes.dataHash,
         activeUser.id
       );
-      setCloudSnapshot(pullRes);
+      setCloudSnapshot({
+        ...pullRes,
+        vocabFolders: pulledVocabFolders,
+        vocabCards: pulledVocabCards,
+      });
       setSyncConflict(null);
       setSyncStatus('synced');
       lastSuccessfulCheckAtRef.current = Date.now();
       setSyncMessage(
-        `Đã tải ${pullRes.folders.length} thư mục (${pullRes.items.length} Kanji) từ Cloud về máy (v${pullRes.syncVersion}).`
+        `Đã tải ${pullRes.items.length} Kanji và ${pulledVocabCards.length} từ vựng từ Cloud về máy (v${pullRes.syncVersion}).`
       );
       refreshProfile();
     } catch (err: unknown) {
@@ -2249,10 +2360,22 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
           items: resolved.items,
           deletedFolderIds: resolved.deletedFolderIds,
           deletedItemIds: resolved.deletedItemIds,
+          vocabFolders: resolved.vocabFolders,
+          vocabCards: resolved.vocabCards,
+          deletedVocabFolderIds: resolved.deletedVocabFolderIds,
+          deletedVocabCardIds: resolved.deletedVocabCardIds,
         });
+        const mergedVFolders = Array.isArray(mergeRes.vocabFolders)
+          ? mergeRes.vocabFolders
+          : [];
+        const mergedVCards = Array.isArray(mergeRes.vocabCards)
+          ? mergeRes.vocabCards
+          : [];
         applyServerSnapshot(
           mergeRes.folders,
           mergeRes.items,
+          mergedVFolders,
+          mergedVCards,
           mergeRes.syncVersion,
           mergeRes.syncedAt,
           mergeRes.dataHash,
@@ -2264,12 +2387,14 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
           dataHash: mergeRes.dataHash,
           folders: mergeRes.folders,
           items: mergeRes.items,
+          vocabFolders: mergedVFolders,
+          vocabCards: mergedVCards,
         });
         setSyncConflict(null);
         setSyncStatus('synced');
         lastSuccessfulCheckAtRef.current = Date.now();
         setSyncMessage(
-          `Đã hoàn tất gộp thông minh ${mergeRes.folders.length} thư mục (${mergeRes.items.length} Kanji) lên Cloud (v${mergeRes.syncVersion}).`
+          `Đã hoàn tất gộp thông minh ${mergeRes.items.length} Kanji và ${mergedVCards.length} từ vựng lên Cloud (v${mergeRes.syncVersion}).`
         );
         refreshProfile();
 
@@ -2298,16 +2423,36 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setSyncMessage(null);
     try {
       const cloudSnap = await apiForcePullSync();
+      const cloudVFolders = Array.isArray(cloudSnap.vocabFolders)
+        ? cloudSnap.vocabFolders
+        : [];
+      const cloudVCards = Array.isArray(cloudSnap.vocabCards)
+        ? cloudSnap.vocabCards
+        : [];
       const curFolders = latestFoldersRef.current;
       const curItems = latestItemsRef.current;
+      const curVocabFolders = latestVocabFoldersRef.current;
+      const curVocabCards = latestVocabCardsRef.current;
       const merged = threeWayMergeDecks({
         base: null,
-        local: { folders: curFolders, items: curItems },
-        cloud: { folders: cloudSnap.folders, items: cloudSnap.items },
+        local: {
+          folders: curFolders,
+          items: curItems,
+          vocabFolders: curVocabFolders,
+          vocabCards: curVocabCards,
+        },
+        cloud: {
+          folders: cloudSnap.folders,
+          items: cloudSnap.items,
+          vocabFolders: cloudVFolders,
+          vocabCards: cloudVCards,
+        },
         tombstones: {
           deletedFolderIds: [],
           deletedItemIds: [],
           deletedCompoundKeys: [],
+          deletedVocabFolderIds: [],
+          deletedVocabCardIds: [],
         },
       });
       const mergeRes = await apiMergeSync({
@@ -2316,10 +2461,22 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
         items: merged.items,
         deletedFolderIds: [],
         deletedItemIds: [],
+        vocabFolders: merged.vocabFolders,
+        vocabCards: merged.vocabCards,
+        deletedVocabFolderIds: [],
+        deletedVocabCardIds: [],
       });
+      const resVFolders = Array.isArray(mergeRes.vocabFolders)
+        ? mergeRes.vocabFolders
+        : [];
+      const resVCards = Array.isArray(mergeRes.vocabCards)
+        ? mergeRes.vocabCards
+        : [];
       applyServerSnapshot(
         mergeRes.folders,
         mergeRes.items,
+        resVFolders,
+        resVCards,
         mergeRes.syncVersion,
         mergeRes.syncedAt,
         mergeRes.dataHash,
@@ -2331,12 +2488,14 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
         dataHash: mergeRes.dataHash,
         folders: mergeRes.folders,
         items: mergeRes.items,
+        vocabFolders: resVFolders,
+        vocabCards: resVCards,
       });
       setSyncConflict(null);
       setSyncStatus('synced');
       lastSuccessfulCheckAtRef.current = Date.now();
       setSyncMessage(
-        `Đã gộp cả 2 thiết bị thành ${mergeRes.folders.length} thư mục (${mergeRes.items.length} Kanji) trên Cloud (v${mergeRes.syncVersion}).`
+        `Đã gộp cả 2 thiết bị thành ${mergeRes.items.length} Kanji và ${resVCards.length} từ vựng trên Cloud (v${mergeRes.syncVersion}).`
       );
       refreshProfile();
 
@@ -2384,7 +2543,7 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const activeUser = latestCloudUserRef.current;
       if (!activeUser || !supabaseEnabled) {
         if (!opts?.silent && trigger === 'manual') {
-          openAuthGuard('Đồng bộ bộ thẻ Flashcard lên đám mây');
+          openAuthGuard('Đồng bộ bộ thẻ Kanji & Từ vựng lên đám mây');
         }
         return { outcome: 'auth_required' };
       }
@@ -2396,7 +2555,6 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
           trigger === 'review_page' ||
           trigger === 'manual'
         ) {
-          // If an earlier background sync just completed, ensure latest mutations are flushed
           if (latestSyncMetaRef.current.dirtySinceLastSync && outcome === 'synced') {
             return runSmartSyncRef.current(opts);
           }
@@ -2418,13 +2576,28 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
         try {
           const curFolders = latestFoldersRef.current;
           const curItems = latestItemsRef.current;
+          const curVocabFolders = latestVocabFoldersRef.current;
+          const curVocabCards = latestVocabCardsRef.current;
           const curMeta = latestSyncMetaRef.current;
-          const localHash = await computeClientDeckHash(curFolders, curItems);
-          const curUntouched = isUntouchedStarterDeck(
+
+          const localHash = await computeClientDeckHash(
             curFolders,
             curItems,
-            curMeta.hasUserModifiedData
+            curVocabFolders,
+            curVocabCards
           );
+          const curUntouched =
+            isUntouchedStarterDeck(
+              curFolders,
+              curItems,
+              curMeta.hasUserModifiedData
+            ) &&
+            isUntouchedStarterVocab(
+              curVocabFolders,
+              curVocabCards,
+              curMeta.hasUserModifiedVocab
+            );
+
           const localStats = {
             deckCount: curFolders.length,
             cardCount: curItems.length,
@@ -2432,21 +2605,29 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
               (sum, it) => sum + (it.compoundWords ? it.compoundWords.length : 0),
               0
             ),
+            vocabDeckCount: curVocabFolders.length,
+            vocabCardCount: curVocabCards.length,
             lastModifiedAt: curMeta.lastLocalModifiedAt || null,
             syncVersion: curMeta.lastSyncedVersion,
           };
 
           const hasRealLocalWithoutVersion =
             curMeta.lastSyncedVersion === 0 &&
-            (curFolders.length > 0 || curItems.length > 0) &&
+            (curFolders.length > 0 ||
+              curItems.length > 0 ||
+              curVocabFolders.length > 0 ||
+              curVocabCards.length > 0) &&
             !curUntouched;
+
           const localHasChanges =
             curMeta.dirtySinceLastSync ||
             (Boolean(curMeta.lastSyncedHash) && localHash !== curMeta.lastSyncedHash) ||
             hasRealLocalWithoutVersion ||
             curMeta.deletedFolderIds.length > 0 ||
             curMeta.deletedItemIds.length > 0 ||
-            curMeta.deletedCompoundKeys.length > 0;
+            curMeta.deletedCompoundKeys.length > 0 ||
+            curMeta.deletedVocabFolderIds.length > 0 ||
+            curMeta.deletedVocabCardIds.length > 0;
 
           const checkRes = await apiCheckSyncStatus({
             lastSyncedVersion: curMeta.lastSyncedVersion,
@@ -2457,11 +2638,17 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
               deckCount: localStats.deckCount,
               cardCount: localStats.cardCount,
               compoundCount: localStats.compoundCount,
+              vocabDeckCount: localStats.vocabDeckCount,
+              vocabCardCount: localStats.vocabCardCount,
               lastModifiedAt: curMeta.lastLocalModifiedAt,
               deletedDeckCount: curMeta.deletedFolderIds.length,
               deletedCardCount: curMeta.deletedItemIds.length,
+              deletedVocabDeckCount: curMeta.deletedVocabFolderIds.length,
+              deletedVocabCardCount: curMeta.deletedVocabCardIds.length,
               hasUserModifiedData:
-                curMeta.hasUserModifiedData || hasRealLocalWithoutVersion,
+                curMeta.hasUserModifiedData ||
+                curMeta.hasUserModifiedVocab ||
+                hasRealLocalWithoutVersion,
               isUntouchedStarter: curUntouched,
             },
           });
@@ -2470,6 +2657,8 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
             deckCount: checkRes.serverSummary.deckCount,
             cardCount: checkRes.serverSummary.cardCount,
             compoundCount: checkRes.serverSummary.compoundCount,
+            vocabDeckCount: checkRes.serverSummary.vocabDeckCount || 0,
+            vocabCardCount: checkRes.serverSummary.vocabCardCount || 0,
             lastModifiedAt: checkRes.serverSummary.lastSyncAt
               ? new Date(checkRes.serverSummary.lastSyncAt).getTime()
               : null,
@@ -2490,6 +2679,8 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 version: checkRes.serverSummary.syncVersion,
                 folders: curFolders,
                 items: curItems,
+                vocabFolders: curVocabFolders,
+                vocabCards: curVocabCards,
               });
             }
             updateSyncMeta((prev) => ({
@@ -2502,10 +2693,12 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
               deletedFolderIds: [],
               deletedItemIds: [],
               deletedCompoundKeys: [],
+              deletedVocabFolderIds: [],
+              deletedVocabCardIds: [],
             }));
             setSyncStatus('synced');
             lastSuccessfulCheckAtRef.current = Date.now();
-            const msg = 'Dữ liệu trên máy và Cloud đã đồng bộ mới nhất.';
+            const msg = 'Dữ liệu Kanji và Từ vựng trên máy và Cloud đã đồng bộ mới nhất.';
             if (!opts?.silent) setSyncMessage(msg);
             return { outcome: 'synced', summaryText: msg };
           }
@@ -2514,29 +2707,50 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setSyncStatus('syncing');
             opts?.onStage?.('merging');
             const pullRes = await apiForcePullSync();
+            const pulledVFolders = Array.isArray(pullRes.vocabFolders)
+              ? pullRes.vocabFolders
+              : [];
+            const pulledVCards = Array.isArray(pullRes.vocabCards)
+              ? pullRes.vocabCards
+              : [];
             if (
-              checkRes.serverSummary.deckCount > 0 &&
-              pullRes.folders.length === 0
+              (checkRes.serverSummary.deckCount > 0 ||
+                (checkRes.serverSummary.vocabDeckCount || 0) > 0) &&
+              pullRes.folders.length === 0 &&
+              pulledVFolders.length === 0
             ) {
               throw new Error(
                 'Cloud báo đang có dữ liệu nhưng kết quả tải về bị rỗng. Đã hủy ghi đè để bảo vệ bộ thẻ trên máy.'
               );
             }
             const addedKanji = Math.max(0, pullRes.items.length - curItems.length);
+            const addedVocab = Math.max(
+              0,
+              pulledVCards.length - curVocabCards.length
+            );
             applyServerSnapshot(
               pullRes.folders,
               pullRes.items,
+              pulledVFolders,
+              pulledVCards,
               pullRes.syncVersion,
               pullRes.syncedAt,
               pullRes.dataHash,
               activeUser.id
             );
-            setCloudSnapshot(pullRes);
+            setCloudSnapshot({
+              ...pullRes,
+              vocabFolders: pulledVFolders,
+              vocabCards: pulledVCards,
+            });
             setSyncStatus('synced');
             lastSuccessfulCheckAtRef.current = Date.now();
+            const addedParts: string[] = [];
+            if (addedKanji > 0) addedParts.push(`+${addedKanji} Kanji`);
+            if (addedVocab > 0) addedParts.push(`+${addedVocab} từ vựng`);
             const msg =
-              addedKanji > 0
-                ? `Đã cập nhật +${addedKanji} chữ Kanji và lịch ôn mới nhất từ Cloud (v${pullRes.syncVersion}).`
+              addedParts.length > 0
+                ? `Đã cập nhật ${addedParts.join(', ')} và lịch ôn mới nhất từ Cloud (v${pullRes.syncVersion}).`
                 : `Đã tải bản cập nhật mới nhất từ Cloud (v${pullRes.syncVersion}).`;
             setSyncMessage(msg);
             refreshProfile();
@@ -2554,7 +2768,10 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
               curMeta.lastSyncedUserId &&
                 curMeta.lastSyncedUserId !== activeUser.id &&
                 !curUntouched &&
-                (curFolders.length > 0 || curItems.length > 0)
+                (curFolders.length > 0 ||
+                  curItems.length > 0 ||
+                  curVocabFolders.length > 0 ||
+                  curVocabCards.length > 0)
             );
             if (latestAccountMismatch) {
               setSyncConflict({
@@ -2573,8 +2790,16 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
             for (let attempt = 0; attempt < 3; attempt += 1) {
               const snap = await apiForcePullSync();
+              const snapVFolders = Array.isArray(snap.vocabFolders)
+                ? snap.vocabFolders
+                : [];
+              const snapVCards = Array.isArray(snap.vocabCards)
+                ? snap.vocabCards
+                : [];
               const latestLocalFolders = latestFoldersRef.current;
               const latestLocalItems = latestItemsRef.current;
+              const latestLocalVFolders = latestVocabFoldersRef.current;
+              const latestLocalVCards = latestVocabCardsRef.current;
               const latestMeta = latestSyncMetaRef.current;
 
               const storedBaseline = loadSyncBaselineSnapshot();
@@ -2583,6 +2808,8 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
                   ? {
                       folders: storedBaseline.folders,
                       items: storedBaseline.items,
+                      vocabFolders: storedBaseline.vocabFolders || [],
+                      vocabCards: storedBaseline.vocabCards || [],
                     }
                   : null;
 
@@ -2591,20 +2818,30 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 local: {
                   folders: latestLocalFolders,
                   items: latestLocalItems,
+                  vocabFolders: latestLocalVFolders,
+                  vocabCards: latestLocalVCards,
                 },
                 cloud: {
                   folders: snap.folders,
                   items: snap.items,
+                  vocabFolders: snapVFolders,
+                  vocabCards: snapVCards,
                 },
                 tombstones: {
                   deletedFolderIds: latestMeta.deletedFolderIds,
                   deletedItemIds: latestMeta.deletedItemIds,
                   deletedCompoundKeys: latestMeta.deletedCompoundKeys,
+                  deletedVocabFolderIds: latestMeta.deletedVocabFolderIds,
+                  deletedVocabCardIds: latestMeta.deletedVocabCardIds,
                 },
               });
 
               if (merged.collisions.length > 0) {
-                setCloudSnapshot(snap);
+                setCloudSnapshot({
+                  ...snap,
+                  vocabFolders: snapVFolders,
+                  vocabCards: snapVCards,
+                });
                 setSyncConflict({
                   reason: `Phát hiện ${merged.collisions.length} mục đụng độ (một thiết bị đã xóa trong khi thiết bị kia vừa sửa hoặc ôn tập). Các mục còn lại đã được giữ nguyên an toàn.`,
                   localSummary: localStats,
@@ -2615,6 +2852,8 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
                       (s, it) => s + (it.compoundWords?.length || 0),
                       0
                     ),
+                    vocabDeckCount: snapVFolders.length,
+                    vocabCardCount: snapVCards.length,
                     lastModifiedAt: snap.syncedAt,
                     syncVersion: snap.syncVersion,
                   },
@@ -2623,8 +2862,12 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     baseVersion: snap.syncVersion,
                     folders: merged.folders,
                     items: merged.items,
+                    vocabFolders: merged.vocabFolders,
+                    vocabCards: merged.vocabCards,
                     deletedFolderIds: merged.deletedFolderIdsToPush,
                     deletedItemIds: merged.deletedItemIdsToPush,
+                    deletedVocabFolderIds: merged.deletedVocabFolderIdsToPush,
+                    deletedVocabCardIds: merged.deletedVocabCardIdsToPush,
                     summaryStats: merged.stats,
                   },
                 });
@@ -2634,23 +2877,33 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
               const mergedHash = await computeClientDeckHash(
                 merged.folders,
-                merged.items
+                merged.items,
+                merged.vocabFolders,
+                merged.vocabCards
               );
               const needsPush =
                 mergedHash !== snap.dataHash ||
                 merged.deletedFolderIdsToPush.length > 0 ||
-                merged.deletedItemIdsToPush.length > 0;
+                merged.deletedItemIdsToPush.length > 0 ||
+                merged.deletedVocabFolderIdsToPush.length > 0 ||
+                merged.deletedVocabCardIdsToPush.length > 0;
 
               if (!needsPush) {
                 applyServerSnapshot(
                   snap.folders,
                   snap.items,
+                  snapVFolders,
+                  snapVCards,
                   snap.syncVersion,
                   snap.syncedAt,
                   snap.dataHash,
                   activeUser.id
                 );
-                setCloudSnapshot(snap);
+                setCloudSnapshot({
+                  ...snap,
+                  vocabFolders: snapVFolders,
+                  vocabCards: snapVCards,
+                });
                 setSyncStatus('synced');
                 lastSuccessfulCheckAtRef.current = Date.now();
                 const summary = formatMergeSummary(merged.stats);
@@ -2672,10 +2925,22 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
                   items: merged.items,
                   deletedFolderIds: merged.deletedFolderIdsToPush,
                   deletedItemIds: merged.deletedItemIdsToPush,
+                  vocabFolders: merged.vocabFolders,
+                  vocabCards: merged.vocabCards,
+                  deletedVocabFolderIds: merged.deletedVocabFolderIdsToPush,
+                  deletedVocabCardIds: merged.deletedVocabCardIdsToPush,
                 });
+                const resVFolders = Array.isArray(mergeRes.vocabFolders)
+                  ? mergeRes.vocabFolders
+                  : [];
+                const resVCards = Array.isArray(mergeRes.vocabCards)
+                  ? mergeRes.vocabCards
+                  : [];
                 applyServerSnapshot(
                   mergeRes.folders,
                   mergeRes.items,
+                  resVFolders,
+                  resVCards,
                   mergeRes.syncVersion,
                   mergeRes.syncedAt,
                   mergeRes.dataHash,
@@ -2687,6 +2952,8 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
                   dataHash: mergeRes.dataHash,
                   folders: mergeRes.folders,
                   items: mergeRes.items,
+                  vocabFolders: resVFolders,
+                  vocabCards: resVCards,
                 });
                 setSyncStatus('synced');
                 lastSuccessfulCheckAtRef.current = Date.now();
@@ -2726,10 +2993,22 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 items: curItems,
                 deletedFolderIds: curMeta.deletedFolderIds,
                 deletedItemIds: curMeta.deletedItemIds,
+                vocabFolders: curVocabFolders,
+                vocabCards: curVocabCards,
+                deletedVocabFolderIds: curMeta.deletedVocabFolderIds,
+                deletedVocabCardIds: curMeta.deletedVocabCardIds,
               });
+              const resVFolders = Array.isArray(mergeRes.vocabFolders)
+                ? mergeRes.vocabFolders
+                : [];
+              const resVCards = Array.isArray(mergeRes.vocabCards)
+                ? mergeRes.vocabCards
+                : [];
               applyServerSnapshot(
                 mergeRes.folders,
                 mergeRes.items,
+                resVFolders,
+                resVCards,
                 mergeRes.syncVersion,
                 mergeRes.syncedAt,
                 mergeRes.dataHash,
@@ -2741,10 +3020,12 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 dataHash: mergeRes.dataHash,
                 folders: mergeRes.folders,
                 items: mergeRes.items,
+                vocabFolders: resVFolders,
+                vocabCards: resVCards,
               });
               setSyncStatus('synced');
               lastSuccessfulCheckAtRef.current = Date.now();
-              const msg = `Đã đồng bộ ${mergeRes.folders.length} thư mục (${mergeRes.items.length} Kanji) lên Cloud (v${mergeRes.syncVersion}).`;
+              const msg = `Đã đồng bộ ${mergeRes.items.length} Kanji và ${resVCards.length} từ vựng lên Cloud (v${mergeRes.syncVersion}).`;
               if (!opts?.silent) setSyncMessage(msg);
               refreshProfile();
               return { outcome: 'synced', summaryText: msg };
@@ -2822,7 +3103,9 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
       meta.dirtySinceLastSync ||
       meta.deletedFolderIds.length > 0 ||
       meta.deletedItemIds.length > 0 ||
-      meta.deletedCompoundKeys.length > 0;
+      meta.deletedCompoundKeys.length > 0 ||
+      meta.deletedVocabFolderIds.length > 0 ||
+      meta.deletedVocabCardIds.length > 0;
     if (hasPending) {
       await runSmartSyncRef.current({ trigger: 'auto_save', silent: true });
     }

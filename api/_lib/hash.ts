@@ -55,6 +55,54 @@ export interface SyncKanjiItem {
   updatedAt?: number;
 }
 
+export interface SyncVocabExample {
+  id: string;
+  jp: string;
+  kana?: string;
+  vi: string;
+}
+
+export interface SyncVocabFolder {
+  id: string;
+  parentId: string | null;
+  name: string;
+  description?: string;
+  linkedKanjiFolderId?: string | null;
+  sortOrder: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface SyncVocabCard {
+  id: string;
+  folderId: string;
+  word: string;
+  reading: string;
+  meaning: string;
+  partOfSpeech?: string;
+  hanViet?: string;
+  note?: string;
+  examples: SyncVocabExample[];
+  srsState: SyncSrsState;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export const MISSING_VOCAB_TABLES_USER_ERROR =
+  'Cơ sở dữ liệu Cloud chưa có bảng Từ vựng (vocab_folders / vocab_cards). Vui lòng chạy script nâng cấp SQL Từ vựng trong Supabase SQL Editor rồi thử lại.';
+
+export function isMissingVocabTableError(err: any): boolean {
+  if (!err) return false;
+  const code = String(err.code || '');
+  const msg = String(err.message || '').toLowerCase();
+  return (
+    code === '42P01' ||
+    code === 'PGRST205' ||
+    msg.includes('vocab_folders') ||
+    msg.includes('vocab_cards')
+  );
+}
+
 function normalizeSrsState(srs: Partial<SyncSrsState> | undefined) {
   return {
     dueAt: Number(srs?.dueAt || 0),
@@ -66,7 +114,9 @@ function normalizeSrsState(srs: Partial<SyncSrsState> | undefined) {
   };
 }
 
-function normalizeCanonicalExamples(examples: SyncCardExample[] | undefined) {
+function normalizeCanonicalExamples(
+  examples: Array<{ jp?: string; kana?: string; vi?: string }> | undefined
+) {
   if (!Array.isArray(examples)) return [];
   return examples
     .map((ex) => ({
@@ -79,7 +129,9 @@ function normalizeCanonicalExamples(examples: SyncCardExample[] | undefined) {
 
 export function buildCanonicalDeckPayload(
   folders: SyncFolder[],
-  items: SyncKanjiItem[]
+  items: SyncKanjiItem[],
+  vocabFolders: SyncVocabFolder[] = [],
+  vocabCards: SyncVocabCard[] = []
 ): string {
   const normalizedFolders = [...folders]
     .sort((a, b) => a.id.localeCompare(b.id))
@@ -131,17 +183,47 @@ export function buildCanonicalDeckPayload(
       return baseObj;
     });
 
+  const normalizedVocabFolders = [...vocabFolders]
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((f) => ({
+      id: String(f.id),
+      parentId: f.parentId ?? null,
+      name: String(f.name || ''),
+      description: String(f.description || ''),
+      linkedKanjiFolderId: f.linkedKanjiFolderId ?? null,
+      sortOrder: Number(f.sortOrder || 0),
+    }));
+
+  const normalizedVocabCards = [...vocabCards]
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((c) => ({
+      id: String(c.id),
+      folderId: String(c.folderId),
+      word: String(c.word || ''),
+      reading: String(c.reading || ''),
+      meaning: String(c.meaning || ''),
+      partOfSpeech: String(c.partOfSpeech || ''),
+      hanViet: String(c.hanViet || ''),
+      note: String(c.note || ''),
+      examples: normalizeCanonicalExamples(c.examples),
+      srsState: normalizeSrsState(c.srsState),
+    }));
+
   return JSON.stringify({
     folders: normalizedFolders,
     items: normalizedItems,
+    vocabFolders: normalizedVocabFolders,
+    vocabCards: normalizedVocabCards,
   });
 }
 
 export function computeServerDeckHash(
   folders: SyncFolder[],
-  items: SyncKanjiItem[]
+  items: SyncKanjiItem[],
+  vocabFolders: SyncVocabFolder[] = [],
+  vocabCards: SyncVocabCard[] = []
 ): string {
-  const canonical = buildCanonicalDeckPayload(folders, items);
+  const canonical = buildCanonicalDeckPayload(folders, items, vocabFolders, vocabCards);
   return crypto.createHash('sha256').update(canonical).digest('hex');
 }
 
@@ -151,6 +233,108 @@ function safeIsoTimestamp(value: number | undefined, fallbackIso: string): strin
     if (!Number.isNaN(d.getTime())) return d.toISOString();
   }
   return fallbackIso;
+}
+
+export function dbRowToVocabFolder(row: any): SyncVocabFolder {
+  return {
+    id: String(row.id),
+    parentId: row.parent_id ? String(row.parent_id) : null,
+    name: String(row.name || ''),
+    description: row.description ? String(row.description) : undefined,
+    linkedKanjiFolderId: row.linked_kanji_folder_id
+      ? String(row.linked_kanji_folder_id)
+      : null,
+    sortOrder: Number.isFinite(Number(row.sort_order)) ? Number(row.sort_order) : 0,
+    createdAt: row.created_at ? new Date(row.created_at).getTime() : Date.now(),
+    updatedAt: row.updated_at ? new Date(row.updated_at).getTime() : Date.now(),
+  };
+}
+
+export function dbRowToVocabCard(row: any): SyncVocabCard {
+  const rawExamples = Array.isArray(row.examples) ? row.examples : [];
+  const examples: SyncVocabExample[] = rawExamples
+    .map((ex: any, idx: number) => ({
+      id: String(ex?.id || `${row.id}-ex-${idx}`),
+      jp: String(ex?.jp || '').trim(),
+      ...(String(ex?.kana || '').trim() ? { kana: String(ex.kana).trim() } : {}),
+      vi: String(ex?.vi || '').trim(),
+    }))
+    .filter((ex: SyncVocabExample) => ex.jp && ex.vi);
+
+  return {
+    id: String(row.id),
+    folderId: String(row.folder_id),
+    word: String(row.word || ''),
+    reading: String(row.reading || ''),
+    meaning: String(row.meaning || ''),
+    partOfSpeech: row.part_of_speech ? String(row.part_of_speech) : undefined,
+    hanViet: row.han_viet ? String(row.han_viet) : undefined,
+    note: row.note ? String(row.note) : undefined,
+    examples,
+    srsState: row.srs_state || {
+      dueAt: Date.now(),
+      intervalMinutes: 0,
+      easeFactor: 2.5,
+      repetitions: 0,
+    },
+    createdAt: row.created_at ? new Date(row.created_at).getTime() : Date.now(),
+    updatedAt: row.updated_at ? new Date(row.updated_at).getTime() : Date.now(),
+  };
+}
+
+export function vocabFolderToDbRow(
+  folder: SyncVocabFolder,
+  userId: string,
+  syncVersion: number,
+  nowIso: string
+) {
+  return {
+    id: String(folder.id).slice(0, 120),
+    user_id: userId,
+    parent_id: folder.parentId ? String(folder.parentId).slice(0, 120) : null,
+    name: String(folder.name || '').trim().slice(0, 200) || 'Chủ đề từ vựng',
+    description: String(folder.description || '').trim().slice(0, 1000),
+    linked_kanji_folder_id: folder.linkedKanjiFolderId
+      ? String(folder.linkedKanjiFolderId).slice(0, 120)
+      : null,
+    sort_order: Number.isFinite(Number(folder.sortOrder)) ? Number(folder.sortOrder) : 0,
+    sync_version: syncVersion,
+    created_at: safeIsoTimestamp(folder.createdAt, nowIso),
+    updated_at: safeIsoTimestamp(folder.updatedAt, nowIso),
+    deleted_at: null,
+  };
+}
+
+export function vocabCardToDbRow(
+  card: SyncVocabCard,
+  userId: string,
+  syncVersion: number,
+  nowIso: string
+) {
+  const cleanExamples = normalizeCanonicalExamples(card.examples).map((ex, idx) => ({
+    id: String(card.examples?.[idx]?.id || `${card.id}-ex-${idx}`),
+    jp: ex.jp,
+    ...(ex.kana ? { kana: ex.kana } : {}),
+    vi: ex.vi,
+  }));
+
+  return {
+    id: String(card.id).slice(0, 120),
+    user_id: userId,
+    folder_id: String(card.folderId).slice(0, 120),
+    word: String(card.word || '').trim().slice(0, 200),
+    reading: String(card.reading || '').trim().slice(0, 200),
+    meaning: String(card.meaning || '').trim().slice(0, 500),
+    part_of_speech: String(card.partOfSpeech || '').trim().slice(0, 120),
+    han_viet: String(card.hanViet || '').trim().slice(0, 120),
+    note: String(card.note || '').trim().slice(0, 1500),
+    examples: cleanExamples,
+    srs_state: normalizeSrsState(card.srsState),
+    sync_version: syncVersion,
+    created_at: safeIsoTimestamp(card.createdAt, nowIso),
+    updated_at: safeIsoTimestamp(card.updatedAt, nowIso),
+    deleted_at: null,
+  };
 }
 
 export function dbDeckRowToFolder(row: any): SyncFolder {

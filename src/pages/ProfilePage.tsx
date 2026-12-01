@@ -24,6 +24,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useDecks } from '../context/DeckContext';
+import { useVocab } from '../context/VocabContext';
+import { formatUserError } from '../utils/errorFormatter';
 import { usePageLoadingIndicator } from '../context/LoadingContext';
 import { ProfilePageSkeleton } from '../components/PageSkeletons';
 import {
@@ -66,6 +68,8 @@ export const ProfilePage: React.FC = () => {
     triggerAnkiSync,
     openCloudInspector,
   } = useDecks();
+
+  const { folders: vocabFolders, cards: vocabCards } = useVocab();
 
   const [nameInput, setNameInput] = useState(displayName);
   const [isEditingName, setIsEditingName] = useState(false);
@@ -227,7 +231,9 @@ export const ProfilePage: React.FC = () => {
       setNameSavedMsg('Đã cập nhật tên hiển thị.');
       window.setTimeout(() => setNameSavedMsg(null), 3000);
     } catch (err: any) {
-      setNameError(err?.message || 'Không thể cập nhật tên hiển thị.');
+      setNameError(
+        formatUserError(err?.message, 'Không thể cập nhật tên hiển thị.')
+      );
     } finally {
       setSavingName(false);
     }
@@ -495,21 +501,21 @@ export const ProfilePage: React.FC = () => {
                 <span>Đồng bộ Flashcard SRS</span>
               </h2>
               <p className="text-xs text-slate-500">
-                Kiểm tra phiên bản và đồng bộ 2 chiều chuẩn AnkiDroid trên nhiều thiết bị.
+                Kiểm tra phiên bản và đồng bộ 2 chiều Kanji &amp; Từ vựng trên nhiều thiết bị.
               </p>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-slate-100 text-xs tabular-nums">
               <div>
-                <div className="text-slate-500">Thư mục</div>
-                <div className="text-base font-bold text-slate-900 mt-0.5">
-                  {folders.length}
+                <div className="text-slate-500">Kanji</div>
+                <div className="text-sm font-bold text-slate-900 mt-0.5">
+                  {items.length} <span className="text-[11px] font-normal text-slate-500">/ {folders.length} bài</span>
                 </div>
               </div>
               <div>
-                <div className="text-slate-500">Kanji</div>
-                <div className="text-base font-bold text-slate-900 mt-0.5">
-                  {items.length}
+                <div className="text-slate-500">Từ vựng</div>
+                <div className="text-sm font-bold text-slate-900 mt-0.5">
+                  {vocabCards.length} <span className="text-[11px] font-normal text-slate-500">/ {vocabFolders.length} chủ đề</span>
                 </div>
               </div>
               <div>

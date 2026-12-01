@@ -285,11 +285,11 @@ export default function App() {
         <AuthProvider>
           <NotificationProvider>
             <KanjiProvider>
-              <DeckProvider>
-                <VocabProvider>
+              <VocabProvider>
+                <DeckProvider>
                   <AppLayout />
-                </VocabProvider>
-              </DeckProvider>
+                </DeckProvider>
+              </VocabProvider>
             </KanjiProvider>
           </NotificationProvider>
         </AuthProvider>

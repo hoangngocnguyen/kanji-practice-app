@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  BookMarked,
   Check,
   Cloud,
   Download,
@@ -14,7 +15,9 @@ import {
   X,
 } from 'lucide-react';
 import { useDecks } from '../../context/DeckContext';
+import { useVocab } from '../../context/VocabContext';
 import { computeSyncDiff } from '../../services/syncService';
+import { formatUserError } from '../../utils/errorFormatter';
 
 function formatSyncTime(ts: number | null | undefined): string {
   if (!ts) return 'Chưa từng đồng bộ';
@@ -42,6 +45,8 @@ export const SyncConflictModal: React.FC = () => {
     resolveConflictPull,
     dismissConflict,
   } = useDecks();
+
+  const { folders: vocabFolders, cards: vocabCards } = useVocab();
 
   const [pendingAction, setPendingAction] = useState<
     'selective' | 'merge' | 'push' | 'pull' | null
@@ -74,9 +79,21 @@ export const SyncConflictModal: React.FC = () => {
       folders,
       items,
       cloudSnapshot.folders,
-      cloudSnapshot.items
+      cloudSnapshot.items,
+      vocabFolders,
+      vocabCards,
+      cloudSnapshot.vocabFolders || [],
+      cloudSnapshot.vocabCards || []
     );
-  }, [syncConflict, cloudSnapshot, folders, items, hasSelectiveCollisions]);
+  }, [
+    syncConflict,
+    cloudSnapshot,
+    folders,
+    items,
+    vocabFolders,
+    vocabCards,
+    hasSelectiveCollisions,
+  ]);
 
   useEffect(() => {
     if (!syncConflict) return;
@@ -97,7 +114,9 @@ export const SyncConflictModal: React.FC = () => {
     try {
       await resolveSelectiveCollisions(resolutions);
     } catch (err: any) {
-      setActionError(err?.message || 'Không thể hoàn tất gộp dữ liệu.');
+      setActionError(
+        formatUserError(err?.message, 'Không thể hoàn tất gộp dữ liệu.')
+      );
     } finally {
       setPendingAction(null);
     }
@@ -109,7 +128,9 @@ export const SyncConflictModal: React.FC = () => {
     try {
       await resolveConflictUnionMerge();
     } catch (err: any) {
-      setActionError(err?.message || 'Không thể gộp dữ liệu 2 thiết bị.');
+      setActionError(
+        formatUserError(err?.message, 'Không thể gộp dữ liệu 2 thiết bị.')
+      );
     } finally {
       setPendingAction(null);
     }
@@ -121,7 +142,9 @@ export const SyncConflictModal: React.FC = () => {
     try {
       await resolveConflictPush();
     } catch (err: any) {
-      setActionError(err?.message || 'Không thể tải dữ liệu lên Cloud.');
+      setActionError(
+        formatUserError(err?.message, 'Không thể tải dữ liệu lên Cloud.')
+      );
     } finally {
       setPendingAction(null);
     }
@@ -133,7 +156,9 @@ export const SyncConflictModal: React.FC = () => {
     try {
       await resolveConflictPull();
     } catch (err: any) {
-      setActionError(err?.message || 'Không thể tải dữ liệu từ Cloud.');
+      setActionError(
+        formatUserError(err?.message, 'Không thể tải dữ liệu từ Cloud.')
+      );
     } finally {
       setPendingAction(null);
     }
@@ -163,7 +188,7 @@ export const SyncConflictModal: React.FC = () => {
               <p className="text-xs text-slate-600 mt-0.5">
                 {hasSelectiveCollisions
                   ? 'Các thẻ không đụng độ đã tự động gộp; chọn giữ hoặc xóa riêng từng mục bên dưới'
-                  : 'Chọn gộp cả 2 bên hoặc chọn 1 chiều đồng bộ chuẩn'}
+                  : 'Chọn gộp cả 2 bên hoặc chọn 1 chiều đồng bộ chuẩn cho cả Kanji & Từ vựng'}
               </p>
             </div>
           </div>
@@ -213,6 +238,9 @@ export const SyncConflictModal: React.FC = () => {
               <div className="space-y-3">
                 {collisions.map((col) => {
                   const selected = resolutions[col.key] || 'keep';
+                  const isFolderCollision =
+                    col.entityType === 'folder' || col.entityType === 'vocab_folder';
+                  const isVocabCardCollision = col.entityType === 'vocab_card';
                   return (
                     <div
                       key={col.key}
@@ -221,9 +249,11 @@ export const SyncConflictModal: React.FC = () => {
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div className="min-w-0">
                           <div className="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                            {col.entityType === 'folder' && (
+                            {isFolderCollision ? (
                               <Folder className="w-4 h-4 text-teal-700 shrink-0" />
-                            )}
+                            ) : isVocabCardCollision ? (
+                              <BookMarked className="w-4 h-4 text-teal-700 shrink-0" />
+                            ) : null}
                             <span className="truncate">{col.label}</span>
                           </div>
                           {col.subLabel && (
@@ -299,21 +329,21 @@ export const SyncConflictModal: React.FC = () => {
                   </div>
                   <div className="space-y-1.5 text-xs text-slate-600 tabular-nums">
                     <div className="flex justify-between">
-                      <span>Thư mục bài học:</span>
+                      <span>Thư mục Kanji:</span>
                       <strong className="text-slate-900">
-                        {localSummary.deckCount} thư mục
-                      </strong>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Chữ Kanji:</span>
-                      <strong className="text-slate-900">
-                        {localSummary.cardCount} chữ
+                        {localSummary.deckCount} thư mục · {localSummary.cardCount} chữ
                       </strong>
                     </div>
                     <div className="flex justify-between">
                       <span>Từ ghép đi kèm:</span>
                       <strong className="text-slate-900">
                         {localSummary.compoundCount} từ
+                      </strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Từ vựng theo chủ đề:</span>
+                      <strong className="text-slate-900">
+                        {localSummary.vocabDeckCount} chủ đề · {localSummary.vocabCardCount} từ
                       </strong>
                     </div>
                     <div className="pt-1.5 border-t border-slate-100 text-[11px] text-slate-500">
@@ -337,21 +367,21 @@ export const SyncConflictModal: React.FC = () => {
                   </div>
                   <div className="space-y-1.5 text-xs text-slate-600 tabular-nums">
                     <div className="flex justify-between">
-                      <span>Thư mục bài học:</span>
+                      <span>Thư mục Kanji:</span>
                       <strong className="text-slate-900">
-                        {serverSummary.deckCount} thư mục
-                      </strong>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Chữ Kanji:</span>
-                      <strong className="text-slate-900">
-                        {serverSummary.cardCount} chữ
+                        {serverSummary.deckCount} thư mục · {serverSummary.cardCount} chữ
                       </strong>
                     </div>
                     <div className="flex justify-between">
                       <span>Từ ghép đi kèm:</span>
                       <strong className="text-slate-900">
                         {serverSummary.compoundCount} từ
+                      </strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Từ vựng theo chủ đề:</span>
+                      <strong className="text-slate-900">
+                        {serverSummary.vocabDeckCount} chủ đề · {serverSummary.vocabCardCount} từ
                       </strong>
                     </div>
                     <div className="pt-1.5 border-t border-teal-200/60 text-[11px] text-slate-500">
@@ -372,15 +402,18 @@ export const SyncConflictModal: React.FC = () => {
                     <span>
                       Chênh lệch:{' '}
                       <strong className="text-sky-800">
-                        {quickDiff.cardStats.localOnly} Kanji chỉ ở Máy
+                        {quickDiff.cardStats.localOnly} Kanji ·{' '}
+                        {quickDiff.vocabCardStats.localOnly} từ chỉ ở Máy
                       </strong>
                       {' · '}
                       <strong className="text-amber-800">
-                        {quickDiff.cardStats.cloudOnly} Kanji chỉ ở Cloud
+                        {quickDiff.cardStats.cloudOnly} Kanji ·{' '}
+                        {quickDiff.vocabCardStats.cloudOnly} từ chỉ ở Cloud
                       </strong>
                       {' · '}
                       <strong className="text-violet-800">
-                        {quickDiff.cardStats.modified} Kanji khác nội dung/SRS
+                        {quickDiff.cardStats.modified + quickDiff.vocabCardStats.modified} thẻ
+                        khác SRS/nội dung
                       </strong>
                     </span>
                   ) : (
@@ -452,7 +485,7 @@ export const SyncConflictModal: React.FC = () => {
                     Gộp thông minh cả 2 bên (Khuyên dùng)
                   </div>
                   <div className="text-[11px] text-teal-100 mt-0.5">
-                    Giữ toàn bộ thư mục & thẻ từ cả Máy và Cloud, ưu tiên lần ôn SRS gần nhất
+                    Giữ toàn bộ thư mục Kanji & chủ đề Từ vựng từ cả Máy và Cloud, ưu tiên lần ôn SRS gần nhất
                   </div>
                 </div>
               </button>
@@ -474,7 +507,8 @@ export const SyncConflictModal: React.FC = () => {
                       Chỉ giữ bản trên Máy
                     </div>
                     <div className="text-[11px] text-slate-600 mt-0.5">
-                      Ghi đè Cloud bằng {localSummary.cardCount} chữ từ máy
+                      Ghi đè Cloud bằng {localSummary.cardCount} Kanji &amp;{' '}
+                      {localSummary.vocabCardCount} từ vựng
                     </div>
                   </div>
                 </button>
@@ -495,7 +529,8 @@ export const SyncConflictModal: React.FC = () => {
                       Chỉ giữ bản trên Cloud
                     </div>
                     <div className="text-[11px] text-slate-600 mt-0.5">
-                      Thay máy bằng {serverSummary.cardCount} chữ từ Cloud
+                      Thay máy bằng {serverSummary.cardCount} Kanji &amp;{' '}
+                      {serverSummary.vocabCardCount} từ vựng
                     </div>
                   </div>
                 </button>

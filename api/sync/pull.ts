@@ -5,7 +5,10 @@ import {
   computeServerDeckHash,
   dbCardRowToKanjiItem,
   dbDeckRowToFolder,
+  dbRowToVocabCard,
+  dbRowToVocabFolder,
   fetchActiveExamplesByCard,
+  isMissingVocabTableError,
 } from '../_lib/hash.js';
 
 export default async function handler(req: VercelRequest | any, res: VercelResponse | any) {
@@ -27,31 +30,61 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
   try {
     const profile = await ensureUserProfile(supabaseAdmin, user);
 
-    const [{ data: deckRows, error: deckErr }, { data: cardRows, error: cardErr }, examplesByCard] =
-      await Promise.all([
-        supabaseAdmin
-          .from('flashcard_decks')
-          .select('*')
-          .eq('user_id', user.id)
-          .is('deleted_at', null)
-          .order('sort_order', { ascending: true }),
-        supabaseAdmin
-          .from('flashcards')
-          .select('*')
-          .eq('user_id', user.id)
-          .is('deleted_at', null)
-          .order('created_at', { ascending: true }),
-        fetchActiveExamplesByCard(supabaseAdmin, user.id),
-      ]);
+    const [
+      { data: deckRows, error: deckErr },
+      { data: cardRows, error: cardErr },
+      examplesByCard,
+      vocabFolderRes,
+      vocabCardRes,
+    ] = await Promise.all([
+      supabaseAdmin
+        .from('flashcard_decks')
+        .select('*')
+        .eq('user_id', user.id)
+        .is('deleted_at', null)
+        .order('sort_order', { ascending: true }),
+      supabaseAdmin
+        .from('flashcards')
+        .select('*')
+        .eq('user_id', user.id)
+        .is('deleted_at', null)
+        .order('created_at', { ascending: true }),
+      fetchActiveExamplesByCard(supabaseAdmin, user.id),
+      supabaseAdmin
+        .from('vocab_folders')
+        .select('*')
+        .eq('user_id', user.id)
+        .is('deleted_at', null)
+        .order('sort_order', { ascending: true }),
+      supabaseAdmin
+        .from('vocab_cards')
+        .select('*')
+        .eq('user_id', user.id)
+        .is('deleted_at', null)
+        .order('created_at', { ascending: true }),
+    ]);
 
     if (deckErr) throw deckErr;
     if (cardErr) throw cardErr;
+    if (vocabFolderRes.error && !isMissingVocabTableError(vocabFolderRes.error)) {
+      throw vocabFolderRes.error;
+    }
+    if (vocabCardRes.error && !isMissingVocabTableError(vocabCardRes.error)) {
+      throw vocabCardRes.error;
+    }
 
     const folders = (deckRows || []).map(dbDeckRowToFolder);
     const items = (cardRows || []).map((row: any) =>
       dbCardRowToKanjiItem(row, examplesByCard.get(row.id))
     );
-    const dataHash = profile.data_hash || computeServerDeckHash(folders, items);
+    const vocabFolders = vocabFolderRes.error
+      ? []
+      : (vocabFolderRes.data || []).map(dbRowToVocabFolder);
+    const vocabCards = vocabCardRes.error
+      ? []
+      : (vocabCardRes.data || []).map(dbRowToVocabCard);
+
+    const dataHash = computeServerDeckHash(folders, items, vocabFolders, vocabCards);
 
     return res.status(200).json({
       syncVersion: Number(profile.sync_version || 0),
@@ -61,6 +94,8 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
       dataHash,
       folders,
       items,
+      vocabFolders,
+      vocabCards,
     });
   } catch (err: any) {
     console.error('Lỗi /api/sync/pull:', err);
