@@ -35,10 +35,10 @@ export const ExtensionDownloadView: React.FC = () => {
         <div className="border-b border-slate-100 pb-3">
           <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
             <Zap className="w-5 h-5 text-teal-700" />
-            <span>Tính Năng Nổi Bật Của Extension v3.0.0</span>
+            <span>Tính Năng Nổi Bật Của Extension v3.1.0</span>
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Học tiếng Nhật và đọc tin tức, truyện tranh, Youtube mượt mà ngay trên trình duyệt
+            Học tiếng Nhật, lưu từ vựng Cloze và đọc tin tức, truyện tranh mượt mà ngay trên trình duyệt
           </p>
         </div>
 
@@ -59,7 +59,7 @@ export const ExtensionDownloadView: React.FC = () => {
               <span>2. Bôi Đen Từ Vựng &amp; Tooltip Tra Cứu</span>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Bôi đen bất kỳ từ hoặc câu tiếng Nhật trên bất cứ trang web nào (như báo NHK, Yahoo Japan), một nút tooltip nhỏ sẽ hiện ra để bạn tra cứu nhanh âm Hán-Việt, Furigana và nghĩa từ vựng.
+              Bôi đen bất kỳ từ hoặc câu tiếng Nhật trên bất cứ trang web nào (như báo NHK, Yahoo Japan), một nút tooltip nhỏ sẽ hiện ra để bạn tra cứu nhanh âm Hán-Việt, Furigana hoặc bấm lưu ngay vào Kho Từ vựng.
             </p>
           </div>
 
@@ -76,10 +76,10 @@ export const ExtensionDownloadView: React.FC = () => {
           <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
             <div className="flex items-center gap-2 text-teal-800 font-bold text-sm">
               <ExternalLink className="w-4 h-4 text-teal-600" />
-              <span>4. Đồng Bộ 1-Chạm Sang Web App</span>
+              <span>4. Lưu Nhanh Từ Vựng &amp; Cloze Sang Web App</span>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Nhấp nút <strong>🌐 Mở trên Web</strong> trong cửa sổ nổi để đưa toàn bộ câu văn hoặc danh sách Kanji vừa phát hiện sang trang web <code>luyenkanji.vercel.app</code> để in ấn, phiên âm Romaji hoặc dịch câu.
+              Chọn từ/câu rồi bấm chuột phải <strong>💾 Lưu vào Kho Từ vựng</strong> hoặc nút <strong>💾 Lưu Từ</strong> để tự động bọc thẻ Cloze Anki <code className="bg-white border border-slate-200 px-1 rounded font-mono text-slate-900">{'{{c1::từ}}'}</code> và lưu thẳng vào Kho Từ vựng trên Web App.
             </p>
           </div>
         </div>

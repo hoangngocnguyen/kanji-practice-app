@@ -2,6 +2,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const searchInput = document.getElementById('quick-search-input');
   const searchBtn = document.getElementById('quick-search-btn');
   const snipBtn = document.getElementById('btn-snip-capture');
+  const saveVocabBtn = document.getElementById('btn-save-vocab-popup');
   const uploadBtn = document.getElementById('btn-upload-image');
   const fileInput = document.getElementById('popup-file-input');
   const tooltipToggle = document.getElementById('toggle-tooltip');
@@ -40,6 +41,14 @@ document.addEventListener('DOMContentLoaded', () => {
   if (snipBtn) {
     snipBtn.addEventListener('click', () => {
       chrome.runtime.sendMessage({ action: "TRIGGER_CAPTURE_SCREEN" });
+      window.close();
+    });
+  }
+
+  if (saveVocabBtn) {
+    saveVocabBtn.addEventListener('click', () => {
+      const text = searchInput ? searchInput.value.trim() : '';
+      chrome.runtime.sendMessage({ action: "TRIGGER_SAVE_VOCAB", text: text });
       window.close();
     });
   }

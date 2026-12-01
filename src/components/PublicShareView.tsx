@@ -16,6 +16,9 @@ import {
   UserCheck,
   Users,
   X,
+  Folder,
+  BookMarked,
+  ChevronRight as ChevronRightIcon,
 } from 'lucide-react';
 import {
   fetchPublicSharedDeck,
@@ -23,6 +26,7 @@ import {
   PublicSharedDeckRecord,
 } from '../utils/supabaseClient';
 import { useDecks } from '../context/DeckContext';
+import { useVocab, doesVocabCardMatchQuery } from '../context/VocabContext';
 import { useAuth } from '../context/AuthContext';
 import { usePageLoadingIndicator } from '../context/LoadingContext';
 import { PublicShareViewSkeleton } from './PageSkeletons';
@@ -35,19 +39,23 @@ import {
   apiToggleFollowUser,
   DeckCommunityMeta,
 } from '../services/communityService';
-import { FolderKanjiItem, StudyFolder } from '../types/deck';
+import { FolderKanjiItem, KanjiDeckExportBundle, StudyFolder } from '../types/deck';
+import { VocabCard, VocabDeckExportBundle, VocabFolder } from '../types/vocab';
 import { buildFolderTreeIndex } from '../utils/folderTree';
+import { stripAnkiClozeTags } from '../utils/vocabParser';
 import { FolderTreeExplorer } from './FolderTreeExplorer';
 import { FolderKanjiTable } from './FolderKanjiTable';
 import { UserAvatar } from './UserAvatar';
 
 interface GuestCard {
   id: string;
-  type: 'kanji' | 'compound';
+  type: 'kanji' | 'compound' | 'vocab';
   front: string;
   hanViet: string;
   reading: string;
   meaning: string;
+  exampleJp?: string;
+  exampleVi?: string;
 }
 
 type PracticeScope =
@@ -85,11 +93,28 @@ function buildGuestCardsFromItems(items: FolderKanjiItem[]): GuestCard[] {
   return list;
 }
 
+function buildGuestCardsFromVocabCards(cards: VocabCard[]): GuestCard[] {
+  return cards.map((c) => {
+    const firstEx = c.examples?.[0];
+    return {
+      id: `v-${c.id}`,
+      type: 'vocab',
+      front: c.word,
+      hanViet: c.hanViet || '',
+      reading: c.reading || '',
+      meaning: c.meaning || '',
+      exampleJp: firstEx ? stripAnkiClozeTags(firstEx.jp) : undefined,
+      exampleVi: firstEx?.vi || undefined,
+    };
+  });
+}
+
 export const PublicShareView: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { importDeckBundle } = useDecks();
+  const { importVocabBundle } = useVocab();
   const { user, displayName, avatarUrl, openAuthGuard } = useAuth();
 
   const [record, setRecord] = useState<PublicSharedDeckRecord | null>(null);
@@ -158,42 +183,113 @@ export const PublicShareView: React.FC = () => {
     };
   }, [slug, user?.id]);
 
+  const isVocabBundle = useMemo(() => {
+    if (!record) return false;
+    return (
+      record.deck_type === 'vocab' ||
+      (record.bundle as VocabDeckExportBundle | undefined)?.appName === 'NekoKanjiVocab'
+    );
+  }, [record]);
+
+  const kanjiBundle = !isVocabBundle
+    ? (record?.bundle as KanjiDeckExportBundle | undefined) || null
+    : null;
+  const vocabBundle = isVocabBundle
+    ? (record?.bundle as VocabDeckExportBundle | undefined) || null
+    : null;
+
   const normalizedFolders: StudyFolder[] = useMemo(() => {
-    if (!record?.bundle) return [];
-    const rawFolders = record.bundle.folders || [];
+    if (!kanjiBundle) return [];
+    const rawFolders = kanjiBundle.folders || [];
     if (rawFolders.length > 0) return rawFolders;
     // Fallback virtual folder for legacy bundles without folder metadata
     return [
       {
-        id: record.bundle.rootFolderId || 'shared-root',
+        id: kanjiBundle.rootFolderId || 'shared-root',
         parentId: null,
-        name: record.title,
+        name: record?.title || 'Bộ ôn tập Kanji',
         sortOrder: 0,
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
     ];
-  }, [record]);
+  }, [kanjiBundle, record?.title]);
 
   const normalizedItems: FolderKanjiItem[] = useMemo(() => {
-    if (!record?.bundle) return [];
-    const items = record.bundle.items || [];
-    if ((record.bundle.folders || []).length > 0 || normalizedFolders.length === 0) {
+    if (!kanjiBundle) return [];
+    const items = kanjiBundle.items || [];
+    if ((kanjiBundle.folders || []).length > 0 || normalizedFolders.length === 0) {
       return items;
     }
     const fallbackId = normalizedFolders[0].id;
     return items.map((it) => ({ ...it, folderId: fallbackId }));
-  }, [record, normalizedFolders]);
+  }, [kanjiBundle, normalizedFolders]);
 
   const folderTree = useMemo(
     () =>
       buildFolderTreeIndex(
         normalizedFolders,
         normalizedItems,
-        record?.bundle?.rootFolderId
+        kanjiBundle?.rootFolderId
       ),
-    [normalizedFolders, normalizedItems, record?.bundle?.rootFolderId]
+    [normalizedFolders, normalizedItems, kanjiBundle?.rootFolderId]
   );
+
+  // Vocab normalization helpers
+  const normalizedVocabFolders: VocabFolder[] = useMemo(() => {
+    if (!vocabBundle) return [];
+    const rawFolders = vocabBundle.folders || [];
+    if (rawFolders.length > 0) return rawFolders;
+    return [
+      {
+        id: vocabBundle.rootFolderId || 'shared-vocab-root',
+        parentId: null,
+        name: record?.title || 'Bộ từ vựng chia sẻ',
+        sortOrder: 0,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      },
+    ];
+  }, [vocabBundle, record?.title]);
+
+  const normalizedVocabCards: VocabCard[] = useMemo(() => {
+    if (!vocabBundle) return [];
+    const rawCards = vocabBundle.cards || [];
+    if ((vocabBundle.folders || []).length > 0 || normalizedVocabFolders.length === 0) {
+      return rawCards;
+    }
+    const fallbackId = normalizedVocabFolders[0].id;
+    return rawCards.map((c) => ({ ...c, folderId: fallbackId }));
+  }, [vocabBundle, normalizedVocabFolders]);
+
+  const vocabFolderMap = useMemo(
+    () => new Map(normalizedVocabFolders.map((f) => [f.id, f])),
+    [normalizedVocabFolders]
+  );
+
+  const getVocabCardsRecursive = useMemo(() => {
+    const childrenMap = new Map<string | null, VocabFolder[]>();
+    normalizedVocabFolders.forEach((f) => {
+      const list = childrenMap.get(f.parentId) || [];
+      list.push(f);
+      childrenMap.set(f.parentId, list);
+    });
+    return (fid: string): VocabCard[] => {
+      const ids = new Set<string>([fid]);
+      const queue = [fid];
+      while (queue.length > 0) {
+        const cur = queue.shift()!;
+        const kids = childrenMap.get(cur) || [];
+        kids.forEach((k) => {
+          if (!ids.has(k.id)) {
+            ids.add(k.id);
+            queue.push(k.id);
+          }
+        });
+      }
+      return normalizedVocabCards.filter((c) => ids.has(c.folderId));
+    };
+  }, [normalizedVocabFolders, normalizedVocabCards]);
 
   useEffect(() => {
     setSearchQuery('');
@@ -202,8 +298,13 @@ export const PublicShareView: React.FC = () => {
   }, [slug]);
 
   const folderParam = searchParams.get('folder');
-  const activeFolderId =
-    folderParam && folderTree.folderMap.has(folderParam) ? folderParam : null;
+  const activeFolderId = useMemo(() => {
+    if (!folderParam) return null;
+    if (isVocabBundle) {
+      return vocabFolderMap.has(folderParam) ? folderParam : null;
+    }
+    return folderTree.folderMap.has(folderParam) ? folderParam : null;
+  }, [folderParam, isVocabBundle, vocabFolderMap, folderTree.folderMap]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
@@ -222,19 +323,35 @@ export const PublicShareView: React.FC = () => {
   };
 
   const allGuestCards: GuestCard[] = useMemo(
-    () => buildGuestCardsFromItems(normalizedItems),
-    [normalizedItems]
+    () =>
+      isVocabBundle
+        ? buildGuestCardsFromVocabCards(normalizedVocabCards)
+        : buildGuestCardsFromItems(normalizedItems),
+    [isVocabBundle, normalizedVocabCards, normalizedItems]
   );
 
   const practiceCards: GuestCard[] = useMemo(() => {
     if (!practiceScope || practiceScope.kind === 'all') {
       return allGuestCards;
     }
+    if (isVocabBundle) {
+      const scoped = practiceScope.includeSubfolders
+        ? getVocabCardsRecursive(practiceScope.folderId)
+        : normalizedVocabCards.filter((c) => c.folderId === practiceScope.folderId);
+      return buildGuestCardsFromVocabCards(scoped);
+    }
     const scopedItems = practiceScope.includeSubfolders
       ? folderTree.getItemsRecursive(practiceScope.folderId)
       : folderTree.getItemsDirect(practiceScope.folderId);
     return buildGuestCardsFromItems(scopedItems);
-  }, [practiceScope, allGuestCards, folderTree]);
+  }, [
+    practiceScope,
+    allGuestCards,
+    isVocabBundle,
+    getVocabCardsRecursive,
+    normalizedVocabCards,
+    folderTree,
+  ]);
 
   const startPracticeAll = () => {
     if (!record || allGuestCards.length === 0) return;
@@ -245,6 +362,24 @@ export const PublicShareView: React.FC = () => {
   };
 
   const startPracticeFolder = (folderId: string, includeSubfolders = true) => {
+    if (isVocabBundle) {
+      const folder = vocabFolderMap.get(folderId);
+      const list = includeSubfolders
+        ? getVocabCardsRecursive(folderId)
+        : normalizedVocabCards.filter((c) => c.folderId === folderId);
+      if (list.length === 0) return;
+      setPracticeScope({
+        kind: 'folder',
+        folderId,
+        title: folder?.name || record?.title || 'Thư mục từ vựng',
+        includeSubfolders,
+      });
+      setCardIndex(0);
+      setIsFlipped(false);
+      setIsPracticing(true);
+      return;
+    }
+
     const folder = folderTree.folderMap.get(folderId);
     const items = includeSubfolders
       ? folderTree.getItemsRecursive(folderId)
@@ -286,7 +421,11 @@ export const PublicShareView: React.FC = () => {
 
   const handleSaveToMyDecks = async () => {
     if (!record?.bundle || !slug) return;
-    importDeckBundle(record.bundle, null, true);
+    if (isVocabBundle && vocabBundle) {
+      importVocabBundle(vocabBundle, null);
+    } else if (kanjiBundle) {
+      importDeckBundle(kanjiBundle, null, true);
+    }
     setSavedSuccess(true);
 
     // Record download on backend once per browser session per slug
@@ -309,7 +448,7 @@ export const PublicShareView: React.FC = () => {
     }
 
     setTimeout(() => {
-      navigate('/decks');
+      navigate(isVocabBundle ? '/vocab' : '/decks');
     }, 800);
   };
 
@@ -504,13 +643,17 @@ export const PublicShareView: React.FC = () => {
         >
           <div className="flex items-center justify-between text-xs text-slate-500">
             <span className="font-semibold text-teal-800">
-              {current.type === 'kanji' ? 'Thẻ Chữ Kanji' : 'Thẻ Từ Ghép'}
+              {current.type === 'vocab'
+                ? 'Thẻ Từ Vựng'
+                : current.type === 'kanji'
+                ? 'Thẻ Chữ Kanji'
+                : 'Thẻ Từ Ghép'}
             </span>
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                speakJapanese(current.front);
+                speakJapanese(current.reading || current.front);
               }}
               className="p-2 text-slate-400 hover:text-teal-700 rounded-lg cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center"
               title="Nghe phát âm"
@@ -522,7 +665,9 @@ export const PublicShareView: React.FC = () => {
 
           {!isFlipped ? (
             <div className="py-10 text-center space-y-3">
-              <div className="font-kanji font-black text-6xl text-slate-900">{current.front}</div>
+              <div className="font-kanji font-black text-5xl sm:text-6xl text-slate-900">
+                {current.front}
+              </div>
               <p className="text-xs text-slate-400">Nhấn vào thẻ hoặc phím Space để xem đáp án</p>
             </div>
           ) : (
@@ -537,6 +682,14 @@ export const PublicShareView: React.FC = () => {
               <div className="text-base font-semibold text-slate-900 pt-1">
                 {current.meaning || '—'}
               </div>
+              {current.exampleJp && (
+                <div className="pt-2 border-t border-slate-100 max-w-md mx-auto text-xs space-y-0.5">
+                  <div className="font-kanji text-slate-800 font-medium">{current.exampleJp}</div>
+                  {current.exampleVi && (
+                    <div className="text-slate-500">{current.exampleVi}</div>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -585,6 +738,120 @@ export const PublicShareView: React.FC = () => {
   const isSelfAuthor = Boolean(user && authorId && user.id === authorId);
 
   if (activeFolderId) {
+    if (isVocabBundle) {
+      const activeVocabFolder = vocabFolderMap.get(activeFolderId);
+      const scopedVocab = getVocabCardsRecursive(activeFolderId).filter((c) =>
+        searchQuery.trim() ? doesVocabCardMatchQuery(c, searchQuery) : true
+      );
+      return (
+        <div className="w-full space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <button
+              type="button"
+              onClick={backToFolderTree}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-teal-800 transition-colors cursor-pointer min-h-[36px]"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Quay lại danh sách chủ đề</span>
+            </button>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={scopedVocab.length === 0}
+                onClick={() => startPracticeFolder(activeFolderId, true)}
+                className="px-3.5 py-2 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[36px]"
+              >
+                <Play className="w-3.5 h-3.5 fill-current" />
+                <span>Ôn Flashcard</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSaveToMyDecks()}
+                className="px-3.5 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[36px]"
+              >
+                {savedSuccess ? <Check className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
+                <span>{savedSuccess ? 'Đã lưu!' : 'Lưu vào Kho Từ vựng của tôi'}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden">
+            <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  {activeVocabFolder?.name || record.title}
+                </h2>
+                <p className="text-xs text-slate-500 tabular-nums mt-0.5">
+                  {scopedVocab.length} từ vựng trong chủ đề này
+                </p>
+              </div>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Lọc từ vựng, Kana, nghĩa..."
+                className="px-3 py-2 text-xs border border-slate-200 rounded-xl w-full sm:w-64 focus:outline-none focus:border-teal-600"
+              />
+            </div>
+
+            {scopedVocab.length === 0 ? (
+              <div className="p-10 text-center text-xs text-slate-500">
+                Không có từ vựng nào khớp.
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {scopedVocab.map((c) => {
+                  const firstEx = c.examples?.[0];
+                  return (
+                    <div
+                      key={c.id}
+                      className="p-4 flex items-start justify-between gap-3 hover:bg-slate-50/50 transition-colors"
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-baseline gap-2">
+                          <span className="font-kanji font-bold text-lg text-slate-900">
+                            {c.word}
+                          </span>
+                          {c.reading && (
+                            <span className="font-kanji text-xs text-teal-700 font-semibold">
+                              {c.reading}
+                            </span>
+                          )}
+                          {c.hanViet && (
+                            <span className="text-[11px] font-bold text-slate-500 uppercase">
+                              {c.hanViet}
+                            </span>
+                          )}
+                          <span className="text-sm font-semibold text-slate-800">
+                            — {c.meaning}
+                          </span>
+                        </div>
+                        {firstEx && (
+                          <div className="text-xs text-slate-600 space-y-0.5">
+                            <div className="font-kanji">{stripAnkiClozeTags(firstEx.jp)}</div>
+                            {firstEx.vi && <div className="text-slate-500">{firstEx.vi}</div>}
+                          </div>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => speakJapanese(c.reading || c.word)}
+                        className="p-2 rounded-lg text-slate-400 hover:text-teal-700 hover:bg-slate-100 cursor-pointer shrink-0"
+                        title="Nghe phát âm"
+                      >
+                        <Volume2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="w-full space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -618,7 +885,7 @@ export const PublicShareView: React.FC = () => {
           readOnlyBundle={{
             folders: normalizedFolders,
             items: normalizedItems,
-            rootFolderId: record.bundle.rootFolderId,
+            rootFolderId: kanjiBundle?.rootFolderId || normalizedFolders[0]?.id || '',
             selectedFolderId: activeFolderId,
             searchQuery,
             onClearSearch: () => setSearchQuery(''),
@@ -637,8 +904,14 @@ export const PublicShareView: React.FC = () => {
           <div className="space-y-2 min-w-0">
             <div className="flex items-center flex-wrap gap-x-2 gap-y-1.5 text-xs text-teal-800 font-semibold">
               <span className="inline-flex items-center gap-1.5">
-                <Globe className="w-4 h-4 shrink-0" />
-                <span>Bộ ôn tập cộng đồng</span>
+                {isVocabBundle ? (
+                  <BookMarked className="w-4 h-4 shrink-0" />
+                ) : (
+                  <Globe className="w-4 h-4 shrink-0" />
+                )}
+                <span>
+                  {isVocabBundle ? 'Bộ từ vựng cộng đồng' : 'Bộ ôn tập cộng đồng'}
+                </span>
               </span>
               {authorId && (
                 <>
@@ -698,11 +971,21 @@ export const PublicShareView: React.FC = () => {
             </h1>
 
             <div className="flex items-center flex-wrap gap-2 text-xs text-slate-500 tabular-nums">
-              <span>{normalizedFolders.length} thư mục</span>
-              <span aria-hidden="true">·</span>
-              <span>{normalizedItems.length} chữ Kanji</span>
-              <span aria-hidden="true">·</span>
-              <span>{allGuestCards.length} thẻ Flashcard</span>
+              {isVocabBundle ? (
+                <>
+                  <span>{normalizedVocabFolders.length} thư mục</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{normalizedVocabCards.length} từ vựng</span>
+                </>
+              ) : (
+                <>
+                  <span>{normalizedFolders.length} thư mục</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{normalizedItems.length} chữ Kanji</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{allGuestCards.length} thẻ Flashcard</span>
+                </>
+              )}
               <span aria-hidden="true">·</span>
               <span>{downloadsCount} lượt tải</span>
               <span aria-hidden="true">·</span>
@@ -752,7 +1035,13 @@ export const PublicShareView: React.FC = () => {
               className="px-3.5 sm:px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[40px] active:scale-95"
             >
               {savedSuccess ? <Check className="w-4 h-4" /> : <Download className="w-4 h-4" />}
-              <span>{savedSuccess ? 'Đã lưu!' : 'Lưu về thư mục của tôi'}</span>
+              <span>
+                {savedSuccess
+                  ? 'Đã lưu!'
+                  : isVocabBundle
+                  ? 'Lưu vào Kho Từ vựng của tôi'
+                  : 'Lưu về thư mục của tôi'}
+              </span>
             </button>
           </div>
         </div>
@@ -812,16 +1101,135 @@ export const PublicShareView: React.FC = () => {
         )}
       </div>
 
-      {/* Hierarchical Folder Structure Tree (Click a folder to open its Kanji list) */}
-      <FolderTreeExplorer
-        folders={normalizedFolders}
-        items={normalizedItems}
-        rootFolderId={record.bundle.rootFolderId}
-        onSelectFolder={openFolderDetail}
-        onPracticeFolder={(folderId) => startPracticeFolder(folderId, true)}
-        searchQuery={searchQuery}
-        onSearchQueryChange={setSearchQuery}
-      />
+      {/* Hierarchical Folder Structure Tree */}
+      {isVocabBundle ? (
+        <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden">
+          <div className="p-3.5 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap">
+            <span className="text-xs font-bold text-slate-800">
+              Cấu trúc thư mục &amp; Xem nhanh từ vựng
+            </span>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tìm từ vựng, Kana, nghĩa..."
+              className="px-3 py-1.5 text-xs border border-slate-200 rounded-xl w-full sm:w-64 focus:outline-none focus:border-teal-600"
+            />
+          </div>
+
+          <div className="divide-y divide-slate-100">
+            {normalizedVocabFolders.map((vf) => {
+              const count = getVocabCardsRecursive(vf.id).length;
+              return (
+                <div
+                  key={vf.id}
+                  onClick={() => openFolderDetail(vf.id)}
+                  className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/80 cursor-pointer transition-colors"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-xl bg-teal-50 border border-teal-100 text-teal-700 flex items-center justify-center shrink-0">
+                      <Folder className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-slate-900 truncate">
+                        {vf.name}
+                      </div>
+                      <div className="text-xs text-slate-500 tabular-nums">
+                        {count} từ vựng
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
+                    {count > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => startPracticeFolder(vf.id, true)}
+                        className="px-2.5 py-1.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg cursor-pointer"
+                      >
+                        Ôn thử
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => openFolderDetail(vf.id)}
+                      className="p-1.5 text-slate-400 hover:text-teal-700 cursor-pointer"
+                      aria-label={`Mở ${vf.name}`}
+                    >
+                      <ChevronRightIcon className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {normalizedVocabCards.length > 0 && (
+            <div className="border-t border-slate-200">
+              <div className="px-4 py-2.5 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Danh sách từ vựng ({searchQuery.trim() ? normalizedVocabCards.filter((c) => doesVocabCardMatchQuery(c, searchQuery)).length : normalizedVocabCards.length})
+              </div>
+              <div className="divide-y divide-slate-100 max-h-[540px] overflow-y-auto">
+                {normalizedVocabCards
+                  .filter((c) => (searchQuery.trim() ? doesVocabCardMatchQuery(c, searchQuery) : true))
+                  .slice(0, 80)
+                  .map((c) => {
+                    const firstEx = c.examples?.[0];
+                    return (
+                      <div
+                        key={c.id}
+                        className="px-4 py-3 flex items-start justify-between gap-3 hover:bg-slate-50/50"
+                      >
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="flex flex-wrap items-baseline gap-2">
+                            <span className="font-kanji font-bold text-base text-slate-900">
+                              {c.word}
+                            </span>
+                            {c.reading && (
+                              <span className="font-kanji text-xs text-teal-700 font-semibold">
+                                {c.reading}
+                              </span>
+                            )}
+                            {c.hanViet && (
+                              <span className="text-[11px] font-bold text-slate-500 uppercase">
+                                {c.hanViet}
+                              </span>
+                            )}
+                            <span className="text-xs sm:text-sm text-slate-800 font-medium">
+                              — {c.meaning}
+                            </span>
+                          </div>
+                          {firstEx && (
+                            <div className="text-xs text-slate-500 truncate">
+                              {stripAnkiClozeTags(firstEx.jp)} {firstEx.vi ? `— ${firstEx.vi}` : ''}
+                            </div>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => speakJapanese(c.reading || c.word)}
+                          className="p-1.5 text-slate-400 hover:text-teal-700 rounded-lg cursor-pointer shrink-0"
+                          title="Nghe phát âm"
+                        >
+                          <Volume2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        <FolderTreeExplorer
+          folders={normalizedFolders}
+          items={normalizedItems}
+          rootFolderId={kanjiBundle?.rootFolderId || normalizedFolders[0]?.id || ''}
+          onSelectFolder={openFolderDetail}
+          onPracticeFolder={(folderId) => startPracticeFolder(folderId, true)}
+          searchQuery={searchQuery}
+          onSearchQueryChange={setSearchQuery}
+        />
+      )}
     </div>
   );
 };

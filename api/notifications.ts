@@ -63,12 +63,41 @@ export default async function handler(
 
       const supabaseAdmin = getSupabaseAdmin();
       const todayVn = getTodayVn();
+      const respectHour = String(req.query?.respectHour || '') === '1';
+      const currentVnHour = Number(
+        new Intl.DateTimeFormat('en-US', {
+          timeZone: 'Asia/Ho_Chi_Minh',
+          hour: '2-digit',
+          hour12: false,
+        }).format(new Date())
+      );
 
-      const { data: streaks, error: stErr } = await supabaseAdmin
+      let streaks: any[] | null = null;
+      let stErr: any = null;
+      const extRes = await supabaseAdmin
         .from('user_study_streaks')
-        .select('user_id, current_streak, last_study_date, streak_freezes')
+        .select(
+          'user_id, current_streak, last_study_date, streak_freezes, reminder_enabled, reminder_hour_vn'
+        )
         .gte('current_streak', 1)
         .limit(500);
+
+      streaks = extRes.data;
+      stErr = extRes.error;
+
+      if (
+        stErr &&
+        (String(stErr?.code || '') === '42703' ||
+          String(stErr?.message || '').toLowerCase().includes('reminder_'))
+      ) {
+        const basicRes = await supabaseAdmin
+          .from('user_study_streaks')
+          .select('user_id, current_streak, last_study_date, streak_freezes')
+          .gte('current_streak', 1)
+          .limit(500);
+        streaks = basicRes.data;
+        stErr = basicRes.error;
+      }
 
       if (stErr) {
         if (isMissingTableError(stErr)) {
@@ -77,9 +106,17 @@ export default async function handler(
         throw stErr;
       }
 
-      const candidates = (streaks || []).filter(
-        (row: any) => row.last_study_date && row.last_study_date !== todayVn
-      );
+      const candidates = (streaks || []).filter((row: any) => {
+        if (!row.last_study_date || row.last_study_date === todayVn) return false;
+        if (row.reminder_enabled === false) return false;
+        if (respectHour) {
+          const targetHour = Number.isFinite(Number(row.reminder_hour_vn))
+            ? Number(row.reminder_hour_vn)
+            : 20;
+          if (targetHour !== currentVnHour) return false;
+        }
+        return true;
+      });
 
       if (candidates.length === 0) {
         return res.status(200).json({ tableReady: true, sentCount: 0 });

@@ -24,7 +24,9 @@ import {
 } from 'lucide-react';
 import { useDecks } from '../context/DeckContext';
 import { useKanji } from '../context/KanjiContext';
+import { useVocab } from '../context/VocabContext';
 import { ReviewFilterMode, StudyFolder } from '../types/deck';
+import { VocabCard } from '../types/vocab';
 import { doesKanjiItemMatchQuery } from '../utils/folderTree';
 import { cleanMeaningsList } from '../utils/kanjiApi';
 import {
@@ -37,6 +39,7 @@ import {
 import { SharedDecksManager } from './SharedDecksManager';
 import { DailyReviewHub } from './DailyReviewHub';
 import { FlashcardSrsSession } from './FlashcardSrsSession';
+import { VocabPracticeSession } from './vocab/VocabPracticeSession';
 import { DrillCompoundSeed, InteractiveDrillsModal } from './InteractiveDrillsModal';
 
 export const DecksView: React.FC = () => {
@@ -64,12 +67,17 @@ export const DecksView: React.FC = () => {
     clearSyncMessage,
   } = useDecks();
   const { openKanjiPracticeModal } = useKanji();
+  const { cards: vocabCards } = useVocab();
 
   const [activeTab, setActiveTab] = useState<'folders' | 'shares'>('folders');
   const [unifiedReviewSession, setUnifiedReviewSession] = useState<{
     folderId: string;
     mode: ReviewFilterMode;
     onlyDue: boolean;
+  } | null>(null);
+  const [vocabPracticeSession, setVocabPracticeSession] = useState<{
+    title: string;
+    cards: VocabCard[];
   } | null>(null);
   const [isDrillsModalOpen, setIsDrillsModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -1012,6 +1020,18 @@ export const DecksView: React.FC = () => {
           setUnifiedReviewSession({ folderId: targetFolderId, mode, onlyDue })
         }
         onStartInteractiveDrills={() => setIsDrillsModalOpen(true)}
+        onStartVocabReview={(dueVocab) =>
+          setVocabPracticeSession({
+            title: 'Ôn tập Từ vựng đến hạn',
+            cards: dueVocab,
+          })
+        }
+        onStartVocabMistakeReview={(mistakeVocab) =>
+          setVocabPracticeSession({
+            title: 'Ôn Từ vựng hay sai',
+            cards: mistakeVocab,
+          })
+        }
       />
 
       {/* View Switcher: Thư mục của tôi | Quản lý chia sẻ */}
@@ -1326,6 +1346,15 @@ export const DecksView: React.FC = () => {
           initialMode={unifiedReviewSession.mode}
           onlyDue={unifiedReviewSession.onlyDue}
           onExit={() => setUnifiedReviewSession(null)}
+        />
+      )}
+
+      {vocabPracticeSession && (
+        <VocabPracticeSession
+          title={vocabPracticeSession.title}
+          cards={vocabPracticeSession.cards}
+          allPoolCards={vocabCards}
+          onExit={() => setVocabPracticeSession(null)}
         />
       )}
 

@@ -8,14 +8,21 @@ chrome.runtime.onInstalled.addListener(() => {
     contexts: ["selection"]
   });
 
-  // 2. Context menu for Screen Snipping OCR
+  // 2. Context menu for saving selected vocab/sentence
+  chrome.contextMenus.create({
+    id: "luyen-kanji-save-vocab",
+    title: "💾 Lưu '%s' vào Kho Từ vựng",
+    contexts: ["selection"]
+  });
+
+  // 3. Context menu for Screen Snipping OCR
   chrome.contextMenus.create({
     id: "luyen-kanji-snipping",
     title: "📸 Khoanh vùng quét Kanji (Ctrl+Shift+K)",
     contexts: ["all"]
   });
 
-  console.log("Tiện ích Luyện Kanji v2.1.0 Background Service Worker đã sẵn sàng.");
+  console.log("Tiện ích Luyện Kanji v3.1.0 Background Service Worker đã sẵn sàng.");
 });
 
 // Helper: Check if tab URL is restricted by Chrome security
@@ -113,10 +120,52 @@ function handleSearchRequest(tab, text) {
   });
 }
 
+// Perform Save Vocab request
+function handleSaveVocabRequest(tab, text) {
+  const cleanText = String(text || '').trim().slice(0, 300);
+  if (!tab || !tab.id) {
+    const payload = { word: cleanText.slice(0, 80), reading: '', meaning: '' };
+    chrome.tabs.create({ url: `https://luyenkanji.vercel.app/vocab?quickAddVocab=${encodeURIComponent(JSON.stringify(payload))}` });
+    return;
+  }
+
+  if (isRestrictedUrl(tab.url)) {
+    const payload = { word: cleanText.slice(0, 80), reading: '', meaning: '' };
+    chrome.tabs.create({ url: `https://luyenkanji.vercel.app/vocab?quickAddVocab=${encodeURIComponent(JSON.stringify(payload))}` });
+    return;
+  }
+
+  chrome.tabs.sendMessage(tab.id, {
+    action: "OPEN_SAVE_VOCAB_MODAL",
+    text: cleanText
+  }, () => {
+    const msgErr = chrome.runtime.lastError;
+    if (msgErr) {
+      chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        files: ["content.js"]
+      }, () => {
+        const scriptErr = chrome.runtime.lastError;
+        if (scriptErr) return;
+        setTimeout(() => {
+          chrome.tabs.sendMessage(tab.id, {
+            action: "OPEN_SAVE_VOCAB_MODAL",
+            text: cleanText
+          }, () => {
+            const retryErr = chrome.runtime.lastError;
+          });
+        }, 100);
+      });
+    }
+  });
+}
+
 // Listen to Context Menu Clicks
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === "luyen-kanji-analyze" && info.selectionText && tab) {
     handleSearchRequest(tab, info.selectionText);
+  } else if (info.menuItemId === "luyen-kanji-save-vocab" && info.selectionText && tab) {
+    handleSaveVocabRequest(tab, info.selectionText);
   } else if (info.menuItemId === "luyen-kanji-snipping" && tab) {
     handleCaptureRequest(tab);
   }
@@ -146,6 +195,14 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === "TRIGGER_SEARCH" && request.text) {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       if (tabs[0]) handleSearchRequest(tabs[0], request.text);
+    });
+    sendResponse({ status: "ok" });
+    return true;
+  }
+
+  if (request.action === "TRIGGER_SAVE_VOCAB") {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      if (tabs[0]) handleSaveVocabRequest(tabs[0], request.text || '');
     });
     sendResponse({ status: "ok" });
     return true;

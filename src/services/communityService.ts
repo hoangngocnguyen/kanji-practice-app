@@ -25,6 +25,7 @@ export interface FollowUserItem {
 
 export interface DeckCommunityMeta {
   slug: string;
+  deckType?: 'kanji' | 'vocab';
   likesCount: number;
   downloadsCount: number;
   viewerLiked: boolean;
@@ -40,6 +41,7 @@ export interface DeckCommunityMeta {
 
 export interface MySharedDeckItem {
   slug: string;
+  deckType?: 'kanji' | 'vocab';
   rootFolderId: string | null;
   title: string;
   description: string;
@@ -61,6 +63,7 @@ export interface PublicProfileData {
   following: FollowUserItem[];
   sharedDecks: Array<{
     slug: string;
+    deckType?: 'kanji' | 'vocab';
     title: string;
     description: string;
     kanjiCount: number;

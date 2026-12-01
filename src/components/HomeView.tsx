@@ -24,8 +24,29 @@ import {
   Edit3,
   Pencil,
   BookMarked,
+  Snowflake,
+  Target,
+  AlertTriangle,
+  Chrome,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useDecks } from '../context/DeckContext';
+import { useVocab } from '../context/VocabContext';
+import {
+  computeStreakMetrics,
+  loadLocalStudyStats,
+  STUDY_STATS_UPDATED_EVENT,
+} from '../services/studyStatsService';
+import {
+  getActiveMistakes,
+  loadLocalMistakeBank,
+  MISTAKE_BANK_UPDATED_EVENT,
+} from '../services/mistakeBankService';
+import {
+  getActiveVocabMistakes,
+  loadLocalVocabMistakeBank,
+  VOCAB_MISTAKE_BANK_UPDATED_EVENT,
+} from '../services/vocabMistakeBankService';
 import {
   fetchPublicPosts,
   createPost,
@@ -38,6 +59,18 @@ import { MarkdownRenderer, stripMarkdown } from './MarkdownRenderer';
 export const HomeView: React.FC = () => {
   const navigate = useNavigate();
   const { user, profile } = useAuth();
+  const { items, getReviewCardsForFolder } = useDecks();
+  const { totalDueCount: vocabDueCount } = useVocab();
+
+  const [streakMetrics, setStreakMetrics] = useState(() =>
+    computeStreakMetrics(loadLocalStudyStats())
+  );
+  const [kanjiMistakeCount, setKanjiMistakeCount] = useState(
+    () => getActiveMistakes(loadLocalMistakeBank()).length
+  );
+  const [vocabMistakeCount, setVocabMistakeCount] = useState(
+    () => getActiveVocabMistakes(loadLocalVocabMistakeBank()).length
+  );
 
   const [posts, setPosts] = useState<PostItem[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(true);
@@ -57,6 +90,36 @@ export const HomeView: React.FC = () => {
   const [postsNotice, setPostsNotice] = useState<string | null>(null);
 
   const isAdmin = profile?.role === 'admin' || (user?.email && user.email.includes('admin'));
+
+  const kanjiDueCount = React.useMemo(
+    () => getReviewCardsForFolder('__ALL__', 'all', true).length,
+    [getReviewCardsForFolder, items]
+  );
+  const totalDueCount = kanjiDueCount + vocabDueCount;
+  const totalMistakeCount = kanjiMistakeCount + vocabMistakeCount;
+  const primaryReviewPath =
+    kanjiDueCount > 0 ? '/decks' : vocabDueCount > 0 ? '/vocab' : '/decks';
+
+  useEffect(() => {
+    const refreshTodayMetrics = () => {
+      setStreakMetrics(computeStreakMetrics(loadLocalStudyStats()));
+      setKanjiMistakeCount(getActiveMistakes(loadLocalMistakeBank()).length);
+      setVocabMistakeCount(getActiveVocabMistakes(loadLocalVocabMistakeBank()).length);
+    };
+    refreshTodayMetrics();
+    window.addEventListener(STUDY_STATS_UPDATED_EVENT, refreshTodayMetrics);
+    window.addEventListener(MISTAKE_BANK_UPDATED_EVENT, refreshTodayMetrics);
+    window.addEventListener(VOCAB_MISTAKE_BANK_UPDATED_EVENT, refreshTodayMetrics);
+    window.addEventListener('storage', refreshTodayMetrics);
+    window.addEventListener('focus', refreshTodayMetrics);
+    return () => {
+      window.removeEventListener(STUDY_STATS_UPDATED_EVENT, refreshTodayMetrics);
+      window.removeEventListener(MISTAKE_BANK_UPDATED_EVENT, refreshTodayMetrics);
+      window.removeEventListener(VOCAB_MISTAKE_BANK_UPDATED_EVENT, refreshTodayMetrics);
+      window.removeEventListener('storage', refreshTodayMetrics);
+      window.removeEventListener('focus', refreshTodayMetrics);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -174,6 +237,15 @@ export const HomeView: React.FC = () => {
       bgLight: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     },
     {
+      title: 'Kho Từ vựng & Cloze Anki',
+      desc: 'Tổ chức từ vựng theo cây thư mục, ôn điền khuyết Cloze và đồng bộ Cloud 2 chiều.',
+      icon: BookMarked,
+      path: '/vocab',
+      badge: 'Cloze & SRS',
+      color: 'from-cyan-600 to-teal-700',
+      bgLight: 'bg-cyan-50 text-cyan-800 border-cyan-200',
+    },
+    {
       title: 'Đấu trường Kanji 1v1',
       desc: 'Thách đấu tốc độ phản xạ Hán-Việt, âm On/Kun với người học khác trên toàn quốc.',
       icon: Swords,
@@ -209,10 +281,174 @@ export const HomeView: React.FC = () => {
       color: 'from-violet-500 to-purple-600',
       bgLight: 'bg-violet-50 text-violet-800 border-violet-200',
     },
+    {
+      title: 'Tiện ích Chrome Extension',
+      desc: 'Tra Kanji trực tiếp trên mọi trang web và lưu nhanh từ vựng + Cloze vào kho học.',
+      icon: Chrome,
+      path: '/extension',
+      badge: 'v3.1.0',
+      color: 'from-slate-700 to-slate-900',
+      bgLight: 'bg-slate-100 text-slate-800 border-slate-300',
+    },
   ];
 
   return (
     <div className="w-full space-y-8 pb-12">
+      {/* Today Command Strip */}
+      <section className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <div className="text-xs font-bold uppercase tracking-wider text-teal-700">
+              Bảng điều khiển hôm nay
+            </div>
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900">
+              {profile?.displayName
+                ? `Chào ${profile.displayName}, sẵn sàng ôn tập nhé!`
+                : 'Nhịp học tập & Thẻ cần ôn hôm nay'}
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to={primaryReviewPath}
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold transition-colors inline-flex items-center gap-2 shadow-xs"
+            >
+              <BookOpen className="w-4 h-4" />
+              <span>Ôn ngay hôm nay</span>
+              {totalDueCount > 0 && (
+                <span className="tabular-nums px-1.5 py-0.5 rounded-md bg-white/20 text-[11px]">
+                  {totalDueCount}
+                </span>
+              )}
+            </Link>
+            <Link
+              to="/vocab"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-700 hover:text-teal-800 text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
+            >
+              <BookMarked className="w-4 h-4 text-teal-700" />
+              <span>Kho Từ vựng</span>
+            </Link>
+            <Link
+              to="/leaderboard"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 text-slate-700 hover:text-amber-900 text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
+            >
+              <Flame className="w-4 h-4 text-amber-600" />
+              <span>Bảng Streak</span>
+            </Link>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {/* 1. Streak & Freeze */}
+          <Link
+            to="/leaderboard"
+            className="rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-amber-300 p-4 transition-colors space-y-2"
+          >
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+              <span>Chuỗi lửa Streak</span>
+              <Flame
+                className={`w-4 h-4 ${
+                  streakMetrics.isStreakActiveToday ? 'text-orange-500' : 'text-amber-500'
+                }`}
+              />
+            </div>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-2xl font-extrabold text-slate-900 tabular-nums">
+                {streakMetrics.currentStreak} ngày
+              </span>
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-lg tabular-nums">
+                <Snowflake className="w-3 h-3" />
+                {streakMetrics.streakFreezes} băng
+              </span>
+            </div>
+            <div className="text-[11px] text-slate-500">
+              {streakMetrics.isStreakActiveToday
+                ? 'Đã giữ lửa thành công hôm nay'
+                : streakMetrics.currentStreak > 0
+                ? 'Ôn ít nhất 1 thẻ để giữ chuỗi hôm nay'
+                : 'Bắt đầu học thẻ đầu tiên hôm nay'}
+            </div>
+          </Link>
+
+          {/* 2. Daily Goal */}
+          <Link
+            to="/profile"
+            className="rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-teal-300 p-4 transition-colors space-y-2"
+          >
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+              <span>Mục tiêu hôm nay</span>
+              <Target className="w-4 h-4 text-teal-700" />
+            </div>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-2xl font-extrabold text-slate-900 tabular-nums">
+                {streakMetrics.todayReviewed} / {streakMetrics.dailyGoal}
+              </span>
+              <span className="text-xs font-bold text-teal-700 tabular-nums">
+                {streakMetrics.goalProgressPercent}%
+              </span>
+            </div>
+            <div className="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
+              <div
+                className="h-full bg-teal-600 rounded-full transition-all duration-300"
+                style={{ width: `${streakMetrics.goalProgressPercent}%` }}
+              />
+            </div>
+          </Link>
+
+          {/* 3. Due Cards Combined */}
+          <Link
+            to={primaryReviewPath}
+            className="rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-teal-300 p-4 transition-colors space-y-2"
+          >
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+              <span>Thẻ đến hạn hôm nay</span>
+              <Layers className="w-4 h-4 text-teal-700" />
+            </div>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-2xl font-extrabold text-slate-900 tabular-nums">
+                {totalDueCount} thẻ
+              </span>
+              <span className="text-[11px] font-semibold text-teal-700">
+                {totalDueCount > 0 ? 'Sẵn sàng ôn' : 'Đã xong'}
+              </span>
+            </div>
+            <div className="text-[11px] text-slate-500 tabular-nums">
+              {kanjiDueCount} Kanji &amp; từ ghép · {vocabDueCount} Từ vựng
+            </div>
+          </Link>
+
+          {/* 4. Combined Mistake Bank */}
+          <Link
+            to={kanjiMistakeCount >= vocabMistakeCount ? '/decks' : '/vocab?mistakes=1'}
+            className={`rounded-2xl border p-4 transition-colors space-y-2 ${
+              totalMistakeCount > 0
+                ? 'border-amber-200 bg-amber-50/60 hover:bg-amber-50 hover:border-amber-300'
+                : 'border-slate-200 bg-slate-50/70 hover:bg-white hover:border-teal-300'
+            }`}
+          >
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
+              <span>Kho hay sai cần củng cố</span>
+              <AlertTriangle
+                className={`w-4 h-4 ${
+                  totalMistakeCount > 0 ? 'text-amber-600' : 'text-slate-400'
+                }`}
+              />
+            </div>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-2xl font-extrabold text-slate-900 tabular-nums">
+                {totalMistakeCount} mục
+              </span>
+              <span className="text-[11px] font-semibold text-amber-800">
+                {totalMistakeCount > 0 ? 'Ôn lại ngay' : 'Ổn định'}
+              </span>
+            </div>
+            <div className="text-[11px] text-slate-600 tabular-nums">
+              {kanjiMistakeCount} Kanji · {vocabMistakeCount} Từ vựng
+            </div>
+          </Link>
+        </div>
+      </section>
+
       {/* Hero Section */}
       <div className="relative overflow-hidden bg-gradient-to-br from-teal-50/90 via-emerald-50/40 to-white rounded-3xl border border-teal-200/80 p-6 sm:p-10 lg:p-12 text-slate-900 shadow-sm">
         <div className="absolute -right-20 -bottom-20 w-96 h-96 bg-teal-200/30 rounded-full blur-3xl pointer-events-none" />
@@ -288,7 +524,7 @@ export const HomeView: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {featureCards.map((card, idx) => {
             const Icon = card.icon;
             return (

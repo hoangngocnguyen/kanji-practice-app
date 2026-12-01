@@ -20,6 +20,7 @@ import {
   Play,
   Plus,
   Search,
+  Share2,
   Trash2,
   Upload,
   Volume2,
@@ -34,6 +35,7 @@ import { stripAnkiClozeTags } from '../utils/vocabParser';
 import { VocabBatchImportModal } from '../components/vocab/VocabBatchImportModal';
 import { VocabCardDetailModal } from '../components/vocab/VocabCardDetailModal';
 import { VocabPracticeSession } from '../components/vocab/VocabPracticeSession';
+import { VocabShareModal } from '../components/vocab/VocabShareModal';
 
 type FilterTab = 'all' | 'due' | 'with-examples';
 
@@ -111,6 +113,7 @@ export const VocabDetailPage: React.FC = () => {
   const [subNameInput, setSubNameInput] = useState('');
   const [isMoveCardsOpen, setIsMoveCardsOpen] = useState(false);
   const [moveTargetFolderId, setMoveTargetFolderId] = useState('');
+  const [isShareOpen, setIsShareOpen] = useState(false);
 
   // Add single word form fields
   const [newWord, setNewWord] = useState('');
@@ -708,6 +711,20 @@ export const VocabDetailPage: React.FC = () => {
             >
               <Download className="w-3.5 h-3.5 text-slate-500" />
               <span>Xuất JSON</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsShareOpen(true)}
+              className={`px-3.5 py-2 text-xs font-semibold border rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                folder.isPublic
+                  ? 'text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border-emerald-200'
+                  : 'text-slate-700 bg-slate-50 hover:bg-slate-100 border-slate-200'
+              }`}
+              title="Chia sẻ bộ từ vựng công khai qua đường dẫn cộng đồng"
+            >
+              <Share2 className="w-3.5 h-3.5 text-teal-700" />
+              <span>{folder.isPublic ? 'Đang chia sẻ' : 'Chia sẻ'}</span>
             </button>
           </div>
         </div>
@@ -1435,6 +1452,14 @@ export const VocabDetailPage: React.FC = () => {
 
       {/* Card Detail & Examples Editor Modal */}
       <VocabCardDetailModal card={activeCard} onClose={() => setActiveCardId(null)} />
+
+      {/* Public Share Modal */}
+      <VocabShareModal
+        isOpen={isShareOpen}
+        folderId={folder.id}
+        onClose={() => setIsShareOpen(false)}
+        onNotice={(msg) => notify(msg, 'success')}
+      />
 
       {/* Practice Session */}
       {practiceSession && (

@@ -365,7 +365,14 @@ export const PublicProfilePage: React.FC = () => {
                     {deck.title}
                   </Link>
                   <div className="flex items-center flex-wrap gap-2 text-xs text-slate-500 tabular-nums">
-                    <span>{deck.kanjiCount} chữ Kanji</span>
+                    <span className="font-semibold text-teal-700">
+                      {deck.deckType === 'vocab' ? 'Từ vựng' : 'Kanji'}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      {deck.kanjiCount}{' '}
+                      {deck.deckType === 'vocab' ? 'từ vựng' : 'chữ Kanji'}
+                    </span>
                     <span aria-hidden="true">·</span>
                     <span className="inline-flex items-center gap-1">
                       <Heart className="w-3.5 h-3.5 text-rose-500" />

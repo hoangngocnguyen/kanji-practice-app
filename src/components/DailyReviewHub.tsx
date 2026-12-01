@@ -8,17 +8,21 @@ import {
   X,
 } from 'lucide-react';
 import { useDecks } from '../context/DeckContext';
+import { useVocab } from '../context/VocabContext';
 import {
   KanjiCatalogEntry,
   LEVEL_METADATA,
   loadKanjiJoyoCatalog,
 } from '../services/kanjiLevelService';
 import { ReviewFilterMode } from '../types/deck';
+import { VocabCard } from '../types/vocab';
 import { MistakeBankCard } from './MistakeBankCard';
 
 interface DailyReviewHubProps {
   onStartUnifiedReview: (folderId: string, mode: ReviewFilterMode, onlyDue: boolean) => void;
   onStartInteractiveDrills: () => void;
+  onStartVocabReview?: (cards: VocabCard[]) => void;
+  onStartVocabMistakeReview?: (cards: VocabCard[]) => void;
 }
 
 const SEVEN_DAYS_MINUTES = 7 * 24 * 60;
@@ -26,6 +30,8 @@ const SEVEN_DAYS_MINUTES = 7 * 24 * 60;
 export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
   onStartUnifiedReview,
   onStartInteractiveDrills,
+  onStartVocabReview,
+  onStartVocabMistakeReview,
 }) => {
   const navigate = useNavigate();
   const {
@@ -34,6 +40,7 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
     getReviewCardsForFolder,
     getDueCountForFolderRecursive,
   } = useDecks();
+  const { cards: vocabCards, totalDueCount: vocabDueCount } = useVocab();
 
   const [catalog, setCatalog] = useState<KanjiCatalogEntry[]>([]);
   const [isJlptModalOpen, setIsJlptModalOpen] = useState<boolean>(false);
@@ -76,6 +83,13 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
     }
     return { kanji, compound, total: allDueCards.length };
   }, [allDueCards]);
+
+  const dueVocabCards = useMemo(() => {
+    const now = Date.now();
+    return vocabCards.filter((c) => (c.srsState?.dueAt || 0) <= now);
+  }, [vocabCards]);
+
+  const combinedDueTotal = dueBreakdown.total + vocabDueCount;
 
   const totalAllCards = useMemo(() => {
     return items.reduce((sum, it) => sum + 1 + (it.compoundWords?.length || 0), 0);
@@ -160,21 +174,21 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
               </span>
             </div>
             <h2 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight tabular-nums">
-              {dueBreakdown.total > 0
-                ? `${dueBreakdown.total} thẻ đến hạn ôn hôm nay`
-                : totalAllCards > 0
+              {combinedDueTotal > 0
+                ? `${combinedDueTotal} thẻ đến hạn ôn hôm nay`
+                : totalAllCards + vocabCards.length > 0
                 ? 'Bạn đã hoàn thành hết thẻ đến hạn hôm nay!'
-                : 'Chưa có thẻ Kanji trong thư mục'}
+                : 'Chưa có thẻ ôn tập trong thư mục'}
             </h2>
             <p className="text-xs text-slate-500 tabular-nums">
-              {dueBreakdown.total > 0 ? (
+              {combinedDueTotal > 0 ? (
                 <>
                   {dueBreakdown.kanji} thẻ Kanji · {dueBreakdown.compound} từ ghép ·{' '}
-                  {foldersWithDue.length} thư mục cần ôn
+                  {vocabDueCount} từ vựng · {foldersWithDue.length} thư mục Kanji cần ôn
                 </>
               ) : (
                 <>
-                  Tổng {items.length} chữ Kanji · {totalAllCards} thẻ SRS · {totalMasteredAll} chữ đã nhớ vững
+                  Tổng {items.length} chữ Kanji ({totalAllCards} thẻ SRS) · {vocabCards.length} từ vựng · {totalMasteredAll} chữ đã nhớ vững
                 </>
               )}
             </p>
@@ -187,21 +201,43 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
               onClick={() =>
                 onStartUnifiedReview('__ALL__', 'all', dueBreakdown.total > 0)
               }
-              className="flex-1 sm:flex-none justify-center px-4 py-2.5 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shadow-2xs"
+              className="flex-1 sm:flex-none justify-center px-4 py-2.5 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shadow-2xs min-h-[40px]"
             >
               <Play className="w-3.5 h-3.5 fill-current shrink-0" />
               <span className="tabular-nums">
                 {dueBreakdown.total > 0
-                  ? `Ôn gộp hôm nay (${dueBreakdown.total})`
-                  : `Ôn lại tất cả (${totalAllCards})`}
+                  ? `Ôn Kanji (${dueBreakdown.total})`
+                  : `Ôn lại Kanji (${totalAllCards})`}
               </span>
             </button>
+
+            {vocabCards.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const list = dueVocabCards.length > 0 ? dueVocabCards : vocabCards;
+                  if (onStartVocabReview) {
+                    onStartVocabReview(list);
+                  } else {
+                    navigate('/vocab');
+                  }
+                }}
+                className="px-3.5 py-2.5 text-xs font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[40px]"
+              >
+                <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                <span className="tabular-nums">
+                  {vocabDueCount > 0
+                    ? `Ôn Từ vựng (${vocabDueCount})`
+                    : `Từ vựng (${vocabCards.length})`}
+                </span>
+              </button>
+            )}
 
             {items.length >= 2 && (
               <button
                 type="button"
                 onClick={onStartInteractiveDrills}
-                className="px-3 py-2.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="px-3 py-2.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[40px]"
                 title="Luyện ghép bộ thủ thành chữ Kanji & nối từ ghép"
               >
                 <Layers3 className="w-3.5 h-3.5 shrink-0" />
@@ -213,7 +249,7 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
               <button
                 type="button"
                 onClick={() => setIsJlptModalOpen(true)}
-                className="px-3 py-2.5 text-xs font-semibold text-slate-700 hover:text-teal-900 bg-slate-50 hover:bg-teal-50/70 border border-slate-200 hover:border-teal-300 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="px-3 py-2.5 text-xs font-semibold text-slate-700 hover:text-teal-900 bg-slate-50 hover:bg-teal-50/70 border border-slate-200 hover:border-teal-300 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[40px]"
                 title="Xem tiến độ ghi nhớ Kanji theo cấp độ JLPT N5 → N1"
               >
                 <GraduationCap className="w-3.5 h-3.5 text-teal-700 shrink-0" />
@@ -247,9 +283,10 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
         )}
       </div>
 
-      {/* Mistake Bank (Chữ hay sai) */}
+      {/* Mistake Bank (Chữ & Từ hay sai) */}
       <MistakeBankCard
         onStartMistakeReview={() => onStartUnifiedReview('__MISTAKES__', 'all', false)}
+        onStartVocabMistakeReview={onStartVocabMistakeReview}
       />
 
       {/* JLPT N5 -> N1 & Joyo Mastery Modal */}

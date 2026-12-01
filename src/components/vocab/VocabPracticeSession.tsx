@@ -22,7 +22,12 @@ import { SrsRating } from '../../types/deck';
 import { VocabCard, VocabPracticeMode } from '../../types/vocab';
 import { useVocab } from '../../context/VocabContext';
 import { speakJapanese } from '../../utils/speech';
-import { DEFAULT_SRS_CONFIG, previewNextIntervals } from '../../utils/srsAlgorithm';
+import { previewNextIntervals } from '../../utils/srsAlgorithm';
+import {
+  recordVocabMistake,
+  recordVocabSuccess,
+  VocabMistakeSource,
+} from '../../services/vocabMistakeBankService';
 import {
   buildSentenceCloze,
   buildWordClozeChallenge,
@@ -93,7 +98,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   initialMode = 'flashcard',
   onExit,
 }) => {
-  const { submitCardReview } = useVocab();
+  const { submitCardReview, srsConfig } = useVocab();
 
   const [mode, setMode] = useState<VocabPracticeMode>(initialMode);
   const [sessionCards, setSessionCards] = useState<VocabCard[]>(() => [...cards]);
@@ -150,16 +155,28 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   };
 
   const recordOutcome = useCallback(
-    (cardId: string, isCorrect: boolean, explicitRating?: SrsRating) => {
+    (
+      cardId: string,
+      isCorrect: boolean,
+      source: VocabMistakeSource,
+      explicitRating?: SrsRating
+    ) => {
       setAttemptedCount((n) => n + 1);
       if (isCorrect) {
         setCorrectCount((n) => n + 1);
+        void recordVocabSuccess(cardId);
       } else {
         setMissedCardIds((prev) => (prev.includes(cardId) ? prev : [...prev, cardId]));
+        const card =
+          sessionCards.find((c) => c.id === cardId) ||
+          allPoolCards.find((c) => c.id === cardId);
+        if (card) {
+          void recordVocabMistake(card, source);
+        }
       }
       submitCardReview(cardId, explicitRating || (isCorrect ? 'good' : 'hard'));
     },
-    [submitCardReview]
+    [submitCardReview, sessionCards, allPoolCards]
   );
 
   const goPrev = useCallback(() => {
@@ -180,7 +197,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   const handleFlashcardRate = useCallback(
     (rating: SrsRating) => {
       if (!currentCard) return;
-      recordOutcome(currentCard.id, rating !== 'hard', rating);
+      recordOutcome(currentCard.id, rating !== 'hard', 'srs', rating);
       goNext();
     },
     [currentCard, recordOutcome, goNext]
@@ -240,7 +257,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     (opt: QuizOption) => {
       if (!currentCard || selectedOptionId !== null) return;
       setSelectedOptionId(opt.id);
-      recordOutcome(currentCard.id, opt.isCorrect);
+      recordOutcome(currentCard.id, opt.isCorrect, 'quiz');
     },
     [currentCard, selectedOptionId, recordOutcome]
   );
@@ -292,7 +309,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
 
     const isCorrect = validTargets.has(userNorm);
     setFillChecked(isCorrect ? 'correct' : 'wrong');
-    recordOutcome(currentCard.id, isCorrect);
+    recordOutcome(currentCard.id, isCorrect, 'fill');
   };
 
   const handleWordClozeAnswer = (answerStr: string, fromChip = false) => {
@@ -307,7 +324,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
       normInput === normalizeVocabText(currentCard.word);
 
     setClozeResult(isCorrect ? 'correct' : 'wrong');
-    recordOutcome(currentCard.id, isCorrect);
+    recordOutcome(currentCard.id, isCorrect, 'cloze');
     if (currentCard.reading || currentCard.word) {
       speakJapanese(currentCard.reading || currentCard.word);
     }
@@ -330,7 +347,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     const isCorrect = valid.has(normInput);
     setClozeResult(isCorrect ? 'correct' : 'wrong');
     setSentenceClozeRevealed(true);
-    recordOutcome(currentCard.id, isCorrect);
+    recordOutcome(currentCard.id, isCorrect, 'cloze');
   };
 
   // Keyboard shortcuts
@@ -451,7 +468,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   const missedCards = cards.filter((c) => missedCardIds.includes(c.id));
   const isFullStageFlashcard = mode === 'flashcard' && !isFinished && Boolean(currentCard);
   const srsIntervals = currentCard
-    ? previewNextIntervals(currentCard.srsState, DEFAULT_SRS_CONFIG)
+    ? previewNextIntervals(currentCard.srsState, srsConfig)
     : null;
 
   return (
@@ -1503,7 +1520,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                 key={b.rating}
                                 type="button"
                                 onClick={() => {
-                                  recordOutcome(currentCard.id, b.rating !== 'hard', b.rating);
+                                  recordOutcome(currentCard.id, b.rating !== 'hard', 'cloze', b.rating);
                                   goNext();
                                 }}
                                 className={`py-2.5 px-3 rounded-xl border text-xs font-bold cursor-pointer ${b.cls}`}

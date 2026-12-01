@@ -103,6 +103,7 @@ export interface ProfileRow {
   sync_version: number;
   data_hash: string;
   last_sync_at: string | null;
+  srs_config?: any;
   created_at: string;
   updated_at: string;
 }

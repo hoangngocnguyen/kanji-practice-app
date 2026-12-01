@@ -1,5 +1,6 @@
 import { createClient, SupabaseClient, User } from '@supabase/supabase-js';
 import { KanjiDeckExportBundle } from '../types/deck';
+import { VocabDeckExportBundle } from '../types/vocab';
 
 const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() || '';
 const supabasePublishableKey = (
@@ -123,19 +124,75 @@ export async function publishFolderShareToCloud(
     ? authorNameOrEmail.split('@')[0]
     : authorNameOrEmail;
 
-  const { error } = await supabase.from('public_shared_decks').upsert(
-    {
-      slug,
-      owner_id: userId,
-      author_name: authorName || 'Thành viên',
-      title,
-      description: rootFolder?.description || `${bundle.items.length} chữ Kanji`,
-      bundle,
-      kanji_count: bundle.items.length,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: 'slug' }
-  );
+  const basePayload = {
+    slug,
+    owner_id: userId,
+    author_name: authorName || 'Thành viên',
+    title,
+    description: rootFolder?.description || `${bundle.items.length} chữ Kanji`,
+    bundle,
+    kanji_count: bundle.items.length,
+    updated_at: new Date().toISOString(),
+  };
+
+  let { error } = await supabase
+    .from('public_shared_decks')
+    .upsert({ ...basePayload, deck_type: 'kanji' }, { onConflict: 'slug' });
+
+  if (
+    error &&
+    (String((error as any)?.code || '') === '42703' ||
+      String(error.message || '').toLowerCase().includes('deck_type'))
+  ) {
+    const retry = await supabase
+      .from('public_shared_decks')
+      .upsert(basePayload, { onConflict: 'slug' });
+    error = retry.error;
+  }
+
+  if (error) throw error;
+  return slug;
+}
+
+export async function publishVocabShareToCloud(
+  userId: string,
+  authorNameOrEmail: string,
+  bundle: VocabDeckExportBundle,
+  slug: string
+): Promise<string> {
+  if (!supabase) throw new Error('Supabase chưa được cấu hình.');
+
+  const rootFolder = bundle.folders.find((f) => f.id === bundle.rootFolderId);
+  const title = rootFolder?.name || 'Bộ từ vựng tiếng Nhật';
+  const authorName = authorNameOrEmail.includes('@')
+    ? authorNameOrEmail.split('@')[0]
+    : authorNameOrEmail;
+
+  const basePayload = {
+    slug,
+    owner_id: userId,
+    author_name: authorName || 'Thành viên',
+    title,
+    description: rootFolder?.description || `${bundle.cards.length} từ vựng`,
+    bundle,
+    kanji_count: bundle.cards.length,
+    updated_at: new Date().toISOString(),
+  };
+
+  let { error } = await supabase
+    .from('public_shared_decks')
+    .upsert({ ...basePayload, deck_type: 'vocab' }, { onConflict: 'slug' });
+
+  if (
+    error &&
+    (String((error as any)?.code || '') === '42703' ||
+      String(error.message || '').toLowerCase().includes('deck_type'))
+  ) {
+    const retry = await supabase
+      .from('public_shared_decks')
+      .upsert(basePayload, { onConflict: 'slug' });
+    error = retry.error;
+  }
 
   if (error) throw error;
   return slug;
@@ -154,9 +211,10 @@ export interface PublicSharedDeckRecord {
   title: string;
   description: string;
   kanji_count: number;
+  deck_type?: 'kanji' | 'vocab';
   likes_count?: number;
   downloads_count?: number;
-  bundle: KanjiDeckExportBundle;
+  bundle: KanjiDeckExportBundle | VocabDeckExportBundle;
   updated_at: string;
 }
 

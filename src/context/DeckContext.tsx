@@ -77,6 +77,12 @@ import {
   recordKanjiMistake,
   recordKanjiSuccess,
 } from '../services/mistakeBankService';
+import {
+  fetchCloudSrsConfig,
+  loadLocalSrsConfig,
+  pushCloudSrsConfig,
+  saveLocalSrsConfig,
+} from '../services/srsConfigService';
 
 const STORAGE_FOLDERS_KEY = 'kanji_decks_folders_v1';
 const STORAGE_ITEMS_KEY = 'kanji_decks_items_v1';
@@ -460,13 +466,7 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return [];
   });
 
-  const [srsConfig, setSrsConfigState] = useState<SrsConfig>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_SRS_CONFIG_KEY);
-      if (saved) return { ...DEFAULT_SRS_CONFIG, ...JSON.parse(saved) };
-    } catch {}
-    return DEFAULT_SRS_CONFIG;
-  });
+  const [srsConfig, setSrsConfigState] = useState<SrsConfig>(() => loadLocalSrsConfig());
 
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(() => {
     return folders[0]?.id ?? null;
@@ -486,10 +486,11 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [items]);
 
   const setSrsConfig = useCallback((config: SrsConfig) => {
-    setSrsConfigState(config);
-    try {
-      localStorage.setItem(STORAGE_SRS_CONFIG_KEY, JSON.stringify(config));
-    } catch {}
+    const clean = saveLocalSrsConfig(config);
+    setSrsConfigState(clean);
+    if (latestCloudUserRef.current?.id) {
+      void pushCloudSrsConfig(clean);
+    }
   }, []);
 
   // Auth & AnkiDroid Sync State
@@ -3250,6 +3251,9 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // 2) Immediately when opening the app / logging in (skip if already entering /decks*, which uses the sync gate above)
   useEffect(() => {
     if (!cloudUser?.id || !supabaseEnabled) return;
+    void fetchCloudSrsConfig().then((cloudSrs) => {
+      if (cloudSrs) setSrsConfigState(cloudSrs);
+    });
     if (isDecksRouteRef.current) return;
     void runSmartSyncRef.current({ trigger: 'startup', silent: true });
   }, [cloudUser?.id, supabaseEnabled]);

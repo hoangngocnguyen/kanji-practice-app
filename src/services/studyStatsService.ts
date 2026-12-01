@@ -15,6 +15,8 @@ export interface LocalStudyStats {
   streakFreezes: number;
   freezeRechargeDays: number;
   frozenDates: string[];
+  reminderEnabled: boolean;
+  reminderHourVn: number;
   updatedAt: number;
 }
 
@@ -39,6 +41,8 @@ export interface ComputedStreakMetrics {
   streakFreezes: number;
   freezeRechargeDays: number;
   frozenDates: string[];
+  reminderEnabled: boolean;
+  reminderHourVn: number;
   last30Days: StreakDayCell[];
 }
 
@@ -112,6 +116,11 @@ export function loadLocalStudyStats(): LocalStudyStats {
           ? Math.max(0, Math.min(10, Math.floor(rawRecharge)))
           : 0,
         frozenDates: normalizeFrozenDatesList(parsed?.frozenDates),
+        reminderEnabled:
+          typeof parsed?.reminderEnabled === 'boolean' ? parsed.reminderEnabled : true,
+        reminderHourVn: Number.isFinite(Number(parsed?.reminderHourVn))
+          ? Math.max(0, Math.min(23, Math.floor(Number(parsed.reminderHourVn))))
+          : 20,
         updatedAt: Number(parsed?.updatedAt) || Date.now(),
       };
     }
@@ -122,6 +131,8 @@ export function loadLocalStudyStats(): LocalStudyStats {
     streakFreezes: 1,
     freezeRechargeDays: 0,
     frozenDates: [],
+    reminderEnabled: true,
+    reminderHourVn: 20,
     updatedAt: Date.now(),
   };
 }
@@ -143,6 +154,10 @@ export function saveLocalStudyStats(stats: LocalStudyStats): void {
         Math.min(10, Math.floor(stats.freezeRechargeDays ?? 0))
       ),
       frozenDates: normalizeFrozenDatesList(stats.frozenDates),
+      reminderEnabled: typeof stats.reminderEnabled === 'boolean' ? stats.reminderEnabled : true,
+      reminderHourVn: Number.isFinite(Number(stats.reminderHourVn))
+        ? Math.max(0, Math.min(23, Math.floor(Number(stats.reminderHourVn))))
+        : 20,
       updatedAt: Date.now(),
     };
     localStorage.setItem(STORAGE_STUDY_STATS_KEY, JSON.stringify(payload));
@@ -247,6 +262,10 @@ export function computeStreakMetrics(stats: LocalStudyStats): ComputedStreakMetr
     streakFreezes: Math.max(0, Math.min(2, Math.floor(stats.streakFreezes ?? 1))),
     freezeRechargeDays: Math.max(0, Math.min(10, Math.floor(stats.freezeRechargeDays ?? 0))),
     frozenDates,
+    reminderEnabled: typeof stats.reminderEnabled === 'boolean' ? stats.reminderEnabled : true,
+    reminderHourVn: Number.isFinite(Number(stats.reminderHourVn))
+      ? Math.max(0, Math.min(23, Math.floor(Number(stats.reminderHourVn))))
+      : 20,
     last30Days,
   };
 }
@@ -304,6 +323,42 @@ export function setDailyStudyGoal(goal: number): LocalStudyStats {
   return nextStats;
 }
 
+export async function setStreakReminderSettings(
+  reminderEnabled: boolean,
+  reminderHourVn: number
+): Promise<LocalStudyStats> {
+  const stats = loadLocalStudyStats();
+  const cleanHour = Math.max(0, Math.min(23, Math.floor(Number(reminderHourVn) || 20)));
+  const nextStats: LocalStudyStats = {
+    ...stats,
+    reminderEnabled: Boolean(reminderEnabled),
+    reminderHourVn: cleanHour,
+    updatedAt: Date.now(),
+  };
+  saveLocalStudyStats(nextStats);
+
+  try {
+    const token = await getSupabaseAccessToken();
+    if (token) {
+      await fetch('/api/community', {
+        method: 'POST',
+        cache: 'no-store',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          action: 'update_streak_reminder',
+          reminderEnabled: nextStats.reminderEnabled,
+          reminderHourVn: nextStats.reminderHourVn,
+        }),
+      });
+    }
+  } catch {}
+
+  return nextStats;
+}
+
 export async function pushStudyStatsToCloud(): Promise<boolean> {
   try {
     const token = await getSupabaseAccessToken();
@@ -328,6 +383,8 @@ export async function pushStudyStatsToCloud(): Promise<boolean> {
         totalReviewed: metrics.totalReviewed,
         lastStudyDate: metrics.lastStudyDate,
         activityByDate: stats.activityByDate,
+        reminderEnabled: stats.reminderEnabled,
+        reminderHourVn: stats.reminderHourVn,
       }),
     });
 
@@ -414,6 +471,13 @@ export async function syncStudyStatsFromCloud(): Promise<LocalStudyStats> {
     const cloudFreezes = Number(cloudRow.streak_freezes);
     const cloudRecharge = Number(cloudRow.freeze_recharge_days);
     const cloudFrozen = normalizeFrozenDatesList(cloudRow.frozen_dates);
+    const cloudReminderEnabled =
+      typeof cloudRow.reminder_enabled === 'boolean'
+        ? cloudRow.reminder_enabled
+        : local.reminderEnabled;
+    const cloudReminderHour = Number.isFinite(Number(cloudRow.reminder_hour_vn))
+      ? Math.max(0, Math.min(23, Math.floor(Number(cloudRow.reminder_hour_vn))))
+      : local.reminderHourVn;
 
     const mergedStats: LocalStudyStats = {
       dailyGoal: local.dailyGoal || Number(cloudRow.daily_goal || 20),
@@ -425,6 +489,8 @@ export async function syncStudyStatsFromCloud(): Promise<LocalStudyStats> {
         ? Math.max(0, Math.min(10, cloudRecharge))
         : local.freezeRechargeDays,
       frozenDates: cloudFrozen.length > 0 ? cloudFrozen : local.frozenDates,
+      reminderEnabled: cloudReminderEnabled,
+      reminderHourVn: cloudReminderHour,
       updatedAt: Date.now(),
     };
     saveLocalStudyStats(mergedStats);

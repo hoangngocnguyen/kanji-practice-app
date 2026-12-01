@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Luyện Kanji - Tra Cứu & Dịch Kanji Nhật-Việt",
   "short_name": "Luyện Kanji",
-  "version": "2.1.0",
-  "description": "Tiện ích tra cứu Kanji, nét vẽ động, âm Hán Việt, khoanh vùng chụp màn hình quét OCR (Ctrl+Shift+K) và đồng bộ Web App.",
+  "version": "3.1.0",
+  "description": "Tiện ích tra cứu Kanji, nét vẽ động, khoanh vùng OCR (Ctrl+Shift+K) và lưu nhanh Từ vựng + Cloze Anki sang Web App.",
   "permissions": [
     "activeTab",
     "tabs",

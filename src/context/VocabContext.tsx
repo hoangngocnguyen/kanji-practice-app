@@ -7,7 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { FolderKanjiItem, SrsRating } from '../types/deck';
+import { FolderKanjiItem, SrsConfig, SrsRating } from '../types/deck';
 import {
   VocabCard,
   VocabDeckExportBundle,
@@ -17,7 +17,6 @@ import {
 import {
   calculateNextSrsState,
   createInitialSrsState,
-  DEFAULT_SRS_CONFIG,
 } from '../utils/srsAlgorithm';
 import {
   normalizeSearchVi,
@@ -26,6 +25,15 @@ import {
   stripAnkiClozeTags,
 } from '../utils/vocabParser';
 import { recordStudyReview } from '../services/studyStatsService';
+import {
+  loadLocalSrsConfig,
+  SRS_CONFIG_UPDATED_EVENT,
+} from '../services/srsConfigService';
+import {
+  publishVocabShareToCloud,
+  unpublishFolderShareFromCloud,
+} from '../utils/supabaseClient';
+import { useAuth } from './AuthContext';
 
 const STORAGE_VOCAB_FOLDERS_KEY = 'vocab_decks_folders_v1';
 const STORAGE_VOCAB_CARDS_KEY = 'vocab_decks_cards_v1';
@@ -359,6 +367,9 @@ interface VocabContextValue {
   registerMutationObserver: (
     observer: ((event?: VocabMutationEvent) => void) | null
   ) => void;
+  srsConfig: SrsConfig;
+  publishVocabFolderPublicly: (folderId: string) => Promise<string>;
+  unpublishVocabFolderPublicly: (folderId: string) => Promise<void>;
 }
 
 const VocabContext = createContext<VocabContextValue | null>(null);
@@ -393,6 +404,22 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } catch {}
     return [];
   });
+
+  const { user: cloudUser, displayName: authDisplayName, openAuthGuard } = useAuth();
+  const [srsConfig, setSrsConfig] = useState<SrsConfig>(() => loadLocalSrsConfig());
+
+  useEffect(() => {
+    const syncSrs = (e?: Event) => {
+      const detail = (e as CustomEvent<SrsConfig> | undefined)?.detail;
+      setSrsConfig(detail || loadLocalSrsConfig());
+    };
+    window.addEventListener(SRS_CONFIG_UPDATED_EVENT, syncSrs);
+    window.addEventListener('storage', syncSrs);
+    return () => {
+      window.removeEventListener(SRS_CONFIG_UPDATED_EVENT, syncSrs);
+      window.removeEventListener('storage', syncSrs);
+    };
+  }, []);
 
   const latestFoldersRef = useRef<VocabFolder[]>(folders);
   const latestCardsRef = useRef<VocabCard[]>(cards);
@@ -1007,11 +1034,12 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const submitCardReview = useCallback(
     (cardId: string, rating: SrsRating) => {
       const now = Date.now();
+      const activeConfig = loadLocalSrsConfig();
       const next = latestCardsRef.current.map((c) => {
         if (c.id !== cardId) return c;
         return {
           ...c,
-          srsState: calculateNextSrsState(c.srsState, rating, DEFAULT_SRS_CONFIG, now),
+          srsState: calculateNextSrsState(c.srsState, rating, activeConfig, now),
           updatedAt: now,
         };
       });
@@ -1110,6 +1138,55 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [notifyMutated]
   );
 
+  const publishVocabFolderPublicly = useCallback(
+    async (folderId: string): Promise<string> => {
+      if (!cloudUser) {
+        openAuthGuard('Chia sẻ bộ từ vựng công khai');
+        throw new Error('Vui lòng đăng nhập để chia sẻ công khai.');
+      }
+      const bundle = buildExportBundle(folderId);
+      if (!bundle) throw new Error('Không tìm thấy thư mục từ vựng.');
+
+      const targetFolder = latestFoldersRef.current.find((f) => f.id === folderId);
+      const slug =
+        targetFolder?.shareSlug ||
+        `v-${folderId.slice(0, 8)}-${Math.random().toString(36).slice(2, 6)}`;
+
+      await publishVocabShareToCloud(
+        cloudUser.id,
+        authDisplayName || cloudUser.email || 'user',
+        bundle,
+        slug
+      );
+
+      const nextFolders = latestFoldersRef.current.map((f) =>
+        f.id === folderId ? { ...f, isPublic: true, shareSlug: slug, updatedAt: Date.now() } : f
+      );
+      latestFoldersRef.current = nextFolders;
+      setFolders(nextFolders);
+      notifyMutated();
+
+      return slug;
+    },
+    [cloudUser, authDisplayName, openAuthGuard, buildExportBundle, notifyMutated]
+  );
+
+  const unpublishVocabFolderPublicly = useCallback(
+    async (folderId: string) => {
+      const targetFolder = latestFoldersRef.current.find((f) => f.id === folderId);
+      if (targetFolder?.shareSlug) {
+        await unpublishFolderShareFromCloud(targetFolder.shareSlug);
+      }
+      const nextFolders = latestFoldersRef.current.map((f) =>
+        f.id === folderId ? { ...f, isPublic: false, updatedAt: Date.now() } : f
+      );
+      latestFoldersRef.current = nextFolders;
+      setFolders(nextFolders);
+      notifyMutated();
+    },
+    [notifyMutated]
+  );
+
   const value: VocabContextValue = {
     folders,
     cards,
@@ -1139,6 +1216,9 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     importVocabBundle,
     replaceAllVocabData,
     registerMutationObserver,
+    srsConfig,
+    publishVocabFolderPublicly,
+    unpublishVocabFolderPublicly,
   };
 
   return <VocabContext.Provider value={value}>{children}</VocabContext.Provider>;

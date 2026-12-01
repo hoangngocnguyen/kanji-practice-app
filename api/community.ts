@@ -185,42 +185,74 @@ function computeFreezeAwareMetrics(params: {
 async function fetchStreakRowSafe(
   supabaseAdmin: SupabaseClient,
   userId: string
-): Promise<{ row: any | null; tableReady: boolean; freezeReady: boolean }> {
-  const extended = await supabaseAdmin
+): Promise<{ row: any | null; tableReady: boolean; freezeReady: boolean; reminderReady: boolean }> {
+  const full = await supabaseAdmin
     .from('user_study_streaks')
     .select(
-      'user_id, current_streak, longest_streak, today_count, daily_goal, total_reviewed, last_study_date, activity_by_date, streak_freezes, freeze_recharge_days, frozen_dates, last_freeze_at, updated_at'
+      'user_id, current_streak, longest_streak, today_count, daily_goal, total_reviewed, last_study_date, activity_by_date, streak_freezes, freeze_recharge_days, frozen_dates, last_freeze_at, reminder_enabled, reminder_hour_vn, updated_at'
     )
     .eq('user_id', userId)
     .maybeSingle();
 
-  if (!extended.error) {
-    return { row: extended.data || null, tableReady: true, freezeReady: true };
+  if (!full.error) {
+    return { row: full.data || null, tableReady: true, freezeReady: true, reminderReady: true };
   }
 
-  const code = String((extended.error as any)?.code || '');
-  const msg = String(extended.error.message || '').toLowerCase();
-  if (code === '42703' || msg.includes('streak_freezes') || msg.includes('frozen_dates')) {
-    const basic = await supabaseAdmin
+  const code = String((full.error as any)?.code || '');
+  const msg = String(full.error.message || '').toLowerCase();
+
+  if (code === '42703' || msg.includes('reminder_')) {
+    const extended = await supabaseAdmin
       .from('user_study_streaks')
       .select(
-        'user_id, current_streak, longest_streak, today_count, daily_goal, total_reviewed, last_study_date, activity_by_date, updated_at'
+        'user_id, current_streak, longest_streak, today_count, daily_goal, total_reviewed, last_study_date, activity_by_date, streak_freezes, freeze_recharge_days, frozen_dates, last_freeze_at, updated_at'
       )
       .eq('user_id', userId)
       .maybeSingle();
-    if (!basic.error) {
-      return { row: basic.data || null, tableReady: true, freezeReady: false };
+
+    if (!extended.error) {
+      return {
+        row: extended.data || null,
+        tableReady: true,
+        freezeReady: true,
+        reminderReady: false,
+      };
     }
-    if (isMissingTableError(basic.error)) {
-      return { row: null, tableReady: false, freezeReady: false };
+
+    const extCode = String((extended.error as any)?.code || '');
+    const extMsg = String(extended.error.message || '').toLowerCase();
+    if (extCode === '42703' || extMsg.includes('streak_freezes') || extMsg.includes('frozen_dates')) {
+      const basic = await supabaseAdmin
+        .from('user_study_streaks')
+        .select(
+          'user_id, current_streak, longest_streak, today_count, daily_goal, total_reviewed, last_study_date, activity_by_date, updated_at'
+        )
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (!basic.error) {
+        return {
+          row: basic.data || null,
+          tableReady: true,
+          freezeReady: false,
+          reminderReady: false,
+        };
+      }
+      if (isMissingTableError(basic.error)) {
+        return { row: null, tableReady: false, freezeReady: false, reminderReady: false };
+      }
+      throw basic.error;
     }
-    throw basic.error;
+
+    if (isMissingTableError(extended.error)) {
+      return { row: null, tableReady: false, freezeReady: false, reminderReady: false };
+    }
+    throw extended.error;
   }
 
-  if (isMissingTableError(extended.error)) {
-    return { row: null, tableReady: false, freezeReady: false };
+  if (isMissingTableError(full.error)) {
+    return { row: null, tableReady: false, freezeReady: false, reminderReady: false };
   }
-  throw extended.error;
+  throw full.error;
 }
 
 async function reconcileAutoFreezeForUser(
@@ -540,7 +572,7 @@ export default async function handler(
 
       const { data: deckRow, error: deckErr } = await supabaseAdmin
         .from('public_shared_decks')
-        .select('slug, owner_id, author_name, likes_count, downloads_count, updated_at')
+        .select('slug, owner_id, author_name, likes_count, downloads_count, bundle, updated_at')
         .eq('slug', slug)
         .maybeSingle();
 
@@ -582,9 +614,15 @@ export default async function handler(
 
       const authorProfile = authorMap.get(deckRow.owner_id);
       const likesCount = Math.max(Number(deckRow.likes_count || 0), likedBy.length);
+      const deckType =
+        (deckRow as any).deck_type === 'vocab' ||
+        (deckRow as any).bundle?.appName === 'NekoKanjiVocab'
+          ? 'vocab'
+          : 'kanji';
 
       return res.status(200).json({
         slug: deckRow.slug,
+        deckType,
         likesCount,
         downloadsCount: Number(deckRow.downloads_count || 0),
         viewerLiked: Boolean((viewerLikeRow as any)?.data),
@@ -658,7 +696,7 @@ export default async function handler(
       ] = await Promise.all([
         supabaseAdmin
           .from('public_shared_decks')
-          .select('slug, title, description, kanji_count, likes_count, downloads_count, updated_at')
+          .select('slug, title, description, kanji_count, likes_count, downloads_count, bundle, updated_at')
           .eq('owner_id', targetUserId)
           .order('updated_at', { ascending: false }),
         supabaseAdmin
@@ -718,15 +756,23 @@ export default async function handler(
             followedAt: r.created_at,
           };
         }),
-        sharedDecks: (sharedRows || []).map((d: any) => ({
-          slug: d.slug,
-          title: d.title,
-          description: d.description || '',
-          kanjiCount: Number(d.kanji_count || 0),
-          likesCount: Number(d.likes_count || 0),
-          downloadsCount: Number(d.downloads_count || 0),
-          updatedAt: d.updated_at,
-        })),
+        sharedDecks: (sharedRows || []).map((d: any) => {
+          const isVocab = d.deck_type === 'vocab' || d.bundle?.appName === 'NekoKanjiVocab';
+          return {
+            slug: d.slug,
+            deckType: isVocab ? 'vocab' : 'kanji',
+            title: d.title,
+            description: d.description || '',
+            kanjiCount: isVocab
+              ? Array.isArray(d.bundle?.cards)
+                ? d.bundle.cards.length
+                : Number(d.kanji_count || 0)
+              : Number(d.kanji_count || 0),
+            likesCount: Number(d.likes_count || 0),
+            downloadsCount: Number(d.downloads_count || 0),
+            updatedAt: d.updated_at,
+          };
+        }),
       });
     }
 
@@ -926,18 +972,25 @@ export default async function handler(
 
       const shares = (rows || []).map((r: any) => {
         const likedBy = likesBySlug.get(r.slug) || [];
+        const isVocab = r.deck_type === 'vocab' || r.bundle?.appName === 'NekoKanjiVocab';
         const bundleItems = Array.isArray(r.bundle?.items) ? r.bundle.items : [];
+        const bundleVocabCards = Array.isArray(r.bundle?.cards) ? r.bundle.cards : [];
         const compoundCount = bundleItems.reduce(
           (sum: number, it: any) => sum + (Array.isArray(it.compoundWords) ? it.compoundWords.length : 0),
           0
         );
         return {
           slug: r.slug,
+          deckType: isVocab ? 'vocab' : 'kanji',
           rootFolderId: r.bundle?.rootFolderId || null,
           title: r.title,
           description: r.description || '',
-          kanjiCount: Number(r.kanji_count || bundleItems.length || 0),
-          cardCount: bundleItems.length + compoundCount,
+          kanjiCount: isVocab
+            ? bundleVocabCards.length || Number(r.kanji_count || 0)
+            : Number(r.kanji_count || bundleItems.length || 0),
+          cardCount: isVocab
+            ? bundleVocabCards.length || Number(r.kanji_count || 0)
+            : bundleItems.length + compoundCount,
           likesCount: Math.max(Number(r.likes_count || 0), likedBy.length),
           downloadsCount: Number(r.downloads_count || 0),
           likedBy,
@@ -1324,13 +1377,18 @@ export default async function handler(
 
     if (req.method === 'GET' && action === 'my_study_streak') {
       const todayVn = getVnDateKey();
-      const { row, tableReady, freezeReady } = await fetchStreakRowSafe(
+      const { row, tableReady, freezeReady, reminderReady } = await fetchStreakRowSafe(
         supabaseAdmin,
         user.id
       );
 
       if (!tableReady) {
-        return res.status(200).json({ tableReady: false, freezeReady: false, streak: null });
+        return res.status(200).json({
+          tableReady: false,
+          freezeReady: false,
+          reminderReady: false,
+          streak: null,
+        });
       }
 
       const reconciled = await reconcileAutoFreezeForUser(
@@ -1345,6 +1403,7 @@ export default async function handler(
       return res.status(200).json({
         tableReady: true,
         freezeReady,
+        reminderReady,
         streak: reconciled
           ? {
               ...reconciled,
@@ -1357,6 +1416,13 @@ export default async function handler(
                 Math.min(FREEZE_RECHARGE_DAYS_REQUIRED, Number(reconciled.freeze_recharge_days ?? 0))
               ),
               frozen_dates: normalizeFrozenDates(reconciled.frozen_dates),
+              reminder_enabled:
+                typeof reconciled.reminder_enabled === 'boolean'
+                  ? reconciled.reminder_enabled
+                  : true,
+              reminder_hour_vn: Number.isFinite(Number(reconciled.reminder_hour_vn))
+                ? Math.max(0, Math.min(23, Math.floor(Number(reconciled.reminder_hour_vn))))
+                : 20,
             }
           : null,
       });
@@ -1370,15 +1436,17 @@ export default async function handler(
       };
 
       const todayVn = getVnDateKey();
-      const yesterdayVn = addDaysToDateKey(todayVn, -1);
 
-      const { row: existingRowRaw, tableReady, freezeReady } = await fetchStreakRowSafe(
-        supabaseAdmin,
-        user.id
-      );
+      const { row: existingRowRaw, tableReady, freezeReady, reminderReady } =
+        await fetchStreakRowSafe(supabaseAdmin, user.id);
 
       if (!tableReady) {
-        return res.status(200).json({ tableReady: false, freezeReady: false, saved: null });
+        return res.status(200).json({
+          tableReady: false,
+          freezeReady: false,
+          reminderReady: false,
+          saved: null,
+        });
       }
 
       const existingRow = await reconcileAutoFreezeForUser(
@@ -1462,6 +1530,21 @@ export default async function handler(
           ? todayVn
           : computed.lastStudyDate || clientLastStudyDate || existingRow?.last_study_date || null;
 
+      const reminderEnabled =
+        typeof req.body?.reminderEnabled === 'boolean'
+          ? req.body.reminderEnabled
+          : typeof existingRow?.reminder_enabled === 'boolean'
+          ? existingRow.reminder_enabled
+          : true;
+      const reminderHourVn = sanitizeInt(
+        req.body?.reminderHourVn,
+        0,
+        23,
+        Number.isFinite(Number(existingRow?.reminder_hour_vn))
+          ? Number(existingRow.reminder_hour_vn)
+          : 20
+      );
+
       const basePayload: Record<string, any> = {
         user_id: user.id,
         current_streak: currentStreak,
@@ -1479,19 +1562,36 @@ export default async function handler(
         basePayload.frozen_dates = frozenDates;
       }
 
+      if (reminderReady) {
+        basePayload.reminder_enabled = reminderEnabled;
+        basePayload.reminder_hour_vn = reminderHourVn;
+      }
+
+      const selectColumns = [
+        'current_streak',
+        'longest_streak',
+        'today_count',
+        'daily_goal',
+        'total_reviewed',
+        'last_study_date',
+        ...(freezeReady ? ['streak_freezes', 'freeze_recharge_days', 'frozen_dates'] : []),
+        ...(reminderReady ? ['reminder_enabled', 'reminder_hour_vn'] : []),
+      ].join(', ');
+
       const { data: saved, error: upErr } = await supabaseAdmin
         .from('user_study_streaks')
         .upsert(basePayload, { onConflict: 'user_id' })
-        .select(
-          freezeReady
-            ? 'current_streak, longest_streak, today_count, daily_goal, total_reviewed, last_study_date, streak_freezes, freeze_recharge_days, frozen_dates'
-            : 'current_streak, longest_streak, today_count, daily_goal, total_reviewed, last_study_date'
-        )
+        .select(selectColumns)
         .maybeSingle();
 
       if (upErr) {
         if (isMissingTableError(upErr)) {
-          return res.status(200).json({ tableReady: false, freezeReady: false, saved: null });
+          return res.status(200).json({
+            tableReady: false,
+            freezeReady: false,
+            reminderReady: false,
+            saved: null,
+          });
         }
         throw upErr;
       }
@@ -1503,6 +1603,7 @@ export default async function handler(
       return res.status(200).json({
         tableReady: true,
         freezeReady,
+        reminderReady,
         saved: saved
           ? {
               ...(saved as Record<string, any>),
@@ -1511,8 +1612,63 @@ export default async function handler(
                 (saved as any).freeze_recharge_days ?? freezeRechargeDays
               ),
               frozen_dates: normalizeFrozenDates((saved as any).frozen_dates ?? frozenDates),
+              reminder_enabled:
+                typeof (saved as any).reminder_enabled === 'boolean'
+                  ? (saved as any).reminder_enabled
+                  : reminderEnabled,
+              reminder_hour_vn: Number.isFinite(Number((saved as any).reminder_hour_vn))
+                ? Number((saved as any).reminder_hour_vn)
+                : reminderHourVn,
             }
           : null,
+      });
+    }
+
+    if (req.method === 'POST' && action === 'update_streak_reminder') {
+      const reminderEnabled =
+        typeof req.body?.reminderEnabled === 'boolean' ? req.body.reminderEnabled : true;
+      const parsedHour = Math.floor(Number(req.body?.reminderHourVn));
+      const reminderHourVn = Number.isFinite(parsedHour)
+        ? Math.max(0, Math.min(23, parsedHour))
+        : 20;
+
+      const { row: existingRow, tableReady, reminderReady } = await fetchStreakRowSafe(
+        supabaseAdmin,
+        user.id
+      );
+
+      if (!tableReady || !reminderReady) {
+        return res.status(200).json({
+          tableReady,
+          reminderReady: false,
+          reminderEnabled,
+          reminderHourVn,
+        });
+      }
+
+      if (existingRow) {
+        const { error: updErr } = await supabaseAdmin
+          .from('user_study_streaks')
+          .update({
+            reminder_enabled: reminderEnabled,
+            reminder_hour_vn: reminderHourVn,
+          })
+          .eq('user_id', user.id);
+        if (updErr) throw updErr;
+      } else {
+        const { error: insErr } = await supabaseAdmin.from('user_study_streaks').insert({
+          user_id: user.id,
+          reminder_enabled: reminderEnabled,
+          reminder_hour_vn: reminderHourVn,
+        });
+        if (insErr) throw insErr;
+      }
+
+      return res.status(200).json({
+        tableReady: true,
+        reminderReady: true,
+        reminderEnabled,
+        reminderHourVn,
       });
     }
 
@@ -2570,6 +2726,140 @@ export default async function handler(
     if (req.method === 'POST' && action === 'clear_kanji_mistakes') {
       const { error: clrErr } = await supabaseAdmin
         .from('user_kanji_mistakes')
+        .delete()
+        .eq('user_id', user.id);
+
+      if (clrErr) {
+        const errCode = String((clrErr as any)?.code || '');
+        if (errCode === '42P01' || errCode === 'PGRST205') {
+          return res.status(200).json({ tableReady: false });
+        }
+        throw clrErr;
+      }
+      return res.status(200).json({ tableReady: true });
+    }
+
+    // 4. Vocab Mistake Bank endpoints
+    if (req.method === 'GET' && action === 'my_vocab_mistakes') {
+      const { data: rows, error: mErr } = await supabaseAdmin
+        .from('user_vocab_mistakes')
+        .select(
+          'card_id, word, reading, meaning, han_viet, mistake_count, consecutive_correct, srs_hard_count, quiz_wrong_count, fill_wrong_count, cloze_wrong_count, is_mastered, last_mistake_source, last_mistake_at, mastered_at, updated_at'
+        )
+        .eq('user_id', user.id)
+        .order('is_mastered', { ascending: true })
+        .order('mistake_count', { ascending: false })
+        .limit(300);
+
+      if (mErr) {
+        const errCode = String((mErr as any)?.code || '');
+        const errMsg = String(mErr.message || '').toLowerCase();
+        if (
+          errCode === '42P01' ||
+          errCode === 'PGRST205' ||
+          errMsg.includes('user_vocab_mistakes')
+        ) {
+          return res.status(200).json({ tableReady: false, mistakes: [] });
+        }
+        throw mErr;
+      }
+
+      return res.status(200).json({ tableReady: true, mistakes: rows || [] });
+    }
+
+    if (req.method === 'POST' && action === 'upsert_vocab_mistakes') {
+      const rawList = Array.isArray(req.body?.mistakes) ? req.body.mistakes : [];
+      const sanitizeCount = (val: unknown, fallback = 0) => {
+        const n = Math.floor(Number(val));
+        return Number.isFinite(n) ? Math.max(0, Math.min(100000, n)) : fallback;
+      };
+      const allowedSources = new Set(['srs', 'quiz', 'fill', 'cloze']);
+
+      const rowsToUpsert: Array<Record<string, any>> = [];
+      for (const raw of rawList.slice(0, 300)) {
+        const cardId = typeof raw?.cardId === 'string' ? raw.cardId.trim().slice(0, 120) : '';
+        const word = typeof raw?.word === 'string' ? raw.word.trim().slice(0, 120) : '';
+        if (!cardId || !word) continue;
+
+        const src = allowedSources.has(String(raw?.lastMistakeSource || ''))
+          ? String(raw.lastMistakeSource)
+          : 'srs';
+        const lastMistakeAtMs = Number(raw?.lastMistakeAt);
+        const masteredAtMs = raw?.masteredAt != null ? Number(raw?.masteredAt) : null;
+
+        rowsToUpsert.push({
+          user_id: user.id,
+          card_id: cardId,
+          word,
+          reading: typeof raw?.reading === 'string' ? raw.reading.trim().slice(0, 160) : '',
+          meaning: typeof raw?.meaning === 'string' ? raw.meaning.trim().slice(0, 260) : '',
+          han_viet: typeof raw?.hanViet === 'string' ? raw.hanViet.trim().slice(0, 100) : '',
+          mistake_count: sanitizeCount(raw?.mistakeCount, 1),
+          consecutive_correct: sanitizeCount(raw?.consecutiveCorrect, 0),
+          srs_hard_count: sanitizeCount(raw?.srsHardCount, 0),
+          quiz_wrong_count: sanitizeCount(raw?.quizWrongCount, 0),
+          fill_wrong_count: sanitizeCount(raw?.fillWrongCount, 0),
+          cloze_wrong_count: sanitizeCount(raw?.clozeWrongCount, 0),
+          is_mastered: Boolean(raw?.isMastered),
+          last_mistake_source: src,
+          last_mistake_at: Number.isFinite(lastMistakeAtMs)
+            ? new Date(lastMistakeAtMs).toISOString()
+            : new Date().toISOString(),
+          mastered_at:
+            masteredAtMs && Number.isFinite(masteredAtMs)
+              ? new Date(masteredAtMs).toISOString()
+              : null,
+        });
+      }
+
+      if (rowsToUpsert.length === 0) {
+        return res.status(200).json({ tableReady: true, savedCount: 0 });
+      }
+
+      const { error: upMistakeErr } = await supabaseAdmin
+        .from('user_vocab_mistakes')
+        .upsert(rowsToUpsert, { onConflict: 'user_id,card_id' });
+
+      if (upMistakeErr) {
+        const errCode = String((upMistakeErr as any)?.code || '');
+        const errMsg = String(upMistakeErr.message || '').toLowerCase();
+        if (
+          errCode === '42P01' ||
+          errCode === 'PGRST205' ||
+          errMsg.includes('user_vocab_mistakes')
+        ) {
+          return res.status(200).json({ tableReady: false, savedCount: 0 });
+        }
+        throw upMistakeErr;
+      }
+
+      return res.status(200).json({ tableReady: true, savedCount: rowsToUpsert.length });
+    }
+
+    if (req.method === 'POST' && action === 'delete_vocab_mistake') {
+      const cardId = typeof req.body?.cardId === 'string' ? req.body.cardId.trim() : '';
+      if (!cardId) {
+        return res.status(400).json({ error: 'Thiếu ID thẻ từ vựng cần xóa.' });
+      }
+      const { error: delErr } = await supabaseAdmin
+        .from('user_vocab_mistakes')
+        .delete()
+        .eq('user_id', user.id)
+        .eq('card_id', cardId);
+
+      if (delErr) {
+        const errCode = String((delErr as any)?.code || '');
+        if (errCode === '42P01' || errCode === 'PGRST205') {
+          return res.status(200).json({ tableReady: false });
+        }
+        throw delErr;
+      }
+      return res.status(200).json({ tableReady: true, deleted: cardId });
+    }
+
+    if (req.method === 'POST' && action === 'clear_vocab_mistakes') {
+      const { error: clrErr } = await supabaseAdmin
+        .from('user_vocab_mistakes')
         .delete()
         .eq('user_id', user.id);
 

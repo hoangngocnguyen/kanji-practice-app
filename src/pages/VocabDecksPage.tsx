@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowUpToLine,
   BookMarked,
   CheckCircle2,
@@ -23,18 +24,32 @@ import {
   PenLine,
   Play,
   Search,
+  Share2,
   Trash2,
   Upload,
+  Volume2,
   X,
 } from 'lucide-react';
 import { useVocab, doesVocabCardMatchQuery } from '../context/VocabContext';
 import { useDecks } from '../context/DeckContext';
-import { VocabDeckExportBundle, VocabFolder, VocabPracticeMode } from '../types/vocab';
+import { VocabCard, VocabDeckExportBundle, VocabFolder, VocabPracticeMode } from '../types/vocab';
 import { VocabPracticeSession } from '../components/vocab/VocabPracticeSession';
+import { VocabShareModal } from '../components/vocab/VocabShareModal';
 import { stripAnkiClozeTags } from '../utils/vocabParser';
+import {
+  getActiveVocabMistakes,
+  loadLocalVocabMistakeBank,
+  removeVocabMistake,
+  syncVocabMistakeBankFromCloud,
+  VOCAB_MISTAKE_BANK_UPDATED_EVENT,
+  VocabMistakeRecord,
+} from '../services/vocabMistakeBankService';
+import { speakJapanese } from '../utils/speech';
+import { createInitialSrsState } from '../utils/srsAlgorithm';
 
 export const VocabDecksPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const {
     folders,
     cards,
@@ -47,6 +62,7 @@ export const VocabDecksPage: React.FC = () => {
     updateFolderMeta,
     moveFolder,
     deleteFolder,
+    addCard,
     buildExportBundle,
     buildFullExportBundle,
     importVocabBundle,
@@ -196,6 +212,12 @@ export const VocabDecksPage: React.FC = () => {
   const [moveTarget, setMoveTarget] = useState<VocabFolder | null>(null);
   const [moveDestParentId, setMoveDestParentId] = useState<string>('__ROOT__');
   const [deleteTarget, setDeleteTarget] = useState<VocabFolder | null>(null);
+  const [shareFolderId, setShareFolderId] = useState<string | null>(null);
+
+  // Vocab Mistake Bank state
+  const [vocabMistakes, setVocabMistakes] = useState<VocabMistakeRecord[]>(() =>
+    loadLocalVocabMistakeBank()
+  );
 
   // Active Practice Session
   const [practiceSession, setPracticeSession] = useState<{
@@ -203,6 +225,136 @@ export const VocabDecksPage: React.FC = () => {
     cards: typeof cards;
     mode: VocabPracticeMode;
   } | null>(null);
+
+  useEffect(() => {
+    const onUpdated = () => setVocabMistakes(loadLocalVocabMistakeBank());
+    window.addEventListener(VOCAB_MISTAKE_BANK_UPDATED_EVENT, onUpdated);
+    return () => window.removeEventListener(VOCAB_MISTAKE_BANK_UPDATED_EVENT, onUpdated);
+  }, []);
+
+  useEffect(() => {
+    if (cloudUser) {
+      void syncVocabMistakeBankFromCloud().then((merged) => setVocabMistakes(merged));
+    }
+  }, [cloudUser]);
+
+  const activeVocabMistakes = useMemo(
+    () => getActiveVocabMistakes(vocabMistakes),
+    [vocabMistakes]
+  );
+
+  const mistakeReviewCards = useMemo<VocabCard[]>(() => {
+    const map = new Map(cards.map((c) => [c.id, c]));
+    return activeVocabMistakes.map((rec) => {
+      const existing = map.get(rec.cardId);
+      if (existing) return existing;
+      return {
+        id: rec.cardId,
+        folderId: '',
+        word: rec.word,
+        reading: rec.reading || '',
+        meaning: rec.meaning || '',
+        examples: [],
+        srsState: createInitialSrsState(rec.lastMistakeAt || Date.now()),
+        createdAt: rec.lastMistakeAt || Date.now(),
+        updatedAt: rec.lastMistakeAt || Date.now(),
+      };
+    });
+  }, [activeVocabMistakes, cards]);
+
+  // Handle ?quickAddVocab= from Chrome Extension
+  const processedQuickAddRef = useRef<string | null>(null);
+  useEffect(() => {
+    const raw = searchParams.get('quickAddVocab');
+    if (!raw || processedQuickAddRef.current === raw) return;
+    processedQuickAddRef.current = raw;
+
+    try {
+      let parsed: any = null;
+      if (raw.trim().startsWith('{')) {
+        parsed = JSON.parse(raw);
+      } else {
+        const bytes = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
+        parsed = JSON.parse(new TextDecoder().decode(bytes));
+      }
+
+      const word = typeof parsed?.word === 'string' ? parsed.word.trim().slice(0, 120) : '';
+      const reading = typeof parsed?.reading === 'string' ? parsed.reading.trim().slice(0, 160) : '';
+      const meaning = typeof parsed?.meaning === 'string' ? parsed.meaning.trim().slice(0, 300) : '';
+      const hanViet = typeof parsed?.hanViet === 'string' ? parsed.hanViet.trim().slice(0, 120) : '';
+      const exampleJp =
+        typeof parsed?.exampleJp === 'string' ? parsed.exampleJp.trim().slice(0, 500) : '';
+      const exampleVi =
+        typeof parsed?.exampleVi === 'string' ? parsed.exampleVi.trim().slice(0, 500) : '';
+      const requestedFolderName =
+        typeof parsed?.folderName === 'string' && parsed.folderName.trim()
+          ? parsed.folderName.trim().slice(0, 120)
+          : 'Từ vựng từ Extension';
+
+      if (!word || (!meaning && !reading)) {
+        throw new Error('Thiếu thông tin từ vựng hợp lệ.');
+      }
+
+      const currentFolders = latestFoldersRef.current;
+      let targetFolder = currentFolders.find(
+        (f) => f.name.trim().toLowerCase() === requestedFolderName.toLowerCase()
+      );
+      if (!targetFolder) {
+        targetFolder =
+          createFolder(
+            requestedFolderName,
+            null,
+            'Từ vựng lưu nhanh từ Chrome Extension'
+          ) || undefined;
+      }
+
+      if (targetFolder) {
+        const examples =
+          exampleJp
+            ? [
+                {
+                  jp: exampleJp,
+                  kana: '',
+                  vi: exampleVi || meaning || word,
+                },
+              ]
+            : undefined;
+        const result = addCard(targetFolder.id, {
+          word,
+          reading,
+          meaning: meaning || reading || word,
+          hanViet: hanViet || undefined,
+          examples,
+        });
+        if (result.card) {
+          showToast(
+            'success',
+            `Đã lưu "${word}" vào chủ đề "${targetFolder.name}".`
+          );
+        }
+      }
+    } catch {
+      showToast('error', 'Không thể đọc dữ liệu từ vựng được gửi từ Extension.');
+    } finally {
+      const next = new URLSearchParams(searchParams);
+      next.delete('quickAddVocab');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams, createFolder, addCard, showToast]);
+
+  // Handle ?mistakes=1 shortcut
+  useEffect(() => {
+    if (searchParams.get('mistakes') === '1' && mistakeReviewCards.length > 0) {
+      setPracticeSession({
+        title: `Ôn Từ vựng hay sai (${mistakeReviewCards.length} từ)`,
+        cards: mistakeReviewCards,
+        mode: 'flashcard',
+      });
+      const next = new URLSearchParams(searchParams);
+      next.delete('mistakes');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams, mistakeReviewCards]);
 
   const kanjiFolderPathOptions = useMemo(() => {
     return kanjiFolders
@@ -1038,6 +1190,23 @@ export const VocabDecksPage: React.FC = () => {
                     type="button"
                     onClick={() => {
                       setOpenMenuId(null);
+                      setShareFolderId(folder.id);
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center justify-between gap-2 cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Share2 className="w-3.5 h-3.5 text-teal-700" />
+                      <span>Chia sẻ công khai</span>
+                    </span>
+                    {folder.isPublic && (
+                      <span className="text-[10px] font-bold text-emerald-700">Đang bật</span>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenMenuId(null);
                       handleExportFolder(folder.id);
                     }}
                     className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
@@ -1286,6 +1455,84 @@ export const VocabDecksPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Vocab Mistake Bank Strip */}
+      {activeVocabMistakes.length > 0 && (
+        <div className="bg-white rounded-2xl border border-amber-200/90 p-4 sm:p-5 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm font-extrabold text-slate-900 tabular-nums">
+                  Từ vựng hay sai ({activeVocabMistakes.length})
+                </h3>
+                <p className="text-[11px] text-slate-500 truncate">
+                  Đúng 2 lần liên tiếp để tự xóa khỏi nhóm từ yếu
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setPracticeSession({
+                  title: `Ôn Từ vựng hay sai (${mistakeReviewCards.length} từ)`,
+                  cards: mistakeReviewCards,
+                  mode: 'flashcard',
+                })
+              }
+              className="px-3.5 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap min-h-[40px] self-start sm:self-auto"
+            >
+              <Play className="w-3.5 h-3.5 fill-current" />
+              <span className="tabular-nums">Ôn từ hay sai ({activeVocabMistakes.length})</span>
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {activeVocabMistakes.slice(0, 10).map((rec) => (
+              <div
+                key={rec.cardId}
+                className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-amber-50/60 hover:border-amber-300 transition-colors"
+              >
+                <button
+                  type="button"
+                  onClick={() => speakJapanese(rec.reading || rec.word)}
+                  className="flex items-center gap-1.5 pl-2.5 pr-1.5 py-1.5 cursor-pointer"
+                  title={`Nghe phát âm ${rec.word}`}
+                >
+                  <Volume2 className="w-3 h-3 text-teal-700 shrink-0" />
+                  <span className="font-kanji font-bold text-sm text-slate-900 leading-none">
+                    {rec.word}
+                  </span>
+                  {rec.meaning && (
+                    <span className="text-[11px] text-slate-600 max-w-[140px] truncate">
+                      {rec.meaning}
+                    </span>
+                  )}
+                  <span className="text-[10px] font-bold text-amber-700 tabular-nums">
+                    ×{rec.mistakeCount}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void removeVocabMistake(rec.cardId)}
+                  className="p-1 mr-1 text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer"
+                  title={`Xóa dấu ${rec.word}`}
+                  aria-label={`Xóa dấu ${rec.word}`}
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            ))}
+            {activeVocabMistakes.length > 10 && (
+              <span className="text-[11px] font-semibold text-slate-400 px-1.5 tabular-nums">
+                +{activeVocabMistakes.length - 10} từ khác
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Search & Folder List */}
       <div className="bg-white rounded-2xl border border-slate-200/90 overflow-visible">
         <div className="p-3.5 border-b border-slate-100 flex items-center gap-2.5">
@@ -1506,6 +1753,24 @@ export const VocabDecksPage: React.FC = () => {
           >
             <FolderInput className="w-3.5 h-3.5 text-slate-400" />
             <span>Di chuyển đến...</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const id = contextMenu.folder.id;
+              setContextMenu(null);
+              setShareFolderId(id);
+            }}
+            className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center justify-between gap-2 cursor-pointer"
+          >
+            <span className="flex items-center gap-2.5">
+              <Share2 className="w-3.5 h-3.5 text-teal-700" />
+              <span>Chia sẻ công khai</span>
+            </span>
+            {contextMenu.folder.isPublic && (
+              <span className="text-[10px] font-bold text-emerald-700">Đang bật</span>
+            )}
           </button>
 
           <button
@@ -1745,6 +2010,14 @@ export const VocabDecksPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Public Share Modal */}
+      <VocabShareModal
+        isOpen={Boolean(shareFolderId)}
+        folderId={shareFolderId}
+        onClose={() => setShareFolderId(null)}
+        onNotice={(msg) => showToast('success', msg)}
+      />
 
       {/* Active Practice Session */}
       {practiceSession && (

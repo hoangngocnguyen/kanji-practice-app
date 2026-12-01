@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useDecks } from '../context/DeckContext';
+import { useVocab } from '../context/VocabContext';
 import { usePageLoadingIndicator } from '../context/LoadingContext';
 import { SharedDecksManagerSkeleton } from './PageSkeletons';
 import {
@@ -29,6 +30,11 @@ import { UserAvatar } from './UserAvatar';
 export const SharedDecksManager: React.FC = () => {
   const { user, openAuthModal, supabaseEnabled } = useAuth();
   const { folders, publishFolderPublicly, unpublishFolderPublicly } = useDecks();
+  const {
+    folders: vocabFolders,
+    publishVocabFolderPublicly,
+    unpublishVocabFolderPublicly,
+  } = useVocab();
 
   const [shares, setShares] = useState<MySharedDeckItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -72,12 +78,32 @@ export const SharedDecksManager: React.FC = () => {
   );
 
   const localFolderBySlug = useMemo(() => {
-    const map = new Map<string, string>();
+    const map = new Map<string, { id: string; isVocab: boolean }>();
     folders.forEach((f) => {
-      if (f.shareSlug) map.set(f.shareSlug, f.id);
+      if (f.shareSlug) map.set(f.shareSlug, { id: f.id, isVocab: false });
+    });
+    vocabFolders.forEach((f) => {
+      if (f.shareSlug) map.set(f.shareSlug, { id: f.id, isVocab: true });
     });
     return map;
-  }, [folders]);
+  }, [folders, vocabFolders]);
+
+  const resolveLocalFolder = (share: MySharedDeckItem): { id: string; isVocab: boolean } | null => {
+    const preferVocab = share.deckType === 'vocab';
+    if (preferVocab) {
+      if (share.rootFolderId && vocabFolders.some((f) => f.id === share.rootFolderId)) {
+        return { id: share.rootFolderId, isVocab: true };
+      }
+      return localFolderBySlug.get(share.slug) || null;
+    }
+    if (share.rootFolderId && folders.some((f) => f.id === share.rootFolderId)) {
+      return { id: share.rootFolderId, isVocab: false };
+    }
+    if (share.rootFolderId && vocabFolders.some((f) => f.id === share.rootFolderId)) {
+      return { id: share.rootFolderId, isVocab: true };
+    }
+    return localFolderBySlug.get(share.slug) || null;
+  };
 
   const handleCopyShareLink = async (slug: string) => {
     const url = `${window.location.origin}/share/${slug}`;
@@ -93,17 +119,18 @@ export const SharedDecksManager: React.FC = () => {
   };
 
   const handleRepublish = async (share: MySharedDeckItem) => {
-    const localId =
-      (share.rootFolderId && folders.some((f) => f.id === share.rootFolderId)
-        ? share.rootFolderId
-        : null) || localFolderBySlug.get(share.slug);
-    if (!localId) return;
+    const resolved = resolveLocalFolder(share);
+    if (!resolved) return;
 
     setBusySlug(share.slug);
     setError(null);
     setNotice(null);
     try {
-      await publishFolderPublicly(localId);
+      if (resolved.isVocab) {
+        await publishVocabFolderPublicly(resolved.id);
+      } else {
+        await publishFolderPublicly(resolved.id);
+      }
       await loadShares();
       setNotice(`Đã cập nhật bản chia sẻ mới nhất cho "${share.title}".`);
     } catch (err: any) {
@@ -114,17 +141,18 @@ export const SharedDecksManager: React.FC = () => {
   };
 
   const handleUnpublish = async (share: MySharedDeckItem) => {
-    const localId =
-      (share.rootFolderId && folders.some((f) => f.id === share.rootFolderId)
-        ? share.rootFolderId
-        : null) || localFolderBySlug.get(share.slug);
+    const resolved = resolveLocalFolder(share);
 
     setBusySlug(share.slug);
     setError(null);
     setNotice(null);
     try {
-      if (localId) {
-        await unpublishFolderPublicly(localId);
+      if (resolved) {
+        if (resolved.isVocab) {
+          await unpublishVocabFolderPublicly(resolved.id);
+        } else {
+          await unpublishFolderPublicly(resolved.id);
+        }
       } else {
         await apiUnpublishShareBySlug(share.slug);
       }
@@ -246,10 +274,8 @@ export const SharedDecksManager: React.FC = () => {
             const isLikesExpanded = expandedLikesSlug === share.slug;
             const isConfirmingUnpublish = confirmUnpublishSlug === share.slug;
             const isBusy = busySlug === share.slug;
-            const hasLocalFolder = Boolean(
-              (share.rootFolderId && folders.some((f) => f.id === share.rootFolderId)) ||
-                localFolderBySlug.has(share.slug)
-            );
+            const hasLocalFolder = Boolean(resolveLocalFolder(share));
+            const isVocabShare = share.deckType === 'vocab';
             const updatedLabel = new Date(share.updatedAt).toLocaleDateString('vi-VN', {
               day: '2-digit',
               month: '2-digit',
@@ -267,11 +293,20 @@ export const SharedDecksManager: React.FC = () => {
                       >
                         {share.title}
                       </Link>
+                      <span className="text-[11px] font-semibold text-teal-700 shrink-0">
+                        · {isVocabShare ? 'Từ vựng' : 'Kanji'}
+                      </span>
                     </div>
                     <div className="flex items-center flex-wrap gap-x-2 gap-y-1 text-xs text-slate-500 tabular-nums">
-                      <span>{share.kanjiCount} chữ Kanji</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{share.cardCount} thẻ Flashcard</span>
+                      {isVocabShare ? (
+                        <span>{share.cardCount} từ vựng</span>
+                      ) : (
+                        <>
+                          <span>{share.kanjiCount} chữ Kanji</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{share.cardCount} thẻ Flashcard</span>
+                        </>
+                      )}
                       <span aria-hidden="true">·</span>
                       <span>Cập nhật {updatedLabel}</span>
                     </div>

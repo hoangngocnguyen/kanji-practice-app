@@ -16,6 +16,7 @@ import { TopProgressBar } from './components/TopProgressBar';
 import { RouteMetaManager } from './components/RouteMetaManager';
 import { Header } from './components/Header';
 import { NotificationBannerToast } from './components/NotificationBannerToast';
+import { StreakReminderBanner } from './components/StreakReminderBanner';
 import { AppSidebar } from './components/AppSidebar';
 import { InputSection } from './components/InputSection';
 import { KanjiStrokesView } from './components/KanjiStrokesView';
@@ -161,6 +162,7 @@ function AppLayout() {
 
         <main className="flex-1 flex flex-col w-full px-4 sm:px-6 lg:px-8 pt-5 sm:pt-6 pb-0">
           <div className="flex-1 space-y-6">
+            <StreakReminderBanner />
             <Routes>
               <Route path="/" element={<HomeView />} />
               <Route path="/input" element={<InputSection />} />

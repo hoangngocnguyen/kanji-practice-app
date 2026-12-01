@@ -8,6 +8,7 @@ const ALLOWED_ACTION_PREFIXES = [
   '/invite/',
   '/profile',
   '/decks',
+  '/vocab',
   '/shares',
   '/arena',
   '/kanji',

@@ -11,6 +11,10 @@ import {
   SlidersHorizontal,
   Gauge,
   AlertTriangle,
+  Bell,
+  BellOff,
+  Flame,
+  Smartphone,
 } from 'lucide-react';
 import {
   DEFAULT_STROKE_SPEED_KEY,
@@ -19,6 +23,12 @@ import {
   getSavedDefaultStrokeSpeed,
 } from './StrokeAnimation';
 import { KanjiItem } from '../types/kanji';
+import { useNotifications } from '../context/NotificationContext';
+import {
+  loadLocalStudyStats,
+  setStreakReminderSettings,
+  STUDY_STATS_UPDATED_EVENT,
+} from '../services/studyStatsService';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -105,6 +115,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [historyFeedback, setHistoryFeedback] = useState<string | null>(null);
   const [historyLimitError, setHistoryLimitError] = useState<string | null>(null);
 
+  const {
+    pushSupported,
+    pushServerConfigured,
+    pushPermission,
+    isPushSubscribed,
+    isPushBusy,
+    needsIosHomeScreenInstall,
+    enableWebPush,
+    disableWebPush,
+  } = useNotifications();
+
+  const [reminderEnabled, setReminderEnabled] = useState<boolean>(
+    () => loadLocalStudyStats().reminderEnabled
+  );
+  const [reminderHourVn, setReminderHourVn] = useState<number>(
+    () => loadLocalStudyStats().reminderHourVn
+  );
+
   useEffect(() => {
     if (isOpen) {
       setDefaultStrokeSpeed(getSavedDefaultStrokeSpeed());
@@ -114,8 +142,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setSelectedCharsToDelete([]);
       setHistoryFeedback(null);
       setHistoryLimitError(null);
+      const st = loadLocalStudyStats();
+      setReminderEnabled(st.reminderEnabled);
+      setReminderHourVn(st.reminderHourVn);
     }
   }, [isOpen, historyLimit]);
+
+  useEffect(() => {
+    const syncReminderState = () => {
+      const st = loadLocalStudyStats();
+      setReminderEnabled(st.reminderEnabled);
+      setReminderHourVn(st.reminderHourVn);
+    };
+    window.addEventListener(STUDY_STATS_UPDATED_EVENT, syncReminderState);
+    return () => window.removeEventListener(STUDY_STATS_UPDATED_EVENT, syncReminderState);
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -127,6 +168,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
+
+  const handleToggleReminder = async (val: boolean) => {
+    setReminderEnabled(val);
+    await setStreakReminderSettings(val, reminderHourVn);
+    showToast?.(
+      val ? 'Đã BẬT nhắc học giữ Streak mỗi ngày' : 'Đã TẮT nhắc học giữ Streak',
+      'info'
+    );
+  };
+
+  const handleChangeReminderHour = async (hour: number) => {
+    setReminderHourVn(hour);
+    await setStreakReminderSettings(reminderEnabled, hour);
+    showToast?.(`Đã đặt giờ nhắc học lúc ${String(hour).padStart(2, '0')}:00 (giờ VN)`, 'info');
+  };
 
   const handleSelectColorMode = (mode: 'multi' | 'single') => {
     setColorMode(mode);
@@ -306,6 +362,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setPendingLimit(null);
       setIsSelectingToDelete(false);
       setSelectedCharsToDelete([]);
+      setReminderEnabled(true);
+      setReminderHourVn(20);
+      void setStreakReminderSettings(true, 20);
       window.dispatchEvent(
         new CustomEvent('kanji-stroke-speed-change', { detail: { speed: 1.0 } })
       );
@@ -806,12 +865,125 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             )}
           </div>
 
-          {/* SECTION 4: SYSTEM INFO & RESET */}
+          {/* SECTION 4: STREAK REMINDERS & WEB PUSH */}
+          <div className="space-y-3 pt-3 border-t border-slate-100">
+            <div className="flex items-center gap-2 font-bold text-slate-800">
+              <Flame className="w-4 h-4 text-amber-600" />
+              <span>4. Nhắc học giữ Streak &amp; Web Push</span>
+            </div>
+
+            <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <div className="font-semibold text-slate-800 text-xs sm:text-sm">
+                    Nhắc học mỗi tối khi chưa giữ Streak
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    Hiển thị banner nhẹ trong ứng dụng từ 18:00 và thông báo trình duyệt theo giờ bạn chọn.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleToggleReminder(!reminderEnabled)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer shrink-0 ${
+                    reminderEnabled
+                      ? 'bg-teal-700 border-teal-700 text-white'
+                      : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {reminderEnabled ? 'Đang BẬT' : 'Đang TẮT'}
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70">
+                <label
+                  htmlFor="lk-reminder-hour-select"
+                  className="text-xs font-semibold text-slate-700"
+                >
+                  Khung giờ nhắc (Giờ Việt Nam)
+                </label>
+                <select
+                  id="lk-reminder-hour-select"
+                  value={reminderHourVn}
+                  disabled={!reminderEnabled}
+                  onChange={(e) => void handleChangeReminderHour(Number(e.target.value))}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 disabled:opacity-50"
+                >
+                  {[17, 18, 19, 20, 21, 22, 23].map((h) => (
+                    <option key={h} value={h}>
+                      {String(h).padStart(2, '0')}:00 {h === 20 ? '(Mặc định)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70">
+                <div className="space-y-0.5">
+                  <div className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                    {isPushSubscribed ? (
+                      <Bell className="w-3.5 h-3.5 text-teal-700" />
+                    ) : (
+                      <BellOff className="w-3.5 h-3.5 text-slate-400" />
+                    )}
+                    <span>Thông báo đẩy trình duyệt / PWA</span>
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    {!pushSupported
+                      ? 'Trình duyệt hiện tại chưa hỗ trợ Web Push.'
+                      : pushPermission === 'denied'
+                      ? 'Bạn đang chặn quyền thông báo trong cài đặt trình duyệt.'
+                      : isPushSubscribed
+                      ? 'Thiết bị này đã đăng ký nhận thông báo đẩy.'
+                      : pushServerConfigured
+                      ? 'Bật để nhận nhắc nhở ngay cả khi không mở tab.'
+                      : 'Đang dùng nhắc học trong ứng dụng & thông báo nội bộ.'}
+                  </div>
+                </div>
+
+                {pushSupported && pushPermission !== 'denied' && pushServerConfigured && (
+                  <button
+                    type="button"
+                    disabled={isPushBusy}
+                    onClick={() => {
+                      if (isPushSubscribed) {
+                        void disableWebPush();
+                      } else {
+                        void enableWebPush();
+                      }
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer disabled:opacity-50 ${
+                      isPushSubscribed
+                        ? 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
+                        : 'bg-teal-50 border-teal-300 text-teal-800 hover:bg-teal-100'
+                    }`}
+                  >
+                    {isPushBusy
+                      ? 'Đang xử lý...'
+                      : isPushSubscribed
+                      ? 'Tắt Web Push'
+                      : 'Bật Web Push'}
+                  </button>
+                )}
+              </div>
+
+              {needsIosHomeScreenInstall && (
+                <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-start gap-2">
+                  <Smartphone className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                  <span>
+                    Trên iPhone/iPad, hãy nhấn nút <strong>Chia sẻ</strong> rồi chọn{' '}
+                    <strong>Thêm vào Màn hình chính (PWA)</strong> để kích hoạt nhận thông báo đẩy.
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* SECTION 5: SYSTEM INFO & RESET */}
           <div className="space-y-2.5 pt-3 border-t border-slate-100">
             <div className="flex items-center justify-between">
               <span className="font-bold text-slate-800 flex items-center gap-2">
                 <SlidersHorizontal className="w-4 h-4 text-teal-600" />
-                <span>4. Dữ liệu &amp; Khôi phục</span>
+                <span>5. Dữ liệu &amp; Khôi phục</span>
               </span>
 
               <button
@@ -825,8 +997,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </button>
             </div>
             <p className="text-xs text-slate-400">
-              Tất cả cấu hình được lưu trực tiếp trên thiết bị của bạn và không gửi bất kỳ dữ liệu
-              cá nhân nào lên máy chủ.
+              Cài đặt hiển thị được lưu trên thiết bị; cấu hình nhắc giữ Streak sẽ được đồng bộ Cloud khi bạn đăng nhập.
             </p>
           </div>
         </div>

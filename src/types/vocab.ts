@@ -28,6 +28,8 @@ export interface VocabFolder {
   name: string;
   description?: string;
   linkedKanjiFolderId?: string | null;
+  isPublic?: boolean;
+  shareSlug?: string;
   sortOrder: number;
   createdAt: number;
   updatedAt: number;
