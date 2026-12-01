@@ -1,5 +1,5 @@
-import { KanjiDetail, KanjiItem } from '../types/kanji';
-import { getKanjiInfo, KANJI_DICTIONARY } from '../data/kanjiDictionary';
+import { KanjiDetail, KanjiExample, KanjiItem } from '../types/kanji';
+import { getKanjiInfo, KANJI_DICTIONARY, SINO_VIETNAMESE_MAP } from '../data/kanjiDictionary';
 
 export type JlptLevel = 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
 export type KanjiLevelTab = JlptLevel | 'JOYO';
@@ -28,6 +28,13 @@ export interface StaticSentencePair {
   jp: string;
   kana?: string;
   vi: string;
+}
+
+export interface StaticCompoundItem {
+  w: string;
+  r: string;
+  hv: string;
+  m: string;
 }
 
 export interface LevelTabMeta {
@@ -92,6 +99,7 @@ export const LEVEL_METADATA: LevelTabMeta[] = [
 
 let catalogPromise: Promise<KanjiCatalogEntry[]> | null = null;
 let cachedCatalog: KanjiCatalogEntry[] | null = null;
+let cachedCatalogHvMap: Map<string, string> | null = null;
 
 export async function loadKanjiJoyoCatalog(): Promise<KanjiCatalogEntry[]> {
   if (cachedCatalog) return cachedCatalog;
@@ -103,6 +111,11 @@ export async function loadKanjiJoyoCatalog(): Promise<KanjiCatalogEntry[]> {
       })
       .then((data: KanjiCatalogEntry[]) => {
         cachedCatalog = Array.isArray(data) ? data : [];
+        const hvMap = new Map<string, string>();
+        for (const e of cachedCatalog) {
+          if (e?.c && e?.hv) hvMap.set(e.c, e.hv);
+        }
+        cachedCatalogHvMap = hvMap;
         return cachedCatalog;
       })
       .catch((err) => {
@@ -135,6 +148,96 @@ export async function loadKanjiSentencesStatic(): Promise<Record<string, StaticS
       });
   }
   return staticSentencesPromise;
+}
+
+// 100% Static Pre-Bundled Compounds for 2,136 Joyo Kanji
+let staticCompoundsPromise: Promise<Record<string, StaticCompoundItem[]>> | null = null;
+let cachedStaticCompounds: Record<string, StaticCompoundItem[]> | null = null;
+
+export async function loadKanjiCompoundsStatic(): Promise<Record<string, StaticCompoundItem[]>> {
+  if (cachedStaticCompounds) return cachedStaticCompounds;
+  if (!staticCompoundsPromise) {
+    staticCompoundsPromise = fetch('/data/kanji_compounds_static.json')
+      .then((res) => {
+        if (!res.ok) return {};
+        return res.json();
+      })
+      .then((data: Record<string, StaticCompoundItem[]>) => {
+        cachedStaticCompounds = data && typeof data === 'object' ? data : {};
+        return cachedStaticCompounds;
+      })
+      .catch(() => {
+        staticCompoundsPromise = null;
+        return {};
+      });
+  }
+  return staticCompoundsPromise;
+}
+
+const HAN_CHAR_RE = /\p{Script=Han}/u;
+
+function computeCompoundHanVietLocal(word: string): string {
+  const parts: string[] = [];
+  for (const ch of Array.from((word || '').trim())) {
+    if (!HAN_CHAR_RE.test(ch)) continue;
+    const raw =
+      SINO_VIETNAMESE_MAP[ch] ||
+      KANJI_DICTIONARY[ch]?.hanViet ||
+      cachedCatalogHvMap?.get(ch) ||
+      '';
+    const primary = raw.split(/[\/,;]/)[0].trim().toUpperCase();
+    if (primary && primary !== 'CHƯA RÕ') {
+      parts.push(primary);
+    } else {
+      return '';
+    }
+  }
+  return parts.join(' ');
+}
+
+/**
+ * Synchronous 0ms lookup of pre-bundled common compounds (KANJI_DICTIONARY priority + 2,136 static bundle).
+ */
+export function getStaticCompoundsForKanji(kanji: string, limit = 4): KanjiExample[] {
+  const cleanChar = Array.from((kanji || '').trim())[0] || '';
+  if (!cleanChar) return [];
+
+  const result: KanjiExample[] = [];
+  const seenWords = new Set<string>();
+
+  const curated = KANJI_DICTIONARY[cleanChar];
+  if (Array.isArray(curated?.examples)) {
+    for (const ex of curated.examples) {
+      const w = (ex.word || '').trim();
+      if (!w || seenWords.has(w)) continue;
+      seenWords.add(w);
+      result.push({
+        word: w,
+        reading: (ex.reading || '').trim(),
+        hanViet: (ex.hanViet || '').trim() || computeCompoundHanVietLocal(w),
+        meaning: (ex.meaning || '').trim(),
+      });
+      if (result.length >= limit) return result;
+    }
+  }
+
+  const staticRows = cachedStaticCompounds?.[cleanChar];
+  if (Array.isArray(staticRows)) {
+    for (const row of staticRows) {
+      const w = (row?.w || '').trim();
+      if (!w || seenWords.has(w)) continue;
+      seenWords.add(w);
+      result.push({
+        word: w,
+        reading: (row.r || '').trim(),
+        hanViet: (row.hv || '').trim() || computeCompoundHanVietLocal(w),
+        meaning: (row.m || '').trim(),
+      });
+      if (result.length >= limit) return result;
+    }
+  }
+
+  return result;
 }
 
 /**
@@ -195,6 +298,8 @@ export function catalogEntryToKanjiDetail(entry: KanjiCatalogEntry): KanjiDetail
         ? entry.kun
         : localDict?.kun || [];
 
+  const staticCompounds = getStaticCompoundsForKanji(entry.c, 4);
+
   return {
     kanji: entry.c,
     hanViet,
@@ -204,7 +309,10 @@ export function catalogEntryToKanjiDetail(entry: KanjiCatalogEntry): KanjiDetail
     jlpt: entry.lv,
     radical: localDict?.radical && localDict.radical !== 'Bộ thủ' ? localDict.radical : undefined,
     strokeCount: entry.st || localDict?.strokeCount,
-    examples: curatedDict?.examples || [],
+    examples:
+      curatedDict?.examples && curatedDict.examples.length > 0
+        ? curatedDict.examples
+        : staticCompounds,
   };
 }
 

@@ -5,6 +5,74 @@ import { KanjiCatalogEntry, loadKanjiJoyoCatalog } from '../services/kanjiLevelS
 const cache = new Map<string, KanjiDetail>();
 const inFlightDetailRequests = new Map<string, Promise<KanjiDetail>>();
 
+const HAN_CHAR_REGEX = /\p{Script=Han}/u;
+
+/**
+ * Ghép âm Hán-Việt chuẩn cho từ ghép (VD: "試験" -> "THÍ NGHIỆM", "試す" -> "THÍ").
+ */
+export function computeCompoundHanViet(word: string, extraHv?: string): string {
+  const cleanWord = (word || '').trim();
+  if (!cleanWord) return '';
+  const parts: string[] = [];
+  for (const ch of Array.from(cleanWord)) {
+    if (!HAN_CHAR_REGEX.test(ch)) continue;
+    const rawHv =
+      SINO_VIETNAMESE_MAP[ch] ||
+      KANJI_DICTIONARY[ch]?.hanViet ||
+      '';
+    const primary = rawHv.split(/[\/,;]/)[0].trim().toUpperCase();
+    if (primary && primary !== 'CHƯA RÕ') {
+      parts.push(primary);
+    } else if (extraHv && Array.from(cleanWord).filter((c) => HAN_CHAR_REGEX.test(c)).length === 1) {
+      const fb = extraHv.split(/[\/,;]/)[0].trim().toUpperCase();
+      if (fb && fb !== 'CHƯA RÕ') parts.push(fb);
+      else return '';
+    } else {
+      return '';
+    }
+  }
+  return parts.join(' ');
+}
+
+const COMPOUND_SUPP_STORAGE_KEY = 'luyenkanji_compounds_supp_v1';
+const compoundSuppMemoryCache = new Map<string, KanjiExample[]>();
+const inFlightCompoundSupp = new Map<string, Promise<KanjiExample[]>>();
+let compoundSuppStorageLoaded = false;
+
+function ensureCompoundSuppLoaded() {
+  if (compoundSuppStorageLoaded) return;
+  compoundSuppStorageLoaded = true;
+  try {
+    const raw = localStorage.getItem(COMPOUND_SUPP_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      Object.entries(parsed).forEach(([k, v]) => {
+        if (Array.isArray(v)) {
+          compoundSuppMemoryCache.set(k, v as KanjiExample[]);
+        }
+      });
+    }
+  } catch {
+    // Bỏ qua lỗi đọc localStorage
+  }
+}
+
+function persistCompoundSuppCache() {
+  try {
+    const entries = Array.from(compoundSuppMemoryCache.entries());
+    const sliced = entries.length > 500 ? entries.slice(entries.length - 500) : entries;
+    localStorage.setItem(COMPOUND_SUPP_STORAGE_KEY, JSON.stringify(Object.fromEntries(sliced)));
+  } catch {
+    // Bỏ qua lỗi ghi localStorage
+  }
+}
+
+export function getCachedSupplementCompounds(kanji: string): KanjiExample[] | undefined {
+  ensureCompoundSuppLoaded();
+  return compoundSuppMemoryCache.get(kanji);
+}
+
 const WORD_VI_CACHE_STORAGE_KEY = 'luyenkanji_word_vi_v1';
 const wordViMemoryCache = new Map<string, string>();
 let wordViStorageLoaded = false;
@@ -81,13 +149,16 @@ function formatVietnameseGloss(text: string): string {
   return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
 }
 
+const OBSCURE_FALLBACK_GLOSS_RE =
+  /\b(archaic|obsolete|obscure|vulgar|derogatory|slang|brothel|prostitut|shogun|feudal|ancient|buddhist|shinto|taxonomy|genus|species|isotope|chemical|electoral|prefecture|ministry|bureau|commission|committee|diplomatic|imperial court|court rank|surname|given name|place name|era name|station master|test firing|experiment station|reagent|dialect)\b/i;
+
 function selectCommonCompoundWords(
   wordsData: any[],
   targetKanji: string,
   limit = 6
 ): KanjiExample[] {
   const seenWords = new Set<string>();
-  const scored: Array<{ score: number; example: KanjiExample }> = [];
+  const scored: Array<{ score: number; hasPriority: boolean; example: KanjiExample }> = [];
 
   for (const entry of wordsData) {
     const variants = Array.isArray(entry?.variants) ? entry.variants : [];
@@ -101,12 +172,31 @@ function selectCommonCompoundWords(
     for (const v of variants) {
       const written = String(v?.written || '').trim();
       if (!written || !written.includes(targetKanji)) continue;
+      if (/^[\u3040-\u30ffー・\s]+$/.test(written)) continue;
       const priorities = Array.isArray(v?.priorities) ? v.priorities : [];
       const len = Array.from(written).length;
-      let vScore = priorities.length * 40;
-      if (len >= 2 && len <= 4) vScore += 25;
-      else if (len === 1) vScore += 5;
-      else if (len >= 5) vScore -= (len - 4) * 20;
+      if (len > 4 && !priorities.includes('ichi1') && !priorities.includes('spec1')) continue;
+      if (len > 5) continue;
+
+      let vScore = 0;
+      if (priorities.includes('ichi1')) vScore += 220;
+      if (priorities.includes('spec1')) vScore += 150;
+      if (priorities.includes('news1')) vScore += 95;
+      if (priorities.includes('ichi2')) vScore += 85;
+      if (priorities.includes('spec2')) vScore += 45;
+      if (priorities.includes('news2')) vScore += 20;
+      for (const tag of priorities) {
+        const nf = String(tag).match(/^nf(\d\d)$/);
+        if (nf) {
+          vScore += Math.max(0, 75 - parseInt(nf[1], 10) * 2.5);
+        }
+      }
+
+      if (len === 2) vScore += 65;
+      else if (len === 3) vScore += 45;
+      else if (len === 4) vScore += 15;
+      else if (len === 1) vScore += 8;
+      else vScore -= 40;
 
       if (vScore > bestVarScore) {
         bestVarScore = vScore;
@@ -120,12 +210,16 @@ function selectCommonCompoundWords(
     if (!written || seenWords.has(written)) continue;
 
     const pronounced = String(bestVariant.pronounced || '').trim();
+    if (!pronounced || !/^[\u3040-\u30ffー]+$/.test(pronounced)) continue;
+
     const glosses: string[] = Array.isArray(meanings[0]?.glosses)
       ? meanings[0].glosses.map((g: any) => String(g || '').trim()).filter(Boolean)
       : [];
     if (glosses.length === 0) continue;
 
     const rawGloss = glosses.slice(0, 2).join('; ');
+    if (OBSCURE_FALLBACK_GLOSS_RE.test(rawGloss)) continue;
+
     const chars = Array.from(written);
     const charLen = chars.length;
     const kanjiCount = chars.filter((c) => /\p{Script=Han}/u.test(c)).length;
@@ -133,50 +227,28 @@ function selectCommonCompoundWords(
       ? bestVariant.priorities
       : [];
 
-    // Bỏ qua các cụm quá dài (>5 ký tự) nếu không có độ phổ biến cao
-    if (charLen > 5 && priorities.length === 0) continue;
-
-    let score = 0;
-    if (priorities.length > 0) {
-      score += 65 + Math.min(priorities.length, 3) * 20;
-      if (priorities.includes('ichi1') || priorities.includes('news1')) {
-        score += 30;
-      }
-    }
-
-    // Ưu tiên từ ghép 2-4 chữ thực dụng
-    if (charLen === 2) score += 45;
-    else if (charLen === 3) score += 32;
-    else if (charLen === 4) score += 18;
-    else if (charLen === 1) score += 10;
-    else if (charLen === 5) score -= 18;
-    else score -= 70;
-
-    if (kanjiCount >= 2 && kanjiCount <= 3) score += 12;
-
-    // Ưu tiên từ có âm đọc kana sạch
-    if (pronounced && /^[\u3040-\u30ffー]+$/.test(pronounced)) {
-      score += 8;
-    }
-
-    // Hạ điểm thuật ngữ hành chính / quá chuyên ngành
-    if (/electoral|defense program|defence program|ministry|cabinet/i.test(rawGloss)) {
-      score -= 50;
-    }
+    let score = bestVarScore;
+    if (kanjiCount >= 2 && kanjiCount <= 3) score += 18;
+    if (charLen === 1 && !priorities.includes('ichi1')) score -= 45;
 
     seenWords.add(written);
     scored.push({
       score,
+      hasPriority: priorities.length > 0,
       example: {
         word: written,
         reading: pronounced,
-        hanViet: '',
+        hanViet: computeCompoundHanViet(written),
         meaning: rawGloss,
       },
     });
   }
 
   scored.sort((a, b) => b.score - a.score);
+  const prioritized = scored.filter((item) => item.hasPriority);
+  if (prioritized.length >= 3) {
+    return prioritized.slice(0, limit).map((item) => item.example);
+  }
   return scored.slice(0, limit).map((item) => item.example);
 }
 
@@ -185,16 +257,18 @@ async function translateSingleCompoundExample(ex: KanjiExample): Promise<KanjiEx
   const rawMeaning = (ex.meaning || '').trim();
   if (!word) return ex;
 
+  const resolvedHv = (ex.hanViet || '').trim() || computeCompoundHanViet(word);
+
   ensureWordViCacheLoaded();
   const cacheKey = `${word}::${rawMeaning}`;
   const cached = wordViMemoryCache.get(cacheKey);
   if (cached) {
-    return { ...ex, hanViet: '', meaning: cached };
+    return { ...ex, hanViet: resolvedHv, meaning: cached };
   }
 
-  // Nếu đã là tiếng Việt (từ dữ liệu cục bộ), giữ nguyên và bỏ hanViet ghép
+  // Nếu đã là tiếng Việt (từ dữ liệu cục bộ), giữ nguyên và bổ sung Hán-Việt nếu thiếu
   if (rawMeaning && !isLikelyEnglishGloss(rawMeaning)) {
-    return { ...ex, hanViet: '' };
+    return { ...ex, hanViet: resolvedHv };
   }
 
   const cleanedEn = cleanEnglishGlossForTranslation(rawMeaning);
@@ -218,7 +292,7 @@ async function translateSingleCompoundExample(ex: KanjiExample): Promise<KanjiEx
           if (formatted && !isLikelyEnglishGloss(formatted)) {
             wordViMemoryCache.set(cacheKey, formatted);
             persistWordViCache();
-            return { ...ex, hanViet: '', meaning: formatted };
+            return { ...ex, hanViet: resolvedHv, meaning: formatted };
           }
         }
       }
@@ -245,7 +319,7 @@ async function translateSingleCompoundExample(ex: KanjiExample): Promise<KanjiEx
         if (formatted) {
           wordViMemoryCache.set(cacheKey, formatted);
           persistWordViCache();
-          return { ...ex, hanViet: '', meaning: formatted };
+          return { ...ex, hanViet: resolvedHv, meaning: formatted };
         }
       }
     }
@@ -253,7 +327,7 @@ async function translateSingleCompoundExample(ex: KanjiExample): Promise<KanjiEx
     // Giữ nguyên nếu mất mạng
   }
 
-  return { ...ex, hanViet: '' };
+  return { ...ex, hanViet: resolvedHv };
 }
 
 /**
@@ -615,7 +689,7 @@ export async function getFullKanjiDetail(kanji: string): Promise<KanjiDetail> {
         // Lấy thêm từ vựng ghép thông dụng nếu chưa có sẵn
         let examples: KanjiExample[] = (local?.examples || []).map((ex) => ({
           ...ex,
-          hanViet: '',
+          hanViet: ex.hanViet || computeCompoundHanViet(ex.word),
         }));
         if (examples.length === 0) {
           try {
@@ -626,7 +700,10 @@ export async function getFullKanjiDetail(kanji: string): Promise<KanjiDetail> {
             if (wordsRes.ok) {
               const wordsData = await wordsRes.json();
               if (Array.isArray(wordsData)) {
-                examples = selectCommonCompoundWords(wordsData, kanji, 6);
+                examples = selectCommonCompoundWords(wordsData, kanji, 6).map((ex) => ({
+                  ...ex,
+                  hanViet: ex.hanViet || computeCompoundHanViet(ex.word),
+                }));
               }
             }
           } catch {
@@ -686,4 +763,57 @@ export async function getFullKanjiDetail(kanji: string): Promise<KanjiDetail> {
 
   inFlightDetailRequests.set(kanji, promise);
   return promise;
+}
+
+/**
+ * Tự động bổ sung từ ghép thông dụng cho Kanji còn thiếu trong kho tĩnh
+ * (ưu tiên từ có tần suất phổ biến, kèm Kana, Hán-Việt ghép và dịch tiếng Việt, lưu cache).
+ */
+export async function fetchSupplementCompoundsForKanji(
+  kanji: string,
+  limit = 4
+): Promise<KanjiExample[]> {
+  const cleanChar = Array.from((kanji || '').trim())[0] || '';
+  if (!cleanChar) return [];
+
+  ensureCompoundSuppLoaded();
+  const cachedSupp = compoundSuppMemoryCache.get(cleanChar);
+  if (cachedSupp) return cachedSupp.slice(0, limit);
+
+  const existingFlight = inFlightCompoundSupp.get(cleanChar);
+  if (existingFlight) {
+    return existingFlight.then((arr) => arr.slice(0, limit));
+  }
+
+  const promise = (async (): Promise<KanjiExample[]> => {
+    try {
+      const wordsRes = await fetchWithTimeout(
+        `https://kanjiapi.dev/v1/words/${encodeURIComponent(cleanChar)}`,
+        6500
+      );
+      if (!wordsRes.ok) return [];
+      const wordsData = await wordsRes.json();
+      if (!Array.isArray(wordsData)) return [];
+
+      const picked = selectCommonCompoundWords(wordsData, cleanChar, limit);
+      if (picked.length === 0) return [];
+
+      const enriched = await enrichCompoundExamplesVietnamese(picked);
+      const finalized = enriched.map((ex) => ({
+        ...ex,
+        hanViet: (ex.hanViet || '').trim() || computeCompoundHanViet(ex.word),
+      }));
+
+      compoundSuppMemoryCache.set(cleanChar, finalized);
+      persistCompoundSuppCache();
+      return finalized;
+    } catch {
+      return [];
+    } finally {
+      inFlightCompoundSupp.delete(cleanChar);
+    }
+  })();
+
+  inFlightCompoundSupp.set(cleanChar, promise);
+  return promise.then((arr) => arr.slice(0, limit));
 }

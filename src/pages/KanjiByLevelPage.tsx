@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Search,
@@ -19,8 +19,10 @@ import {
   X,
   Printer,
   Layers3,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
-import { KanjiDetail, KanjiItem } from '../types/kanji';
+import { KanjiDetail, KanjiExample, KanjiItem } from '../types/kanji';
 import { useKanji } from '../context/KanjiContext';
 import { usePageLoadingIndicator } from '../context/LoadingContext';
 import { KanjiListRowsSkeleton } from '../components/PageSkeletons';
@@ -36,10 +38,16 @@ import {
   LEVEL_METADATA,
   catalogEntryToKanjiDetail,
   catalogEntryToKanjiItem,
+  getStaticCompoundsForKanji,
   getStaticSentencesForKanji,
+  loadKanjiCompoundsStatic,
   loadKanjiJoyoCatalog,
   loadKanjiSentencesStatic,
 } from '../services/kanjiLevelService';
+import {
+  fetchSupplementCompoundsForKanji,
+  getCachedSupplementCompounds,
+} from '../utils/kanjiApi';
 import { speakJapanese } from '../utils/speech';
 import { QuizTileIcon } from '../components/icons/QuizTileIcon';
 
@@ -53,6 +61,13 @@ export const KanjiByLevelPage: React.FC = () => {
   const [isLoadingCatalog, setIsLoadingCatalog] = useState<boolean>(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [staticSentencesLoaded, setStaticSentencesLoaded] = useState<boolean>(false);
+  const [staticCompoundsLoaded, setStaticCompoundsLoaded] = useState<boolean>(false);
+  const [supplementedCompoundsMap, setSupplementedCompoundsMap] = useState<
+    Record<string, KanjiExample[]>
+  >({});
+  const [loadingCompoundsMap, setLoadingCompoundsMap] = useState<Record<string, boolean>>({});
+  const attemptedSuppCharsRef = useRef<Set<string>>(new Set());
+  const [expandedExampleChars, setExpandedExampleChars] = useState<Record<string, boolean>>({});
 
   const initialLevelFromUrl = searchParams.get('level');
   const validInitialLevel: KanjiLevelTab = LEVEL_METADATA.some(
@@ -97,17 +112,22 @@ export const KanjiByLevelPage: React.FC = () => {
     let mounted = true;
     setIsLoadingCatalog(true);
 
-    Promise.all([loadKanjiJoyoCatalog(), loadKanjiSentencesStatic()])
+    Promise.all([
+      loadKanjiJoyoCatalog(),
+      loadKanjiSentencesStatic(),
+      loadKanjiCompoundsStatic(),
+    ])
       .then(([catalogData]) => {
         if (mounted) {
           setCatalog(catalogData);
           setStaticSentencesLoaded(true);
+          setStaticCompoundsLoaded(true);
           setCatalogError(null);
         }
       })
-      .catch((err) => {
+      .catch(() => {
         if (mounted) {
-          setCatalogError(err?.message || 'Không thể tải danh mục chữ Kanji.');
+          setCatalogError('Không thể tải danh mục chữ Kanji. Vui lòng thử tải lại trang.');
         }
       })
       .finally(() => {
@@ -132,6 +152,26 @@ export const KanjiByLevelPage: React.FC = () => {
     return catalog.filter((entry) => entry.lv === activeLevel);
   }, [catalog, activeLevel]);
 
+  const getCompoundsForChar = useCallback(
+    (char: string): KanjiExample[] => {
+      const base = staticCompoundsLoaded ? getStaticCompoundsForKanji(char, 4) : [];
+      const supp =
+        supplementedCompoundsMap[char] || getCachedSupplementCompounds(char) || [];
+      if (supp.length === 0) return base;
+
+      const merged: KanjiExample[] = [...base];
+      const seen = new Set(base.map((b) => b.word));
+      for (const item of supp) {
+        if (!item?.word || seen.has(item.word)) continue;
+        seen.add(item.word);
+        merged.push(item);
+        if (merged.length >= 4) break;
+      }
+      return merged;
+    },
+    [staticCompoundsLoaded, supplementedCompoundsMap]
+  );
+
   // Filtered entries by search query and stroke count
   const filteredEntries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -141,15 +181,26 @@ export const KanjiByLevelPage: React.FC = () => {
       if (strokeFilter === '13+' && entry.st < 13) return false;
 
       if (!q) return true;
-      return (
+      if (
         entry.c.includes(q) ||
         entry.hv.toLowerCase().includes(q) ||
         entry.vi.some((v) => v.toLowerCase().includes(q)) ||
         entry.on.some((o) => o.toLowerCase().includes(q)) ||
         entry.kun.some((k) => k.toLowerCase().includes(q))
+      ) {
+        return true;
+      }
+
+      const compounds = getCompoundsForChar(entry.c);
+      return compounds.some(
+        (ex) =>
+          ex.word.includes(q) ||
+          ex.reading.toLowerCase().includes(q) ||
+          ex.hanViet.toLowerCase().includes(q) ||
+          ex.meaning.toLowerCase().includes(q)
       );
     });
-  }, [levelPool, searchQuery, strokeFilter]);
+  }, [levelPool, searchQuery, strokeFilter, getCompoundsForChar]);
 
   // Reset visibleCount cleanly whenever level or filter changes
   useEffect(() => {
@@ -161,6 +212,80 @@ export const KanjiByLevelPage: React.FC = () => {
     () => filteredEntries.slice(0, visibleCount),
     [filteredEntries, visibleCount]
   );
+
+  // Tự động bổ sung từ ghép nếu chữ đang hiển thị có dưới 3 từ ghép trong kho tĩnh
+  useEffect(() => {
+    if (!staticCompoundsLoaded || subMode !== 'list' || viewMode !== 'rows') return;
+
+    const immediateCached: Record<string, KanjiExample[]> = {};
+    const charsToFetch: string[] = [];
+
+    for (const entry of visibleEntries) {
+      const staticList = getStaticCompoundsForKanji(entry.c, 4);
+      if (staticList.length >= 3) continue;
+
+      const cachedSupp = getCachedSupplementCompounds(entry.c);
+      if (cachedSupp && cachedSupp.length > 0 && !supplementedCompoundsMap[entry.c]) {
+        immediateCached[entry.c] = cachedSupp;
+        attemptedSuppCharsRef.current.add(entry.c);
+        continue;
+      }
+
+      if (!attemptedSuppCharsRef.current.has(entry.c)) {
+        attemptedSuppCharsRef.current.add(entry.c);
+        charsToFetch.push(entry.c);
+      }
+    }
+
+    if (Object.keys(immediateCached).length > 0) {
+      setSupplementedCompoundsMap((prev) => ({ ...prev, ...immediateCached }));
+    }
+
+    if (charsToFetch.length === 0) return;
+
+    let cancelled = false;
+    setLoadingCompoundsMap((prev) => {
+      const next = { ...prev };
+      charsToFetch.forEach((c) => {
+        next[c] = true;
+      });
+      return next;
+    });
+
+    (async () => {
+      const batchSize = 3;
+      for (let i = 0; i < charsToFetch.length; i += batchSize) {
+        if (cancelled) break;
+        const batch = charsToFetch.slice(i, i + batchSize);
+        const results = await Promise.all(
+          batch.map(async (ch) => ({
+            ch,
+            items: await fetchSupplementCompoundsForKanji(ch, 4),
+          }))
+        );
+        if (cancelled) break;
+
+        setSupplementedCompoundsMap((prev) => {
+          const next = { ...prev };
+          for (const { ch, items } of results) {
+            if (items.length > 0) next[ch] = items;
+          }
+          return next;
+        });
+        setLoadingCompoundsMap((prev) => {
+          const next = { ...prev };
+          for (const { ch } of results) {
+            delete next[ch];
+          }
+          return next;
+        });
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [visibleEntries, staticCompoundsLoaded, subMode, viewMode]);
 
   // Convert visible entries to KanjiItem objects for SVG rendering
   const visibleItems = useMemo<KanjiItem[]>(
@@ -244,11 +369,16 @@ export const KanjiByLevelPage: React.FC = () => {
       const chars = contextList.map((e) => e.c);
       const prefilledMap: Record<string, KanjiDetail> = {};
       for (const e of contextList) {
-        prefilledMap[e.c] = catalogEntryToKanjiDetail(e);
+        const detail = catalogEntryToKanjiDetail(e);
+        const mergedCompounds = getCompoundsForChar(e.c);
+        prefilledMap[e.c] =
+          mergedCompounds.length > 0 && detail.examples.length === 0
+            ? { ...detail, examples: mergedCompounds }
+            : detail;
       }
       openKanjiPracticeModal(char, chars, prefilledMap);
     },
-    [filteredEntries, levelPool, openKanjiPracticeModal]
+    [filteredEntries, levelPool, openKanjiPracticeModal, getCompoundsForChar]
   );
 
   const toggleSelectChar = (char: string) => {
@@ -263,7 +393,15 @@ export const KanjiByLevelPage: React.FC = () => {
   };
 
   const openSaveToDeck = (entriesToSave: KanjiCatalogEntry[], deckTitle?: string) => {
-    setDeckModalEntries(entriesToSave.map(catalogEntryToKanjiDetail));
+    setDeckModalEntries(
+      entriesToSave.map((e) => {
+        const detail = catalogEntryToKanjiDetail(e);
+        const mergedCompounds = getCompoundsForChar(e.c);
+        return mergedCompounds.length > 0 && detail.examples.length === 0
+          ? { ...detail, examples: mergedCompounds }
+          : detail;
+      })
+    );
     setSuggestedDeckName(
       deckTitle || `${currentLevelMeta.label} · ${entriesToSave.length} chữ đã chọn`
     );
@@ -402,7 +540,7 @@ export const KanjiByLevelPage: React.FC = () => {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Tìm theo chữ Kanji, âm Hán-Việt, On, Kun hoặc nghĩa tiếng Việt..."
+                  placeholder="Tìm Kanji, Hán-Việt, On, Kun, từ ghép hoặc nghĩa tiếng Việt..."
                   className="w-full pl-9 pr-9 h-10 text-xs sm:text-sm bg-slate-50 focus:bg-white rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 font-medium"
                 />
                 {searchQuery && (
@@ -648,7 +786,7 @@ export const KanjiByLevelPage: React.FC = () => {
               })}
             </div>
           ) : (
-            /* 1 CARD PER ROW (Full-width horizontal card list view, 1 item per row) */
+            /* 1 CARD PER ROW (Full-width horizontal card list view, foregrounding 3-4 common compound words + compact example sentence) */
             <div className="space-y-3">
               {visibleEntries.map((entry, idx) => {
                 const item = visibleItems[idx];
@@ -658,18 +796,21 @@ export const KanjiByLevelPage: React.FC = () => {
                   ? getStaticSentencesForKanji(entry.c, 1)
                   : [];
                 const topExample = staticExamples[0];
+                const compounds = getCompoundsForChar(entry.c);
+                const isLoadingCompounds = Boolean(loadingCompoundsMap[entry.c]);
+                const isExampleExpanded = Boolean(expandedExampleChars[entry.c]);
 
                 return (
                   <article
                     key={entry.c}
-                    className={`bg-white rounded-2xl border p-4 sm:p-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 transition-all ${
+                    className={`bg-white rounded-2xl border p-4 sm:p-5 flex flex-col lg:flex-row items-stretch lg:items-start justify-between gap-4 sm:gap-5 transition-all ${
                       isSelected
                         ? 'border-teal-600 ring-1 ring-teal-500/30 bg-teal-50/15'
                         : 'border-slate-200/90 hover:border-teal-400'
                     }`}
                   >
-                    {/* Left Column: Checkbox, # & Level & Stroke count stacked */}
-                    <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+                    {/* Left Column: Checkbox, # & Level & Stroke count + Kanji + SVG */}
+                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-4 shrink-0 lg:pt-0.5">
                       <button
                         type="button"
                         onClick={() => toggleSelectChar(entry.c)}
@@ -688,7 +829,7 @@ export const KanjiByLevelPage: React.FC = () => {
                       </div>
 
                       {/* Kanji Character + Hán-Việt centered together + Audio */}
-                      <div className="flex items-center justify-center gap-1.5 min-w-[92px] sm:min-w-[112px]">
+                      <div className="flex items-center justify-center gap-1.5 min-w-[92px] sm:min-w-[108px]">
                         <div className="flex flex-col items-center justify-center text-center min-w-[60px]">
                           <ruby
                             onClick={() => handleInspectEntryChar(entry.c)}
@@ -705,97 +846,228 @@ export const KanjiByLevelPage: React.FC = () => {
                           type="button"
                           onClick={() => speakJapanese(entry.c)}
                           className="p-1.5 text-slate-400 hover:text-teal-700 hover:bg-teal-50/70 rounded-lg cursor-pointer transition-colors shrink-0"
-                          title="Nghe phát âm"
+                          title="Nghe phát âm chữ Kanji"
                         >
                           <Volume2 className="w-4 h-4" />
                         </button>
                       </div>
+
+                      {/* SVG Stroke Order Box */}
+                      <div className="relative shrink-0 ml-auto sm:ml-0">
+                        <div
+                          onClick={() => handleInspectEntryChar(entry.c)}
+                          className="relative w-24 h-24 sm:w-28 sm:h-28 bg-white rounded-xl border border-slate-200 p-2 hover:border-teal-500 transition-all cursor-pointer flex items-center justify-center overflow-hidden shadow-2xs"
+                          title="Nhấp để xem chi tiết & luyện viết"
+                        >
+                          {includeGrid && <KanjiGridOverlay dashed={true} type="mi" />}
+                          <KanjiSvgView
+                            svgUrl={item.svgUrl}
+                            kanji={entry.c}
+                            animKey={animState.animKey}
+                            loopMode={animState.mode}
+                            className="w-full h-full object-contain relative z-0"
+                          />
+                          <div className="absolute bottom-1 right-1 bg-white/90 rounded p-0.5 border border-slate-200 text-teal-700">
+                            <PlayCircle className="w-3.5 h-3.5" />
+                          </div>
+                        </div>
+                        {renderReloadButton(item.hex, animState.mode)}
+                      </div>
                     </div>
 
-                    {/* SVG Stroke Order Box (Larger size) */}
-                    <div className="relative shrink-0 mx-auto lg:mx-0">
-                      <div
-                        onClick={() => handleInspectEntryChar(entry.c)}
-                        className="relative w-28 h-28 sm:w-32 sm:h-32 bg-white rounded-xl border border-slate-200 p-2 hover:border-teal-500 transition-all cursor-pointer flex items-center justify-center overflow-hidden shadow-2xs"
-                        title="Nhấp để xem chi tiết & luyện viết"
-                      >
-                        {includeGrid && <KanjiGridOverlay dashed={true} type="mi" />}
-                        <KanjiSvgView
-                          svgUrl={item.svgUrl}
-                          kanji={entry.c}
-                          animKey={animState.animKey}
-                          loopMode={animState.mode}
-                          className="w-full h-full object-contain relative z-0"
-                        />
-                        <div className="absolute bottom-1 right-1 bg-white/90 rounded p-0.5 border border-slate-200 text-teal-700">
-                          <PlayCircle className="w-3.5 h-3.5" />
+                    {/* Right Section: Meaning + On/Kun + 3-4 Compound Words Grid + Compact Example Sentence */}
+                    <div className="flex-1 min-w-0 space-y-2.5">
+                      {/* Meaning + On / Kun Header */}
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                        <p className="text-sm sm:text-base font-bold text-slate-900">
+                          {entry.vi.join(', ')}
+                        </p>
+
+                        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-slate-700">
+                          {entry.on.length > 0 && (
+                            <div className="flex items-center gap-1.5">
+                              <span className="px-1.5 py-0.2 rounded font-bold text-[10px] text-blue-800 bg-blue-50 border border-blue-200">
+                                On
+                              </span>
+                              <span className="font-kanji font-medium text-slate-800">
+                                {entry.on.join('、 ')}
+                              </span>
+                            </div>
+                          )}
+                          {entry.kun.length > 0 && (
+                            <div className="flex items-center gap-1.5">
+                              <span className="px-1.5 py-0.2 rounded font-bold text-[10px] text-emerald-800 bg-emerald-50 border border-emerald-200">
+                                Kun
+                              </span>
+                              <span className="font-kanji font-medium text-slate-800">
+                                {entry.kun.join('、 ')}
+                              </span>
+                            </div>
+                          )}
                         </div>
                       </div>
-                      {renderReloadButton(item.hex, animState.mode)}
-                    </div>
 
-                    {/* Middle Section: Meanings & On / Kun Readings & Larger Example Sentence */}
-                    <div className="flex-1 min-w-0 space-y-2">
-                      <p className="text-sm sm:text-base font-bold text-slate-900">
-                        {entry.vi.join(', ')}
-                      </p>
+                      {/* Primary Focus: 3-4 Common Compound Words Grid */}
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold text-slate-500">
+                            Từ ghép thông dụng
+                          </span>
+                          {isLoadingCompounds && (
+                            <span className="inline-flex items-center gap-1 text-[11px] text-teal-700 font-medium">
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                              <span>Đang bổ sung...</span>
+                            </span>
+                          )}
+                        </div>
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-1 text-xs text-slate-700">
-                        {entry.on.length > 0 && (
-                          <div className="flex items-center gap-1.5">
-                            <span className="px-1.5 py-0.2 rounded font-bold text-[10px] text-blue-800 bg-blue-50 border border-blue-200">
-                              On
-                            </span>
-                            <span className="font-kanji font-medium text-slate-800">
-                              {entry.on.join('、 ')}
-                            </span>
+                        {compounds.length > 0 ? (
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                            {compounds.slice(0, 4).map((ex, cIdx) => (
+                              <div
+                                key={`${ex.word}-${cIdx}`}
+                                className="rounded-xl bg-slate-50/90 hover:bg-teal-50/35 border border-slate-200/80 hover:border-teal-300/80 px-3 py-2 flex items-start gap-2.5 transition-colors"
+                              >
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    speakJapanese(ex.reading || ex.word);
+                                  }}
+                                  className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-teal-700 bg-white hover:bg-teal-50 border border-slate-200/90 rounded-lg cursor-pointer shrink-0 mt-0.5 transition-colors"
+                                  title={`Nghe phát âm "${ex.word}"`}
+                                  aria-label={`Nghe phát âm ${ex.word}`}
+                                >
+                                  <Volume2 className="w-3.5 h-3.5" />
+                                </button>
+
+                                <div className="min-w-0 flex-1 space-y-0.5">
+                                  <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                                    <span className="font-kanji font-bold text-[15px] text-slate-900 leading-snug">
+                                      {ex.word.split(entry.c).map((seg, sIdx, arr) => (
+                                        <React.Fragment key={sIdx}>
+                                          {seg}
+                                          {sIdx < arr.length - 1 && (
+                                            <span className="text-teal-700">{entry.c}</span>
+                                          )}
+                                        </React.Fragment>
+                                      ))}
+                                    </span>
+
+                                    {ex.reading && (
+                                      <span className="text-xs font-kanji text-slate-600">
+                                        {ex.reading}
+                                      </span>
+                                    )}
+
+                                    {ex.hanViet && (
+                                      <>
+                                        <span className="text-slate-300 text-[11px]" aria-hidden="true">
+                                          ·
+                                        </span>
+                                        <span className="text-[11px] font-bold uppercase tracking-wide text-teal-800">
+                                          {ex.hanViet}
+                                        </span>
+                                      </>
+                                    )}
+                                  </div>
+
+                                  {ex.meaning && (
+                                    <p className="text-xs text-slate-600 leading-snug line-clamp-2">
+                                      {ex.meaning}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
                           </div>
-                        )}
-                        {entry.kun.length > 0 && (
-                          <div className="flex items-center gap-1.5">
-                            <span className="px-1.5 py-0.2 rounded font-bold text-[10px] text-emerald-800 bg-emerald-50 border border-emerald-200">
-                              Kun
-                            </span>
-                            <span className="font-kanji font-medium text-slate-800">
-                              {entry.kun.join('、 ')}
-                            </span>
+                        ) : isLoadingCompounds ? (
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                            {[0, 1].map((sk) => (
+                              <div
+                                key={sk}
+                                className="h-[54px] rounded-xl bg-slate-100/80 border border-slate-200/60 animate-pulse"
+                              />
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="text-xs text-slate-400 py-1.5">
+                            Chưa có từ ghép mẫu cho chữ này. Nhấp vào chữ để xem thêm chi tiết.
                           </div>
                         )}
                       </div>
 
-                      {/* Inline Example Sentence with speaker on the left */}
+                      {/* Compact Example Sentence Strip Underneath */}
                       {topExample && (
-                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-start gap-2.5">
+                        <div className="pt-2 border-t border-slate-100 flex items-start gap-2 text-xs">
                           <button
                             type="button"
                             onClick={() => speakJapanese(topExample.jp)}
-                            className="p-2 text-slate-400 hover:text-teal-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg cursor-pointer shrink-0 mt-0.5 shadow-2xs"
+                            className="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-teal-700 hover:bg-teal-50 rounded-md cursor-pointer shrink-0 transition-colors"
                             title="Nghe câu ví dụ"
+                            aria-label="Nghe câu ví dụ"
                           >
-                            <Volume2 className="w-4 h-4" />
+                            <Volume2 className="w-3.5 h-3.5" />
                           </button>
-                          <div className="space-y-1 min-w-0 flex-1">
-                            <p className="font-kanji text-sm sm:text-base font-medium text-slate-900 leading-relaxed break-words">
-                              {topExample.jp.split(entry.c).map((seg, sIdx, arr) => (
-                                <React.Fragment key={sIdx}>
-                                  {seg}
-                                  {sIdx < arr.length - 1 && (
-                                    <span className="text-teal-700 font-black underline decoration-teal-300 underline-offset-2">
-                                      {entry.c}
-                                    </span>
-                                  )}
-                                </React.Fragment>
-                              ))}
-                            </p>
-                            {topExample.kana && (
-                              <p className="text-xs font-kanji text-teal-800 font-semibold leading-none">
-                                {topExample.kana}
+
+                          <div className="min-w-0 flex-1">
+                            {isExampleExpanded ? (
+                              <div className="space-y-1">
+                                <p className="font-kanji text-[13px] font-medium text-slate-800 leading-relaxed break-words">
+                                  {topExample.jp.split(entry.c).map((seg, sIdx, arr) => (
+                                    <React.Fragment key={sIdx}>
+                                      {seg}
+                                      {sIdx < arr.length - 1 && (
+                                        <span className="text-teal-700 font-bold">{entry.c}</span>
+                                      )}
+                                    </React.Fragment>
+                                  ))}
+                                </p>
+                                {topExample.kana && (
+                                  <p className="text-[11px] font-kanji text-teal-800 font-semibold leading-snug">
+                                    {topExample.kana}
+                                  </p>
+                                )}
+                                <p className="text-xs text-slate-600 leading-snug">
+                                  {topExample.vi}
+                                </p>
+                              </div>
+                            ) : (
+                              <p className="text-slate-600 leading-6 line-clamp-1">
+                                <span className="font-kanji font-medium text-slate-800">
+                                  {topExample.jp.split(entry.c).map((seg, sIdx, arr) => (
+                                    <React.Fragment key={sIdx}>
+                                      {seg}
+                                      {sIdx < arr.length - 1 && (
+                                        <span className="text-teal-700 font-bold">{entry.c}</span>
+                                      )}
+                                    </React.Fragment>
+                                  ))}
+                                </span>
+                                <span className="text-slate-300 mx-1.5">—</span>
+                                <span>{topExample.vi}</span>
                               </p>
                             )}
-                            <p className="text-xs text-slate-600 leading-snug">
-                              {topExample.vi}
-                            </p>
                           </div>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedExampleChars((prev) => ({
+                                ...prev,
+                                [entry.c]: !prev[entry.c],
+                              }))
+                            }
+                            className="shrink-0 inline-flex items-center gap-0.5 text-[11px] font-semibold text-slate-400 hover:text-teal-700 px-1.5 py-1 rounded-md hover:bg-slate-50 cursor-pointer transition-colors"
+                            title={isExampleExpanded ? 'Thu gọn câu ví dụ' : 'Xem Kana & nghĩa đầy đủ'}
+                          >
+                            <span>{isExampleExpanded ? 'Thu gọn' : 'Kana'}</span>
+                            {isExampleExpanded ? (
+                              <ChevronUp className="w-3 h-3" />
+                            ) : (
+                              <ChevronDown className="w-3 h-3" />
+                            )}
+                          </button>
                         </div>
                       )}
                     </div>
