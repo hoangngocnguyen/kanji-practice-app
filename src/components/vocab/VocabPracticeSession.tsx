@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -84,6 +84,15 @@ function getBackWordSizeClass(word: string): string {
   return 'text-2xl sm:text-3xl lg:text-4xl';
 }
 
+function shuffleList<T>(items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   title,
   cards,
@@ -97,6 +106,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   const [mode, setMode] = useState<VocabPracticeMode>(initialMode);
   const [sessionCards, setSessionCards] = useState<VocabCard[]>(() => [...cards]);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [sessionRunId, setSessionRunId] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
 
   // Track missed/hard cards in session for instant retry
@@ -128,6 +138,10 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
 
   const currentCard = sessionCards[currentIndex] || null;
   const distractorPool = allPoolCards.length >= sessionCards.length ? allPoolCards : sessionCards;
+  const currentCardRef = useRef<VocabCard | null>(currentCard);
+  currentCardRef.current = currentCard;
+  const distractorPoolRef = useRef<VocabCard[]>(distractorPool);
+  distractorPoolRef.current = distractorPool;
 
   const resetCardInteractionState = useCallback(() => {
     setIsFlipped(false);
@@ -145,6 +159,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
 
   const handleModeSwitch = (nextMode: VocabPracticeMode) => {
     setMode(nextMode);
+    setSessionRunId((r) => r + 1);
     resetCardInteractionState();
   };
 
@@ -197,22 +212,25 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     [currentCard, recordOutcome, goNext]
   );
 
-  // Build Quiz options for currentCard
+  // Build Quiz options once per card/index/direction so submitting an answer never reshuffles ABCD
   const quizOptions = useMemo<QuizOption[]>(() => {
-    if (!currentCard || mode !== 'quiz') return [];
+    const targetCard = currentCardRef.current;
+    if (!targetCard || mode !== 'quiz') return [];
 
-    const others = distractorPool
-      .filter((c) => c.id !== currentCard.id)
-      .sort((a, b) => {
-        const samePosA = a.partOfSpeech && a.partOfSpeech === currentCard.partOfSpeech ? 0 : 1;
-        const samePosB = b.partOfSpeech && b.partOfSpeech === currentCard.partOfSpeech ? 0 : 1;
-        if (samePosA !== samePosB) return samePosA - samePosB;
-        return Math.random() - 0.5;
-      });
+    const pool = distractorPoolRef.current;
+    const randomizedOthers = shuffleList(pool.filter((c) => c.id !== targetCard.id));
+    const others = [
+      ...randomizedOthers.filter(
+        (c) => c.partOfSpeech && c.partOfSpeech === targetCard.partOfSpeech
+      ),
+      ...randomizedOthers.filter(
+        (c) => !c.partOfSpeech || c.partOfSpeech !== targetCard.partOfSpeech
+      ),
+    ];
 
     const pickedDistractors: VocabCard[] = [];
     const seenLabels = new Set<string>([
-      quizDirection === 'word-to-meaning' ? currentCard.meaning.trim() : currentCard.word.trim(),
+      quizDirection === 'word-to-meaning' ? targetCard.meaning.trim() : targetCard.word.trim(),
     ]);
 
     for (const cand of others) {
@@ -241,11 +259,11 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
       };
     };
 
-    return [
-      toOption(currentCard, true),
+    return shuffleList([
+      toOption(targetCard, true),
       ...pickedDistractors.map((d) => toOption(d, false)),
-    ].sort(() => Math.random() - 0.5);
-  }, [currentCard, mode, quizDirection, distractorPool]);
+    ]);
+  }, [currentCard?.id, currentIndex, mode, quizDirection, sessionRunId]);
 
   const handlePickQuizOption = useCallback(
     (opt: QuizOption) => {
@@ -267,11 +285,12 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     return { ex: currentCard.examples[0], seg: null };
   }, [currentCard]);
 
-  // Word cloze challenge
+  // Word cloze challenge (frozen per card/index/run so answering never reshuffles choices)
   const wordCloze = useMemo(() => {
-    if (!currentCard || mode !== 'cloze') return null;
-    return buildWordClozeChallenge(currentCard, distractorPool, currentIndex);
-  }, [currentCard, mode, distractorPool, currentIndex]);
+    const targetCard = currentCardRef.current;
+    if (!targetCard || mode !== 'cloze') return null;
+    return buildWordClozeChallenge(targetCard, distractorPoolRef.current, currentIndex);
+  }, [currentCard?.id, currentIndex, mode, sessionRunId]);
 
   const effectiveClozeKind: 'word' | 'sentence' = useMemo(() => {
     if (clozeSubMode === 'word') {
@@ -421,6 +440,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     if (subset.length === 0) return;
     setSessionCards(subset);
     setCurrentIndex(0);
+    setSessionRunId((r) => r + 1);
     setCorrectCount(0);
     setAttemptedCount(0);
     setMissedCardIds([]);
@@ -431,6 +451,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   const handleRestartAll = () => {
     setSessionCards([...cards]);
     setCurrentIndex(0);
+    setSessionRunId((r) => r + 1);
     setCorrectCount(0);
     setAttemptedCount(0);
     setMissedCardIds([]);
@@ -1063,9 +1084,18 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
 
                     {selectedOptionId !== null && (
                       <div className="pt-3 border-t border-slate-100 space-y-2.5">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <div className="space-y-1 text-xs min-w-0">
-                            <div className="font-bold text-slate-900 flex flex-wrap items-baseline gap-x-1.5">
+                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                          <div className="space-y-1.5 text-xs min-w-0 flex-1">
+                            <div className="font-bold text-slate-900 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                              <button
+                                type="button"
+                                onClick={() => speakJapanese(currentCard.reading || currentCard.word)}
+                                className="p-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 border border-slate-200 text-slate-600 hover:text-teal-700 cursor-pointer shrink-0 transition-colors"
+                                title="Nghe phát âm từ vựng"
+                                aria-label="Nghe phát âm từ vựng"
+                              >
+                                <Volume2 className="w-3.5 h-3.5" />
+                              </button>
                               <span className="font-kanji text-sm">
                                 <InteractiveKanjiText
                                   text={currentCard.word}
@@ -1081,14 +1111,27 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                               <span>· {currentCard.meaning}</span>
                             </div>
                             {currentCard.examples[0] && (
-                              <p className="text-slate-600 font-kanji leading-relaxed">
-                                <InteractiveKanjiText
-                                  text={currentCard.examples[0].jp}
-                                  highlightTargets={[currentCard.word, currentCard.reading || '']}
-                                  kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/60 underline-offset-2"
-                                />{' '}
-                                — <span className="font-sans">{currentCard.examples[0].vi}</span>
-                              </p>
+                              <div className="flex items-start gap-2 pt-0.5">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    speakJapanese(stripAnkiClozeTags(currentCard.examples[0].jp))
+                                  }
+                                  className="p-1.5 mt-0.5 rounded-lg bg-slate-50 hover:bg-teal-50 border border-slate-200 text-slate-600 hover:text-teal-700 cursor-pointer shrink-0 transition-colors"
+                                  title="Nghe câu ví dụ"
+                                  aria-label="Nghe câu ví dụ"
+                                >
+                                  <Volume2 className="w-3.5 h-3.5" />
+                                </button>
+                                <p className="text-slate-600 font-kanji leading-relaxed min-w-0">
+                                  <InteractiveKanjiText
+                                    text={currentCard.examples[0].jp}
+                                    highlightTargets={[currentCard.word, currentCard.reading || '']}
+                                    kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/60 underline-offset-2"
+                                  />{' '}
+                                  — <span className="font-sans">{currentCard.examples[0].vi}</span>
+                                </p>
+                              </div>
                             )}
                           </div>
                           <button
@@ -1156,41 +1199,54 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                     const isFillRevealed = fillChecked !== null;
                     return (
                       <div className="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-                        <div className="font-kanji text-xl sm:text-2xl font-bold text-slate-900 leading-relaxed">
-                          <InteractiveKanjiText
-                            text={activeExample.seg.before}
-                            stripCloze={false}
-                            interactive={isFillRevealed}
-                            contextCharsOverride={sentenceKanjiContext}
-                            kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
-                          />
-                          <span
-                            className={`inline-flex items-center justify-center min-w-[72px] px-2.5 py-0.5 mx-1 rounded-lg border-2 border-dashed ${
-                              fillChecked === 'correct'
-                                ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
-                                : fillChecked === 'wrong'
-                                ? 'border-rose-400 bg-rose-50 text-rose-800'
-                                : 'border-teal-400 bg-white text-teal-700'
-                            }`}
-                          >
-                            {isFillRevealed ? (
-                              <InteractiveKanjiText
-                                text={activeExample.seg.answer}
-                                stripCloze={false}
-                                contextCharsOverride={sentenceKanjiContext}
-                                kanjiClassName="hover:text-teal-800 hover:bg-white/70 rounded px-0.5 transition-colors cursor-pointer underline decoration-current/60 underline-offset-4"
-                              />
-                            ) : (
-                              fillInput.trim() || '______'
-                            )}
-                          </span>
-                          <InteractiveKanjiText
-                            text={activeExample.seg.after}
-                            stripCloze={false}
-                            interactive={isFillRevealed}
-                            contextCharsOverride={sentenceKanjiContext}
-                            kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
-                          />
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="font-kanji text-xl sm:text-2xl font-bold text-slate-900 leading-relaxed min-w-0 flex-1">
+                            <InteractiveKanjiText
+                              text={activeExample.seg.before}
+                              stripCloze={false}
+                              interactive={isFillRevealed}
+                              contextCharsOverride={sentenceKanjiContext}
+                              kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
+                            />
+                            <span
+                              className={`inline-flex items-center justify-center min-w-[72px] px-2.5 py-0.5 mx-1 rounded-lg border-2 border-dashed ${
+                                fillChecked === 'correct'
+                                  ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
+                                  : fillChecked === 'wrong'
+                                  ? 'border-rose-400 bg-rose-50 text-rose-800'
+                                  : 'border-teal-400 bg-white text-teal-700'
+                              }`}
+                            >
+                              {isFillRevealed ? (
+                                <InteractiveKanjiText
+                                  text={activeExample.seg.answer}
+                                  stripCloze={false}
+                                  contextCharsOverride={sentenceKanjiContext}
+                                  kanjiClassName="hover:text-teal-800 hover:bg-white/70 rounded px-0.5 transition-colors cursor-pointer underline decoration-current/60 underline-offset-4"
+                                />
+                              ) : (
+                                fillInput.trim() || '______'
+                              )}
+                            </span>
+                            <InteractiveKanjiText
+                              text={activeExample.seg.after}
+                              stripCloze={false}
+                              interactive={isFillRevealed}
+                              contextCharsOverride={sentenceKanjiContext}
+                              kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
+                            />
+                          </div>
+                          {isFillRevealed && (
+                            <button
+                              type="button"
+                              onClick={() => speakJapanese(stripAnkiClozeTags(activeExample.ex.jp))}
+                              className="p-2 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 text-slate-600 hover:text-teal-700 cursor-pointer shrink-0 transition-colors"
+                              title="Nghe câu ví dụ"
+                              aria-label="Nghe câu ví dụ"
+                            >
+                              <Volume2 className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
 
                         <p className="text-xs sm:text-sm text-slate-700">{activeExample.ex.vi}</p>
@@ -1448,6 +1504,19 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                         </p>
                         {(clozeResult !== null || showClozeReadingHint) && (
                           <div className="flex items-center justify-center flex-wrap gap-2 text-xs text-slate-500">
+                            {clozeResult !== null && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  speakJapanese(currentCard.reading || currentCard.word)
+                                }
+                                className="p-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 border border-slate-200 text-slate-600 hover:text-teal-700 cursor-pointer transition-colors"
+                                title="Nghe phát âm từ vựng"
+                                aria-label="Nghe phát âm từ vựng"
+                              >
+                                <Volume2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                             {clozeResult !== null &&
                               (currentCard.hanViet ||
                                 suggestWordHanViet(currentCard.word, enrichedDetails)) && (
@@ -1468,13 +1537,39 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                       </div>
 
                       {clozeResult !== null && (
-                        <KanjiBreakdownStrip
-                          text={currentCard.word}
-                          align="center"
-                          compact
-                          label="Phân tích Kanji (bấm để tra cứu):"
-                          className="pt-2"
-                        />
+                        <div className="space-y-2.5 pt-2">
+                          <KanjiBreakdownStrip
+                            text={currentCard.word}
+                            align="center"
+                            compact
+                            label="Phân tích Kanji (bấm để tra cứu):"
+                          />
+                          {currentCard.examples[0] && (
+                            <div className="mx-auto max-w-xl p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-start gap-2 text-left text-xs">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  speakJapanese(stripAnkiClozeTags(currentCard.examples[0].jp))
+                                }
+                                className="p-1.5 rounded-lg bg-white hover:bg-teal-50 border border-slate-200 text-slate-600 hover:text-teal-700 cursor-pointer shrink-0 transition-colors"
+                                title="Nghe câu ví dụ"
+                                aria-label="Nghe câu ví dụ"
+                              >
+                                <Volume2 className="w-3.5 h-3.5" />
+                              </button>
+                              <div className="min-w-0 space-y-0.5">
+                                <p className="font-kanji text-slate-800 leading-relaxed">
+                                  <InteractiveKanjiText
+                                    text={currentCard.examples[0].jp}
+                                    highlightTargets={[currentCard.word, currentCard.reading || '']}
+                                    kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/60 underline-offset-2"
+                                  />
+                                </p>
+                                <p className="text-slate-500">{currentCard.examples[0].vi}</p>
+                              </div>
+                            </div>
+                          )}
+                        </div>
                       )}
                     </div>
 
@@ -1555,9 +1650,24 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                       const sentenceKanjiContext = extractUniqueHanChars(activeExample.ex.jp);
                       return (
                         <div className="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-                          <div className="text-xs font-bold text-teal-800 flex items-center gap-1.5">
-                            <Layers className="w-3.5 h-3.5" />
-                            <span>Cloze trong ngữ cảnh câu</span>
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="text-xs font-bold text-teal-800 flex items-center gap-1.5">
+                              <Layers className="w-3.5 h-3.5" />
+                              <span>Cloze trong ngữ cảnh câu</span>
+                            </div>
+                            {sentenceClozeRevealed && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  speakJapanese(stripAnkiClozeTags(activeExample.ex.jp))
+                                }
+                                className="px-2.5 py-1 rounded-lg bg-white hover:bg-teal-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:text-teal-700 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                                title="Nghe câu ví dụ"
+                              >
+                                <Volume2 className="w-3.5 h-3.5" />
+                                <span>Nghe câu</span>
+                              </button>
+                            )}
                           </div>
                           <div className="font-kanji text-xl sm:text-2xl font-bold text-slate-900 leading-relaxed">
                             <InteractiveKanjiText
