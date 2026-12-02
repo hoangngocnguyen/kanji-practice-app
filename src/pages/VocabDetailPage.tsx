@@ -28,10 +28,13 @@ import {
 } from 'lucide-react';
 import { useVocab, doesVocabCardMatchQuery } from '../context/VocabContext';
 import { useDecks } from '../context/DeckContext';
+import { useKanji } from '../context/KanjiContext';
 import { VocabCard, VocabPracticeMode } from '../types/vocab';
 import { speakJapanese } from '../utils/speech';
 import { formatIntervalLabel } from '../utils/srsAlgorithm';
 import { stripAnkiClozeTags } from '../utils/vocabParser';
+import { suggestWordHanViet } from '../utils/vocabKanjiUtils';
+import { InteractiveKanjiText } from '../components/vocab/InteractiveKanjiText';
 import { VocabBatchImportModal } from '../components/vocab/VocabBatchImportModal';
 import { VocabCardDetailModal } from '../components/vocab/VocabCardDetailModal';
 import { VocabPracticeSession } from '../components/vocab/VocabPracticeSession';
@@ -81,6 +84,8 @@ export const VocabDetailPage: React.FC = () => {
     syncError,
     clearSyncMessage,
   } = useDecks();
+
+  const { enrichedDetails } = useKanji();
 
   const folder = folders.find((f) => f.id === folderId) || null;
   const folderPath = useMemo(
@@ -1078,6 +1083,8 @@ export const VocabDetailPage: React.FC = () => {
                     const isChecked = selectedIds.has(card.id);
                     const originName =
                       card.folderId !== folder.id ? folderNameMap.get(card.folderId) : null;
+                    const resolvedHanViet =
+                      card.hanViet || suggestWordHanViet(card.word, enrichedDetails);
 
                     return (
                       <tr
@@ -1113,7 +1120,11 @@ export const VocabDetailPage: React.FC = () => {
                             </button>
                             <div className="min-w-0">
                               <div className="font-kanji text-base font-bold text-slate-900">
-                                {card.word}
+                                <InteractiveKanjiText
+                                  text={card.word}
+                                  stripCloze={false}
+                                  kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 decoration-2 underline-offset-4"
+                                />
                               </div>
                               {card.reading && (
                                 <div className="text-xs text-slate-500">{card.reading}</div>
@@ -1130,14 +1141,20 @@ export const VocabDetailPage: React.FC = () => {
                           <div className="text-xs sm:text-[13px] font-semibold text-slate-900 leading-snug">
                             {card.meaning}
                           </div>
-                          {(card.partOfSpeech || card.hanViet) && (
+                          {(card.partOfSpeech || resolvedHanViet) && (
                             <div className="text-[11px] text-slate-500 mt-0.5 flex flex-wrap gap-x-1.5">
-                              {card.hanViet && (
-                                <span className="font-semibold text-slate-600">
-                                  {card.hanViet}
+                              {resolvedHanViet && (
+                                <span
+                                  className={
+                                    card.hanViet
+                                      ? 'font-semibold text-slate-600 uppercase'
+                                      : 'font-medium text-slate-500 uppercase'
+                                  }
+                                >
+                                  {resolvedHanViet}
                                 </span>
                               )}
-                              {card.hanViet && card.partOfSpeech && <span>·</span>}
+                              {resolvedHanViet && card.partOfSpeech && <span>·</span>}
                               {card.partOfSpeech && <span>{card.partOfSpeech}</span>}
                             </div>
                           )}
@@ -1145,8 +1162,12 @@ export const VocabDetailPage: React.FC = () => {
                         <td className="py-3.5 px-3 align-top max-w-[360px]">
                           {firstEx ? (
                             <div className="space-y-0.5">
-                              <div className="text-xs text-slate-800 font-medium line-clamp-1">
-                                {stripAnkiClozeTags(firstEx.jp)}
+                              <div className="text-xs text-slate-800 font-medium line-clamp-2 leading-relaxed">
+                                <InteractiveKanjiText
+                                  text={firstEx.jp}
+                                  highlightTargets={[card.word, card.reading || '']}
+                                  kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/60 underline-offset-2"
+                                />
                               </div>
                               <div className="text-[11px] text-slate-500 line-clamp-1">
                                 {firstEx.vi}
@@ -1202,6 +1223,8 @@ export const VocabDetailPage: React.FC = () => {
                 const isDue = (card.srsState?.dueAt || 0) <= now;
                 const firstEx = card.examples[0];
                 const isChecked = selectedIds.has(card.id);
+                const resolvedHanViet =
+                  card.hanViet || suggestWordHanViet(card.word, enrichedDetails);
                 return (
                   <div
                     key={card.id}
@@ -1222,10 +1245,19 @@ export const VocabDetailPage: React.FC = () => {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline gap-2 flex-wrap">
                             <span className="font-kanji text-lg font-bold text-slate-900">
-                              {card.word}
+                              <InteractiveKanjiText
+                                text={card.word}
+                                stripCloze={false}
+                                kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 decoration-2 underline-offset-4"
+                              />
                             </span>
                             {card.reading && (
                               <span className="text-xs text-slate-500">{card.reading}</span>
+                            )}
+                            {resolvedHanViet && (
+                              <span className="text-[11px] font-semibold text-slate-500 uppercase">
+                                · {resolvedHanViet}
+                              </span>
                             )}
                           </div>
                           <div className="text-xs font-semibold text-teal-800 mt-0.5">
@@ -1256,7 +1288,13 @@ export const VocabDetailPage: React.FC = () => {
 
                     {firstEx && (
                       <div className="pl-6 text-xs text-slate-600 space-y-0.5">
-                        <div className="line-clamp-1">{stripAnkiClozeTags(firstEx.jp)}</div>
+                        <div className="line-clamp-2 leading-relaxed">
+                          <InteractiveKanjiText
+                            text={firstEx.jp}
+                            highlightTargets={[card.word, card.reading || '']}
+                            kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/60 underline-offset-2"
+                          />
+                        </div>
                         <div className="text-[11px] text-slate-500 line-clamp-1">{firstEx.vi}</div>
                       </div>
                     )}

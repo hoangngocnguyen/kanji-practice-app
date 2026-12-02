@@ -46,6 +46,7 @@ import { stripAnkiClozeTags } from '../utils/vocabParser';
 import { FolderTreeExplorer } from './FolderTreeExplorer';
 import { FolderKanjiTable } from './FolderKanjiTable';
 import { UserAvatar } from './UserAvatar';
+import { InteractiveKanjiText } from './vocab/InteractiveKanjiText';
 
 interface GuestCard {
   id: string;
@@ -811,7 +812,11 @@ export const PublicShareView: React.FC = () => {
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-baseline gap-2">
                           <span className="font-kanji font-bold text-lg text-slate-900">
-                            {c.word}
+                            <InteractiveKanjiText
+                              text={c.word}
+                              stripCloze={false}
+                              kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 decoration-2 underline-offset-4"
+                            />
                           </span>
                           {c.reading && (
                             <span className="font-kanji text-xs text-teal-700 font-semibold">
@@ -829,7 +834,13 @@ export const PublicShareView: React.FC = () => {
                         </div>
                         {firstEx && (
                           <div className="text-xs text-slate-600 space-y-0.5">
-                            <div className="font-kanji">{stripAnkiClozeTags(firstEx.jp)}</div>
+                            <div className="font-kanji leading-relaxed">
+                              <InteractiveKanjiText
+                                text={firstEx.jp}
+                                highlightTargets={[c.word, c.reading || '']}
+                                kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/60 underline-offset-2"
+                              />
+                            </div>
                             {firstEx.vi && <div className="text-slate-500">{firstEx.vi}</div>}
                           </div>
                         )}
@@ -1182,7 +1193,11 @@ export const PublicShareView: React.FC = () => {
                         <div className="min-w-0 flex-1 space-y-0.5">
                           <div className="flex flex-wrap items-baseline gap-2">
                             <span className="font-kanji font-bold text-base text-slate-900">
-                              {c.word}
+                              <InteractiveKanjiText
+                                text={c.word}
+                                stripCloze={false}
+                                kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 decoration-2 underline-offset-4"
+                              />
                             </span>
                             {c.reading && (
                               <span className="font-kanji text-xs text-teal-700 font-semibold">
@@ -1199,8 +1214,13 @@ export const PublicShareView: React.FC = () => {
                             </span>
                           </div>
                           {firstEx && (
-                            <div className="text-xs text-slate-500 truncate">
-                              {stripAnkiClozeTags(firstEx.jp)} {firstEx.vi ? `— ${firstEx.vi}` : ''}
+                            <div className="text-xs text-slate-500 leading-relaxed">
+                              <InteractiveKanjiText
+                                text={firstEx.jp}
+                                highlightTargets={[c.word, c.reading || '']}
+                                kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/60 underline-offset-2"
+                              />{' '}
+                              {firstEx.vi ? `— ${firstEx.vi}` : ''}
                             </div>
                           )}
                         </div>

@@ -1,0 +1,79 @@
+import React, { useMemo } from 'react';
+import { useKanji } from '../../context/KanjiContext';
+import { buildConstituentKanjiList } from '../../utils/vocabKanjiUtils';
+
+interface KanjiBreakdownStripProps {
+  text: string;
+  label?: string;
+  align?: 'start' | 'center';
+  compact?: boolean;
+  className?: string;
+}
+
+export const KanjiBreakdownStrip: React.FC<KanjiBreakdownStripProps> = ({
+  text,
+  label,
+  align = 'start',
+  compact = false,
+  className = '',
+}) => {
+  const { enrichedDetails, openKanjiPracticeModal } = useKanji();
+
+  const constituents = useMemo(
+    () => buildConstituentKanjiList(text, enrichedDetails),
+    [text, enrichedDetails]
+  );
+
+  const contextChars = useMemo(
+    () => constituents.map((item) => item.char),
+    [constituents]
+  );
+
+  if (constituents.length === 0) return null;
+
+  return (
+    <div
+      className={`flex flex-col ${
+        align === 'center' ? 'items-center text-center' : 'items-start text-left'
+      } ${compact ? 'gap-1' : 'gap-1.5'} ${className}`}
+    >
+      {label && (
+        <span className="text-[11px] font-medium text-slate-500">{label}</span>
+      )}
+      <div
+        className={`flex flex-wrap items-center ${
+          align === 'center' ? 'justify-center' : 'justify-start'
+        } gap-1.5`}
+      >
+        {constituents.map((item) => (
+          <button
+            key={item.char}
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              openKanjiPracticeModal(item.char, contextChars);
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-lg bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 font-semibold text-slate-800 hover:text-teal-900 transition-colors cursor-pointer ${
+              compact ? 'px-2 py-1 text-[11px] min-h-[30px]' : 'px-2.5 py-1.5 text-xs min-h-[34px]'
+            }`}
+            title={`Xem chi tiết & nét viết chữ ${item.char}`}
+            aria-label={`Tra cứu chữ ${item.char}${item.hanViet ? ` (${item.hanViet})` : ''}`}
+          >
+            <span
+              className={`font-kanji font-black text-teal-800 ${
+                compact ? 'text-[13px]' : 'text-sm'
+              }`}
+            >
+              {item.char}
+            </span>
+            {item.hanViet && (
+              <span className="text-[11px] font-bold text-slate-600 uppercase">
+                {item.hanViet}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};

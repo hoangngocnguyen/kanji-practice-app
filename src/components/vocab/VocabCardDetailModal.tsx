@@ -10,9 +10,13 @@ import {
 } from 'lucide-react';
 import { VocabCard } from '../../types/vocab';
 import { useVocab } from '../../context/VocabContext';
+import { useKanji } from '../../context/KanjiContext';
 import { speakJapanese } from '../../utils/speech';
 import { formatIntervalLabel } from '../../utils/srsAlgorithm';
 import { stripAnkiClozeTags } from '../../utils/vocabParser';
+import { suggestWordHanViet } from '../../utils/vocabKanjiUtils';
+import { InteractiveKanjiText } from './InteractiveKanjiText';
+import { KanjiBreakdownStrip } from './KanjiBreakdownStrip';
 
 interface VocabCardDetailModalProps {
   card: VocabCard | null;
@@ -24,6 +28,7 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
   onClose,
 }) => {
   const { updateCard, addExample, updateExample, deleteExample } = useVocab();
+  const { enrichedDetails } = useKanji();
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   const [isEditingWord, setIsEditingWord] = useState(false);
@@ -177,9 +182,24 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                      Hán-Việt (tùy chọn)
-                    </label>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <label className="block text-[11px] font-semibold text-slate-500">
+                        Hán-Việt (tùy chọn)
+                      </label>
+                      {(() => {
+                        const suggested = suggestWordHanViet(word, enrichedDetails);
+                        if (!suggested || suggested === hanViet.trim().toUpperCase()) return null;
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => setHanViet(suggested)}
+                            className="text-[11px] font-semibold text-teal-700 hover:text-teal-900 underline decoration-teal-300 underline-offset-2 cursor-pointer"
+                          >
+                            Điền nhanh: {suggested}
+                          </button>
+                        );
+                      })()}
+                    </div>
                     <input
                       type="text"
                       value={hanViet}
@@ -218,62 +238,85 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="flex items-start justify-between gap-3">
-                <div className="space-y-1.5 min-w-0">
-                  <div className="flex items-center flex-wrap gap-2.5">
-                    <span className="font-kanji text-2xl sm:text-3xl font-black text-slate-900">
-                      {card.word}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => speakJapanese(card.reading || card.word)}
-                      className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-teal-700 hover:border-teal-300 cursor-pointer"
-                      title="Nghe phát âm"
-                    >
-                      <Volume2 className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-xs text-slate-500">
-                    {card.reading && (
-                      <span className="font-kanji font-semibold text-teal-800 text-sm">
-                        {card.reading}
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex items-center flex-wrap gap-2.5">
+                      <span className="font-kanji text-2xl sm:text-3xl font-black text-slate-900">
+                        <InteractiveKanjiText
+                          text={card.word}
+                          stripCloze={false}
+                          kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded-lg px-0.5 transition-colors cursor-pointer underline decoration-teal-300/80 decoration-2 underline-offset-4"
+                        />
                       </span>
-                    )}
-                    {card.hanViet && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-bold text-slate-700 uppercase">
-                          {card.hanViet}
+                      <button
+                        type="button"
+                        onClick={() => speakJapanese(card.reading || card.word)}
+                        className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-teal-700 hover:border-teal-300 cursor-pointer"
+                        title="Nghe phát âm"
+                      >
+                        <Volume2 className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-xs text-slate-500">
+                      {card.reading && (
+                        <span className="font-kanji font-semibold text-teal-800 text-sm">
+                          {card.reading}
                         </span>
-                      </>
-                    )}
-                    {card.partOfSpeech && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span>{card.partOfSpeech}</span>
-                      </>
-                    )}
-                    <span aria-hidden="true">·</span>
-                    <span className={isDue ? 'text-amber-700 font-semibold' : 'text-emerald-700 font-semibold'}>
-                      {isDue ? 'Đến hạn ôn' : `Ôn sau ${formatIntervalLabel(card.srsState.intervalMinutes)}`}
-                    </span>
+                      )}
+                      {(() => {
+                        const displayHv =
+                          card.hanViet || suggestWordHanViet(card.word, enrichedDetails);
+                        if (!displayHv) return null;
+                        return (
+                          <>
+                            {card.reading && <span aria-hidden="true">·</span>}
+                            <span
+                              className={
+                                card.hanViet
+                                  ? 'font-bold text-slate-700 uppercase'
+                                  : 'font-semibold text-slate-500 uppercase'
+                              }
+                            >
+                              {displayHv}
+                            </span>
+                          </>
+                        );
+                      })()}
+                      {card.partOfSpeech && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>{card.partOfSpeech}</span>
+                        </>
+                      )}
+                      <span aria-hidden="true">·</span>
+                      <span className={isDue ? 'text-amber-700 font-semibold' : 'text-emerald-700 font-semibold'}>
+                        {isDue ? 'Đến hạn ôn' : `Ôn sau ${formatIntervalLabel(card.srsState.intervalMinutes)}`}
+                      </span>
+                    </div>
+
+                    <p className="text-sm sm:text-base font-semibold text-slate-900 pt-1">
+                      {card.meaning}
+                    </p>
+                    {card.note && <p className="text-xs text-slate-600">{card.note}</p>}
                   </div>
 
-                  <p className="text-sm sm:text-base font-semibold text-slate-900 pt-1">
-                    {card.meaning}
-                  </p>
-                  {card.note && <p className="text-xs text-slate-600">{card.note}</p>}
+                  <button
+                    type="button"
+                    onClick={startEditWord}
+                    className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  >
+                    <Pencil className="w-3.5 h-3.5 text-teal-700" />
+                    <span>Sửa từ</span>
+                  </button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={startEditWord}
-                  className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
-                >
-                  <Pencil className="w-3.5 h-3.5 text-teal-700" />
-                  <span>Sửa từ</span>
-                </button>
+                <KanjiBreakdownStrip
+                  text={card.word}
+                  label="Phân tích chữ Kanji cấu thành (nhấp từng chữ để tra cứu):"
+                  className="pt-2 border-t border-slate-200/80"
+                />
               </div>
             )}
           </div>
@@ -346,7 +389,11 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                       <div className="flex items-start justify-between gap-3">
                         <div className="space-y-0.5 min-w-0 flex-1">
                           <p className="font-kanji text-sm font-semibold text-slate-900 leading-relaxed">
-                            {ex.jp}
+                            <InteractiveKanjiText
+                              text={ex.jp}
+                              highlightTargets={[card.word, card.reading || '']}
+                              kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
+                            />
                           </p>
                           {ex.kana && (
                             <p className="font-kanji text-xs text-slate-500">{ex.kana}</p>

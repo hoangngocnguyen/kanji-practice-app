@@ -21,6 +21,7 @@ import {
 import { SrsRating } from '../../types/deck';
 import { VocabCard, VocabPracticeMode } from '../../types/vocab';
 import { useVocab } from '../../context/VocabContext';
+import { useKanji } from '../../context/KanjiContext';
 import { speakJapanese } from '../../utils/speech';
 import { previewNextIntervals } from '../../utils/srsAlgorithm';
 import {
@@ -34,6 +35,13 @@ import {
   normalizeVocabText,
   stripAnkiClozeTags,
 } from '../../utils/vocabParser';
+import {
+  extractUniqueHanChars,
+  isHanKanjiChar,
+  suggestWordHanViet,
+} from '../../utils/vocabKanjiUtils';
+import { InteractiveKanjiText } from './InteractiveKanjiText';
+import { KanjiBreakdownStrip } from './KanjiBreakdownStrip';
 
 interface VocabPracticeSessionProps {
   title: string;
@@ -76,21 +84,6 @@ function getBackWordSizeClass(word: string): string {
   return 'text-2xl sm:text-3xl lg:text-4xl';
 }
 
-function renderHighlightedSentence(sentence: string, targets: string[]) {
-  const target = targets.find((t) => t && sentence.includes(t));
-  if (!target) return sentence;
-  return sentence.split(target).map((seg, idx, arr) => (
-    <React.Fragment key={idx}>
-      {seg}
-      {idx < arr.length - 1 && (
-        <span className="text-teal-700 font-black underline decoration-teal-300 underline-offset-2">
-          {target}
-        </span>
-      )}
-    </React.Fragment>
-  ));
-}
-
 export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   title,
   cards,
@@ -99,6 +92,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   onExit,
 }) => {
   const { submitCardReview, srsConfig } = useVocab();
+  const { inspectedKanji, enrichedDetails, openKanjiPracticeModal } = useKanji();
 
   const [mode, setMode] = useState<VocabPracticeMode>(initialMode);
   const [sessionCards, setSessionCards] = useState<VocabCard[]>(() => [...cards]);
@@ -350,9 +344,10 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     recordOutcome(currentCard.id, isCorrect, 'cloze');
   };
 
-  // Keyboard shortcuts
+  // Keyboard shortcuts (defer to stacked Kanji modal when open)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (inspectedKanji) return;
       if (e.key === 'Escape') {
         onExit();
         return;
@@ -401,6 +396,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
+    inspectedKanji,
     onExit,
     isFinished,
     currentCard,
@@ -557,7 +553,11 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                     >
                       <div className="min-w-0">
                         <span className="font-kanji text-base font-bold text-slate-900 mr-2">
-                          {c.word}
+                          <InteractiveKanjiText
+                            text={c.word}
+                            stripCloze={false}
+                            kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-2"
+                          />
                         </span>
                         {c.reading && (
                           <span className="font-kanji text-teal-700 mr-2">({c.reading})</span>
@@ -676,7 +676,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                   ) : (
                     <div className="w-full sm:h-full sm:min-h-0 animate-in fade-in duration-150">
                       <div className="w-full sm:h-full sm:min-h-0 grid grid-cols-1 sm:grid-cols-[2fr_3fr] gap-4 sm:gap-0 items-stretch">
-                        {/* Left Column (40%): Vertically Centered Word + Reading + Han-Viet + Note */}
+                        {/* Left Column (40%): Vertically Centered Word + Reading + Han-Viet + Kanji Breakdown + Note */}
                         <div className="sm:h-full sm:min-h-0 sm:overflow-y-auto sm:border-r sm:border-slate-100 sm:pr-6 flex flex-col">
                           <div className="my-auto text-center space-y-2.5 py-2 w-full">
                             <div
@@ -684,7 +684,11 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                 currentCard.word
                               )}`}
                             >
-                              {currentCard.word}
+                              <InteractiveKanjiText
+                                text={currentCard.word}
+                                stripCloze={false}
+                                kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded-xl px-1 transition-colors cursor-pointer underline decoration-teal-300/80 decoration-2 underline-offset-4"
+                              />
                             </div>
 
                             {currentCard.reading && (
@@ -693,11 +697,24 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                               </div>
                             )}
 
-                            {currentCard.hanViet && (
-                              <div className="text-sm sm:text-base font-bold text-teal-700 uppercase">
-                                {currentCard.hanViet}
-                              </div>
-                            )}
+                            {(() => {
+                              const displayHv =
+                                currentCard.hanViet ||
+                                suggestWordHanViet(currentCard.word, enrichedDetails);
+                              if (!displayHv) return null;
+                              return (
+                                <div className="text-sm sm:text-base font-bold text-teal-700 uppercase">
+                                  {displayHv}
+                                </div>
+                              );
+                            })()}
+
+                            <KanjiBreakdownStrip
+                              text={currentCard.word}
+                              align="center"
+                              label="Nhấp chữ Kanji để tra cứu:"
+                              className="pt-1"
+                            />
 
                             {currentCard.note && (
                               <p className="text-xs sm:text-sm text-slate-600 max-w-sm mx-auto pt-1 leading-relaxed">
@@ -745,11 +762,16 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                           <Volume2 className="w-4 h-4" />
                                         </button>
                                         <div className="space-y-1 min-w-0 flex-1">
-                                          <p className="font-kanji text-sm sm:text-base font-medium text-slate-900 leading-snug break-words">
-                                            {renderHighlightedSentence(cleanJp, [
-                                              currentCard.word,
-                                              currentCard.reading || '',
-                                            ])}
+                                          <p className="font-kanji text-sm sm:text-base font-medium text-slate-900 leading-relaxed break-words">
+                                            <InteractiveKanjiText
+                                              text={cleanJp}
+                                              stripCloze={false}
+                                              highlightTargets={[
+                                                currentCard.word,
+                                                currentCard.reading || '',
+                                              ]}
+                                              kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
+                                            />
                                           </p>
                                           {ex.kana && (
                                             <p className="text-xs sm:text-[13px] font-kanji text-teal-800 font-semibold leading-snug">
@@ -1040,32 +1062,50 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                     </div>
 
                     {selectedOptionId !== null && (
-                      <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="space-y-0.5 text-xs">
-                          <div className="font-bold text-slate-900">
-                            <span className="font-kanji text-sm mr-1.5">{currentCard.word}</span>
-                            {currentCard.reading && (
-                              <span className="font-kanji text-teal-700 mr-1.5">
-                                ({currentCard.reading})
+                      <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="space-y-1 text-xs min-w-0">
+                            <div className="font-bold text-slate-900 flex flex-wrap items-baseline gap-x-1.5">
+                              <span className="font-kanji text-sm">
+                                <InteractiveKanjiText
+                                  text={currentCard.word}
+                                  stripCloze={false}
+                                  kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
+                                />
                               </span>
+                              {currentCard.reading && (
+                                <span className="font-kanji text-teal-700">
+                                  ({currentCard.reading})
+                                </span>
+                              )}
+                              <span>· {currentCard.meaning}</span>
+                            </div>
+                            {currentCard.examples[0] && (
+                              <p className="text-slate-600 font-kanji leading-relaxed">
+                                <InteractiveKanjiText
+                                  text={currentCard.examples[0].jp}
+                                  highlightTargets={[currentCard.word, currentCard.reading || '']}
+                                  kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/60 underline-offset-2"
+                                />{' '}
+                                — <span className="font-sans">{currentCard.examples[0].vi}</span>
+                              </p>
                             )}
-                            <span>· {currentCard.meaning}</span>
                           </div>
-                          {currentCard.examples[0] && (
-                            <p className="text-slate-600 font-kanji">
-                              {stripAnkiClozeTags(currentCard.examples[0].jp)} —{' '}
-                              <span className="font-sans">{currentCard.examples[0].vi}</span>
-                            </p>
-                          )}
+                          <button
+                            type="button"
+                            onClick={goNext}
+                            className="px-4 py-2.5 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+                          >
+                            <span>Câu tiếp (Enter)</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={goNext}
-                          className="px-4 py-2.5 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
-                        >
-                          <span>Câu tiếp (Enter)</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
+
+                        <KanjiBreakdownStrip
+                          text={currentCard.word}
+                          compact
+                          label="Phân tích Kanji (bấm để tra cứu):"
+                        />
                       </div>
                     )}
                   </>
@@ -1111,31 +1151,56 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                 </div>
 
                 {activeExample && activeExample.seg ? (
-                  <div className="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-                    <div className="font-kanji text-xl sm:text-2xl font-bold text-slate-900 leading-relaxed">
-                      <span>{activeExample.seg.before}</span>
-                      <span
-                        className={`inline-flex items-center justify-center min-w-[72px] px-2.5 py-0.5 mx-1 rounded-lg border-2 border-dashed ${
-                          fillChecked === 'correct'
-                            ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
-                            : fillChecked === 'wrong'
-                            ? 'border-rose-400 bg-rose-50 text-rose-800'
-                            : 'border-teal-400 bg-white text-teal-700'
-                        }`}
-                      >
-                        {fillChecked !== null
-                          ? activeExample.seg.answer
-                          : fillInput.trim() || '______'}
-                      </span>
-                      <span>{activeExample.seg.after}</span>
-                    </div>
+                  (() => {
+                    const sentenceKanjiContext = extractUniqueHanChars(activeExample.ex.jp);
+                    const isFillRevealed = fillChecked !== null;
+                    return (
+                      <div className="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                        <div className="font-kanji text-xl sm:text-2xl font-bold text-slate-900 leading-relaxed">
+                          <InteractiveKanjiText
+                            text={activeExample.seg.before}
+                            stripCloze={false}
+                            interactive={isFillRevealed}
+                            contextCharsOverride={sentenceKanjiContext}
+                            kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
+                          />
+                          <span
+                            className={`inline-flex items-center justify-center min-w-[72px] px-2.5 py-0.5 mx-1 rounded-lg border-2 border-dashed ${
+                              fillChecked === 'correct'
+                                ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
+                                : fillChecked === 'wrong'
+                                ? 'border-rose-400 bg-rose-50 text-rose-800'
+                                : 'border-teal-400 bg-white text-teal-700'
+                            }`}
+                          >
+                            {isFillRevealed ? (
+                              <InteractiveKanjiText
+                                text={activeExample.seg.answer}
+                                stripCloze={false}
+                                contextCharsOverride={sentenceKanjiContext}
+                                kanjiClassName="hover:text-teal-800 hover:bg-white/70 rounded px-0.5 transition-colors cursor-pointer underline decoration-current/60 underline-offset-4"
+                              />
+                            ) : (
+                              fillInput.trim() || '______'
+                            )}
+                          </span>
+                          <InteractiveKanjiText
+                            text={activeExample.seg.after}
+                            stripCloze={false}
+                            interactive={isFillRevealed}
+                            contextCharsOverride={sentenceKanjiContext}
+                            kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
+                          />
+                        </div>
 
-                    <p className="text-xs sm:text-sm text-slate-700">{activeExample.ex.vi}</p>
-                    <p className="text-xs text-slate-500">
-                      Nghĩa từ mục tiêu: <strong className="text-slate-800">{currentCard.meaning}</strong>
-                      {currentCard.partOfSpeech ? ` · ${currentCard.partOfSpeech}` : ''}
-                    </p>
-                  </div>
+                        <p className="text-xs sm:text-sm text-slate-700">{activeExample.ex.vi}</p>
+                        <p className="text-xs text-slate-500">
+                          Nghĩa từ mục tiêu: <strong className="text-slate-800">{currentCard.meaning}</strong>
+                          {currentCard.partOfSpeech ? ` · ${currentCard.partOfSpeech}` : ''}
+                        </p>
+                      </div>
+                    );
+                  })()
                 ) : (
                   <div className="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                     <div className="text-xs text-amber-700 font-medium">
@@ -1199,46 +1264,58 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                 </form>
 
                 {fillChecked !== null && (
-                  <div
-                    className={`p-3.5 rounded-xl border text-xs flex items-center justify-between gap-3 ${
-                      fillChecked === 'correct'
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                        : 'bg-rose-50 border-rose-200 text-rose-900'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      {fillChecked === 'correct' ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                      ) : (
-                        <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                      )}
-                      <div>
-                        <span className="font-bold mr-1.5">
-                          {fillChecked === 'correct' ? 'Chính xác!' : 'Chưa đúng.'}
-                        </span>
-                        <span>
-                          Đáp án:{' '}
-                          <strong className="font-kanji">
-                            {activeExample?.seg?.answer || currentCard.word}
-                          </strong>
-                          {currentCard.reading ? ` (${currentCard.reading})` : ''}
-                        </span>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        speakJapanese(
-                          activeExample
-                            ? stripAnkiClozeTags(activeExample.ex.jp)
-                            : currentCard.reading || currentCard.word
-                        )
-                      }
-                      className="p-1.5 rounded-lg bg-white/80 hover:bg-white text-slate-700 cursor-pointer shrink-0"
-                      title="Nghe phát âm"
+                  <div className="space-y-2.5">
+                    <div
+                      className={`p-3.5 rounded-xl border text-xs flex items-center justify-between gap-3 ${
+                        fillChecked === 'correct'
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                          : 'bg-rose-50 border-rose-200 text-rose-900'
+                      }`}
                     >
-                      <Volume2 className="w-4 h-4" />
-                    </button>
+                      <div className="flex items-center gap-2 min-w-0">
+                        {fillChecked === 'correct' ? (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        ) : (
+                          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                        )}
+                        <div className="min-w-0">
+                          <span className="font-bold mr-1.5">
+                            {fillChecked === 'correct' ? 'Chính xác!' : 'Chưa đúng.'}
+                          </span>
+                          <span>
+                            Đáp án:{' '}
+                            <strong className="font-kanji">
+                              <InteractiveKanjiText
+                                text={activeExample?.seg?.answer || currentCard.word}
+                                stripCloze={false}
+                                kanjiClassName="hover:text-teal-800 hover:bg-white/70 rounded px-0.5 transition-colors cursor-pointer underline decoration-current/60 underline-offset-2"
+                              />
+                            </strong>
+                            {currentCard.reading ? ` (${currentCard.reading})` : ''}
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          speakJapanese(
+                            activeExample
+                              ? stripAnkiClozeTags(activeExample.ex.jp)
+                              : currentCard.reading || currentCard.word
+                          )
+                        }
+                        className="p-1.5 rounded-lg bg-white/80 hover:bg-white text-slate-700 cursor-pointer shrink-0"
+                        title="Nghe phát âm"
+                      >
+                        <Volume2 className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <KanjiBreakdownStrip
+                      text={currentCard.word}
+                      compact
+                      label="Phân tích Kanji (bấm để tra cứu):"
+                    />
                   </div>
                 )}
               </div>
@@ -1292,52 +1369,113 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                       </div>
 
                       <div className="flex items-center justify-center flex-wrap gap-2 py-2">
-                        {wordCloze.tokens.map((tok) => {
-                          if (!tok.masked) {
+                        {(() => {
+                          const wordKanjiContext = extractUniqueHanChars(currentCard.word);
+                          const isWordClozeRevealed = clozeResult !== null;
+
+                          return wordCloze.tokens.map((tok) => {
+                            const canClickKanji = isWordClozeRevealed && isHanKanjiChar(tok.char);
+
+                            if (!tok.masked) {
+                              if (canClickKanji) {
+                                return (
+                                  <button
+                                    key={tok.index}
+                                    type="button"
+                                    onClick={() =>
+                                      openKanjiPracticeModal(tok.char, wordKanjiContext)
+                                    }
+                                    title={`Tra cứu chữ ${tok.char}`}
+                                    aria-label={`Tra cứu chữ Kanji ${tok.char}`}
+                                    className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-400 flex items-center justify-center font-kanji text-3xl sm:text-4xl font-black text-slate-900 hover:text-teal-800 transition-colors cursor-pointer underline decoration-teal-300/70 decoration-2 underline-offset-4"
+                                  >
+                                    {tok.char}
+                                  </button>
+                                );
+                              }
+                              return (
+                                <span
+                                  key={tok.index}
+                                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center font-kanji text-3xl sm:text-4xl font-black text-slate-900"
+                                >
+                                  {tok.char}
+                                </span>
+                              );
+                            }
+
+                            if (canClickKanji) {
+                              return (
+                                <button
+                                  key={tok.index}
+                                  type="button"
+                                  onClick={() =>
+                                    openKanjiPracticeModal(tok.char, wordKanjiContext)
+                                  }
+                                  title={`Tra cứu chữ ${tok.char}`}
+                                  aria-label={`Tra cứu chữ Kanji ${tok.char}`}
+                                  className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-2 border-dashed flex items-center justify-center font-kanji text-3xl sm:text-4xl font-black transition-colors cursor-pointer underline decoration-current/60 decoration-2 underline-offset-4 ${
+                                    clozeResult === 'correct'
+                                      ? 'border-emerald-500 bg-emerald-50 hover:bg-emerald-100 text-emerald-800'
+                                      : 'border-rose-400 bg-rose-50 hover:bg-rose-100 text-rose-800'
+                                  }`}
+                                >
+                                  {tok.char}
+                                </button>
+                              );
+                            }
+
                             return (
                               <span
                                 key={tok.index}
-                                className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center font-kanji text-3xl sm:text-4xl font-black text-slate-900"
+                                className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-2 border-dashed flex items-center justify-center font-kanji text-3xl sm:text-4xl font-black ${
+                                  clozeResult === 'correct'
+                                    ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
+                                    : clozeResult === 'wrong'
+                                    ? 'border-rose-400 bg-rose-50 text-rose-800'
+                                    : 'border-teal-500 bg-teal-50/50 text-teal-700'
+                                }`}
                               >
-                                {tok.char}
+                                {isWordClozeRevealed ? tok.char : '？'}
                               </span>
                             );
-                          }
-
-                          return (
-                            <span
-                              key={tok.index}
-                              className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-2 border-dashed flex items-center justify-center font-kanji text-3xl sm:text-4xl font-black ${
-                                clozeResult === 'correct'
-                                  ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
-                                  : clozeResult === 'wrong'
-                                  ? 'border-rose-400 bg-rose-50 text-rose-800'
-                                  : 'border-teal-500 bg-teal-50/50 text-teal-700'
-                              }`}
-                            >
-                              {clozeResult !== null ? tok.char : '？'}
-                            </span>
-                          );
-                        })}
+                          });
+                        })()}
                       </div>
 
-                      <div className="space-y-1">
+                      <div className="space-y-1.5">
                         <p className="text-base sm:text-lg font-bold text-slate-900">
                           {currentCard.meaning}
                         </p>
-                        <div className="flex items-center justify-center flex-wrap gap-2 text-xs text-slate-500">
-                          {currentCard.hanViet && (
-                            <span className="font-bold uppercase text-slate-600">
-                              {currentCard.hanViet}
-                            </span>
-                          )}
-                          {showClozeReadingHint && currentCard.reading && (
-                            <span className="font-kanji font-semibold text-teal-700">
-                              · {currentCard.reading}
-                            </span>
-                          )}
-                        </div>
+                        {(clozeResult !== null || showClozeReadingHint) && (
+                          <div className="flex items-center justify-center flex-wrap gap-2 text-xs text-slate-500">
+                            {clozeResult !== null &&
+                              (currentCard.hanViet ||
+                                suggestWordHanViet(currentCard.word, enrichedDetails)) && (
+                                <span className="font-bold uppercase text-slate-600">
+                                  {currentCard.hanViet ||
+                                    suggestWordHanViet(currentCard.word, enrichedDetails)}
+                                </span>
+                              )}
+                            {(showClozeReadingHint || clozeResult !== null) &&
+                              currentCard.reading && (
+                                <span className="font-kanji font-semibold text-teal-700">
+                                  {clozeResult !== null ? '· ' : ''}
+                                  {currentCard.reading}
+                                </span>
+                              )}
+                          </div>
+                        )}
                       </div>
+
+                      {clozeResult !== null && (
+                        <KanjiBreakdownStrip
+                          text={currentCard.word}
+                          align="center"
+                          compact
+                          label="Phân tích Kanji (bấm để tra cứu):"
+                          className="pt-2"
+                        />
+                      )}
                     </div>
 
                     {/* Quick Character Chip Selection */}
@@ -1413,38 +1551,62 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                 ) : activeExample && activeExample.seg ? (
                   /* SENTENCE CLOZE (Anki {{c1::...}} style) */
                   <div className="space-y-5">
-                    <div className="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-                      <div className="text-xs font-bold text-teal-800 flex items-center gap-1.5">
-                        <Layers className="w-3.5 h-3.5" />
-                        <span>Cloze trong ngữ cảnh câu</span>
-                      </div>
-                      <div className="font-kanji text-xl sm:text-2xl font-bold text-slate-900 leading-relaxed">
-                        <span>{activeExample.seg.before}</span>
-                        <span
-                          className={`inline-flex items-center px-2.5 py-0.5 mx-1 rounded-lg border-2 ${
-                            sentenceClozeRevealed
-                              ? clozeResult === 'wrong'
-                                ? 'border-rose-400 bg-rose-50 text-rose-800'
-                                : 'border-emerald-500 bg-emerald-50 text-emerald-800'
-                              : 'border-dashed border-teal-500 bg-white text-teal-700'
-                          }`}
-                        >
-                          {sentenceClozeRevealed
-                            ? activeExample.seg.answer
-                            : activeExample.seg.hint
-                            ? `[ ${activeExample.seg.hint} ]`
-                            : '[ ... ]'}
-                        </span>
-                        <span>{activeExample.seg.after}</span>
-                      </div>
+                    {(() => {
+                      const sentenceKanjiContext = extractUniqueHanChars(activeExample.ex.jp);
+                      return (
+                        <div className="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                          <div className="text-xs font-bold text-teal-800 flex items-center gap-1.5">
+                            <Layers className="w-3.5 h-3.5" />
+                            <span>Cloze trong ngữ cảnh câu</span>
+                          </div>
+                          <div className="font-kanji text-xl sm:text-2xl font-bold text-slate-900 leading-relaxed">
+                            <InteractiveKanjiText
+                              text={activeExample.seg.before}
+                              stripCloze={false}
+                              interactive={sentenceClozeRevealed}
+                              contextCharsOverride={sentenceKanjiContext}
+                              kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
+                            />
+                            <span
+                              className={`inline-flex items-center px-2.5 py-0.5 mx-1 rounded-lg border-2 ${
+                                sentenceClozeRevealed
+                                  ? clozeResult === 'wrong'
+                                    ? 'border-rose-400 bg-rose-50 text-rose-800'
+                                    : 'border-emerald-500 bg-emerald-50 text-emerald-800'
+                                  : 'border-dashed border-teal-500 bg-white text-teal-700'
+                              }`}
+                            >
+                              {sentenceClozeRevealed ? (
+                                <InteractiveKanjiText
+                                  text={activeExample.seg.answer}
+                                  stripCloze={false}
+                                  contextCharsOverride={sentenceKanjiContext}
+                                  kanjiClassName="hover:text-teal-800 hover:bg-white/70 rounded px-0.5 transition-colors cursor-pointer underline decoration-current/60 underline-offset-4"
+                                />
+                              ) : activeExample.seg.hint ? (
+                                `[ ${activeExample.seg.hint} ]`
+                              ) : (
+                                '[ ... ]'
+                              )}
+                            </span>
+                            <InteractiveKanjiText
+                              text={activeExample.seg.after}
+                              stripCloze={false}
+                              interactive={sentenceClozeRevealed}
+                              contextCharsOverride={sentenceKanjiContext}
+                              kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
+                            />
+                          </div>
 
-                      <p className="text-xs sm:text-sm text-slate-700">{activeExample.ex.vi}</p>
-                      {showClozeReadingHint && currentCard.reading && (
-                        <p className="text-xs font-kanji text-teal-700 font-semibold">
-                          Gợi ý âm đọc: {currentCard.reading}
-                        </p>
-                      )}
-                    </div>
+                          <p className="text-xs sm:text-sm text-slate-700">{activeExample.ex.vi}</p>
+                          {showClozeReadingHint && currentCard.reading && (
+                            <p className="text-xs font-kanji text-teal-700 font-semibold">
+                              Gợi ý âm đọc: {currentCard.reading}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {!sentenceClozeRevealed ? (
                       <div className="space-y-3">
@@ -1475,25 +1637,32 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                       </div>
                     ) : (
                       <div className="space-y-3 pt-1">
-                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3 text-xs">
-                          <div>
-                            <strong className="font-kanji text-sm text-slate-900 mr-1.5">
-                              {currentCard.word}
-                            </strong>
-                            {currentCard.reading && (
-                              <span className="font-kanji text-teal-700 mr-1.5">
-                                ({currentCard.reading})
-                              </span>
-                            )}
-                            <span className="text-slate-700">· {currentCard.meaning}</span>
+                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex flex-wrap items-baseline gap-x-1.5">
+                              <strong className="font-kanji text-sm text-slate-900">
+                                <InteractiveKanjiText
+                                  text={currentCard.word}
+                                  stripCloze={false}
+                                  kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-2"
+                                />
+                              </strong>
+                              {currentCard.reading && (
+                                <span className="font-kanji text-teal-700">
+                                  ({currentCard.reading})
+                                </span>
+                              )}
+                              <span className="text-slate-700">· {currentCard.meaning}</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => speakJapanese(stripAnkiClozeTags(activeExample.ex.jp))}
+                              className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-teal-700 cursor-pointer shrink-0"
+                            >
+                              <Volume2 className="w-4 h-4" />
+                            </button>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => speakJapanese(stripAnkiClozeTags(activeExample.ex.jp))}
-                            className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-teal-700 cursor-pointer shrink-0"
-                          >
-                            <Volume2 className="w-4 h-4" />
-                          </button>
+                          <KanjiBreakdownStrip text={currentCard.word} compact />
                         </div>
 
                         {clozeResult !== null ? (
