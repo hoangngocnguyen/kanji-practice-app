@@ -1,6 +1,6 @@
-# ⛩️ Luyện Kanji Pro – Kanji Handwriting Practice & Real-Time Stroke Correction
+# ⛩️ Luyện Kanji Pro – Kanji Handwriting & Integrated Vocab SRS
 
-### *(Stroke Scoring & Correction · Radical Decomposition · SRS Flashcards & Anki · Live Arena & Friend Streaks · 2,136 Jōyō Kanji N5–N1)*
+### *(Real-Time Stroke Correction · Vocab SRS & Inline Kanji Lookup · 2,136 Jōyō Kanji N5–N1 · Cloud Sync & Anki · Live Arena & Friend Streaks)*
 
 [![Live App](https://img.shields.io/badge/App-Luy%E1%BB%87n%20Kanji%20Pro-0f766e.svg)](https://luyenkanji.vercel.app)
 [![React](https://img.shields.io/badge/React-19-blue.svg)](https://react.dev)
@@ -15,105 +15,90 @@
 
 ## 📖 Overview
 
-**Luyện Kanji Pro** is a specialized web and PWA platform centered on **stroke-by-stroke Japanese Kanji handwriting practice with real-time geometric error correction**. Powered by official **KanjiVG** stroke vectors, it pairs bidirectional handwriting evaluation with full-screen SRS flashcards (with Anki sync), **Friend Streaks & Streak Freezes**, multi-platform **Web Push PWA** notifications, real-time multiplayer Kanji battles, and **2,136 Jōyō Kanji** normalized against **KANJIDIC2**.
+**Luyện Kanji Pro** is a Japanese learning web & PWA platform combining **stroke-by-stroke Kanji handwriting practice with real-time error correction** and **Anki-style Vocabulary & Kanji SRS**. Learners can click any Kanji directly inside vocabulary words and example sentences to inspect strokes and radicals, sync decks seamlessly across devices, keep streaks with friends, and study offline.
 
 *(Xem tài liệu tiếng Việt tại [README.md](./README.md))*
 
 ---
 
-## 🌟 Key Features & Modules
+## 📌 Key Features
 
-### 1. Stroke-by-Stroke Handwriting Practice & Error Correction (`/kanji`)
-- **3 Writing Modes**: Ghost template tracing, **Blind writing** from memory, and **Freehand** multi-color calligraphy.
-- **2D Geometric Stroke Scoring & Correction**: Evaluates every hand-drawn stroke against KanjiVG ground truth using *Chamfer distance*, curve tangent direction, length ratios, and short-stroke tolerances across 3 strictness presets (*Easy, Normal, Strict*) — immediately flagging wrong stroke order, direction, or placement so learners can fix mistakes on the spot.
-- **Focused Writing UX**: Auto-collapsing floating toolbar on scroll, stroke-order animation, PNG/Google Docs export, and A4 printable practice worksheets (`/print`).
+### 1. Kanji Handwriting Practice & Stroke Correction (`/kanji`)
+- **3 Practice Modes:** Ghost template tracing, **Blind writing** from memory, and **Freehand** drawing.
+- **Per-Stroke Scoring:** Evaluates stroke order, direction, and geometry against KanjiVG across 3 presets (*Easy, Normal, Strict*) with instant visual correction.
+- **Study Exports:** Stroke-order animation, `ja-JP` speech playback, PNG/Google Docs export, and A4 printable worksheets (`/print`).
 
-### 2. Full-Screen SRS Flashcards & Anki Sync (`/decks`, `/decks/:folderId`)
-- **Google Drive-Style Folders**: Nested multi-level folder organization, batch Kanji/compound import, combined due-card reviews, and a dedicated **Mistake Bank**.
-- **4 Active Recall Modes**: `Flip Card` (full-bleed 40% fixed centered Kanji pane / 60% independently scrollable details pane), `Blind Write` (on-card handwriting check), `Listen`, and `Sentence Cloze`.
-- **Anki Compatibility & 365-Day Heatmap**: Configurable *Hard / Good / Easy* intervals, `.apkg` import/export, and a **365-day activity heatmap** showing both active study days and Streak Freeze protection days.
+### 2. 2,136 Jōyō Kanji & Multi-Way Lookup (`/levels`, `/search`, `/radicals`, `/compare`)
+- **Upgraded Level Lists:** Displays 3–4 common compound words with Kana, Sino-Vietnamese readings, Vietnamese meanings, audio, and compact example sentences across all **2,136 Jōyō Kanji** (KANJIDIC2-normalized).
+- **Targeted Drills:** 4 anti-leak Quiz modes, radical pairing, compound matching, mnemonics, and confusable-Kanji training.
+- **3,000+ Reverse & Canvas Search:** Look up Kanji by Sino-Vietnamese reading, meaning, On/Kun, **214 Kangxi Radicals**, or **hand-drawn canvas recognition**.
 
-### 3. Friend Streaks, Streak Freezes & Leaderboard (`/leaderboard`, `/invite/streak/:code`)
-- **Friend Streaks (up to 6 connections)**: Invite learners directly in-app or via shareable invite links (`/invite/streak/:code`) to maintain shared daily streaks (`Asia/Ho_Chi_Minh` timezone) and send study nudges.
-- **Streak Freeze Shield (start with 1 · max 2 held)**:
-  - **Auto-Save**: Automatically consumes 1 Freeze to protect a missed day (rendered in ice-blue across the 30-day strip and 365-day heatmap).
-  - **Rescue Friends**: Spend 1 personal Freeze to rescue a friend's streak before it breaks and trigger an instant notification.
-  - **Auto-Recharge**: Earn **+1 Streak Freeze** after every **10 consecutive study days**.
+### 3. Vocabulary Decks & Inline Kanji Analysis (`/vocab`, `/vocab/:folderId`)
+- **Structured Decks & Quick Import:** Multi-level folders linkable to Kanji lessons, batch/JSON import, and Anki Cloze syntax (`{{c1::...}}`).
+- **4 Study Modes:** `SRS Flashcard`, `Quiz` (3 directions with locked A/B/C/D option order on reveal), `Fill-in-the-Blank`, and `Anki Cloze` (word & sentence), with audio playback for both words and example sentences.
+- **Clickable Kanji Breakdown:** Reveals Sino-Vietnamese constituent chips and lets you click any Kanji inside main words or example sentences to inspect stroke order (spoiler-free until flipped or answered).
 
-### 4. Multi-Platform Notifications & Web Push PWA
-- **Desktop Bell & Avatar Notification Tab**:
-  - **Header Bell Popover**: Unread counter badge, *All / Unread* filter, mark as read / mark all read, delete, and deep-link navigation.
-  - **Avatar Dropdown Tabs**: Segmented *Account | Notifications* tabs for mobile and desktop, synced live via **Supabase Realtime (`postgres_changes`)**.
-- **Arrival Banners & Background Web Push**: Non-blocking arrival/live notification banners plus **VAPID Web Push** via a custom Workbox Service Worker (`src/sw.ts`) for background alerts even when the browser is closed, backed by a daily **Vercel Cron** study reminder at `20:00` VN time.
+### 4. Home Dashboard, Unified SRS & Cloud Sync (`/`, `/decks`)
+- **Home Command Strip:** Surfaces due cards (Kanji + Vocab), active mistakes, current streak, and a one-click **Review Now** hub.
+- **Shared SRS & Mistake Bank:** Unified *Hard / Good / Easy* interval settings across Kanji and Vocab, dedicated weak-item queues, and a **365-day activity heatmap**.
+- **Unified Cloud Sync & Anki:** Two-way auto-sync covering Profile, Kanji, and Vocabulary on entry/exit or manual trigger, with `.apkg` import/export and conflict resolution.
 
-### 5. Real-Time Multiplayer Kanji Arena (`/arena`)
-- **1v1 & Group Matches**: Create custom rooms or join friends instantly with a 6-character invite code.
-- **Custom Quiz Library**: Build, edit, and safely delete custom question sets from personal decks or JLPT levels with server-side answer redaction and live leaderboards.
+### 5. Friend Streaks, Streak Freezes & Reminders (`/leaderboard`, `/invite/streak/:code`)
+- **Friend Streaks & Freezes:** Connect with up to 6 study partners (`Asia/Ho_Chi_Minh` timezone), auto-freeze missed days, rescue friends' streaks, and earn +1 Freeze every 10 consecutive study days.
+- **Reminders & Web Push PWA:** Configurable in-app streak reminders, Realtime notification bell (`Supabase Realtime`), and background VAPID Web Push with daily scheduled nudges.
 
-### 6. KANJIDIC2-Normalized 2,136 Jōyō Kanji & Reverse Handwriting Search (`/levels`, `/search`, `/radicals`, `/compare`)
-- **Modern Japanese-Vietnamese Meanings**: All **2,136 Jōyō Kanji** and compound lookup entries are aligned with **KANJIDIC2** to prioritize modern Japanese usage and remove misleading archaic/Simplified Chinese glosses.
-- **4-Mode Quizzes & Drills**: Anti-leak quizzes, radical matching, compound word pairing, visual mnemonics, and confusable character training.
-- **3,000+ Reverse Search & Drawing Pad**: Search by Sino-Vietnamese reading, Vietnamese meaning, On/Kun, stroke count, **214 Kangxi Radicals**, side-by-side comparison (`/compare`), or **draw unknown Kanji on canvas** to identify and practice writing immediately.
+### 6. Live Kanji Arena & Community Sharing (`/arena`, `/shares`, `/share/:slug`)
+- **Multiplayer Arena:** Create 1v1 or group rooms via 6-character invite codes using custom or JLPT question sets with live leaderboards.
+- **Public Deck Sharing:** Share both **Kanji** and **Vocabulary** decks with interactive Kanji preview, likes, creator follows (`/u/:userId`), and one-click saving to personal decks.
 
-### 7. Smart Google Profiles & Japanese Toolkit
-- **Google OAuth & Profile Sync (`/profile`, `/u/:userId`, `/shares`)**: Automatically syncs Google avatar and `full_name` (cleaning legacy Gmail-prefix names while **always preserving user-customized display names**), backed by PostgreSQL RLS and offline-first `localStorage`.
-- **Utilities & Offline PWA**: Romaji-to-Kanji IME & image OCR (`Tesseract.js`) at `/input`, `/romaji`, AI `/translate`, `/converter`, `/print`, Chrome Extension (`/extension`), `/history`, `/guide`, and offline-cached KanjiVG SVG strokes.
+### 7. Google Profiles, Japanese Toolkit & Chrome Extension (`/profile`, `/extension`)
+- **Google OAuth & Offline PWA:** Preserves custom display names, syncs avatars, and caches KanjiVG strokes for offline study.
+- **Utilities & Extension v3.1.0:** Romaji-to-Kanji IME (`/input`), image OCR (`Tesseract.js`), `/romaji` reader, AI `/translate`, `/converter`, and **Chrome Extension v3.1.0** for instant on-page Kanji/Vocab lookup and deck saving.
 
 ---
 
 ## 🛠️ Core Stack
 
-- **Frontend**: React 19, TypeScript 5.8, Vite 8, Tailwind CSS v4, Lucide Icons, Motion
-- **Routing & SEO**: React Router DOM v7 (`RouteMetaManager`, OpenGraph/Twitter Cards, Schema.org `WebSite` / `WebApplication` / `FAQPage`, `sitemap.xml`)
-- **Backend & Cron**: Node.js + Express 5 (`server.ts`) & Vercel Serverless Functions (`/api/*`, Vercel Cron daily reminder)
-- **Database, Auth & Realtime**: Offline-first `localStorage` + Supabase Auth (Google OAuth & Email) + PostgreSQL RLS + RPC + Realtime `postgres_changes`
-- **Push & Offline PWA**: `vite-plugin-pwa` (`injectManifest` + custom `src/sw.ts` Workbox), `web-push` (VAPID)
-- **Graphics, OCR & AI**: KanjiVG SVG Vector Paths, HTML5 Canvas, Tesseract.js WebAssembly OCR, JSZip (`.apkg`), Google `@google/genai` SDK, Web Speech API (`ja-JP`)
+- **Frontend & PWA:** React 19, TypeScript 5.8, Vite 8, Tailwind CSS v4, React Router v7, Lucide Icons, `vite-plugin-pwa`
+- **Backend & Push:** Node.js + Express 5 (`server.ts`), Vercel Serverless Functions (`/api/*`), `web-push` (VAPID) & Vercel Cron
+- **Database & Realtime:** Offline-first `localStorage` + Supabase Auth (Google OAuth/Email), PostgreSQL RLS, RPC & Realtime
+- **Graphics, OCR & AI:** KanjiVG SVG, HTML5 Canvas, Tesseract.js OCR, JSZip (`.apkg`), Google `@google/genai` SDK, Web Speech API
 
 ---
 
-## 🚀 Getting Started
+## 🚀 Quick Start
 
 ### 1. Local Setup
 ```bash
-# Clone repository
 git clone https://github.com/your-username/luyen-kanji.git
 cd luyen-kanji
-
-# Install dependencies
 npm install
-
-# Copy environment template
 cp .env.example .env
-
-# Start development server (Port 3000)
-npm run dev
-
-# Type-check & build for production
-npm run lint
-npm run build
+npm run dev        # Start dev server on Port 3000
+npm run lint && npm run build
 ```
 
 ### 2. Environment Variables (`.env.example`)
-- **AI Translation**: `GEMINI_API_KEY`
-- **Supabase Frontend & Backend**: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`
-- **Web Push PWA & Cron (VAPID)**: Generate keys with `npx web-push generate-vapid-keys`, then set `VITE_VAPID_PUBLIC_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, and `CRON_SECRET`.
-*(Without cloud keys, core handwriting practice, stroke error checking, dictionary search, and SRS flashcards work offline-first via `localStorage`).*
+- **AI Translation:** `GEMINI_API_KEY`
+- **Supabase (Frontend & Backend):** `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`
+- **Web Push & Cron:** `VITE_VAPID_PUBLIC_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET` *(generate VAPID keys via `npx web-push generate-vapid-keys`; core study features run offline without cloud keys)*.
 
 ### 3. Supabase Database Migrations
-Run the SQL migration scripts in `/docs` inside **Supabase SQL Editor** in order:
-1. `docs/supabase_decks_schema.sql` — Profiles, folders & SRS decks
-2. `docs/supabase_community_migration.sql` — Community deck sharing, likes & follows
-3. `docs/supabase_mistakes_heatmap_migration.sql` — Mistake Bank & study sync
-4. `docs/supabase_study_streak_migration.sql` — Individual study streaks & history
+Run the SQL scripts in `/docs` in **Supabase SQL Editor** in order:
+1. `docs/supabase_decks_schema.sql` — Profiles, folders & Kanji SRS decks
+2. `docs/supabase_community_migration.sql` — Public deck sharing, likes & follows
+3. `docs/supabase_mistakes_heatmap_migration.sql` — Kanji Mistake Bank & study sync
+4. `docs/supabase_study_streak_migration.sql` — Study streaks & daily history
 5. `docs/supabase_arena_migration.sql` — 1v1 & group Kanji Arena rooms
-6. `docs/supabase_google_profile_fix_migration.sql` — Google `full_name` & avatar synchronization
-7. `docs/supabase_friend_streak_notifications_migration.sql` — Friend Streaks (6-slot atomic RPC cap), Streak Freezes, Realtime `notifications` & `push_subscriptions`
+6. `docs/supabase_google_profile_fix_migration.sql` — Google profile name & avatar sync
+7. `docs/supabase_friend_streak_notifications_migration.sql` — Friend Streaks, Streak Freezes, Realtime notifications & Web Push
+8. `docs/supabase_vocab_sync_migration.sql` — Vocabulary folders, cards & Cloud sync
+9. `docs/supabase_stage1_upgrade_migration.sql` — Vocab Mistake Bank, shared SRS config, reminders & public Vocab sharing
 
 ---
 
 ## 📚 Credits & License
 
-- **MIT License**: Open-source application codebase.
-- **KanjiVG**: Kanji stroke order vector dataset by Ulrich Apel et al. (CC BY-SA 3.0).
-- **KANJIDIC2 / EDRDG & Tatoeba Corpus**: Modern Japanese Kanji gloss normalization and bilingual example sentences (CC BY-SA / CC BY 2.0 FR).
+- **MIT License:** Application source code.
+- **KanjiVG:** Kanji stroke-order vector dataset (CC BY-SA 3.0).
+- **KANJIDIC2 / EDRDG & Tatoeba Corpus:** Modern Kanji gloss normalization and bilingual example sentences (CC BY-SA / CC BY 2.0 FR).
