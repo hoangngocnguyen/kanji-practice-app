@@ -23,7 +23,6 @@ import {
   Swords,
   Home,
   BookMarked,
-  Volume2,
   LucideIcon,
 } from 'lucide-react';
 import { useKanji } from '../context/KanjiContext';
@@ -180,17 +179,11 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
         },
         {
           to: '/radicals',
+          matchExact: ['/pronunciation'],
           label: 'Bộ thủ & Ghép chữ',
           icon: Layers3,
           badge: 214,
           desc: 'Ghép chữ theo bộ & 214 Bộ thủ',
-        },
-        {
-          to: '/pronunciation',
-          label: 'Phát âm & Quiz',
-          icon: Volume2,
-          badge: null,
-          desc: 'Quy luật Hán-Việt ↔ ON/KUN & Quiz',
         },
         {
           to: '/compare',
@@ -464,6 +457,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                   <div className={`space-y-1 ${!effectiveCollapsed ? 'mt-1' : ''}`}>
                     {group.items.map((item) => {
                       const Icon = item.icon;
+                      const routeMatched = doesItemMatchPath(item, location.pathname);
 
                       return (
                         <NavLink
@@ -475,21 +469,25 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                           }}
                           onMouseEnter={(e) => showCollapsedTooltip(e, item.label, item.badge)}
                           onMouseLeave={hideCollapsedTooltip}
-                          className={({ isActive }) => `w-full group relative flex items-center ${
-                            effectiveCollapsed ? 'justify-center px-2 py-2' : 'gap-3 px-3 py-2.5'
-                          } rounded-xl text-xs sm:text-[13px] transition-all cursor-pointer ${
-                            isActive
-                              ? 'bg-teal-700 text-white font-bold shadow-xs'
-                              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 font-medium'
-                          }`}
+                          className={({ isActive }) => {
+                            const active = isActive || routeMatched;
+                            return `w-full group relative flex items-center ${
+                              effectiveCollapsed ? 'justify-center px-2 py-2' : 'gap-3 px-3 py-2.5'
+                            } rounded-xl text-xs sm:text-[13px] transition-all cursor-pointer ${
+                              active
+                                ? 'bg-teal-700 text-white font-bold shadow-xs'
+                                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 font-medium'
+                            }`;
+                          }}
                           aria-label={item.label}
                         >
                           {({ isActive }) => {
+                            const active = isActive || routeMatched;
                             return (
                               <>
                                 <Icon
                                   className={`w-4 h-4 sm:w-5 sm:h-5 shrink-0 transition-transform group-hover:scale-110 ${
-                                    isActive
+                                    active
                                       ? 'text-white'
                                       : 'text-slate-500 group-hover:text-teal-700'
                                   }`}
@@ -501,7 +499,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                                     {item.badge !== null && (
                                       <span
                                         className={`ml-2 px-1.5 py-0.5 text-[10px] font-bold rounded-full shrink-0 tabular-nums ${
-                                          isActive
+                                          active
                                             ? 'bg-white/20 text-white'
                                             : 'bg-slate-100 text-slate-600 group-hover:bg-teal-100 group-hover:text-teal-800'
                                         }`}

@@ -1,9 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpen,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Columns3,
   FolderPlus,
   GitBranch,
@@ -39,6 +41,17 @@ interface RadicalWorkshopPanelProps {
   initialRadical?: string | null;
   initialKanji?: string | null;
   onInspectKanji?: (kanji: string) => void;
+}
+
+function formatHanVietLabel(raw?: string): string {
+  if (!raw) return '';
+  const firstToken = raw.split(/[,;/]/)[0].trim();
+  if (!firstToken) return '';
+  return firstToken
+    .toLowerCase()
+    .split(/\s+/)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
 }
 
 function getRikushoLabel(type: RikushoType): string {
@@ -112,6 +125,10 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
     };
   } | null>(null);
   const [isSavingSrs, setIsSavingSrs] = useState(false);
+
+  const assemblyRailRef = useRef<HTMLDivElement | null>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
 
   useEffect(() => {
     if (!targetFolderId && folders.length > 0) {
@@ -375,44 +392,144 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
   const builderFamily =
     browserMode === 'stem' ? activeStemFamily : activeMemberOrDynamic.stemFamily;
 
+  const updateScrollControls = useCallback(() => {
+    const el = assemblyRailRef.current;
+    if (!el) {
+      setCanScrollLeft(false);
+      setCanScrollRight(false);
+      return;
+    }
+    setCanScrollLeft(el.scrollLeft > 2);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  }, []);
+
+  const scrollAssemblyRail = useCallback((direction: 'left' | 'right') => {
+    const el = assemblyRailRef.current;
+    if (!el) return;
+    const offset = Math.max(140, Math.round(el.clientWidth * 0.7));
+    el.scrollBy({
+      left: direction === 'left' ? -offset : offset,
+      behavior: 'smooth',
+    });
+  }, []);
+
+  useEffect(() => {
+    const rafId = requestAnimationFrame(updateScrollControls);
+    window.addEventListener('resize', updateScrollControls);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', updateScrollControls);
+    };
+  }, [updateScrollControls, builderFamily?.stem, builderFamily?.members.length]);
+
+  useEffect(() => {
+    const el = assemblyRailRef.current;
+    if (!el) return;
+    const activeBtn = el.querySelector<HTMLElement>(
+      `[data-assembly-kanji="${activeKanji}"]`
+    );
+    if (activeBtn) {
+      activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+    }
+    const timer = window.setTimeout(updateScrollControls, 220);
+    return () => window.clearTimeout(timer);
+  }, [activeKanji, updateScrollControls]);
+
+  const hasAssemblyOverflow = canScrollLeft || canScrollRight;
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       {/* ZONE 1: STAGE GHÉP CHỮ (7 cols) */}
       <div className="lg:col-span-7 space-y-4">
         <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-5">
-          {/* Compact Assembly Strip */}
+          {/* Single-Row Pinned Stem + Horizontal Scroll Radical Selector */}
           {builderFamily && (
-            <div className="flex flex-wrap items-center gap-2 pb-4 border-b border-slate-100">
-              <span className="px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 font-kanji text-base font-black shrink-0">
-                {builderFamily.stem}
-              </span>
+            <div className="flex items-center gap-2 pb-4 border-b border-slate-100">
+              <div className="px-3 py-1.5 min-w-[56px] rounded-xl bg-sky-50 border border-sky-200 text-center shrink-0">
+                <span className="block font-kanji text-base font-black text-sky-900 leading-tight">
+                  {builderFamily.stem}
+                </span>
+                <span className="block text-[11px] font-bold text-sky-700 leading-tight mt-0.5">
+                  {formatHanVietLabel(builderFamily.stemHanViet) || builderFamily.stem}
+                </span>
+              </div>
+
               <Plus className="w-4 h-4 text-slate-400 shrink-0" />
-              <div className="flex flex-wrap gap-1.5 flex-1">
-                {builderFamily.members.map((member) => {
-                  const isCurrent = member.kanji === activeKanji;
-                  return (
-                    <button
-                      key={member.kanji}
-                      type="button"
-                      onClick={() => setActiveKanji(member.kanji)}
-                      className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
-                        isCurrent
-                          ? 'bg-teal-700 border-teal-700 text-white shadow-2xs'
-                          : 'bg-slate-50 hover:bg-teal-50/70 border-slate-200 hover:border-teal-300 text-slate-800'
-                      }`}
-                    >
-                      <span
-                        className={`font-kanji text-base font-black ${
-                          isCurrent ? 'text-white' : 'text-emerald-700'
+
+              <div className="flex items-center gap-1 flex-1 min-w-0">
+                {hasAssemblyOverflow && (
+                  <button
+                    type="button"
+                    onClick={() => scrollAssemblyRail('left')}
+                    disabled={!canScrollLeft}
+                    aria-label="Cuộn sang trái"
+                    className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
+                      canScrollLeft
+                        ? 'bg-white hover:bg-teal-50 border-slate-200 hover:border-teal-300 text-slate-700 hover:text-teal-800 cursor-pointer'
+                        : 'bg-slate-50 border-slate-200 text-slate-300 cursor-default'
+                    }`}
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                )}
+
+                <div
+                  ref={assemblyRailRef}
+                  onScroll={updateScrollControls}
+                  className="flex flex-nowrap items-center gap-1.5 overflow-x-auto scroll-smooth [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden flex-1 min-w-0"
+                >
+                  {builderFamily.members.map((member) => {
+                    const isCurrent = member.kanji === activeKanji;
+                    const semHv = formatHanVietLabel(member.semanticHanViet) || member.semanticPart;
+                    const kanjiHv = formatHanVietLabel(member.hanViet) || member.kanji;
+                    const stemHv = formatHanVietLabel(builderFamily.stemHanViet) || builderFamily.stem;
+                    return (
+                      <button
+                        key={member.kanji}
+                        data-assembly-kanji={member.kanji}
+                        type="button"
+                        onClick={() => setActiveKanji(member.kanji)}
+                        title={`${semHv} + ${stemHv} → ${member.kanji} (${kanjiHv})`}
+                        className={`px-3 py-1.5 min-w-[56px] rounded-xl border text-center transition-colors cursor-pointer flex flex-col items-center justify-center shrink-0 ${
+                          isCurrent
+                            ? 'bg-teal-700 border-teal-700 text-white shadow-2xs'
+                            : 'bg-slate-50 hover:bg-teal-50/70 border-slate-200 hover:border-teal-300 text-slate-800'
                         }`}
                       >
-                        {member.semanticPart}
-                      </span>
-                      <span className={isCurrent ? 'text-teal-100' : 'text-slate-400'}>→</span>
-                      <span className="font-kanji text-base font-black">{member.kanji}</span>
-                    </button>
-                  );
-                })}
+                        <span
+                          className={`font-kanji text-base font-black leading-tight ${
+                            isCurrent ? 'text-white' : 'text-emerald-700'
+                          }`}
+                        >
+                          {member.semanticPart}
+                        </span>
+                        <span
+                          className={`text-[11px] font-semibold leading-tight mt-0.5 whitespace-nowrap ${
+                            isCurrent ? 'text-teal-100' : 'text-slate-600'
+                          }`}
+                        >
+                          {semHv}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {hasAssemblyOverflow && (
+                  <button
+                    type="button"
+                    onClick={() => scrollAssemblyRail('right')}
+                    disabled={!canScrollRight}
+                    aria-label="Cuộn sang phải"
+                    className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
+                      canScrollRight
+                        ? 'bg-white hover:bg-teal-50 border-slate-200 hover:border-teal-300 text-slate-700 hover:text-teal-800 cursor-pointer'
+                        : 'bg-slate-50 border-slate-200 text-slate-300 cursor-default'
+                    }`}
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -641,11 +758,11 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
       <div className="lg:col-span-5">
         <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
           {/* Concise Mode Toggle */}
-          <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200">
+          <div className="grid grid-cols-2 gap-0.5 p-0.5 bg-slate-100 rounded-lg border border-slate-200">
             <button
               type="button"
               onClick={() => setBrowserMode('stem')}
-              className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-md text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                 browserMode === 'stem'
                   ? 'bg-teal-700 text-white shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -657,7 +774,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
             <button
               type="button"
               onClick={() => setBrowserMode('radical')}
-              className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-md text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                 browserMode === 'radical'
                   ? 'bg-teal-700 text-white shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'

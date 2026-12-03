@@ -96,8 +96,8 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
   return (
     <div className="max-w-3xl mx-auto space-y-5">
       {/* Compact Controls Toolbar */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200 w-fit">
+      <div className="bg-white rounded-2xl border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-lg border border-slate-200 w-fit">
           {QUIZ_MODES.map((m) => {
             const active = mode === m.id;
             return (
@@ -105,7 +105,7 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
                 key={m.id}
                 type="button"
                 onClick={() => setMode(m.id)}
-                className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-md text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
                   active
                     ? 'bg-teal-700 text-white shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -124,7 +124,7 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
                 key={lv}
                 type="button"
                 onClick={() => setJlptFilter(lv)}
-                className={`min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
                   jlptFilter === lv
                     ? 'bg-teal-700 text-white'
                     : 'bg-slate-100 text-slate-600 hover:bg-teal-50 hover:text-teal-800'
@@ -138,7 +138,7 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
           <button
             type="button"
             onClick={() => startNewRound(mode, jlptFilter)}
-            className="min-h-[34px] px-3 py-1 rounded-lg bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Đổi câu</span>

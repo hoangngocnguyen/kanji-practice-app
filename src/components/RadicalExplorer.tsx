@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpen,
@@ -25,6 +25,7 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
   onSelectKanji,
   onClose,
 }) => {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const tabParam = searchParams.get('tab');
@@ -151,39 +152,47 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
   return (
     <div className="max-w-7xl mx-auto w-full space-y-5 pb-10 animate-in fade-in duration-150">
       {/* Compact Header & 2-Tab Switcher */}
-      <div className="bg-white rounded-2xl border border-slate-200 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+      <div className="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
           Bộ Thủ & Ghép Chữ
         </h1>
 
-        <div className="flex items-center gap-1.5">
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-lg border border-slate-200">
             <button
               type="button"
               onClick={() => handleSwitchTab('workshop')}
-              className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === 'workshop'
                   ? 'bg-teal-700 text-white shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Layers3 className="w-4 h-4 shrink-0" />
+              <Layers3 className="w-3.5 h-3.5 shrink-0" />
               <span>Ghép chữ</span>
             </button>
 
             <button
               type="button"
               onClick={() => handleSwitchTab('map214')}
-              className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === 'map214'
                   ? 'bg-teal-700 text-white shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Grid className="w-4 h-4 shrink-0" />
+              <Grid className="w-3.5 h-3.5 shrink-0" />
               <span>214 Bộ thủ</span>
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={() => navigate('/pronunciation?tab=rules')}
+            className="px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Mẹo phát âm Kanji
+          </button>
 
           {onClose && (
             <button

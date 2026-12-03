@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  ArrowLeft,
   ArrowRight,
   BookOpen,
   Layers3,
@@ -193,35 +194,46 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
   return (
     <div className="max-w-6xl mx-auto w-full space-y-5 pb-10 animate-in fade-in duration-150">
       {/* Compact Header */}
-      <div className="bg-white rounded-2xl border border-slate-200 px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-          Phát Âm & Quiz
-        </h1>
+      <div className="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => navigate('/radicals')}
+            className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200 hover:border-teal-200 text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+            <span>Bộ thủ</span>
+          </button>
 
-        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200 w-fit">
+          <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
+            Mẹo Phát Âm Kanji
+          </h1>
+        </div>
+
+        <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-lg border border-slate-200 w-fit">
           <button
             type="button"
             onClick={() => handleSwitchTab('rules')}
-            className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
               activeTab === 'rules'
                 ? 'bg-teal-700 text-white shadow-2xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <BookOpen className="w-4 h-4 shrink-0" />
+            <BookOpen className="w-3.5 h-3.5 shrink-0" />
             <span>Quy luật âm</span>
           </button>
 
           <button
             type="button"
             onClick={() => handleSwitchTab('quiz')}
-            className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
               activeTab === 'quiz'
                 ? 'bg-teal-700 text-white shadow-2xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <Puzzle className="w-4 h-4 shrink-0" />
+            <Puzzle className="w-3.5 h-3.5 shrink-0" />
             <span>Luyện Quiz</span>
           </button>
         </div>
