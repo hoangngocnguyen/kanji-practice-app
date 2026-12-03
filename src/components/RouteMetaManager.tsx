@@ -66,9 +66,14 @@ const ROUTE_SEO_MAP: Record<string, RouteSeoMeta> = {
       'Kết nối Streak bạn bè tối đa 6 người, dùng Băng Streak bảo vệ hoặc cứu chuỗi học cho bạn bè và theo dõi bảng xếp hạng cộng đồng mỗi ngày.',
   },
   '/radicals': {
-    title: '214 Bộ Thủ Khang Hy & Cấu Tạo Kanji | Luyện Kanji Pro',
+    title: 'Bộ Thủ & Ghép Chữ Kanji | Luyện Kanji Pro',
     description:
-      'Tra cứu 214 bộ thủ Khang Hy chuẩn kèm ý nghĩa, phiên âm và sơ đồ bóc tách cấu trúc giúp ghi nhớ chữ Kanji nhanh và logic hơn.',
+      'Học Kanji theo xưởng lắp ghép bộ thủ, cây họ thanh phù và bản đồ 214 bộ thủ Khang Hy.',
+  },
+  '/pronunciation': {
+    title: 'Phát Âm & Quiz Kanji | Luyện Kanji Pro',
+    description:
+      'Tra cứu quy luật chuyển âm Hán-Việt sang Onyomi, phân biệt cách đọc ON/KUN và luyện Mini-Quiz phản xạ.',
   },
   '/compare': {
     title: 'So Sánh Các Chữ Kanji Dễ Nhầm Lẫn | Luyện Kanji Pro',

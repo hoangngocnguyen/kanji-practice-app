@@ -42,6 +42,7 @@ import { fetchKanjiSvg, saveKanjiSvgToCache } from '../utils/kanji';
 import { KanjiGridOverlay } from './KanjiGridOverlay';
 import { KanjiRadicalTree } from './KanjiRadicalTree';
 import { MnemonicStoryCard } from './MnemonicStoryCard';
+import { PracticeDecoderPanel } from './PracticeDecoderPanel';
 import { getKanjiDecomposition } from '../data/radicalsData';
 import { fetchAndDecomposeKanji } from '../utils/kanjiSubElementParser';
 import { KanjiDecomposition } from '../types/radical';
@@ -978,6 +979,22 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                 )}
               </div>
 
+              {/* Phonology Decoder Rule Summary (Offline Rule Engine) */}
+              <PracticeDecoderPanel
+                mode="phonology"
+                kanji={item.kanji}
+                hanViet={
+                  detail?.hanViet ||
+                  SINO_VIETNAMESE_MAP[item.kanji] ||
+                  getKanjiInfo(item.kanji)?.hanViet
+                }
+                onReadings={detail?.on}
+                kunReadings={detail?.kun}
+                primaryRadicalChar={decomposition?.directComponents?.[0]?.radical || decomposition?.components?.[0]?.radical}
+                onSelectNestedKanji={(k) => openNestedKanji(k)}
+                onCloseModal={onClose}
+              />
+
               {/* Compound Words Examples */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -1152,6 +1169,23 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                   <MnemonicStoryCard
                     decomposition={decomposition}
                     meaning={detail?.meanings?.join(', ')}
+                  />
+                  <PracticeDecoderPanel
+                    mode="family"
+                    kanji={item.kanji}
+                    hanViet={
+                      detail?.hanViet ||
+                      SINO_VIETNAMESE_MAP[item.kanji] ||
+                      getKanjiInfo(item.kanji)?.hanViet
+                    }
+                    onReadings={detail?.on}
+                    kunReadings={detail?.kun}
+                    primaryRadicalChar={
+                      decomposition.directComponents?.[0]?.radical ||
+                      decomposition.components?.[0]?.radical
+                    }
+                    onSelectNestedKanji={(k) => openNestedKanji(k)}
+                    onCloseModal={onClose}
                   />
                 </>
               ) : (

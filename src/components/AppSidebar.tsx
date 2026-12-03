@@ -23,6 +23,7 @@ import {
   Swords,
   Home,
   BookMarked,
+  Volume2,
   LucideIcon,
 } from 'lucide-react';
 import { useKanji } from '../context/KanjiContext';
@@ -179,10 +180,17 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
         },
         {
           to: '/radicals',
-          label: '214 Bộ thủ Khang Hy',
+          label: 'Bộ thủ & Ghép chữ',
           icon: Layers3,
           badge: 214,
-          desc: 'Phân tích cấu trúc chữ Hán',
+          desc: 'Ghép chữ theo bộ & 214 Bộ thủ',
+        },
+        {
+          to: '/pronunciation',
+          label: 'Phát âm & Quiz',
+          icon: Volume2,
+          badge: null,
+          desc: 'Quy luật Hán-Việt ↔ ON/KUN & Quiz',
         },
         {
           to: '/compare',

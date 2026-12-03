@@ -43,6 +43,7 @@ import { RomajiReaderView } from './components/RomajiReaderView';
 import { TranslationView } from './components/TranslationView';
 import { RomajiConverterView } from './components/RomajiConverterView';
 import { RadicalExplorer } from './components/RadicalExplorer';
+import { PronunciationPage } from './components/pronunciation/PronunciationPage';
 import { RecentlyViewedKanji } from './components/RecentlyViewedKanji';
 import { UserGuideView } from './components/UserGuideView';
 import { PracticeModal } from './components/PracticeModal';
@@ -186,6 +187,10 @@ function AppLayout() {
               <Route
                 path="/radicals"
                 element={<RadicalExplorer onSelectKanji={handleSelectRecentKanji} />}
+              />
+              <Route
+                path="/pronunciation"
+                element={<PronunciationPage onSelectKanji={handleSelectRecentKanji} />}
               />
               <Route path="/compare" element={<KanjiCompareView />} />
               <Route path="/print" element={<KanjiPrintView />} />
