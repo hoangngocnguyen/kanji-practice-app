@@ -15,13 +15,31 @@ export type PhoneticRuleCategory =
 export interface PhoneticRuleMatch {
   hanVietToken: string;
   onReading: string;
+  hiraganaOn: string;
   romajiOn: string;
+  macronRomajiOn: string;
   category: PhoneticRuleCategory;
   categoryLabel: string;
   confidence: PhoneticConfidence;
   confidenceLabel: string;
   formula: string;
   explanation: string;
+  step1Onset: {
+    groupNumber: number;
+    hvOnset: string;
+    jpTarget: string;
+    jpUsed: string;
+    note: string;
+  };
+  step2Rhyme: {
+    groupNumber: number;
+    hvRhyme: string;
+    jpEnding: string;
+    jpUsed: string;
+    note: string;
+  };
+  step3Assembly: string;
+  matchedClusterId?: string;
 }
 
 export interface OnKunUsageTip {

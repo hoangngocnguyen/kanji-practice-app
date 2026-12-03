@@ -92,7 +92,7 @@ export const PracticeDecoderPanel: React.FC<PracticeDecoderPanelProps> = ({
         {match ? (
           <div className="space-y-1">
             <p className="font-mono text-xs sm:text-sm font-extrabold text-slate-900 tabular-nums">
-              {match.formula}
+              {match.step3Assembly}
             </p>
             <p className="text-xs text-slate-600 leading-relaxed">{match.explanation}</p>
           </div>
@@ -102,7 +102,7 @@ export const PracticeDecoderPanel: React.FC<PracticeDecoderPanelProps> = ({
 
         {phonology.usageTip.soundChangeAlert && (
           <p className="text-[11px] text-amber-900 bg-amber-50/90 border border-amber-200 rounded-lg px-2.5 py-1.5 leading-relaxed">
-            <strong>Biến âm:</strong> {phonology.usageTip.soundChangeAlert}
+            <strong>Mẹo ghép từ:</strong> {phonology.usageTip.soundChangeAlert}
           </p>
         )}
       </div>

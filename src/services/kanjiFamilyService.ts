@@ -14,7 +14,11 @@ import {
   PhoneticStemFamily,
   RadicalFamilyProfile,
 } from '../types/kanjiDecoder';
-import { analyzeKanjiPhonology } from '../utils/kanjiPhonologyEngine';
+import {
+  analyzeKanjiPhonology,
+  formatKanaMacronRomaji,
+  katakanaToHiragana,
+} from '../utils/kanjiPhonologyEngine';
 import { CJK_RADICAL_VARIANTS } from '../utils/kanjiSubElementParser';
 import { JlptLevel, KanjiCatalogEntry } from './kanjiLevelService';
 
@@ -258,6 +262,7 @@ export function generateDecoderQuizQuestions(
       hv: string;
       meaning: string;
       correctOn: string;
+      macronRomaji: string;
       formula: string;
       explanation: string;
       ruleLabel: string;
@@ -283,10 +288,11 @@ export function generateDecoderQuizQuestions(
         kanji,
         hv: analysis.bestMatch.hanVietToken,
         meaning,
-        correctOn: analysis.bestMatch.onReading,
-        formula: analysis.bestMatch.formula,
+        correctOn: analysis.bestMatch.hiraganaOn,
+        macronRomaji: analysis.bestMatch.macronRomajiOn,
+        formula: analysis.bestMatch.step3Assembly,
         explanation: analysis.bestMatch.explanation,
-        ruleLabel: analysis.bestMatch.categoryLabel,
+        ruleLabel: `Đầu ${analysis.bestMatch.step1Onset.hvOnset} + Vần ${analysis.bestMatch.step2Rhyme.hvRhyme}`,
         jlpt,
       });
     };
@@ -308,12 +314,21 @@ export function generateDecoderQuizQuestions(
     const pool = shuffleArray(filtered.length >= 4 ? filtered : candidates).slice(0, count);
 
     return pool.map((item, idx) => {
-      const distractors = shuffleArray(
-        ON_DISTRACTOR_POOL.filter((r) => r !== item.correctOn)
-      ).slice(0, 3);
+      const normalizedDistractors = Array.from(
+        new Set(
+          ON_DISTRACTOR_POOL.map((d) => katakanaToHiragana(d)).filter(
+            (h) => h && h !== item.correctOn
+          )
+        )
+      );
+      const distractors = shuffleArray(normalizedDistractors).slice(0, 3);
       const options = shuffleArray([
-        { id: item.correctOn, label: item.correctOn },
-        ...distractors.map((d) => ({ id: d, label: d })),
+        { id: item.correctOn, label: item.correctOn, subLabel: item.macronRomaji },
+        ...distractors.map((d) => ({
+          id: d,
+          label: d,
+          subLabel: formatKanaMacronRomaji(d),
+        })),
       ]);
 
       return {
@@ -322,7 +337,7 @@ export function generateDecoderQuizQuestions(
         targetKanji: item.kanji,
         hanViet: item.hv,
         meaning: item.meaning,
-        promptTitle: `Từ âm Hán-Việt "${item.hv}", hãy suy ra âm Onyomi của chữ ${item.kanji}`,
+        promptTitle: `Từ âm Hán-Việt "${item.hv}", hãy ghép ra âm Onyomi của chữ ${item.kanji}`,
         promptSubtitle: `Nghĩa: ${item.meaning}`,
         cueBadge: item.ruleLabel,
         options,
@@ -413,18 +428,20 @@ export function generateDecoderQuizQuestions(
   return selected.map((m, idx) => {
     const askOn = idx % 2 === 0;
     const sample = askOn ? m.sampleOnWord! : m.sampleKunWord!;
-    const onLabel = m.on[0];
-    const kunLabel = m.kun[0].replace(/\./g, '');
+    const onHira = katakanaToHiragana(m.on[0]);
+    const onRom = formatKanaMacronRomaji(m.on[0]);
+    const kunClean = m.kun[0].replace(/\./g, '');
+    const kunRom = formatKanaMacronRomaji(kunClean);
 
     const options = shuffleArray([
       {
         id: 'ON',
-        label: `Âm ON (${onLabel})`,
-        subLabel: 'Dùng trong từ ghép Hán-Nhật (2+ chữ Hán)',
+        label: `Âm ON (${onHira} · ${onRom})`,
+        subLabel: 'Dùng khi ghép từ 2 chữ Hán trở lên',
       },
       {
         id: 'KUN',
-        label: `Âm KUN (${kunLabel})`,
+        label: `Âm KUN (${kunClean} · ${kunRom})`,
         subLabel: 'Dùng khi đứng riêng hoặc có đuôi Hiragana',
       },
     ]);
@@ -435,15 +452,15 @@ export function generateDecoderQuizQuestions(
       targetKanji: m.kanji,
       hanViet: m.hanViet,
       meaning: m.meaning,
-      promptTitle: `Trong từ "${sample.word}" (${sample.meaning}), chữ ${m.kanji} dùng âm ON hay KUN?`,
+      promptTitle: `Trong từ "${sample.word}" (${sample.meaning}), chữ ${m.kanji} đọc theo âm ON hay KUN?`,
       promptSubtitle: `Đọc cả từ là 【${sample.reading}】`,
-      cueBadge: askOn ? 'Từ ghép Hán tự' : 'Đứng độc lập / Có Okurigana',
+      cueBadge: askOn ? 'Từ ghép 2+ chữ Hán' : 'Đứng riêng / Có đuôi Hiragana',
       options,
       correctOptionId: askOn ? 'ON' : 'KUN',
       explanation: askOn
-        ? `"${sample.word}" ghép từ nhiều chữ Hán liên tiếp nên ưu tiên âm ON (${onLabel}) thay vì âm thuần Nhật (${kunLabel}).`
-        : `"${sample.word}" đứng độc lập hoặc có đuôi Hiragana (Okurigana) theo sau nên dùng âm thuần Nhật KUN (${kunLabel}).`,
-      ruleFormula: `${sample.word} 【${sample.reading}】 → ${askOn ? `ON: ${onLabel}` : `KUN: ${kunLabel}`}`,
+        ? `"${sample.word}" ghép nhiều chữ Hán liền nhau nên đọc âm ON (${onHira} · ${onRom}) thay vì âm thuần Nhật (${kunClean}).`
+        : `"${sample.word}" đứng một mình hoặc có đuôi Hiragana theo sau nên đọc âm KUN (${kunClean} · ${kunRom}).`,
+      ruleFormula: `${sample.word} 【${sample.reading}】 → ${askOn ? `ON: ${onHira} (${onRom})` : `KUN: ${kunClean} (${kunRom})`}`,
     };
   });
 }
