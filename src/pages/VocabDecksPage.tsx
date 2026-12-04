@@ -58,6 +58,7 @@ export const VocabDecksPage: React.FC = () => {
     getDescendantFolderIds,
     getCardsForFolderRecursive,
     getDueCardsForFolderRecursive,
+    getDueReviewCountForFolderRecursive,
     createFolder,
     updateFolderMeta,
     moveFolder,
@@ -872,7 +873,7 @@ export const VocabDecksPage: React.FC = () => {
     const hasChildren = children.length > 0;
     const isExpanded = !!expandedIds[folder.id];
     const allCards = getCardsForFolderRecursive(folder.id);
-    const dueCount = getDueCardsForFolderRecursive(folder.id).length;
+    const dueCount = getDueReviewCountForFolderRecursive(folder.id);
     const isMenuOpen = openMenuId === folder.id;
     const isSelected = selectedId === folder.id;
     const isRenaming = renamingId === folder.id;
@@ -1069,7 +1070,7 @@ export const VocabDecksPage: React.FC = () => {
                 {dueCount > 0 ? (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="text-teal-700 font-semibold">{dueCount} thẻ đến hạn ôn</span>
+                    <span className="text-teal-700 font-semibold">{dueCount} lượt đến hạn ôn</span>
                   </>
                 ) : (
                   allCards.length > 0 && (
@@ -1393,7 +1394,7 @@ export const VocabDecksPage: React.FC = () => {
             <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 tabular-nums">
               <div className="flex items-baseline gap-1.5">
                 <span className="text-2xl font-black text-slate-900">{totalDueCount}</span>
-                <span className="text-xs text-slate-500">thẻ đến hạn</span>
+                <span className="text-xs text-slate-500">lượt đến hạn</span>
               </div>
               <span className="text-slate-300" aria-hidden="true">·</span>
               <div className="flex items-baseline gap-1.5">
@@ -1418,7 +1419,7 @@ export const VocabDecksPage: React.FC = () => {
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>
                 {totalDueCount > 0
-                  ? `Ôn thẻ đến hạn (${totalDueCount})`
+                  ? `Ôn lượt đến hạn (${totalDueCount})`
                   : `Luyện toàn bộ (${cards.length})`}
               </span>
             </button>

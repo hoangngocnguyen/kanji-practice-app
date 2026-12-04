@@ -1,3 +1,4 @@
+import { CardStudyMode } from '../types/deck';
 import { VocabCard } from '../types/vocab';
 
 export interface ParsedVocabExampleInput {
@@ -13,7 +14,38 @@ export interface ParsedVocabItemInput {
   partOfSpeech?: string;
   hanViet?: string;
   note?: string;
+  cardMode?: CardStudyMode;
   examples: ParsedVocabExampleInput[];
+}
+
+export function parseCardStudyMode(raw: unknown): CardStudyMode | undefined {
+  if (typeof raw === 'boolean') {
+    return raw ? 'both' : 'one-way';
+  }
+  if (typeof raw !== 'string') return undefined;
+  const norm = raw.trim().toLowerCase();
+  if (
+    norm === 'both' ||
+    norm === '2-way' ||
+    norm === 'two-way' ||
+    norm === '2_way' ||
+    norm === 'reversible' ||
+    norm === '2 chiều' ||
+    norm === '2chieu'
+  ) {
+    return 'both';
+  }
+  if (
+    norm === 'one-way' ||
+    norm === '1-way' ||
+    norm === '1_way' ||
+    norm === 'single' ||
+    norm === '1 chiều' ||
+    norm === '1chieu'
+  ) {
+    return 'one-way';
+  }
+  return undefined;
 }
 
 export interface ParseVocabResult {
@@ -181,6 +213,11 @@ export function parseVocabJson(raw: string): ParseVocabResult {
   const items: ParsedVocabItemInput[] = [];
   const errors: string[] = [];
 
+  const defaultDeckMode =
+    !Array.isArray(parsed) && parsed && typeof parsed === 'object'
+      ? parseCardStudyMode(parsed.cardMode ?? parsed.direction ?? parsed.reversible)
+      : undefined;
+
   rawList.forEach((entry, idx) => {
     if (!entry || typeof entry !== 'object') {
       errors.push(`Mục #${idx + 1} không phải object hợp lệ.`);
@@ -224,6 +261,9 @@ export function parseVocabJson(raw: string): ParseVocabResult {
       .trim()
       .toUpperCase();
     const note = String(entry.note ?? entry.memo ?? '').trim();
+    const cardMode =
+      parseCardStudyMode(entry.cardMode ?? entry.direction ?? entry.reversible) ||
+      defaultDeckMode;
 
     items.push({
       word,
@@ -232,6 +272,7 @@ export function parseVocabJson(raw: string): ParseVocabResult {
       partOfSpeech: partOfSpeech || undefined,
       hanViet: hanViet || undefined,
       note: note || undefined,
+      ...(cardMode ? { cardMode } : {}),
       examples,
     });
   });

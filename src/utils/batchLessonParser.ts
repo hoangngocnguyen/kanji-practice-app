@@ -1,4 +1,6 @@
+import { CardStudyMode } from '../types/deck';
 import { extractUniqueKanji } from './kanji';
+import { parseCardStudyMode } from './vocabParser';
 
 export interface ParsedExampleSentenceInput {
   jp: string;
@@ -11,6 +13,7 @@ export interface ParsedCompoundWordInput {
   reading: string;
   hanViet: string;
   meaning: string;
+  cardMode?: CardStudyMode;
   examples?: ParsedExampleSentenceInput[];
 }
 
@@ -18,6 +21,7 @@ export interface ParsedLessonItemInput {
   kanji: string;
   hanViet?: string;
   meanings?: string[];
+  cardMode?: CardStudyMode;
   examples?: ParsedExampleSentenceInput[];
   compoundWords: ParsedCompoundWordInput[];
 }
@@ -228,11 +232,21 @@ function mergeParsedItems(list: ParsedLessonItemInput[]): ParsedLessonItemInput[
           const prevCw = existing.compoundWords[idx];
           existing.compoundWords[idx] = {
             ...prevCw,
+            ...(prevCw.cardMode === 'both' || cw.cardMode === 'both'
+              ? { cardMode: 'both' }
+              : prevCw.cardMode || cw.cardMode
+              ? { cardMode: prevCw.cardMode || cw.cardMode }
+              : {}),
             examples: mergeExampleLists(prevCw.examples, cw.examples),
           };
         }
       }
       existing.examples = mergeExampleLists(existing.examples, item.examples);
+      if (item.cardMode === 'both' || existing.cardMode === 'both') {
+        existing.cardMode = 'both';
+      } else if (!existing.cardMode && item.cardMode) {
+        existing.cardMode = item.cardMode;
+      }
       if (!existing.hanViet && item.hanViet) existing.hanViet = item.hanViet;
       if ((!existing.meanings || existing.meanings.length === 0) && item.meanings?.length) {
         existing.meanings = item.meanings;
@@ -377,6 +391,11 @@ export function parseMinimalJsonLesson(rawJson: string): ParseBatchResult {
   const parsed: ParsedLessonItemInput[] = [];
   const errors: string[] = [];
 
+  const rootCardMode =
+    !Array.isArray(data) && data && typeof data === 'object'
+      ? parseCardStudyMode((data as any).cardMode ?? (data as any).direction ?? (data as any).reversible)
+      : undefined;
+
   rawItems.forEach((entry, idx) => {
     if (!entry || typeof entry !== 'object') {
       errors.push(`Mục #${idx + 1}: Không phải đối tượng JSON hợp lệ.`);
@@ -391,6 +410,10 @@ export function parseMinimalJsonLesson(rawJson: string): ParseBatchResult {
       return;
     }
 
+    const itemCardMode =
+      parseCardStudyMode(obj.cardMode ?? obj.direction ?? obj.reversible) ||
+      rootCardMode;
+
     const compoundWords: ParsedCompoundWordInput[] = [];
     if (Array.isArray(obj.compoundWords)) {
       obj.compoundWords.forEach((cw) => {
@@ -401,6 +424,9 @@ export function parseMinimalJsonLesson(rawJson: string): ParseBatchResult {
         if (!word || !meaning) return;
 
         const examples = normalizeParsedExamples(cwObj.examples);
+        const cwCardMode =
+          parseCardStudyMode(cwObj.cardMode ?? cwObj.direction ?? cwObj.reversible) ||
+          itemCardMode;
 
         compoundWords.push({
           word,
@@ -410,6 +436,7 @@ export function parseMinimalJsonLesson(rawJson: string): ParseBatchResult {
               ? cwObj.hanViet.trim().toUpperCase()
               : '',
           meaning,
+          ...(cwCardMode ? { cardMode: cwCardMode } : {}),
           ...(examples.length > 0 ? { examples } : {}),
         });
       });
@@ -426,6 +453,7 @@ export function parseMinimalJsonLesson(rawJson: string): ParseBatchResult {
       meanings: Array.isArray(obj.meanings)
         ? obj.meanings.filter((m): m is string => typeof m === 'string' && m.trim().length > 0)
         : undefined,
+      ...(itemCardMode ? { cardMode: itemCardMode } : {}),
       ...(kanjiExamples.length > 0 ? { examples: kanjiExamples } : {}),
       compoundWords,
     });
@@ -628,6 +656,11 @@ export function parseCompoundWordsJson(rawJson: string): ParseCompoundWordsResul
   const errors: string[] = [];
   const seen = new Set<string>();
 
+  const rootCompoundMode =
+    !Array.isArray(data) && data && typeof data === 'object'
+      ? parseCardStudyMode((data as any).cardMode ?? (data as any).direction ?? (data as any).reversible)
+      : undefined;
+
   rawList.forEach((entry, idx) => {
     if (!entry || typeof entry !== 'object') {
       errors.push(`Mục #${idx + 1}: Không phải đối tượng JSON hợp lệ.`);
@@ -644,6 +677,9 @@ export function parseCompoundWordsJson(rawJson: string): ParseCompoundWordsResul
     seen.add(word);
 
     const examples = normalizeParsedExamples(obj.examples);
+    const cardMode =
+      parseCardStudyMode(obj.cardMode ?? obj.direction ?? obj.reversible) ||
+      rootCompoundMode;
 
     words.push({
       word,
@@ -651,6 +687,7 @@ export function parseCompoundWordsJson(rawJson: string): ParseCompoundWordsResul
       hanViet:
         typeof obj.hanViet === 'string' ? obj.hanViet.trim().toUpperCase() : '',
       meaning,
+      ...(cardMode ? { cardMode } : {}),
       ...(examples.length > 0 ? { examples } : {}),
     });
   });

@@ -1,4 +1,4 @@
-import { SrsState } from './deck';
+import { CardReviewDirection, CardStudyMode, SrsState } from './deck';
 
 export interface VocabExampleSentence {
   id: string;
@@ -17,9 +17,18 @@ export interface VocabCard {
   hanViet?: string;
   note?: string;
   examples: VocabExampleSentence[];
+  cardMode?: CardStudyMode;
   srsState: SrsState;
+  reverseSrsState?: SrsState;
   createdAt: number;
   updatedAt: number;
+}
+
+export interface VocabReviewItem {
+  reviewId: string;
+  card: VocabCard;
+  direction: CardReviewDirection;
+  srsState: SrsState;
 }
 
 export interface VocabFolder {

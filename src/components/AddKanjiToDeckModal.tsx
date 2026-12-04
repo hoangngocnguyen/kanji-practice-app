@@ -11,7 +11,9 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { KanjiDetail } from '../types/kanji';
+import { CardStudyMode } from '../types/deck';
 import { useDecks } from '../context/DeckContext';
+import { CardStudyModeSelector } from './CardStudyModeSelector';
 
 interface AddKanjiToDeckModalProps {
   isOpen: boolean;
@@ -41,6 +43,7 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
   const [newFolderName, setNewFolderName] = useState<string>(suggestedDeckName);
   const [newParentId, setNewParentId] = useState<string | null>(null);
   const [newDescription, setNewDescription] = useState<string>('');
+  const [cardMode, setCardMode] = useState<CardStudyMode>('one-way');
   const [error, setError] = useState<string | null>(null);
   const [completedInfo, setCompletedInfo] = useState<{
     addedCount: number;
@@ -146,7 +149,7 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
         return;
       }
       const target = folders.find((f) => f.id === selectedFolderId);
-      const res = addCatalogKanjiToFolder(selectedFolderId, entries);
+      const res = addCatalogKanjiToFolder(selectedFolderId, entries, cardMode);
       const result = {
         ...res,
         folderId: selectedFolderId,
@@ -170,7 +173,7 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
       return;
     }
 
-    const addRes = addCatalogKanjiToFolder(createRes.folder.id, entries);
+    const addRes = addCatalogKanjiToFolder(createRes.folder.id, entries, cardMode);
     const result = {
       ...addRes,
       folderId: createRes.folder.id,
@@ -392,6 +395,14 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
                   </div>
                 </div>
               )}
+
+              <div className="p-3 rounded-xl bg-slate-50/90 border border-slate-200/80">
+                <CardStudyModeSelector
+                  value={cardMode}
+                  onChange={setCardMode}
+                  label="Kiểu mặt thẻ khi ôn"
+                />
+              </div>
 
               {error && (
                 <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-center gap-2">

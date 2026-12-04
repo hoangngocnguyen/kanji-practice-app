@@ -18,9 +18,22 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { SrsRating, SrsState } from '../../types/deck';
-import { VocabCard, VocabPracticeMode } from '../../types/vocab';
-import { useVocab } from '../../context/VocabContext';
+import {
+  CardReviewDirection,
+  SrsRating,
+  SrsState,
+} from '../../types/deck';
+import {
+  VocabCard,
+  VocabPracticeMode,
+  VocabReviewItem,
+} from '../../types/vocab';
+import {
+  expandVocabCardsToReviewItems,
+  isVocabCardDue,
+  isVocabCardTwoWay,
+  useVocab,
+} from '../../context/VocabContext';
 import { useKanji } from '../../context/KanjiContext';
 import { speakJapanese } from '../../utils/speech';
 import { previewNextIntervals } from '../../utils/srsAlgorithm';
@@ -116,6 +129,11 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
 
   // Flashcard state
   const [isFlipped, setIsFlipped] = useState(false);
+  const [directionFilter, setDirectionFilter] = useState<'all' | CardReviewDirection>('all');
+  const [preferDueTurns, setPreferDueTurns] = useState<boolean>(() =>
+    cards.some((c) => isVocabCardDue(c))
+  );
+  const [showReverseHint, setShowReverseHint] = useState(false);
 
   // Quiz state
   const [quizDirection, setQuizDirection] = useState<QuizDirection>('word-to-meaning');
@@ -142,7 +160,36 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     baselineSrsState: SrsState;
   } | null>(null);
 
-  const currentCard = sessionCards[currentIndex] || null;
+  const hasTwoWayCards = useMemo(
+    () => cards.some((c) => isVocabCardTwoWay(c)),
+    [cards]
+  );
+
+  const flashcardQueue = useMemo<VocabReviewItem[]>(() => {
+    if (preferDueTurns) {
+      const dueQueue = expandVocabCardsToReviewItems(sessionCards, {
+        onlyDue: true,
+        directionFilter,
+      });
+      if (dueQueue.length > 0) return dueQueue;
+    }
+    return expandVocabCardsToReviewItems(sessionCards, {
+      onlyDue: false,
+      directionFilter,
+    });
+  }, [sessionCards, preferDueTurns, directionFilter]);
+
+  const currentReviewItem =
+    mode === 'flashcard' ? flashcardQueue[currentIndex] || null : null;
+  const currentCard =
+    mode === 'flashcard'
+      ? currentReviewItem?.card || null
+      : sessionCards[currentIndex] || null;
+  const currentDirection: CardReviewDirection =
+    mode === 'flashcard' ? currentReviewItem?.direction || 'forward' : 'forward';
+  const activeStageLength =
+    mode === 'flashcard' ? flashcardQueue.length : sessionCards.length;
+
   const distractorPool = allPoolCards.length >= sessionCards.length ? allPoolCards : sessionCards;
   const currentCardRef = useRef<VocabCard | null>(currentCard);
   currentCardRef.current = currentCard;
@@ -153,6 +200,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
 
   const resetCardInteractionState = useCallback(() => {
     setIsFlipped(false);
+    setShowReverseHint(false);
     setSelectedOptionId(null);
     setFillInput('');
     setFillChecked(null);
@@ -168,7 +216,16 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
 
   const handleModeSwitch = (nextMode: VocabPracticeMode) => {
     setMode(nextMode);
+    setCurrentIndex(0);
+    setIsFinished(false);
     setSessionRunId((r) => r + 1);
+    resetCardInteractionState();
+  };
+
+  const handleDirectionFilterChange = (nextDir: 'all' | CardReviewDirection) => {
+    setDirectionFilter(nextDir);
+    setCurrentIndex(0);
+    setIsFinished(false);
     resetCardInteractionState();
   };
 
@@ -177,9 +234,14 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
       cardId: string,
       isCorrect: boolean,
       source: VocabMistakeSource,
-      explicitRating?: SrsRating
+      explicitRating?: SrsRating,
+      reviewOpts?: {
+        direction?: CardReviewDirection;
+        baselineSrsState?: SrsState;
+      }
     ) => {
       if (
+        !reviewOpts?.direction &&
         lastGradedBannerRef.current &&
         lastGradedBannerRef.current.cardId === cardId
       ) {
@@ -203,9 +265,13 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
       }
 
       if (card) {
-        const baselineSrsState = card.srsState;
-        const res = submitCardReview(cardId, appliedRating);
-        if (res.updated) {
+        const direction = reviewOpts?.direction;
+        const baselineSrsState = reviewOpts?.baselineSrsState ?? card.srsState;
+        const res = submitCardReview(cardId, appliedRating, {
+          ...(direction ? { direction } : {}),
+          baselineSrsState,
+        });
+        if (res.updated && !direction) {
           setLastGradedBanner({
             cardId,
             rating: appliedRating,
@@ -260,21 +326,28 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   }, [currentIndex, resetCardInteractionState]);
 
   const goNext = useCallback(() => {
-    if (currentIndex + 1 >= sessionCards.length) {
+    if (currentIndex + 1 >= activeStageLength) {
       setIsFinished(true);
       return;
     }
     setCurrentIndex((i) => i + 1);
     resetCardInteractionState();
-  }, [currentIndex, sessionCards.length, resetCardInteractionState]);
+  }, [currentIndex, activeStageLength, resetCardInteractionState]);
 
   const handleFlashcardRate = useCallback(
     (rating: SrsRating) => {
       if (!currentCard) return;
-      recordOutcome(currentCard.id, rating !== 'hard', 'srs', rating);
+      const direction: CardReviewDirection =
+        currentReviewItem?.direction || 'forward';
+      const baselineSrsState =
+        currentReviewItem?.srsState ?? currentCard.srsState;
+      recordOutcome(currentCard.id, rating !== 'hard', 'srs', rating, {
+        direction,
+        baselineSrsState,
+      });
       goNext();
     },
-    [currentCard, recordOutcome, goNext]
+    [currentCard, currentReviewItem, recordOutcome, goNext]
   );
 
   // Build Quiz options once per card/index/direction so submitting an answer never reshuffles ABCD
@@ -450,7 +523,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
           goPrev();
         } else if (e.key === 'ArrowRight') {
           e.preventDefault();
-          if (currentIndex + 1 < sessionCards.length) {
+          if (currentIndex + 1 < activeStageLength) {
             setCurrentIndex((i) => i + 1);
             resetCardInteractionState();
           }
@@ -485,7 +558,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     isFinished,
     currentCard,
     currentIndex,
-    sessionCards.length,
+    activeStageLength,
     mode,
     isFlipped,
     handleFlashcardRate,
@@ -503,6 +576,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     const missedSet = new Set(missedCardIds);
     const subset = cards.filter((c) => missedSet.has(c.id));
     if (subset.length === 0) return;
+    setPreferDueTurns(false);
     setSessionCards(subset);
     setCurrentIndex(0);
     setSessionRunId((r) => r + 1);
@@ -514,6 +588,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   };
 
   const handleRestartAll = () => {
+    setPreferDueTurns(false);
     setSessionCards([...cards]);
     setCurrentIndex(0);
     setSessionRunId((r) => r + 1);
@@ -546,11 +621,14 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     attemptedCount > 0 ? Math.round((correctCount / attemptedCount) * 100) : 100;
   const progressPct = isFinished
     ? 100
-    : Math.round(((currentIndex + 1) / sessionCards.length) * 100);
+    : activeStageLength > 0
+    ? Math.round(((currentIndex + 1) / activeStageLength) * 100)
+    : 100;
   const missedCards = cards.filter((c) => missedCardIds.includes(c.id));
   const isFullStageFlashcard = mode === 'flashcard' && !isFinished && Boolean(currentCard);
-  const srsIntervals = currentCard
-    ? previewNextIntervals(currentCard.srsState, srsConfig)
+  const activeSrsState = currentReviewItem?.srsState ?? currentCard?.srsState;
+  const srsIntervals = activeSrsState
+    ? previewNextIntervals(activeSrsState, srsConfig)
     : null;
 
   const renderSrsGradedBanner = (targetCardId: string) => {
@@ -630,28 +708,56 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
           <div className="min-w-0">
             <h2 className="text-sm font-bold text-slate-900 truncate">{title}</h2>
             <div className="text-xs text-slate-500 tabular-nums">
-              Thẻ <strong>{Math.min(currentIndex + 1, sessionCards.length)}</strong> /{' '}
-              {sessionCards.length} · Đúng <strong>{correctCount}</strong>/{attemptedCount}
+              {mode === 'flashcard' ? 'Lượt' : 'Thẻ'}{' '}
+              <strong>{Math.min(currentIndex + 1, activeStageLength)}</strong> /{' '}
+              {activeStageLength} · Đúng <strong>{correctCount}</strong>/{attemptedCount}
             </div>
           </div>
         </div>
 
-        {/* Mode Switcher */}
-        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl overflow-x-auto max-w-full">
-          {MODE_LABELS.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => handleModeSwitch(m.id)}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                mode === m.id
-                  ? 'bg-white text-teal-800 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {m.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2 max-w-full">
+          {mode === 'flashcard' && hasTwoWayCards && (
+            <div className="flex items-center gap-0.5 p-1 bg-slate-100 rounded-xl overflow-x-auto max-w-full">
+              {(
+                [
+                  { id: 'all', label: '2 chiều' },
+                  { id: 'forward', label: 'Thuận A→B' },
+                  { id: 'reverse', label: 'Đảo B→A' },
+                ] as const
+              ).map((dir) => (
+                <button
+                  key={dir.id}
+                  type="button"
+                  onClick={() => handleDirectionFilterChange(dir.id)}
+                  className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    directionFilter === dir.id
+                      ? 'bg-white text-teal-800 shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {dir.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Mode Switcher */}
+          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl overflow-x-auto max-w-full">
+            {MODE_LABELS.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => handleModeSwitch(m.id)}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  mode === m.id
+                    ? 'bg-white text-teal-800 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
         </div>
       </header>
 
@@ -681,7 +787,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                 Hoàn thành phiên ôn tập!
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 tabular-nums">
-                Đã ôn <strong>{sessionCards.length}</strong> từ · Độ chính xác{' '}
+                Đã ôn <strong>{activeStageLength}</strong> {mode === 'flashcard' ? 'lượt' : 'từ'} · Độ chính xác{' '}
                 <strong className="text-teal-700">{accuracyPct}%</strong> ({correctCount}/
                 {attemptedCount})
               </p>
@@ -778,6 +884,14 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                 <div className="flex items-center justify-between text-xs text-slate-500 shrink-0 pb-2 border-b border-slate-100">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span className="font-semibold text-teal-800 shrink-0">Thẻ Từ vựng</span>
+                    {currentDirection === 'reverse' && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-semibold text-sky-700 shrink-0">
+                          Chiều đảo (B → A)
+                        </span>
+                      </>
+                    )}
                     {currentCard.partOfSpeech && (
                       <>
                         <span aria-hidden="true">·</span>
@@ -785,18 +899,20 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                       </>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      speakJapanese(currentCard.reading || currentCard.word);
-                    }}
-                    className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-teal-700 hover:bg-teal-50 rounded-xl transition-colors cursor-pointer shrink-0"
-                    title="Nghe phát âm tiếng Nhật"
-                    aria-label="Nghe phát âm từ đang học"
-                  >
-                    <Volume2 className="w-4 h-4" />
-                  </button>
+                  {(isFlipped || currentDirection !== 'reverse') && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        speakJapanese(currentCard.reading || currentCard.word);
+                      }}
+                      className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-teal-700 hover:bg-teal-50 rounded-xl transition-colors cursor-pointer shrink-0"
+                      title="Nghe phát âm tiếng Nhật"
+                      aria-label="Nghe phát âm từ đang học"
+                    >
+                      <Volume2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
 
                 {/* Card Center Content */}
@@ -808,18 +924,75 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                   }`}
                 >
                   {!isFlipped ? (
-                    <div className="text-center space-y-4 my-auto px-4">
-                      <div
-                        className={`font-kanji font-black text-slate-900 tracking-wide leading-tight ${getFrontWordSizeClass(
-                          currentCard.word
-                        )}`}
-                      >
-                        {currentCard.word}
+                    currentDirection === 'reverse' ? (
+                      <div className="text-center space-y-4 my-auto px-4 max-w-2xl mx-auto">
+                        <div className="space-y-2">
+                          <div className="text-xs font-semibold text-slate-500">
+                            Nghĩa tiếng Việt
+                            {currentCard.partOfSpeech ? ` · ${currentCard.partOfSpeech}` : ''}
+                          </div>
+                          <div className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 leading-snug text-balance">
+                            {currentCard.meaning}
+                          </div>
+                        </div>
+
+                        {(() => {
+                          const hintHanViet =
+                            currentCard.hanViet ||
+                            suggestWordHanViet(currentCard.word, enrichedDetails);
+                          if (!currentCard.reading && !hintHanViet) return null;
+                          return (
+                            <div className="pt-1 flex flex-col items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setShowReverseHint((v) => !v);
+                                }}
+                                className="px-3 py-1.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                              >
+                                <HelpCircle className="w-3.5 h-3.5 text-teal-700" />
+                                <span>{showReverseHint ? 'Ẩn gợi ý' : 'Hiện gợi ý'}</span>
+                              </button>
+                              {showReverseHint && (
+                                <div className="text-xs sm:text-sm text-slate-600 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+                                  {hintHanViet && (
+                                    <span className="font-bold text-teal-800 uppercase">
+                                      Hán-Việt: {hintHanViet}
+                                    </span>
+                                  )}
+                                  {hintHanViet && currentCard.reading && (
+                                    <span aria-hidden="true">·</span>
+                                  )}
+                                  {currentCard.reading && (
+                                    <span className="font-mono font-semibold text-slate-700">
+                                      Kana: {currentCard.reading}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()}
+
+                        <p className="text-xs sm:text-sm text-slate-400">
+                          Hãy nhớ từ tiếng Nhật · Chạm vào thẻ hoặc nhấn Space để lật
+                        </p>
                       </div>
-                      <p className="text-xs sm:text-sm text-slate-400">
-                        Chạm vào thẻ hoặc nhấn Space để lật
-                      </p>
-                    </div>
+                    ) : (
+                      <div className="text-center space-y-4 my-auto px-4">
+                        <div
+                          className={`font-kanji font-black text-slate-900 tracking-wide leading-tight ${getFrontWordSizeClass(
+                            currentCard.word
+                          )}`}
+                        >
+                          {currentCard.word}
+                        </div>
+                        <p className="text-xs sm:text-sm text-slate-400">
+                          Chạm vào thẻ hoặc nhấn Space để lật
+                        </p>
+                      </div>
+                    )
                   ) : (
                     <div className="w-full sm:h-full sm:min-h-0 animate-in fade-in duration-150">
                       <div className="w-full sm:h-full sm:min-h-0 grid grid-cols-1 sm:grid-cols-[2fr_3fr] gap-4 sm:gap-0 items-stretch">
@@ -959,12 +1132,12 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  if (currentIndex + 1 < sessionCards.length) {
+                  if (currentIndex + 1 < activeStageLength) {
                     setCurrentIndex((i) => i + 1);
                     resetCardInteractionState();
                   }
                 }}
-                disabled={currentIndex >= sessionCards.length - 1}
+                disabled={currentIndex >= activeStageLength - 1}
                 className="hidden sm:flex self-center w-10 h-10 rounded-full bg-white border border-slate-200 hover:border-teal-300 hover:bg-teal-50 text-slate-600 hover:text-teal-800 disabled:opacity-30 disabled:pointer-events-none items-center justify-center shadow-2xs transition-all cursor-pointer shrink-0"
                 title="Thẻ tiếp theo (→)"
                 aria-label="Thẻ tiếp theo"
@@ -988,12 +1161,12 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    if (currentIndex + 1 < sessionCards.length) {
+                    if (currentIndex + 1 < activeStageLength) {
                       setCurrentIndex((i) => i + 1);
                       resetCardInteractionState();
                     }
                   }}
-                  disabled={currentIndex >= sessionCards.length - 1}
+                  disabled={currentIndex >= activeStageLength - 1}
                   className="flex-1 h-10 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 disabled:opacity-30 flex items-center justify-center gap-1"
                 >
                   <span>Thẻ sau</span>
@@ -1060,12 +1233,12 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      if (currentIndex + 1 < sessionCards.length) {
+                      if (currentIndex + 1 < activeStageLength) {
                         setCurrentIndex((i) => i + 1);
                         resetCardInteractionState();
                       }
                     }}
-                    disabled={currentIndex >= sessionCards.length - 1}
+                    disabled={currentIndex >= activeStageLength - 1}
                     className="flex-1 h-10 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 disabled:opacity-30 flex items-center justify-center gap-1"
                   >
                     <span>Thẻ sau</span>

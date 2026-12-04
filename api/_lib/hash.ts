@@ -16,6 +16,8 @@ export interface SyncCardExample {
   vi: string;
 }
 
+export type SyncCardMode = 'one-way' | 'both';
+
 export interface SyncCompoundWord {
   id: string;
   word: string;
@@ -23,7 +25,9 @@ export interface SyncCompoundWord {
   hanViet: string;
   meaning: string;
   examples?: SyncCardExample[];
+  cardMode?: SyncCardMode;
   srsState: SyncSrsState;
+  reverseSrsState?: SyncSrsState;
   updatedAt?: number;
 }
 
@@ -49,7 +53,9 @@ export interface SyncKanjiItem {
   meanings: string[];
   strokeCount?: number;
   examples?: SyncCardExample[];
+  cardMode?: SyncCardMode;
   srsState: SyncSrsState;
+  reverseSrsState?: SyncSrsState;
   compoundWords: SyncCompoundWord[];
   createdAt: number;
   updatedAt?: number;
@@ -83,7 +89,9 @@ export interface SyncVocabCard {
   hanViet?: string;
   note?: string;
   examples: SyncVocabExample[];
+  cardMode?: SyncCardMode;
   srsState: SyncSrsState;
+  reverseSrsState?: SyncSrsState;
   createdAt: number;
   updatedAt: number;
 }
@@ -112,6 +120,30 @@ function normalizeSrsState(srs: Partial<SyncSrsState> | undefined) {
     lastRating: srs?.lastRating || null,
     lastReviewedAt: srs?.lastReviewedAt ? Number(srs.lastReviewedAt) : null,
   };
+}
+
+function extractCleanSrsState(raw: any, fallbackDueAt = Date.now()): SyncSrsState {
+  if (!raw || typeof raw !== 'object') {
+    return {
+      dueAt: fallbackDueAt,
+      intervalMinutes: 0,
+      easeFactor: 2.5,
+      repetitions: 0,
+    };
+  }
+  const clean: SyncSrsState = {
+    dueAt: Number(raw.dueAt ?? fallbackDueAt),
+    intervalMinutes: Number(raw.intervalMinutes || 0),
+    easeFactor: Number(raw.easeFactor ?? 2.5),
+    repetitions: Number(raw.repetitions || 0),
+  };
+  if (raw.lastRating === 'hard' || raw.lastRating === 'good' || raw.lastRating === 'easy') {
+    clean.lastRating = raw.lastRating;
+  }
+  if (raw.lastReviewedAt) {
+    clean.lastReviewedAt = Number(raw.lastReviewedAt);
+  }
+  return clean;
 }
 
 function normalizeCanonicalExamples(
@@ -171,12 +203,24 @@ export function buildCanonicalDeckPayload(
               meaning: cw.meaning || '',
               srsState: normalizeSrsState(cw.srsState),
             };
+            if (cw.cardMode === 'both') {
+              cwObj.cardMode = 'both';
+            }
+            if (cw.reverseSrsState) {
+              cwObj.reverseSrsState = normalizeSrsState(cw.reverseSrsState);
+            }
             if (cwExamples.length > 0) {
               cwObj.examples = cwExamples;
             }
             return cwObj;
           }),
       };
+      if (it.cardMode === 'both') {
+        baseObj.cardMode = 'both';
+      }
+      if (it.reverseSrsState) {
+        baseObj.reverseSrsState = normalizeSrsState(it.reverseSrsState);
+      }
       if (itemExamples.length > 0) {
         baseObj.examples = itemExamples;
       }
@@ -196,18 +240,27 @@ export function buildCanonicalDeckPayload(
 
   const normalizedVocabCards = [...vocabCards]
     .sort((a, b) => a.id.localeCompare(b.id))
-    .map((c) => ({
-      id: String(c.id),
-      folderId: String(c.folderId),
-      word: String(c.word || ''),
-      reading: String(c.reading || ''),
-      meaning: String(c.meaning || ''),
-      partOfSpeech: String(c.partOfSpeech || ''),
-      hanViet: String(c.hanViet || ''),
-      note: String(c.note || ''),
-      examples: normalizeCanonicalExamples(c.examples),
-      srsState: normalizeSrsState(c.srsState),
-    }));
+    .map((c) => {
+      const cardObj: Record<string, any> = {
+        id: String(c.id),
+        folderId: String(c.folderId),
+        word: String(c.word || ''),
+        reading: String(c.reading || ''),
+        meaning: String(c.meaning || ''),
+        partOfSpeech: String(c.partOfSpeech || ''),
+        hanViet: String(c.hanViet || ''),
+        note: String(c.note || ''),
+        examples: normalizeCanonicalExamples(c.examples),
+        srsState: normalizeSrsState(c.srsState),
+      };
+      if (c.cardMode === 'both') {
+        cardObj.cardMode = 'both';
+      }
+      if (c.reverseSrsState) {
+        cardObj.reverseSrsState = normalizeSrsState(c.reverseSrsState);
+      }
+      return cardObj;
+    });
 
   return JSON.stringify({
     folders: normalizedFolders,
@@ -261,6 +314,13 @@ export function dbRowToVocabCard(row: any): SyncVocabCard {
     }))
     .filter((ex: SyncVocabExample) => ex.jp && ex.vi);
 
+  const rawSrs = row.srs_state || {};
+  const cardMode: SyncCardMode | undefined =
+    row.card_mode === 'both' || rawSrs?.cardMode === 'both' ? 'both' : undefined;
+  const reverseSrsState = rawSrs?.reverseSrsState
+    ? extractCleanSrsState(rawSrs.reverseSrsState)
+    : undefined;
+
   return {
     id: String(row.id),
     folderId: String(row.folder_id),
@@ -271,12 +331,9 @@ export function dbRowToVocabCard(row: any): SyncVocabCard {
     hanViet: row.han_viet ? String(row.han_viet) : undefined,
     note: row.note ? String(row.note) : undefined,
     examples,
-    srsState: row.srs_state || {
-      dueAt: Date.now(),
-      intervalMinutes: 0,
-      easeFactor: 2.5,
-      repetitions: 0,
-    },
+    ...(cardMode ? { cardMode } : {}),
+    srsState: extractCleanSrsState(row.srs_state),
+    ...(reverseSrsState ? { reverseSrsState } : {}),
     createdAt: row.created_at ? new Date(row.created_at).getTime() : Date.now(),
     updatedAt: row.updated_at ? new Date(row.updated_at).getTime() : Date.now(),
   };
@@ -329,7 +386,13 @@ export function vocabCardToDbRow(
     han_viet: String(card.hanViet || '').trim().slice(0, 120),
     note: String(card.note || '').trim().slice(0, 1500),
     examples: cleanExamples,
-    srs_state: normalizeSrsState(card.srsState),
+    srs_state: {
+      ...normalizeSrsState(card.srsState),
+      ...(card.cardMode === 'both' ? { cardMode: 'both' } : {}),
+      ...(card.reverseSrsState
+        ? { reverseSrsState: normalizeSrsState(card.reverseSrsState) }
+        : {}),
+    },
     sync_version: syncVersion,
     created_at: safeIsoTimestamp(card.createdAt, nowIso),
     updated_at: safeIsoTimestamp(card.updatedAt, nowIso),
@@ -406,9 +469,21 @@ export function dbCardRowToKanjiItem(
 
     return {
       ...cw,
+      ...(cw?.cardMode === 'both' ? { cardMode: 'both' as const } : {}),
+      srsState: extractCleanSrsState(cw?.srsState),
+      ...(cw?.reverseSrsState
+        ? { reverseSrsState: extractCleanSrsState(cw.reverseSrsState) }
+        : {}),
       ...(resolvedExamples.length > 0 ? { examples: resolvedExamples } : {}),
     };
   });
+
+  const rawItemSrs = row.srs_state || {};
+  const itemCardMode: SyncCardMode | undefined =
+    row.card_mode === 'both' || rawItemSrs?.cardMode === 'both' ? 'both' : undefined;
+  const itemReverseSrs = rawItemSrs?.reverseSrsState
+    ? extractCleanSrsState(rawItemSrs.reverseSrsState)
+    : undefined;
 
   return {
     id: row.id,
@@ -420,12 +495,9 @@ export function dbCardRowToKanjiItem(
     meanings: Array.isArray(row.meanings) ? row.meanings : [],
     strokeCount: row.stroke_count ?? undefined,
     ...(kanjiExamples.length > 0 ? { examples: kanjiExamples } : {}),
-    srsState: row.srs_state || {
-      dueAt: Date.now(),
-      intervalMinutes: 0,
-      easeFactor: 2.5,
-      repetitions: 0,
-    },
+    ...(itemCardMode ? { cardMode: itemCardMode } : {}),
+    srsState: extractCleanSrsState(row.srs_state),
+    ...(itemReverseSrs ? { reverseSrsState: itemReverseSrs } : {}),
     compoundWords: hydratedCompounds,
     createdAt: row.created_at ? new Date(row.created_at).getTime() : Date.now(),
     updatedAt: row.updated_at ? new Date(row.updated_at).getTime() : undefined,
@@ -468,10 +540,25 @@ export function kanjiItemToDbRow(
       id: cw.examples?.[idx]?.id || `${cw.id}-ex-${idx}`,
       ...ex,
     }));
-    return {
-      ...cw,
-      ...(cleanExamples.length > 0 ? { examples: cleanExamples } : {}),
+    const cwOut: Record<string, any> = {
+      id: cw.id,
+      word: cw.word,
+      reading: cw.reading || '',
+      hanViet: cw.hanViet || '',
+      meaning: cw.meaning || '',
+      srsState: normalizeSrsState(cw.srsState),
+      ...(cw.updatedAt ? { updatedAt: cw.updatedAt } : {}),
     };
+    if (cw.cardMode === 'both') {
+      cwOut.cardMode = 'both';
+    }
+    if (cw.reverseSrsState) {
+      cwOut.reverseSrsState = normalizeSrsState(cw.reverseSrsState);
+    }
+    if (cleanExamples.length > 0) {
+      cwOut.examples = cleanExamples;
+    }
+    return cwOut;
   });
 
   return {
@@ -484,7 +571,13 @@ export function kanjiItemToDbRow(
     kun_readings: Array.isArray(item.kunReadings) ? item.kunReadings : [],
     meanings: Array.isArray(item.meanings) ? item.meanings : [],
     stroke_count: item.strokeCount ?? null,
-    srs_state: item.srsState,
+    srs_state: {
+      ...normalizeSrsState(item.srsState),
+      ...(item.cardMode === 'both' ? { cardMode: 'both' } : {}),
+      ...(item.reverseSrsState
+        ? { reverseSrsState: normalizeSrsState(item.reverseSrsState) }
+        : {}),
+    },
     compound_words: sanitizedCompounds,
     sync_version: syncVersion,
     created_at: safeIsoTimestamp(item.createdAt, nowIso),

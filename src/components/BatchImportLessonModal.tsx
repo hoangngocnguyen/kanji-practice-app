@@ -19,6 +19,8 @@ import {
   parseMinimalJsonLesson,
   parseQuickTextLesson,
 } from '../utils/batchLessonParser';
+import type { CardStudyMode } from '../types/deck';
+import { CardStudyModeSelector } from './CardStudyModeSelector';
 
 interface BatchImportLessonModalProps {
   isOpen: boolean;
@@ -40,6 +42,7 @@ export const BatchImportLessonModal: React.FC<BatchImportLessonModalProps> = ({
   const [activeTab, setActiveTab] = useState<ImportTab>('text');
   const [textInput, setTextInput] = useState('');
   const [jsonInput, setJsonInput] = useState('');
+  const [defaultCardMode, setDefaultCardMode] = useState<CardStudyMode>('one-way');
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -147,7 +150,7 @@ export const BatchImportLessonModal: React.FC<BatchImportLessonModalProps> = ({
     setSuccessMsg(null);
 
     try {
-      const result = await batchImportItemsToFolder(folderId, parsed.items);
+      const result = await batchImportItemsToFolder(folderId, parsed.items, defaultCardMode);
       const exNote =
         result.addedExamples && result.addedExamples > 0
           ? ` và ${result.addedExamples} câu ví dụ`
@@ -345,6 +348,14 @@ export const BatchImportLessonModal: React.FC<BatchImportLessonModalProps> = ({
             </div>
           )}
 
+          <div className="p-3.5 rounded-xl bg-slate-50/90 border border-slate-200/80">
+            <CardStudyModeSelector
+              value={defaultCardMode}
+              onChange={setDefaultCardMode}
+              label="Kiểu mặt thẻ cho Kanji & từ ghép nhập vào"
+            />
+          </div>
+
           {/* Parse Errors */}
           {parsed.errors.length > 0 && (
             <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 space-y-1">
@@ -394,6 +405,7 @@ export const BatchImportLessonModal: React.FC<BatchImportLessonModalProps> = ({
               <div className="divide-y divide-slate-100 max-h-44 overflow-y-auto bg-white">
                 {previewSlice.map((entry) => {
                   const isMerge = existingByKanji.has(entry.kanji);
+                  const effectiveMode = entry.cardMode ?? defaultCardMode;
                   const entryExCount =
                     (entry.examples?.length || 0) +
                     entry.compoundWords.reduce(
@@ -423,6 +435,14 @@ export const BatchImportLessonModal: React.FC<BatchImportLessonModalProps> = ({
                           <span className="text-slate-500 tabular-nums">
                             {entry.compoundWords.length} từ ghép
                           </span>
+                          {effectiveMode === 'both' && (
+                            <>
+                              <span aria-hidden="true" className="text-slate-300">
+                                ·
+                              </span>
+                              <span className="text-teal-700 font-semibold">2 chiều</span>
+                            </>
+                          )}
                           {entryExCount > 0 && (
                             <>
                               <span aria-hidden="true" className="text-slate-300">

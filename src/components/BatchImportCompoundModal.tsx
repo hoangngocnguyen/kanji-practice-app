@@ -12,7 +12,7 @@ import {
   ListPlus,
 } from 'lucide-react';
 import { useDecks } from '../context/DeckContext';
-import { FolderKanjiItem } from '../types/deck';
+import { CardStudyMode, FolderKanjiItem } from '../types/deck';
 import {
   SAMPLE_COMPOUND_WORDS_JSON,
   SAMPLE_COMPOUND_WORDS_TEXT,
@@ -20,6 +20,7 @@ import {
   parseCompoundWordsJson,
   parseCompoundWordsText,
 } from '../utils/batchLessonParser';
+import { CardStudyModeSelector } from './CardStudyModeSelector';
 
 interface BatchImportCompoundModalProps {
   item: FolderKanjiItem | null;
@@ -37,6 +38,7 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
   const [activeTab, setActiveTab] = useState<ImportTab>('text');
   const [textInput, setTextInput] = useState('');
   const [jsonInput, setJsonInput] = useState('');
+  const [defaultCardMode, setDefaultCardMode] = useState<CardStudyMode>('one-way');
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -118,7 +120,7 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
 
   const handleSubmit = () => {
     if (previewStats.newCount === 0 && previewStats.updateExamplesCount === 0) return;
-    const added = batchAddCompoundWords(item.id, parsed.words);
+    const added = batchAddCompoundWords(item.id, parsed.words, defaultCardMode);
     if (added > 0 && previewStats.updateExamplesCount > 0) {
       setSuccessMsg(
         `Đã thêm ${added} từ ghép mới và cập nhật ví dụ cho chữ ${item.kanji}!`
@@ -303,6 +305,14 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
             </div>
           )}
 
+          <div className="p-3.5 rounded-xl bg-slate-50/90 border border-slate-200/80">
+            <CardStudyModeSelector
+              value={defaultCardMode}
+              onChange={setDefaultCardMode}
+              label="Kiểu mặt thẻ cho từ ghép mới"
+            />
+          </div>
+
           {parsed.errors.length > 0 && (
             <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 space-y-1">
               <div className="font-semibold flex items-center gap-1.5">
@@ -343,6 +353,7 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
                 {parsed.words.map((cw) => {
                   const isDup = existingWords.has(cw.word.trim());
                   const hasEx = (cw.examples?.length || 0) > 0;
+                  const effectiveMode = cw.cardMode ?? defaultCardMode;
                   return (
                     <div
                       key={cw.word}
@@ -361,6 +372,11 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
                           <span className="font-semibold text-slate-800">{cw.hanViet}</span>
                         )}
                         <span className="text-slate-600">{cw.meaning}</span>
+                        {effectiveMode === 'both' && !isDup && (
+                          <span className="text-[11px] font-semibold text-teal-700">
+                            · 2 chiều
+                          </span>
+                        )}
                         {hasEx && (
                           <span className="text-[11px] font-medium text-teal-700">
                             · {cw.examples!.length} ví dụ

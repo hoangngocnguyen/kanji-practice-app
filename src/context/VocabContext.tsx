@@ -7,12 +7,20 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { FolderKanjiItem, SrsConfig, SrsRating, SrsState } from '../types/deck';
+import {
+  CardReviewDirection,
+  CardStudyMode,
+  FolderKanjiItem,
+  SrsConfig,
+  SrsRating,
+  SrsState,
+} from '../types/deck';
 import {
   VocabCard,
   VocabDeckExportBundle,
   VocabExampleSentence,
   VocabFolder,
+  VocabReviewItem,
 } from '../types/vocab';
 import {
   calculateNextSrsState,
@@ -291,6 +299,73 @@ export function doesVocabCardMatchQuery(card: VocabCard, rawQuery: string): bool
   return false;
 }
 
+export function isVocabCardTwoWay(card: Pick<VocabCard, 'cardMode'>): boolean {
+  return card.cardMode === 'both';
+}
+
+export function isVocabCardDue(card: VocabCard, now: number = Date.now()): boolean {
+  if ((card.srsState?.dueAt || 0) <= now) return true;
+  if (card.cardMode === 'both') {
+    const revDueAt = card.reverseSrsState?.dueAt ?? 0;
+    return revDueAt <= now;
+  }
+  return false;
+}
+
+export function countVocabCardDueTurns(card: VocabCard, now: number = Date.now()): number {
+  let count = (card.srsState?.dueAt || 0) <= now ? 1 : 0;
+  if (card.cardMode === 'both') {
+    const revDueAt = card.reverseSrsState?.dueAt ?? 0;
+    if (revDueAt <= now) count += 1;
+  }
+  return count;
+}
+
+export function expandVocabCardsToReviewItems(
+  cards: VocabCard[],
+  options?: {
+    onlyDue?: boolean;
+    directionFilter?: 'all' | CardReviewDirection;
+    now?: number;
+  }
+): VocabReviewItem[] {
+  const onlyDue = options?.onlyDue ?? false;
+  const directionFilter = options?.directionFilter ?? 'all';
+  const now = options?.now ?? Date.now();
+  const queue: VocabReviewItem[] = [];
+
+  for (const card of cards) {
+    if (directionFilter === 'all' || directionFilter === 'forward') {
+      if (!onlyDue || (card.srsState?.dueAt || 0) <= now) {
+        queue.push({
+          reviewId: `${card.id}::fwd`,
+          card,
+          direction: 'forward',
+          srsState: card.srsState,
+        });
+      }
+    }
+
+    if (
+      card.cardMode === 'both' &&
+      (directionFilter === 'all' || directionFilter === 'reverse')
+    ) {
+      const revSrs =
+        card.reverseSrsState || createInitialSrsState(card.createdAt || now - 1000);
+      if (!onlyDue || (revSrs.dueAt || 0) <= now) {
+        queue.push({
+          reviewId: `${card.id}::rev`,
+          card,
+          direction: 'reverse',
+          srsState: revSrs,
+        });
+      }
+    }
+  }
+
+  return queue.sort((a, b) => (a.srsState?.dueAt || 0) - (b.srsState?.dueAt || 0));
+}
+
 export interface VocabMutationEvent {
   deletedVocabFolders?: string[];
   deletedVocabCards?: string[];
@@ -303,6 +378,7 @@ interface VocabContextValue {
   getDescendantFolderIds: (folderId: string) => string[];
   getCardsForFolderRecursive: (folderId: string) => VocabCard[];
   getDueCardsForFolderRecursive: (folderId: string) => VocabCard[];
+  getDueReviewCountForFolderRecursive: (folderId: string) => number;
   totalDueCount: number;
   createFolder: (
     name: string,
@@ -330,15 +406,20 @@ interface VocabContextValue {
       partOfSpeech?: string;
       hanViet?: string;
       note?: string;
+      cardMode?: CardStudyMode;
       examples?: ParsedVocabExampleInput[];
     }
   ) => { card: VocabCard | null; created: boolean };
   updateCard: (
     cardId: string,
     updates: Partial<
-      Pick<VocabCard, 'word' | 'reading' | 'meaning' | 'partOfSpeech' | 'hanViet' | 'note'>
+      Pick<
+        VocabCard,
+        'word' | 'reading' | 'meaning' | 'partOfSpeech' | 'hanViet' | 'note' | 'cardMode'
+      >
     >
   ) => void;
+  bulkUpdateCardMode: (cardIds: string[], cardMode: CardStudyMode) => number;
   deleteCard: (cardId: string) => void;
   deleteCards: (cardIds: string[]) => void;
   moveCards: (cardIds: string[], targetFolderId: string) => { movedCount: number; mergedCount: number };
@@ -351,16 +432,19 @@ interface VocabContextValue {
   deleteExample: (cardId: string, exampleId: string) => void;
   batchImportVocabToFolder: (
     folderId: string,
-    parsedItems: ParsedVocabItemInput[]
+    parsedItems: ParsedVocabItemInput[],
+    defaultCardMode?: CardStudyMode
   ) => { addedWords: number; mergedWords: number; addedExamples: number };
   importCompoundWordsFromKanjiItems: (
     folderId: string,
-    kanjiItems: FolderKanjiItem[]
+    kanjiItems: FolderKanjiItem[],
+    defaultCardMode?: CardStudyMode
   ) => { addedWords: number; mergedWords: number; addedExamples: number };
   submitCardReview: (
     cardId: string,
     rating: SrsRating,
     options?: {
+      direction?: CardReviewDirection;
       baselineSrsState?: SrsState;
       skipStats?: boolean;
     }
@@ -535,8 +619,17 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const getDueCardsForFolderRecursive = useCallback(
     (folderId: string): VocabCard[] => {
       const now = Date.now();
-      return getCardsForFolderRecursive(folderId).filter(
-        (c) => (c.srsState?.dueAt || 0) <= now
+      return getCardsForFolderRecursive(folderId).filter((c) => isVocabCardDue(c, now));
+    },
+    [getCardsForFolderRecursive]
+  );
+
+  const getDueReviewCountForFolderRecursive = useCallback(
+    (folderId: string): number => {
+      const now = Date.now();
+      return getCardsForFolderRecursive(folderId).reduce(
+        (sum, c) => sum + countVocabCardDueTurns(c, now),
+        0
       );
     },
     [getCardsForFolderRecursive]
@@ -544,7 +637,7 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const totalDueCount = useMemo(() => {
     const now = Date.now();
-    return cards.filter((c) => (c.srsState?.dueAt || 0) <= now).length;
+    return cards.reduce((sum, c) => sum + countVocabCardDueTurns(c, now), 0);
   }, [cards]);
 
   const createFolder = useCallback(
@@ -669,6 +762,7 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         partOfSpeech?: string;
         hanViet?: string;
         note?: string;
+        cardMode?: CardStudyMode;
         examples?: ParsedVocabExampleInput[];
       }
     ): { card: VocabCard | null; created: boolean } => {
@@ -677,6 +771,8 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!cleanWord || !cleanMeaning) return { card: null, created: false };
 
       const now = Date.now();
+      const requestedMode: CardStudyMode =
+        input.cardMode === 'both' ? 'both' : 'one-way';
       const existing = latestCardsRef.current.find(
         (c) => c.folderId === folderId && c.word.trim() === cleanWord
       );
@@ -688,6 +784,8 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ...existing.examples,
           ...incomingEx.filter((e) => !seenJp.has(e.jp.trim())),
         ];
+        const upgradeToBoth =
+          requestedMode === 'both' && existing.cardMode !== 'both';
         const updated: VocabCard = {
           ...existing,
           reading: input.reading.trim() || existing.reading,
@@ -695,6 +793,13 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           partOfSpeech: input.partOfSpeech?.trim() || existing.partOfSpeech,
           hanViet: input.hanViet?.trim().toUpperCase() || existing.hanViet,
           note: input.note?.trim() || existing.note,
+          ...(upgradeToBoth
+            ? {
+                cardMode: 'both' as const,
+                reverseSrsState:
+                  existing.reverseSrsState || createInitialSrsState(now - 1000),
+              }
+            : {}),
           examples: mergedExamples,
           updatedAt: now,
         };
@@ -717,6 +822,12 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         hanViet: input.hanViet?.trim().toUpperCase() || undefined,
         note: input.note?.trim() || undefined,
         examples: toVocabExamples(input.examples),
+        ...(requestedMode === 'both'
+          ? {
+              cardMode: 'both' as const,
+              reverseSrsState: createInitialSrsState(now - 1000),
+            }
+          : {}),
         srsState: createInitialSrsState(now - 1000),
         createdAt: now,
         updatedAt: now,
@@ -734,23 +845,75 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     (
       cardId: string,
       updates: Partial<
-        Pick<VocabCard, 'word' | 'reading' | 'meaning' | 'partOfSpeech' | 'hanViet' | 'note'>
+        Pick<
+          VocabCard,
+          'word' | 'reading' | 'meaning' | 'partOfSpeech' | 'hanViet' | 'note' | 'cardMode'
+        >
       >
     ) => {
+      const now = Date.now();
       const next = latestCardsRef.current.map((c) => {
         if (c.id !== cardId) return c;
+        const nextMode = updates.cardMode ?? c.cardMode;
+        const resolvedReverseSrs =
+          nextMode === 'both'
+            ? c.reverseSrsState || createInitialSrsState(now - 1000)
+            : c.reverseSrsState;
         return {
           ...c,
           ...updates,
           ...(updates.hanViet !== undefined
             ? { hanViet: updates.hanViet.trim().toUpperCase() || undefined }
             : {}),
-          updatedAt: Date.now(),
+          ...(nextMode === 'both'
+            ? { cardMode: 'both' as const }
+            : updates.cardMode === 'one-way'
+            ? { cardMode: undefined }
+            : {}),
+          ...(resolvedReverseSrs ? { reverseSrsState: resolvedReverseSrs } : {}),
+          updatedAt: now,
         };
       });
       latestCardsRef.current = next;
       setCards(next);
       notifyMutated();
+    },
+    [notifyMutated]
+  );
+
+  const bulkUpdateCardMode = useCallback(
+    (cardIds: string[], cardMode: CardStudyMode): number => {
+      const idSet = new Set(cardIds.filter(Boolean));
+      if (idSet.size === 0) return 0;
+      const now = Date.now();
+      let changedCount = 0;
+      const next = latestCardsRef.current.map((c) => {
+        if (!idSet.has(c.id)) return c;
+        const currentMode: CardStudyMode = c.cardMode === 'both' ? 'both' : 'one-way';
+        if (currentMode === cardMode && (cardMode !== 'both' || c.reverseSrsState)) {
+          return c;
+        }
+        changedCount += 1;
+        if (cardMode === 'both') {
+          return {
+            ...c,
+            cardMode: 'both' as const,
+            reverseSrsState: c.reverseSrsState || createInitialSrsState(now - 1000),
+            updatedAt: now,
+          };
+        }
+        const { cardMode: _omitMode, ...rest } = c;
+        return {
+          ...rest,
+          updatedAt: now,
+        };
+      });
+      if (changedCount > 0) {
+        latestCardsRef.current = next;
+        setCards(next);
+        notifyMutated();
+      }
+      return changedCount;
     },
     [notifyMutated]
   );
@@ -935,7 +1098,11 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const batchImportVocabToFolder = useCallback(
-    (folderId: string, parsedItems: ParsedVocabItemInput[]) => {
+    (
+      folderId: string,
+      parsedItems: ParsedVocabItemInput[],
+      defaultCardMode: CardStudyMode = 'one-way'
+    ) => {
       if (!folderId || parsedItems.length === 0) {
         return { addedWords: 0, mergedWords: 0, addedExamples: 0 };
       }
@@ -958,6 +1125,7 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const cleanMeaning = item.meaning.trim();
         if (!cleanWord || !cleanMeaning) continue;
 
+        const targetMode: CardStudyMode = item.cardMode || defaultCardMode;
         const incomingExamples = toVocabExamples(item.examples);
         const existingIdx = byWord.get(cleanWord);
 
@@ -966,6 +1134,8 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           const seenJp = new Set(existing.examples.map((e) => e.jp.trim()));
           const newEx = incomingExamples.filter((e) => !seenJp.has(e.jp.trim()));
           addedExamples += newEx.length;
+          const upgradeToBoth =
+            targetMode === 'both' && existing.cardMode !== 'both';
           next[existingIdx] = {
             ...existing,
             reading: existing.reading || item.reading.trim(),
@@ -973,6 +1143,13 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             partOfSpeech: existing.partOfSpeech || item.partOfSpeech,
             hanViet: existing.hanViet || item.hanViet,
             note: existing.note || item.note,
+            ...(upgradeToBoth
+              ? {
+                  cardMode: 'both' as const,
+                  reverseSrsState:
+                    existing.reverseSrsState || createInitialSrsState(now - 1000),
+                }
+              : {}),
             examples: [...existing.examples, ...newEx],
             updatedAt: now,
           };
@@ -987,6 +1164,12 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             partOfSpeech: item.partOfSpeech,
             hanViet: item.hanViet,
             note: item.note,
+            ...(targetMode === 'both'
+              ? {
+                  cardMode: 'both' as const,
+                  reverseSrsState: createInitialSrsState(now - 1000),
+                }
+              : {}),
             examples: incomingExamples,
             srsState: createInitialSrsState(now - 1000),
             createdAt: now,
@@ -1016,7 +1199,11 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const importCompoundWordsFromKanjiItems = useCallback(
-    (folderId: string, kanjiItems: FolderKanjiItem[]) => {
+    (
+      folderId: string,
+      kanjiItems: FolderKanjiItem[],
+      defaultCardMode: CardStudyMode = 'one-way'
+    ) => {
       const parsed: ParsedVocabItemInput[] = [];
       for (const item of kanjiItems) {
         for (const cw of item.compoundWords || []) {
@@ -1026,6 +1213,7 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             reading: (cw.reading || '').trim(),
             meaning: cw.meaning.trim(),
             hanViet: (cw.hanViet || '').trim().toUpperCase() || undefined,
+            cardMode: cw.cardMode || defaultCardMode,
             examples: (cw.examples || []).map((ex) => ({
               jp: ex.jp,
               kana: ex.kana,
@@ -1034,7 +1222,7 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           });
         }
       }
-      return batchImportVocabToFolder(folderId, parsed);
+      return batchImportVocabToFolder(folderId, parsed, defaultCardMode);
     },
     [batchImportVocabToFolder]
   );
@@ -1044,12 +1232,15 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       cardId: string,
       rating: SrsRating,
       options?: {
+        direction?: CardReviewDirection;
         baselineSrsState?: SrsState;
         skipStats?: boolean;
       }
     ): { updated: boolean; nextState: SrsState | null; intervalLabel: string } => {
       const now = Date.now();
       const activeConfig = loadLocalSrsConfig();
+      const direction: CardReviewDirection =
+        options?.direction === 'reverse' ? 'reverse' : 'forward';
       let updated = false;
       let nextState: SrsState | null = null;
       let intervalLabel = '';
@@ -1057,9 +1248,21 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const next = latestCardsRef.current.map((c) => {
         if (c.id !== cardId) return c;
         updated = true;
-        const baseState = options?.baselineSrsState ?? c.srsState;
+        const baseState =
+          options?.baselineSrsState ??
+          (direction === 'reverse'
+            ? c.reverseSrsState || createInitialSrsState(c.createdAt || now - 1000)
+            : c.srsState);
         nextState = calculateNextSrsState(baseState, rating, activeConfig, now);
         intervalLabel = formatIntervalLabel(nextState.intervalMinutes);
+        if (direction === 'reverse') {
+          return {
+            ...c,
+            cardMode: 'both' as const,
+            reverseSrsState: nextState,
+            updatedAt: now,
+          };
+        }
         return {
           ...c,
           srsState: nextState,
@@ -1220,6 +1423,7 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     getDescendantFolderIds,
     getCardsForFolderRecursive,
     getDueCardsForFolderRecursive,
+    getDueReviewCountForFolderRecursive,
     totalDueCount,
     createFolder,
     renameFolder,
@@ -1228,6 +1432,7 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     deleteFolder,
     addCard,
     updateCard,
+    bulkUpdateCardMode,
     deleteCard,
     deleteCards,
     moveCards,

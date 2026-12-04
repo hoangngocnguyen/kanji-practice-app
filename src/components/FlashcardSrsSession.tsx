@@ -18,11 +18,13 @@ import {
   Check,
   XCircle,
   ArrowRight,
+  HelpCircle,
 } from 'lucide-react';
 import { useDecks } from '../context/DeckContext';
 import { useKanji } from '../context/KanjiContext';
 import {
   CardExampleSentence,
+  CardReviewDirection,
   FlashcardReviewItem,
   ReviewFilterMode,
   SrsRating,
@@ -102,16 +104,18 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
   const { inspectedKanji, openKanjiPracticeModal } = useKanji();
 
   const [filterMode, setFilterMode] = useState<ReviewFilterMode>(initialMode);
+  const [directionFilter, setDirectionFilter] = useState<'all' | CardReviewDirection>('all');
   const [studyStyle, setStudyStyle] = useState<SrsStudyStyle>('flip');
   const [cramMode, setCramMode] = useState<boolean>(!onlyDue);
   const [queue, setQueue] = useState<FlashcardReviewItem[]>(() =>
-    getReviewCardsForFolder(folderId, initialMode, onlyDue)
+    getReviewCardsForFolder(folderId, initialMode, onlyDue, 'all')
   );
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [initialTotal, setInitialTotal] = useState<number>(() =>
-    getReviewCardsForFolder(folderId, initialMode, onlyDue).length
+    getReviewCardsForFolder(folderId, initialMode, onlyDue, 'all').length
   );
   const [isFlipped, setIsFlipped] = useState(false);
+  const [showReverseHint, setShowReverseHint] = useState(false);
   const [selectedChoice, setSelectedChoice] = useState<string | null>(null);
   const [autoGradedInfo, setAutoGradedInfo] = useState<{
     cardId: string;
@@ -125,6 +129,13 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
   const [staticSentencesReady, setStaticSentencesReady] = useState(false);
   const cardBodyRef = useRef<HTMLDivElement | null>(null);
   const answerDetailsRef = useRef<HTMLDivElement | null>(null);
+
+  const hasTwoWayCards = useMemo(() => {
+    const allFolderCards = getReviewCardsForFolder(folderId, 'all', false, 'all');
+    return allFolderCards.some(
+      (c) => c.cardMode === 'both' || c.direction === 'reverse'
+    );
+  }, [folderId, getReviewCardsForFolder]);
 
   // Preload static sentences dictionary once for single-Kanji fallback when DB has no custom examples
   useEffect(() => {
@@ -142,28 +153,39 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
       : folder?.name || 'Bài học';
 
   const reloadSession = useCallback(
-    (mode: ReviewFilterMode, isCram: boolean) => {
-      const cards = getReviewCardsForFolder(folderId, mode, !isCram);
+    (
+      mode: ReviewFilterMode,
+      isCram: boolean,
+      dirFilter: 'all' | CardReviewDirection = directionFilter
+    ) => {
+      const cards = getReviewCardsForFolder(folderId, mode, !isCram, dirFilter);
       setQueue(cards);
       setCurrentIndex(0);
       setInitialTotal(cards.length);
       setIsFlipped(false);
+      setShowReverseHint(false);
       setSelectedChoice(null);
       setAutoGradedInfo(null);
       setRequeuedIds(new Set());
       setStats({ hard: 0, good: 0, easy: 0 });
     },
-    [folderId, getReviewCardsForFolder]
+    [folderId, getReviewCardsForFolder, directionFilter]
   );
 
   const handleModeChange = (mode: ReviewFilterMode) => {
     setFilterMode(mode);
-    reloadSession(mode, cramMode);
+    reloadSession(mode, cramMode, directionFilter);
+  };
+
+  const handleDirectionFilterChange = (nextDir: 'all' | CardReviewDirection) => {
+    setDirectionFilter(nextDir);
+    reloadSession(filterMode, cramMode, nextDir);
   };
 
   const handleStudyStyleChange = (style: SrsStudyStyle) => {
     setStudyStyle(style);
     setIsFlipped(false);
+    setShowReverseHint(false);
     setSelectedChoice(null);
     setAutoGradedInfo(null);
   };
@@ -338,10 +360,11 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
     };
   }, [currentCard, resolvedExamples, recallTargetText]);
 
-  // Reset choice, scroll position & auto-speak in Listen mode when moving to a card
+  // Reset choice, hint visibility, scroll position & auto-speak in Listen mode when moving to a card
   useEffect(() => {
     if (!isFlipped) {
       setSelectedChoice(null);
+      setShowReverseHint(false);
     }
     if (cardBodyRef.current) cardBodyRef.current.scrollTop = 0;
     if (answerDetailsRef.current) answerDetailsRef.current.scrollTop = 0;
@@ -354,6 +377,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
   }, [currentCard?.cardId, studyStyle, isFlipped, recallTargetText]);
 
   useEffect(() => {
+    setShowReverseHint(false);
     setAutoGradedInfo((prev) =>
       prev && currentCard && prev.cardId === currentCard.cardId ? prev : null
     );
@@ -644,6 +668,31 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                 })}
               </div>
 
+              {hasTwoWayCards && (
+                <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-xl">
+                  {(
+                    [
+                      { id: 'all', label: '2 chiều' },
+                      { id: 'forward', label: 'Thuận A→B' },
+                      { id: 'reverse', label: 'Đảo B→A' },
+                    ] as const
+                  ).map((dir) => (
+                    <button
+                      key={dir.id}
+                      type="button"
+                      onClick={() => handleDirectionFilterChange(dir.id)}
+                      className={`px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                        directionFilter === dir.id
+                          ? 'bg-white text-teal-800 shadow-2xs font-semibold'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {dir.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-xl">
                 {(
                   [
@@ -802,7 +851,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                   type="button"
                   onClick={() => {
                     setCramMode(true);
-                    reloadSession(filterMode, true);
+                    reloadSession(filterMode, true, directionFilter);
                   }}
                   className="px-3.5 py-2 text-xs sm:text-[13px] font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
@@ -850,12 +899,23 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                 <div className="flex items-center justify-between text-xs text-slate-500 shrink-0 pb-2 border-b border-slate-100">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span className="font-semibold text-teal-800 shrink-0">
-                      {currentCard.cardType === 'kanji' ? 'Thẻ Kanji' : 'Thẻ Từ ghép'}
+                      {currentCard.cardType === 'kanji'
+                        ? 'Thẻ Kanji'
+                        : `Thẻ Từ ghép ${Array.from(currentCard.word || currentCard.kanji).length} chữ`}
                     </span>
+                    {currentCard.direction === 'reverse' && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-semibold text-sky-700 shrink-0">
+                          Chiều đảo (B → A)
+                        </span>
+                      </>
+                    )}
                     <span aria-hidden="true">·</span>
                     <span className="truncate">{currentCard.folderName}</span>
                   </div>
-                  {(studyStyle === 'flip' || isFlipped) && (
+                  {(isFlipped ||
+                    (studyStyle === 'flip' && currentCard.direction !== 'reverse')) && (
                     <button
                       type="button"
                       onClick={(e) => {
@@ -1087,6 +1147,85 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                               </button>
                             </div>
                           )}
+                      </div>
+                    ) : currentCard.direction === 'reverse' ? (
+                      <div className="text-center space-y-4 my-auto px-4 max-w-2xl mx-auto">
+                        <div className="space-y-2">
+                          <div className="text-xs font-semibold text-slate-500">
+                            {currentCard.cardType === 'kanji'
+                              ? 'Nghĩa tiếng Việt · Chữ Kanji'
+                              : `Nghĩa tiếng Việt · Từ ghép ${Array.from(currentCard.word || currentCard.kanji).length} chữ`}
+                          </div>
+                          <div className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 leading-snug text-balance">
+                            {currentCard.cardType === 'kanji'
+                              ? currentCard.meanings.length > 0
+                                ? currentCard.meanings.join(', ')
+                                : currentCard.hanViet || 'Chưa cập nhật nghĩa'
+                              : currentCard.wordMeaning || 'Chưa cập nhật nghĩa'}
+                          </div>
+                        </div>
+
+                        {((currentCard.cardType === 'kanji' &&
+                          (currentCard.hanViet || currentCard.strokeCount)) ||
+                          (currentCard.cardType === 'compound' &&
+                            (currentCard.wordHanViet || currentCard.reading))) && (
+                          <div className="pt-1 flex flex-col items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setShowReverseHint((v) => !v);
+                              }}
+                              className="px-3 py-1.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                            >
+                              <HelpCircle className="w-3.5 h-3.5 text-teal-700" />
+                              <span>{showReverseHint ? 'Ẩn gợi ý' : 'Hiện gợi ý'}</span>
+                            </button>
+                            {showReverseHint && (
+                              <div className="text-xs sm:text-sm text-slate-600 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+                                {currentCard.cardType === 'kanji' ? (
+                                  <>
+                                    {currentCard.hanViet && (
+                                      <span className="font-bold text-teal-800 uppercase">
+                                        Hán-Việt: {currentCard.hanViet}
+                                      </span>
+                                    )}
+                                    {currentCard.hanViet && currentCard.strokeCount && (
+                                      <span aria-hidden="true">·</span>
+                                    )}
+                                    {currentCard.strokeCount && (
+                                      <span className="font-semibold text-slate-700 tabular-nums">
+                                        {currentCard.strokeCount} nét
+                                      </span>
+                                    )}
+                                  </>
+                                ) : (
+                                  <>
+                                    {currentCard.wordHanViet && (
+                                      <span className="font-bold text-teal-800 uppercase">
+                                        Hán-Việt: {currentCard.wordHanViet}
+                                      </span>
+                                    )}
+                                    {currentCard.wordHanViet && currentCard.reading && (
+                                      <span aria-hidden="true">·</span>
+                                    )}
+                                    {currentCard.reading && (
+                                      <span className="font-mono font-semibold text-slate-700">
+                                        Cách đọc: {currentCard.reading}
+                                      </span>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        <p className="text-xs sm:text-sm text-slate-400">
+                          {currentCard.cardType === 'kanji'
+                            ? 'Hãy nhớ mặt chữ Kanji · Chạm vào thẻ hoặc nhấn Space để lật'
+                            : 'Hãy nhớ từ ghép tiếng Nhật · Chạm vào thẻ hoặc nhấn Space để lật'}
+                        </p>
                       </div>
                     ) : (
                       <div className="text-center space-y-4 my-auto px-4">

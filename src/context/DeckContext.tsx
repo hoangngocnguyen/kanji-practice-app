@@ -12,6 +12,8 @@ import { useLocation } from 'react-router-dom';
 import { formatUserError } from '../utils/errorFormatter';
 import {
   CardExampleSentence,
+  CardReviewDirection,
+  CardStudyMode,
   CompoundWordCard,
   FlashcardReviewItem,
   FolderKanjiItem,
@@ -299,7 +301,8 @@ interface DeckContextValue {
   getReviewCardsForFolder: (
     folderId: string,
     mode: ReviewFilterMode,
-    onlyDue?: boolean
+    onlyDue?: boolean,
+    directionFilter?: 'all' | CardReviewDirection
   ) => FlashcardReviewItem[];
   getDueCountForFolderRecursive: (folderId: string) => number;
 
@@ -326,14 +329,20 @@ interface DeckContextValue {
   deleteFolder: (id: string) => void;
 
   // Kanji & Compound Word CRUD
-  addKanjiListToFolder: (folderId: string, rawText: string) => Promise<number>;
+  addKanjiListToFolder: (
+    folderId: string,
+    rawText: string,
+    cardMode?: CardStudyMode
+  ) => Promise<number>;
   addCatalogKanjiToFolder: (
     folderId: string,
-    entries: KanjiDetail[]
+    entries: KanjiDetail[],
+    cardMode?: CardStudyMode
   ) => { addedCount: number; skippedCount: number };
   batchImportItemsToFolder: (
     folderId: string,
-    parsedItems: ParsedLessonItemInput[]
+    parsedItems: ParsedLessonItemInput[],
+    defaultCardMode?: CardStudyMode
   ) => Promise<{
     addedKanji: number;
     mergedKanji: number;
@@ -341,6 +350,11 @@ interface DeckContextValue {
     addedExamples?: number;
   }>;
   updateKanjiItem: (itemId: string, patch: Partial<FolderKanjiItem>) => void;
+  bulkUpdateItemsCardMode: (
+    itemIds: string[],
+    cardMode: CardStudyMode,
+    includeCompounds?: boolean
+  ) => number;
   deleteKanjiItem: (itemId: string) => void;
   deleteKanjiItems: (itemIds: string[]) => void;
   moveKanjiItems: (
@@ -351,11 +365,18 @@ interface DeckContextValue {
   enrichKanjiItems: (targetItems: FolderKanjiItem[], forceRetry?: boolean) => Promise<number>;
   addCompoundWord: (
     kanjiItemId: string,
-    payload: { word: string; reading: string; hanViet: string; meaning: string }
+    payload: {
+      word: string;
+      reading: string;
+      hanViet: string;
+      meaning: string;
+      cardMode?: CardStudyMode;
+    }
   ) => void;
   batchAddCompoundWords: (
     kanjiItemId: string,
-    words: ParsedCompoundWordInput[]
+    words: ParsedCompoundWordInput[],
+    defaultCardMode?: CardStudyMode
   ) => number;
   updateCompoundWord: (
     kanjiItemId: string,
@@ -810,63 +831,157 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
     (
       folderId: string,
       mode: ReviewFilterMode = 'all',
-      onlyDue = true
+      onlyDue = true,
+      directionFilter: 'all' | CardReviewDirection = 'all'
     ): FlashcardReviewItem[] => {
       const now = Date.now();
       const folderMap = new Map(folders.map((f) => [f.id, f.name]));
+      const cards: FlashcardReviewItem[] = [];
+
+      const pushKanjiItemCards = (
+        item: FolderKanjiItem,
+        folderName: string,
+        respectDue: boolean
+      ) => {
+        const modeOfItem: CardStudyMode = item.cardMode === 'both' ? 'both' : 'one-way';
+        if (directionFilter === 'all' || directionFilter === 'forward') {
+          if (!respectDue || item.srsState.dueAt <= now) {
+            cards.push({
+              cardId: `k-${item.id}`,
+              cardType: 'kanji',
+              direction: 'forward',
+              cardMode: modeOfItem,
+              folderId: item.folderId,
+              folderName,
+              kanjiItemId: item.id,
+              kanji: item.kanji,
+              hanViet: item.hanViet,
+              onReadings: item.onReadings,
+              kunReadings: item.kunReadings,
+              meanings: item.meanings,
+              strokeCount: item.strokeCount,
+              examples: item.examples,
+              srsState: item.srsState,
+            });
+          }
+        }
+        if (
+          modeOfItem === 'both' &&
+          (directionFilter === 'all' || directionFilter === 'reverse')
+        ) {
+          const revSrs =
+            item.reverseSrsState || createInitialSrsState(item.createdAt || now);
+          if (!respectDue || revSrs.dueAt <= now) {
+            cards.push({
+              cardId: `k-${item.id}::rev`,
+              cardType: 'kanji',
+              direction: 'reverse',
+              cardMode: 'both',
+              folderId: item.folderId,
+              folderName,
+              kanjiItemId: item.id,
+              kanji: item.kanji,
+              hanViet: item.hanViet,
+              onReadings: item.onReadings,
+              kunReadings: item.kunReadings,
+              meanings: item.meanings,
+              strokeCount: item.strokeCount,
+              examples: item.examples,
+              srsState: revSrs,
+            });
+          }
+        }
+      };
+
+      const pushCompoundCards = (
+        item: FolderKanjiItem,
+        cw: CompoundWordCard,
+        folderName: string,
+        respectDue: boolean
+      ) => {
+        const modeOfCw: CardStudyMode = cw.cardMode === 'both' ? 'both' : 'one-way';
+        if (directionFilter === 'all' || directionFilter === 'forward') {
+          if (!respectDue || cw.srsState.dueAt <= now) {
+            cards.push({
+              cardId: `c-${cw.id}`,
+              cardType: 'compound',
+              direction: 'forward',
+              cardMode: modeOfCw,
+              folderId: item.folderId,
+              folderName,
+              kanjiItemId: item.id,
+              kanji: item.kanji,
+              hanViet: item.hanViet,
+              onReadings: item.onReadings,
+              kunReadings: item.kunReadings,
+              meanings: item.meanings,
+              compoundWordId: cw.id,
+              word: cw.word,
+              reading: cw.reading,
+              wordHanViet: cw.hanViet,
+              wordMeaning: cw.meaning,
+              examples: cw.examples,
+              srsState: cw.srsState,
+            });
+          }
+        }
+        if (
+          modeOfCw === 'both' &&
+          (directionFilter === 'all' || directionFilter === 'reverse')
+        ) {
+          const revSrs =
+            cw.reverseSrsState ||
+            createInitialSrsState(cw.updatedAt || item.createdAt || now);
+          if (!respectDue || revSrs.dueAt <= now) {
+            cards.push({
+              cardId: `c-${cw.id}::rev`,
+              cardType: 'compound',
+              direction: 'reverse',
+              cardMode: 'both',
+              folderId: item.folderId,
+              folderName,
+              kanjiItemId: item.id,
+              kanji: item.kanji,
+              hanViet: item.hanViet,
+              onReadings: item.onReadings,
+              kunReadings: item.kunReadings,
+              meanings: item.meanings,
+              compoundWordId: cw.id,
+              word: cw.word,
+              reading: cw.reading,
+              wordHanViet: cw.hanViet,
+              wordMeaning: cw.meaning,
+              examples: cw.examples,
+              srsState: revSrs,
+            });
+          }
+        }
+      };
 
       if (folderId === '__MISTAKES__') {
         const activeMistakes = getActiveMistakes();
-        const cards: FlashcardReviewItem[] = [];
         for (const m of activeMistakes) {
           const existingItem = items.find((it) => it.kanji === m.kanji);
           if (existingItem) {
             const folderName = folderMap.get(existingItem.folderId) || 'Chữ hay sai';
             if (mode === 'all' || mode === 'kanji') {
-              cards.push({
-                cardId: `k-${existingItem.id}`,
-                cardType: 'kanji',
-                folderId: existingItem.folderId,
-                folderName,
-                kanjiItemId: existingItem.id,
-                kanji: existingItem.kanji,
-                hanViet: existingItem.hanViet,
-                onReadings: existingItem.onReadings,
-                kunReadings: existingItem.kunReadings,
-                meanings: existingItem.meanings,
-                strokeCount: existingItem.strokeCount,
-                examples: existingItem.examples,
-                srsState: existingItem.srsState,
-              });
+              pushKanjiItemCards(existingItem, folderName, false);
             }
             if (mode === 'compound') {
               for (const cw of existingItem.compoundWords) {
-                cards.push({
-                  cardId: `c-${cw.id}`,
-                  cardType: 'compound',
-                  folderId: existingItem.folderId,
-                  folderName,
-                  kanjiItemId: existingItem.id,
-                  kanji: existingItem.kanji,
-                  hanViet: existingItem.hanViet,
-                  onReadings: existingItem.onReadings,
-                  kunReadings: existingItem.kunReadings,
-                  meanings: existingItem.meanings,
-                  compoundWordId: cw.id,
-                  word: cw.word,
-                  reading: cw.reading,
-                  wordHanViet: cw.hanViet,
-                  wordMeaning: cw.meaning,
-                  examples: cw.examples,
-                  srsState: cw.srsState,
-                });
+                pushCompoundCards(existingItem, cw, folderName, false);
               }
             }
-          } else if (mode === 'all' || mode === 'kanji') {
+          } else if (
+            (mode === 'all' || mode === 'kanji') &&
+            (directionFilter === 'all' || directionFilter === 'forward')
+          ) {
             const info = getKanjiInfo(m.kanji);
             cards.push({
               cardId: `mistake-${m.kanji}`,
               cardType: 'kanji',
+              direction: 'forward',
+              cardMode: 'one-way',
               folderId: '__MISTAKES__',
               folderName: 'Chữ hay sai',
               kanjiItemId: `mistake-${m.kanji}`,
@@ -884,54 +999,17 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       const targetItems = getItemsForFolderRecursive(folderId);
-      const cards: FlashcardReviewItem[] = [];
 
       for (const item of targetItems) {
         const folderName = folderMap.get(item.folderId) || 'Bài học';
 
         if (mode === 'all' || mode === 'kanji') {
-          if (!onlyDue || item.srsState.dueAt <= now) {
-            cards.push({
-              cardId: `k-${item.id}`,
-              cardType: 'kanji',
-              folderId: item.folderId,
-              folderName,
-              kanjiItemId: item.id,
-              kanji: item.kanji,
-              hanViet: item.hanViet,
-              onReadings: item.onReadings,
-              kunReadings: item.kunReadings,
-              meanings: item.meanings,
-              strokeCount: item.strokeCount,
-              examples: item.examples,
-              srsState: item.srsState,
-            });
-          }
+          pushKanjiItemCards(item, folderName, onlyDue);
         }
 
         if (mode === 'all' || mode === 'compound') {
           for (const cw of item.compoundWords) {
-            if (!onlyDue || cw.srsState.dueAt <= now) {
-              cards.push({
-                cardId: `c-${cw.id}`,
-                cardType: 'compound',
-                folderId: item.folderId,
-                folderName,
-                kanjiItemId: item.id,
-                kanji: item.kanji,
-                hanViet: item.hanViet,
-                onReadings: item.onReadings,
-                kunReadings: item.kunReadings,
-                meanings: item.meanings,
-                compoundWordId: cw.id,
-                word: cw.word,
-                reading: cw.reading,
-                wordHanViet: cw.hanViet,
-                wordMeaning: cw.meaning,
-                examples: cw.examples,
-                srsState: cw.srsState,
-              });
-            }
+            pushCompoundCards(item, cw, folderName, onlyDue);
           }
         }
       }
@@ -1287,7 +1365,11 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Kanji & Compound Word CRUD
   const addKanjiListToFolder = useCallback(
-    async (folderId: string, rawText: string): Promise<number> => {
+    async (
+      folderId: string,
+      rawText: string,
+      cardMode: CardStudyMode = 'one-way'
+    ): Promise<number> => {
       const extracted = extractUniqueKanji(rawText);
       if (extracted.length === 0) return 0;
 
@@ -1309,6 +1391,12 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
           kunReadings: cleanReadingsList(localInfo?.kun),
           meanings: cleanMeaningsList(localInfo?.meanings),
           strokeCount: localInfo?.strokeCount,
+          ...(cardMode === 'both'
+            ? {
+                cardMode: 'both' as const,
+                reverseSrsState: createInitialSrsState(now),
+              }
+            : {}),
           srsState: createInitialSrsState(now),
           compoundWords: [],
           createdAt: now,
@@ -1329,7 +1417,8 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const addCatalogKanjiToFolder = useCallback(
     (
       folderId: string,
-      entries: KanjiDetail[]
+      entries: KanjiDetail[],
+      cardMode: CardStudyMode = 'one-way'
     ): { addedCount: number; skippedCount: number } => {
       if (!folderId || entries.length === 0) {
         return { addedCount: 0, skippedCount: 0 };
@@ -1371,6 +1460,12 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
           kunReadings: cleanReadingsList(entry.kun?.length ? entry.kun : localDict?.kun),
           meanings: cleanMeaningsList(entry.meanings?.length ? entry.meanings : localDict?.meanings),
           strokeCount: entry.strokeCount || localDict?.strokeCount,
+          ...(cardMode === 'both'
+            ? {
+                cardMode: 'both' as const,
+                reverseSrsState: createInitialSrsState(now + idx),
+              }
+            : {}),
           srsState: createInitialSrsState(now + idx),
           compoundWords: compoundSources.slice(0, 6).map((cw) => ({
             id: genId(),
@@ -1378,6 +1473,12 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
             reading: cw.reading,
             hanViet: cw.hanViet,
             meaning: cw.meaning,
+            ...(cardMode === 'both'
+              ? {
+                  cardMode: 'both' as const,
+                  reverseSrsState: createInitialSrsState(now + idx),
+                }
+              : {}),
             srsState: createInitialSrsState(now + idx),
           })),
           createdAt: now + idx,
@@ -1402,9 +1503,88 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
     (itemId: string, patch: Partial<FolderKanjiItem>) => {
       const now = Date.now();
       setItems((prev) =>
-        prev.map((it) => (it.id === itemId ? { ...it, ...patch, updatedAt: now } : it))
+        prev.map((it) => {
+          if (it.id !== itemId) return it;
+          const nextMode = patch.cardMode ?? it.cardMode;
+          const resolvedRev =
+            nextMode === 'both'
+              ? patch.reverseSrsState || it.reverseSrsState || createInitialSrsState(now)
+              : patch.reverseSrsState ?? it.reverseSrsState;
+          const nextItem: FolderKanjiItem = {
+            ...it,
+            ...patch,
+            ...(resolvedRev ? { reverseSrsState: resolvedRev } : {}),
+            updatedAt: now,
+          };
+          if (patch.cardMode === 'one-way') {
+            delete nextItem.cardMode;
+          } else if (nextMode === 'both') {
+            nextItem.cardMode = 'both';
+          }
+          return nextItem;
+        })
       );
       markLocalMutation();
+    },
+    [markLocalMutation]
+  );
+
+  const bulkUpdateItemsCardMode = useCallback(
+    (
+      itemIds: string[],
+      cardMode: CardStudyMode,
+      includeCompounds = true
+    ): number => {
+      const idSet = new Set(itemIds.filter(Boolean));
+      if (idSet.size === 0) return 0;
+      const now = Date.now();
+      let changedCount = 0;
+
+      setItems((prev) =>
+        prev.map((it) => {
+          if (!idSet.has(it.id)) return it;
+          changedCount += 1;
+          const updatedCompounds = includeCompounds
+            ? (it.compoundWords || []).map((cw) => {
+                if (cardMode === 'both') {
+                  return {
+                    ...cw,
+                    cardMode: 'both' as const,
+                    reverseSrsState:
+                      cw.reverseSrsState || createInitialSrsState(now),
+                    updatedAt: now,
+                  };
+                }
+                const { cardMode: _omitCwMode, ...cwRest } = cw;
+                return {
+                  ...cwRest,
+                  updatedAt: now,
+                };
+              })
+            : it.compoundWords;
+
+          if (cardMode === 'both') {
+            return {
+              ...it,
+              cardMode: 'both' as const,
+              reverseSrsState: it.reverseSrsState || createInitialSrsState(now),
+              compoundWords: updatedCompounds,
+              updatedAt: now,
+            };
+          }
+          const { cardMode: _omitMode, ...rest } = it;
+          return {
+            ...rest,
+            compoundWords: updatedCompounds,
+            updatedAt: now,
+          };
+        })
+      );
+
+      if (changedCount > 0) {
+        markLocalMutation();
+      }
+      return changedCount;
     },
     [markLocalMutation]
   );
@@ -1512,15 +1692,29 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const addCompoundWord = useCallback(
     (
       kanjiItemId: string,
-      payload: { word: string; reading: string; hanViet: string; meaning: string }
+      payload: {
+        word: string;
+        reading: string;
+        hanViet: string;
+        meaning: string;
+        cardMode?: CardStudyMode;
+      }
     ) => {
       const now = Date.now();
+      const requestedMode: CardStudyMode =
+        payload.cardMode === 'both' ? 'both' : 'one-way';
       const newWord: CompoundWordCard = {
         id: genId(),
         word: payload.word.trim(),
         reading: payload.reading.trim(),
         hanViet: payload.hanViet.trim().toUpperCase(),
         meaning: payload.meaning.trim(),
+        ...(requestedMode === 'both'
+          ? {
+              cardMode: 'both' as const,
+              reverseSrsState: createInitialSrsState(now),
+            }
+          : {}),
         srsState: createInitialSrsState(now),
         updatedAt: now,
       };
@@ -1537,7 +1731,11 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const batchAddCompoundWords = useCallback(
-    (kanjiItemId: string, words: ParsedCompoundWordInput[]): number => {
+    (
+      kanjiItemId: string,
+      words: ParsedCompoundWordInput[],
+      defaultCardMode: CardStudyMode = 'one-way'
+    ): number => {
       if (words.length === 0) return 0;
       const targetItem = items.find((it) => it.id === kanjiItemId);
       if (!targetItem) return 0;
@@ -1554,14 +1752,34 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
         (targetItem.compoundWords || []).map((cw) => cw.word.trim())
       );
       const now = Date.now();
-      let didUpdateExistingExamples = false;
+      let didUpdateExisting = false;
       const updatedExistingCompounds = (targetItem.compoundWords || []).map((cw) => {
         const match = parsedByWord.get(cw.word.trim());
-        if (!match || !match.examples || match.examples.length === 0) return cw;
-        const { merged, addedCount } = mergeCardExamples(cw.examples, match.examples);
-        if (addedCount > 0) {
-          didUpdateExistingExamples = true;
-          return { ...cw, examples: merged, updatedAt: now };
+        if (!match) return cw;
+        const targetMode: CardStudyMode = match.cardMode || defaultCardMode;
+        const upgradeToBoth = targetMode === 'both' && cw.cardMode !== 'both';
+        let nextExamples = cw.examples;
+        let examplesChanged = false;
+        if (match.examples && match.examples.length > 0) {
+          const { merged, addedCount } = mergeCardExamples(cw.examples, match.examples);
+          if (addedCount > 0) {
+            nextExamples = merged;
+            examplesChanged = true;
+          }
+        }
+        if (examplesChanged || upgradeToBoth) {
+          didUpdateExisting = true;
+          return {
+            ...cw,
+            ...(examplesChanged ? { examples: nextExamples } : {}),
+            ...(upgradeToBoth
+              ? {
+                  cardMode: 'both' as const,
+                  reverseSrsState: cw.reverseSrsState || createInitialSrsState(now),
+                }
+              : {}),
+            updatedAt: now,
+          };
         }
         return cw;
       });
@@ -1574,19 +1792,26 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (!cleanWord || !cleanMeaning || existingWords.has(cleanWord)) continue;
         existingWords.add(cleanWord);
         const examples = toCardExamples(w.examples);
+        const targetMode: CardStudyMode = w.cardMode || defaultCardMode;
         newCards.push({
           id: genId(),
           word: cleanWord,
           reading: w.reading.trim(),
           hanViet: w.hanViet.trim().toUpperCase(),
           meaning: cleanMeaning,
+          ...(targetMode === 'both'
+            ? {
+                cardMode: 'both' as const,
+                reverseSrsState: createInitialSrsState(now),
+              }
+            : {}),
           ...(examples ? { examples } : {}),
           srsState: createInitialSrsState(now),
           updatedAt: now,
         });
       }
 
-      if (newCards.length === 0 && !didUpdateExistingExamples) return 0;
+      if (newCards.length === 0 && !didUpdateExisting) return 0;
 
       setItems((prev) =>
         prev.map((it) =>
@@ -1619,9 +1844,28 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
             ? {
                 ...it,
                 updatedAt: now,
-                compoundWords: it.compoundWords.map((cw) =>
-                  cw.id === wordId ? { ...cw, ...patch, updatedAt: now } : cw
-                ),
+                compoundWords: it.compoundWords.map((cw) => {
+                  if (cw.id !== wordId) return cw;
+                  const nextMode = patch.cardMode ?? cw.cardMode;
+                  const resolvedRev =
+                    nextMode === 'both'
+                      ? patch.reverseSrsState ||
+                        cw.reverseSrsState ||
+                        createInitialSrsState(now)
+                      : patch.reverseSrsState ?? cw.reverseSrsState;
+                  const updatedCw: CompoundWordCard = {
+                    ...cw,
+                    ...patch,
+                    ...(resolvedRev ? { reverseSrsState: resolvedRev } : {}),
+                    updatedAt: now,
+                  };
+                  if (patch.cardMode === 'one-way') {
+                    delete updatedCw.cardMode;
+                  } else if (nextMode === 'both') {
+                    updatedCw.cardMode = 'both';
+                  }
+                  return updatedCw;
+                }),
               }
             : it
         )
@@ -1697,7 +1941,11 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const batchImportItemsToFolder = useCallback(
-    async (folderId: string, parsedItems: ParsedLessonItemInput[]) => {
+    async (
+      folderId: string,
+      parsedItems: ParsedLessonItemInput[],
+      defaultCardMode: CardStudyMode = 'one-way'
+    ) => {
       if (parsedItems.length === 0) {
         return {
           addedKanji: 0,
@@ -1718,6 +1966,7 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const next = [...prev];
 
         for (const parsed of parsedItems) {
+          const itemMode: CardStudyMode = parsed.cardMode || defaultCardMode;
           const existingIdx = next.findIndex(
             (it) => it.folderId === folderId && it.kanji === parsed.kanji
           );
@@ -1731,17 +1980,42 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
             });
 
             let didMutateExisting = false;
+            const upgradeItemToBoth =
+              itemMode === 'both' && existing.cardMode !== 'both';
+            if (upgradeItemToBoth) didMutateExisting = true;
+
             const updatedCompounds = (existing.compoundWords || []).map((cw) => {
               const incomingCw = parsedByWord.get(cw.word.trim());
-              if (!incomingCw?.examples || incomingCw.examples.length === 0) return cw;
-              const { merged, addedCount } = mergeCardExamples(
-                cw.examples,
-                incomingCw.examples
-              );
-              if (addedCount > 0) {
+              const targetCwMode = incomingCw?.cardMode || itemMode;
+              const upgradeCwToBoth =
+                targetCwMode === 'both' && cw.cardMode !== 'both';
+              let nextExamples = cw.examples;
+              let examplesAdded = false;
+              if (incomingCw?.examples && incomingCw.examples.length > 0) {
+                const { merged, addedCount } = mergeCardExamples(
+                  cw.examples,
+                  incomingCw.examples
+                );
+                if (addedCount > 0) {
+                  addedExamples += addedCount;
+                  nextExamples = merged;
+                  examplesAdded = true;
+                }
+              }
+              if (examplesAdded || upgradeCwToBoth) {
                 didMutateExisting = true;
-                addedExamples += addedCount;
-                return { ...cw, examples: merged, updatedAt: now };
+                return {
+                  ...cw,
+                  ...(examplesAdded ? { examples: nextExamples } : {}),
+                  ...(upgradeCwToBoth
+                    ? {
+                        cardMode: 'both' as const,
+                        reverseSrsState:
+                          cw.reverseSrsState || createInitialSrsState(now),
+                      }
+                    : {}),
+                  updatedAt: now,
+                };
               }
               return cw;
             });
@@ -1755,12 +2029,19 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 existingWords.add(cw.word.trim());
                 const cwExamples = toCardExamples(cw.examples);
                 if (cwExamples) addedExamples += cwExamples.length;
+                const cwMode: CardStudyMode = cw.cardMode || itemMode;
                 return {
                   id: genId(),
                   word: cw.word.trim(),
                   reading: cw.reading.trim(),
                   hanViet: cw.hanViet.trim().toUpperCase(),
                   meaning: cw.meaning.trim(),
+                  ...(cwMode === 'both'
+                    ? {
+                        cardMode: 'both' as const,
+                        reverseSrsState: createInitialSrsState(now),
+                      }
+                    : {}),
                   ...(cwExamples ? { examples: cwExamples } : {}),
                   srsState: createInitialSrsState(now),
                   updatedAt: now,
@@ -1778,6 +2059,13 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
               addedCompoundWords += extraWords.length;
               next[existingIdx] = {
                 ...existing,
+                ...(upgradeItemToBoth
+                  ? {
+                      cardMode: 'both' as const,
+                      reverseSrsState:
+                        existing.reverseSrsState || createInitialSrsState(now),
+                    }
+                  : {}),
                 ...(rootExMerge.merged ? { examples: rootExMerge.merged } : {}),
                 compoundWords: [...updatedCompounds, ...extraWords],
                 updatedAt: now,
@@ -1793,12 +2081,19 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
               seenWords.add(w);
               const cwExamples = toCardExamples(cw.examples);
               if (cwExamples) addedExamples += cwExamples.length;
+              const cwMode: CardStudyMode = cw.cardMode || itemMode;
               compoundWords.push({
                 id: genId(),
                 word: w,
                 reading: cw.reading.trim(),
                 hanViet: cw.hanViet.trim().toUpperCase(),
                 meaning: cw.meaning.trim(),
+                ...(cwMode === 'both'
+                  ? {
+                      cardMode: 'both' as const,
+                      reverseSrsState: createInitialSrsState(now),
+                    }
+                  : {}),
                 ...(cwExamples ? { examples: cwExamples } : {}),
                 srsState: createInitialSrsState(now),
                 updatedAt: now,
@@ -1820,6 +2115,12 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
                   ? cleanMeaningsList(parsed.meanings)
                   : cleanMeaningsList(localInfo?.meanings),
               strokeCount: localInfo?.strokeCount,
+              ...(itemMode === 'both'
+                ? {
+                    cardMode: 'both' as const,
+                    reverseSrsState: createInitialSrsState(now),
+                  }
+                : {}),
               ...(kanjiExamples ? { examples: kanjiExamples } : {}),
               srsState: createInitialSrsState(now),
               compoundWords,
@@ -1862,13 +2163,23 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const now = Date.now();
       const nextState = calculateNextSrsState(baseState, rating, srsConfig, now);
       const intervalLabel = formatIntervalLabel(nextState.intervalMinutes);
+      const isReverse = card.direction === 'reverse';
 
       if (card.folderId !== '__MISTAKES__') {
         if (card.cardType === 'kanji') {
           setItems((prev) =>
-            prev.map((it) =>
-              it.id === card.kanjiItemId ? { ...it, srsState: nextState, updatedAt: now } : it
-            )
+            prev.map((it) => {
+              if (it.id !== card.kanjiItemId) return it;
+              if (isReverse) {
+                return {
+                  ...it,
+                  cardMode: 'both' as const,
+                  reverseSrsState: nextState,
+                  updatedAt: now,
+                };
+              }
+              return { ...it, srsState: nextState, updatedAt: now };
+            })
           );
         } else if (card.compoundWordId) {
           setItems((prev) =>
@@ -1877,11 +2188,18 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 ? {
                     ...it,
                     updatedAt: now,
-                    compoundWords: it.compoundWords.map((cw) =>
-                      cw.id === card.compoundWordId
-                        ? { ...cw, srsState: nextState, updatedAt: now }
-                        : cw
-                    ),
+                    compoundWords: it.compoundWords.map((cw) => {
+                      if (cw.id !== card.compoundWordId) return cw;
+                      if (isReverse) {
+                        return {
+                          ...cw,
+                          cardMode: 'both' as const,
+                          reverseSrsState: nextState,
+                          updatedAt: now,
+                        };
+                      }
+                      return { ...cw, srsState: nextState, updatedAt: now };
+                    }),
                   }
                 : it
             )
@@ -3624,6 +3942,7 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
         addCatalogKanjiToFolder,
         batchImportItemsToFolder,
         updateKanjiItem,
+        bulkUpdateItemsCardMode,
         deleteKanjiItem,
         deleteKanjiItems,
         moveKanjiItems,

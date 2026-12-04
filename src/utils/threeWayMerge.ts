@@ -163,11 +163,44 @@ function examplesEqual(
   return true;
 }
 
+function normalizeCardMode(mode?: string): 'one-way' | 'both' {
+  return mode === 'both' ? 'both' : 'one-way';
+}
+
+function mergeOptionalReverseSrs(
+  localRev: SrsState | undefined,
+  cloudRev: SrsState | undefined,
+  baseRev: SrsState | undefined,
+  stats: MergeSummaryStats
+): SrsState | undefined {
+  if (!localRev && !cloudRev) return undefined;
+  if (localRev && !cloudRev) {
+    if (!srsEqual(localRev, baseRev)) {
+      stats.srsKeptFromLocal += 1;
+    }
+    return localRev;
+  }
+  if (!localRev && cloudRev) {
+    if (!srsEqual(cloudRev, baseRev)) {
+      stats.srsUpdatedFromCloud += 1;
+    }
+    return cloudRev;
+  }
+  const res = mergeSrsState(localRev!, cloudRev!, baseRev);
+  if (res.source === 'cloud' && !srsEqual(localRev, cloudRev)) {
+    stats.srsUpdatedFromCloud += 1;
+  } else if (res.source === 'local' && !srsEqual(localRev, cloudRev)) {
+    stats.srsKeptFromLocal += 1;
+  }
+  return res.state;
+}
+
 function kanjiFieldsEqual(a: FolderKanjiItem, b: FolderKanjiItem): boolean {
   return (
     a.folderId === b.folderId &&
     a.kanji === b.kanji &&
     (a.hanViet || '') === (b.hanViet || '') &&
+    normalizeCardMode(a.cardMode) === normalizeCardMode(b.cardMode) &&
     arrEqual(a.onReadings, b.onReadings) &&
     arrEqual(a.kunReadings, b.kunReadings) &&
     arrEqual(a.meanings, b.meanings) &&
@@ -185,6 +218,7 @@ function vocabCardFieldsEqual(a: VocabCard, b: VocabCard): boolean {
     (a.partOfSpeech || '').trim() === (b.partOfSpeech || '').trim() &&
     (a.hanViet || '').trim() === (b.hanViet || '').trim() &&
     (a.note || '').trim() === (b.note || '').trim() &&
+    normalizeCardMode(a.cardMode) === normalizeCardMode(b.cardMode) &&
     examplesEqual(a.examples, b.examples)
   );
 }
@@ -195,6 +229,7 @@ function compoundFieldsEqual(a: CompoundWordCard, b: CompoundWordCard): boolean 
     (a.reading || '').trim() === (b.reading || '').trim() &&
     (a.hanViet || '').trim() === (b.hanViet || '').trim() &&
     (a.meaning || '').trim() === (b.meaning || '').trim() &&
+    normalizeCardMode(a.cardMode) === normalizeCardMode(b.cardMode) &&
     examplesEqual(a.examples, b.examples)
   );
 }
@@ -210,7 +245,11 @@ function hasCompoundActivitySinceBase(
   for (const cw of currentList) {
     const bw = baseByWord.get(cw.word.trim());
     if (!bw) return true;
-    if (!compoundFieldsEqual(cw, bw) || !srsEqual(cw.srsState, bw.srsState)) {
+    if (
+      !compoundFieldsEqual(cw, bw) ||
+      !srsEqual(cw.srsState, bw.srsState) ||
+      !srsEqual(cw.reverseSrsState, bw.reverseSrsState)
+    ) {
       return true;
     }
   }
@@ -224,6 +263,7 @@ function hasItemActivitySinceBase(
   if (!baseItem) return true;
   if (!kanjiFieldsEqual(item, baseItem)) return true;
   if (!srsEqual(item.srsState, baseItem.srsState)) return true;
+  if (!srsEqual(item.reverseSrsState, baseItem.reverseSrsState)) return true;
   return hasCompoundActivitySinceBase(item, baseItem);
 }
 
@@ -233,7 +273,8 @@ function hasVocabCardActivitySinceBase(
 ): boolean {
   if (!baseCard) return true;
   if (!vocabCardFieldsEqual(card, baseCard)) return true;
-  return !srsEqual(card.srsState, baseCard.srsState);
+  if (!srsEqual(card.srsState, baseCard.srsState)) return true;
+  return !srsEqual(card.reverseSrsState, baseCard.reverseSrsState);
 }
 
 function mergeCompoundWordLists(
@@ -303,19 +344,30 @@ function mergeCompoundWordLists(
           ? l.examples
           : c.examples;
 
+      const resolvedReverseSrs = mergeOptionalReverseSrs(
+        l.reverseSrsState,
+        c.reverseSrsState,
+        b?.reverseSrsState,
+        stats
+      );
+
       merged.push({
         ...chosenMeta,
         id: c.id || l.id,
+        ...(chosenMeta.cardMode === 'both' ? { cardMode: 'both' as const } : {}),
         ...(resolvedExamples && resolvedExamples.length > 0
           ? { examples: resolvedExamples }
           : {}),
         srsState: srsRes.state,
+        ...(resolvedReverseSrs ? { reverseSrsState: resolvedReverseSrs } : {}),
         updatedAt: Math.max(l.updatedAt || 0, c.updatedAt || 0) || undefined,
       });
     } else if (l && !c) {
       if (b) {
         const localEdited =
-          !compoundFieldsEqual(l, b) || !srsEqual(l.srsState, b.srsState);
+          !compoundFieldsEqual(l, b) ||
+          !srsEqual(l.srsState, b.srsState) ||
+          !srsEqual(l.reverseSrsState, b.reverseSrsState);
         if (localEdited) {
           merged.push(l);
         } else {
@@ -327,7 +379,9 @@ function mergeCompoundWordLists(
     } else if (!l && c) {
       if (locallyDeleted || b) {
         const cloudEdited = b
-          ? !compoundFieldsEqual(c, b) || !srsEqual(c.srsState, b.srsState)
+          ? !compoundFieldsEqual(c, b) ||
+            !srsEqual(c.srsState, b.srsState) ||
+            !srsEqual(c.reverseSrsState, b.reverseSrsState)
           : false;
         if (cloudEdited) {
           merged.push(c);
@@ -402,6 +456,13 @@ function mergeTwoKanjiItems(
       ? localItem.examples
       : cloudItem.examples;
 
+  const resolvedReverseSrs = mergeOptionalReverseSrs(
+    localItem.reverseSrsState,
+    cloudItem.reverseSrsState,
+    baseItem?.reverseSrsState,
+    stats
+  );
+
   return {
     ...metaSource,
     id: cloudItem.id || localItem.id,
@@ -427,10 +488,12 @@ function mergeTwoKanjiItems(
         : cloudItem.meanings || [],
     strokeCount:
       metaSource.strokeCount ?? localItem.strokeCount ?? cloudItem.strokeCount,
+    ...(metaSource.cardMode === 'both' ? { cardMode: 'both' as const } : {}),
     ...(resolvedItemExamples && resolvedItemExamples.length > 0
       ? { examples: resolvedItemExamples }
       : {}),
     srsState: srsRes.state,
+    ...(resolvedReverseSrs ? { reverseSrsState: resolvedReverseSrs } : {}),
     compoundWords: mergedCompounds,
     createdAt: Math.min(
       localItem.createdAt || Date.now(),
@@ -510,6 +573,13 @@ function mergeTwoVocabCards(
     localNewer
   );
 
+  const resolvedReverseSrs = mergeOptionalReverseSrs(
+    localCard.reverseSrsState,
+    cloudCard.reverseSrsState,
+    baseCard?.reverseSrsState,
+    stats
+  );
+
   return {
     ...metaSource,
     id: cloudCard.id || localCard.id,
@@ -521,8 +591,10 @@ function mergeTwoVocabCards(
       metaSource.partOfSpeech || localCard.partOfSpeech || cloudCard.partOfSpeech,
     hanViet: metaSource.hanViet || localCard.hanViet || cloudCard.hanViet,
     note: metaSource.note || localCard.note || cloudCard.note,
+    ...(metaSource.cardMode === 'both' ? { cardMode: 'both' as const } : {}),
     examples: mergedExamples,
     srsState: srsRes.state,
+    ...(resolvedReverseSrs ? { reverseSrsState: resolvedReverseSrs } : {}),
     createdAt: Math.min(
       localCard.createdAt || Date.now(),
       cloudCard.createdAt || Date.now()

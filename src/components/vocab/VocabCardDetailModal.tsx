@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { VocabCard } from '../../types/vocab';
+import type { CardStudyMode } from '../../types/deck';
 import { useVocab } from '../../context/VocabContext';
 import { useKanji } from '../../context/KanjiContext';
 import { speakJapanese } from '../../utils/speech';
@@ -17,6 +18,7 @@ import { stripAnkiClozeTags } from '../../utils/vocabParser';
 import { suggestWordHanViet } from '../../utils/vocabKanjiUtils';
 import { InteractiveKanjiText } from './InteractiveKanjiText';
 import { KanjiBreakdownStrip } from './KanjiBreakdownStrip';
+import { CardStudyModeSelector } from '../CardStudyModeSelector';
 
 interface VocabCardDetailModalProps {
   card: VocabCard | null;
@@ -38,6 +40,7 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
   const [partOfSpeech, setPartOfSpeech] = useState('');
   const [hanViet, setHanViet] = useState('');
   const [note, setNote] = useState('');
+  const [cardMode, setCardMode] = useState<CardStudyMode>('one-way');
 
   const [editingExId, setEditingExId] = useState<string | null>(null);
   const [exJp, setExJp] = useState('');
@@ -56,7 +59,10 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
 
   if (!card) return null;
 
-  const isDue = (card.srsState?.dueAt || 0) <= Date.now();
+  const now = Date.now();
+  const isTwoWay = card.cardMode === 'both';
+  const isDue = (card.srsState?.dueAt || 0) <= now;
+  const isReverseDue = isTwoWay && (card.reverseSrsState?.dueAt ?? 0) <= now;
 
   const startEditWord = () => {
     setWord(card.word);
@@ -65,6 +71,7 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
     setPartOfSpeech(card.partOfSpeech || '');
     setHanViet(card.hanViet || '');
     setNote(card.note || '');
+    setCardMode(card.cardMode === 'both' ? 'both' : 'one-way');
     setIsEditingWord(true);
   };
 
@@ -77,6 +84,7 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
       partOfSpeech: partOfSpeech.trim() || undefined,
       hanViet: hanViet.trim(),
       note: note.trim() || undefined,
+      cardMode,
     });
     setIsEditingWord(false);
   };
@@ -219,6 +227,12 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                     />
                   </div>
                 </div>
+                <CardStudyModeSelector
+                  compact
+                  value={cardMode}
+                  onChange={setCardMode}
+                  label="Kiểu mặt thẻ khi ôn"
+                />
                 <div className="flex items-center justify-end gap-2">
                   <button
                     type="button"
@@ -291,9 +305,26 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                         </>
                       )}
                       <span aria-hidden="true">·</span>
-                      <span className={isDue ? 'text-amber-700 font-semibold' : 'text-emerald-700 font-semibold'}>
-                        {isDue ? 'Đến hạn ôn' : `Ôn sau ${formatIntervalLabel(card.srsState.intervalMinutes)}`}
-                      </span>
+                      {isTwoWay ? (
+                        <span className="tabular-nums">
+                          <span className="font-semibold text-teal-700">2 chiều</span>
+                          {' · '}
+                          <span className={isDue ? 'text-amber-700 font-semibold' : 'text-emerald-700 font-semibold'}>
+                            Thuận: {isDue ? 'Đến hạn ôn' : formatIntervalLabel(card.srsState.intervalMinutes)}
+                          </span>
+                          {' · '}
+                          <span className={isReverseDue ? 'text-amber-700 font-semibold' : 'text-emerald-700 font-semibold'}>
+                            Đảo:{' '}
+                            {isReverseDue
+                              ? 'Đến hạn ôn'
+                              : formatIntervalLabel(card.reverseSrsState?.intervalMinutes ?? 0)}
+                          </span>
+                        </span>
+                      ) : (
+                        <span className={`tabular-nums ${isDue ? 'text-amber-700 font-semibold' : 'text-emerald-700 font-semibold'}`}>
+                          {isDue ? 'Đến hạn ôn' : `Ôn sau ${formatIntervalLabel(card.srsState.intervalMinutes)}`}
+                        </span>
+                      )}
                     </div>
 
                     <p className="text-sm sm:text-base font-semibold text-slate-900 pt-1">
@@ -310,6 +341,15 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                     <Pencil className="w-3.5 h-3.5 text-teal-700" />
                     <span>Sửa từ</span>
                   </button>
+                </div>
+
+                <div className="pt-2 border-t border-slate-200/80 max-w-sm">
+                  <CardStudyModeSelector
+                    compact
+                    value={isTwoWay ? 'both' : 'one-way'}
+                    onChange={(nextMode) => updateCard(card.id, { cardMode: nextMode })}
+                    label="Chế độ ôn thẻ này"
+                  />
                 </div>
 
                 <KanjiBreakdownStrip

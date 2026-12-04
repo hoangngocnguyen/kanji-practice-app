@@ -1,5 +1,8 @@
 export type SrsRating = 'hard' | 'good' | 'easy';
 
+export type CardStudyMode = 'one-way' | 'both';
+export type CardReviewDirection = 'forward' | 'reverse';
+
 export interface SrsState {
   dueAt: number; // Timestamp (ms) when next review is due
   intervalMinutes: number; // Current interval in minutes
@@ -29,7 +32,9 @@ export interface CompoundWordCard {
   hanViet: string;
   meaning: string;
   examples?: CardExampleSentence[];
+  cardMode?: CardStudyMode;
   srsState: SrsState;
+  reverseSrsState?: SrsState;
   updatedAt?: number;
 }
 
@@ -43,7 +48,9 @@ export interface FolderKanjiItem {
   meanings: string[];
   strokeCount?: number;
   examples?: CardExampleSentence[];
+  cardMode?: CardStudyMode;
   srsState: SrsState;
+  reverseSrsState?: SrsState;
   compoundWords: CompoundWordCard[];
   createdAt: number;
   updatedAt?: number;
@@ -66,6 +73,8 @@ export type ReviewFilterMode = 'all' | 'kanji' | 'compound';
 export interface FlashcardReviewItem {
   cardId: string;
   cardType: 'kanji' | 'compound';
+  direction?: CardReviewDirection;
+  cardMode?: CardStudyMode;
   folderId: string;
   folderName: string;
   kanjiItemId: string;

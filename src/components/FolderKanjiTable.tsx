@@ -27,11 +27,18 @@ import {
   Printer,
   Search,
   Table,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { useDecks } from '../context/DeckContext';
 import { useKanji } from '../context/KanjiContext';
 import { KanjiItem } from '../types/kanji';
-import { CompoundWordCard, FolderKanjiItem, ReviewFilterMode, StudyFolder } from '../types/deck';
+import {
+  CardStudyMode,
+  CompoundWordCard,
+  FolderKanjiItem,
+  ReviewFilterMode,
+  StudyFolder,
+} from '../types/deck';
 import { speakJapanese } from '../utils/speech';
 import { formatIntervalLabel } from '../utils/srsAlgorithm';
 import {
@@ -104,6 +111,8 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
     getItemsForFolderRecursive,
     getReviewCardsForFolder,
     updateKanjiItem,
+    bulkUpdateItemsCardMode,
+    updateCompoundWord,
     deleteKanjiItem,
     deleteKanjiItems,
     deleteCompoundWord,
@@ -576,6 +585,61 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
     0
   );
   const totalCards = folderItems.length + totalCompoundWords;
+  const totalReviewSides = folderItems.reduce(
+    (sum, it) =>
+      sum +
+      (it.cardMode === 'both' ? 2 : 1) +
+      (it.compoundWords || []).reduce(
+        (s, cw) => s + (cw.cardMode === 'both' ? 2 : 1),
+        0
+      ),
+    0
+  );
+
+  const handleBulkUpdateCardMode = (nextMode: CardStudyMode) => {
+    if (viewMode === 'kanji') {
+      if (selectedItemIds.length === 0) return;
+      const changed = bulkUpdateItemsCardMode(selectedItemIds, nextMode, true);
+      showTempNotice(
+        nextMode === 'both'
+          ? `Đã bật ôn 2 chiều cho ${changed} chữ Kanji & từ ghép đi kèm.`
+          : `Đã đổi ${changed} chữ Kanji & từ ghép đi kèm về ôn 1 chiều.`
+      );
+      return;
+    }
+
+    if (selectedFlatRows.length === 0) return;
+    const kanjiIds: string[] = [];
+    let compoundUpdates = 0;
+
+    for (const row of selectedFlatRows) {
+      if (row.kind === 'kanji') {
+        kanjiIds.push(row.kanjiItem.id);
+      } else {
+        const curMode: CardStudyMode =
+          row.compoundWord.cardMode === 'both' ? 'both' : 'one-way';
+        if (curMode !== nextMode || (nextMode === 'both' && !row.compoundWord.reverseSrsState)) {
+          updateCompoundWord(row.kanjiItem.id, row.compoundWord.id, {
+            cardMode: nextMode,
+          });
+          compoundUpdates += 1;
+        }
+      }
+    }
+
+    const uniqueKanjiIds = Array.from(new Set(kanjiIds));
+    const kanjiUpdates =
+      uniqueKanjiIds.length > 0
+        ? bulkUpdateItemsCardMode(uniqueKanjiIds, nextMode, false)
+        : 0;
+    const totalUpdated = kanjiUpdates + compoundUpdates;
+
+    showTempNotice(
+      nextMode === 'both'
+        ? `Đã bật ôn 2 chiều cho ${totalUpdated} thẻ đã chọn.`
+        : `Đã đổi ${totalUpdated} thẻ đã chọn về ôn 1 chiều.`
+    );
+  };
 
   const triggerPrimaryReview = () => {
     if (isReadOnly && readOnlyBundle?.onStartPractice) {
@@ -674,7 +738,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                   </span>
                 ) : (
                   <span>
-                    <strong className="text-teal-700">{dueCards.length}</strong> / {totalCards} thẻ đến hạn ôn
+                    <strong className="text-teal-700">{dueCards.length}</strong> / {totalReviewSides} lượt đến hạn ôn
                   </span>
                 )}
                 {hasSubfolders && (!isReadOnly || includeSubfolders) && (
@@ -1321,6 +1385,23 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
 
                   <button
                     type="button"
+                    onClick={() => handleBulkUpdateCardMode('both')}
+                    className="px-2.5 sm:px-3 py-1.5 text-xs sm:text-[13px] font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700" />
+                    <span>Bật 2 chiều</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleBulkUpdateCardMode('one-way')}
+                    className="px-2.5 sm:px-3 py-1.5 text-xs sm:text-[13px] font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <span>Đổi về 1 chiều</span>
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={() =>
                       viewMode === 'kanji' ? setSelectedItemIds([]) : setSelectedFlatKeys([])
                     }
@@ -1390,7 +1471,10 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                 </div>
 
                 {folderItems.map((item) => {
-                  const isDue = item.srsState.dueAt <= Date.now();
+                  const nowTs = Date.now();
+                  const isTwoWay = item.cardMode === 'both';
+                  const isFwdDue = item.srsState.dueAt <= nowTs;
+                  const isRevDue = isTwoWay && (item.reverseSrsState?.dueAt ?? 0) <= nowTs;
                   const cwCount = item.compoundWords?.length || 0;
                   const belongFolderName = isCrossFolderSearch
                     ? folderPathLabelMap.get(item.folderId) || folderNameMap.get(item.folderId) || null
@@ -1461,7 +1545,19 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                               {(!isReadOnly || belongFolderName) && (
                                 <div className="text-[11px] text-slate-500 flex items-center flex-wrap gap-x-2 gap-y-0.5 tabular-nums">
                                   {!isReadOnly && (
-                                    isDue ? (
+                                    isTwoWay ? (
+                                      <>
+                                        <span className="font-semibold text-teal-700">2 chiều</span>
+                                        <span className="text-slate-300" aria-hidden="true">·</span>
+                                        <span className={isFwdDue ? 'text-amber-700 font-medium' : 'text-emerald-700'}>
+                                          Thuận: {isFwdDue ? 'Đến hạn' : formatIntervalLabel(item.srsState.intervalMinutes)}
+                                        </span>
+                                        <span className="text-slate-300" aria-hidden="true">·</span>
+                                        <span className={isRevDue ? 'text-amber-700 font-medium' : 'text-emerald-700'}>
+                                          Đảo: {isRevDue ? 'Đến hạn' : formatIntervalLabel(item.reverseSrsState?.intervalMinutes ?? 0)}
+                                        </span>
+                                      </>
+                                    ) : isFwdDue ? (
                                       <span className="text-amber-700 font-medium">● Đến hạn ôn</span>
                                     ) : (
                                       <span className="text-emerald-700">
@@ -1870,7 +1966,17 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                             </button>
                             {!isReadOnly && (
                               <div className="text-[11px] tabular-nums text-slate-500">
-                                {isDue ? (
+                                {isTwoWay ? (
+                                  <div className="space-y-0.5">
+                                    <div className="font-semibold text-teal-700">2 chiều</div>
+                                    <div className={isFwdDue ? 'text-amber-700 font-medium' : 'text-emerald-700'}>
+                                      Thuận: {isFwdDue ? 'Đến hạn' : formatIntervalLabel(item.srsState.intervalMinutes)}
+                                    </div>
+                                    <div className={isRevDue ? 'text-amber-700 font-medium' : 'text-emerald-700'}>
+                                      Đảo: {isRevDue ? 'Đến hạn' : formatIntervalLabel(item.reverseSrsState?.intervalMinutes ?? 0)}
+                                    </div>
+                                  </div>
+                                ) : isFwdDue ? (
                                   <span className="text-amber-700 font-medium">● Đến hạn ôn</span>
                                 ) : (
                                   <span className="text-emerald-700">
@@ -2093,7 +2199,10 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
 
                   if (row.kind === 'kanji') {
                     const item = row.kanjiItem;
-                    const isDue = item.srsState.dueAt <= Date.now();
+                    const nowTs = Date.now();
+                    const isTwoWay = item.cardMode === 'both';
+                    const isFwdDue = item.srsState.dueAt <= nowTs;
+                    const isRevDue = isTwoWay && (item.reverseSrsState?.dueAt ?? 0) <= nowTs;
                     const isEnriching = Boolean(enrichingItemIds[item.id]);
                     const cleanOn = cleanReadingsList(item.onReadings);
                     const cleanKun = cleanReadingsList(item.kunReadings);
@@ -2144,10 +2253,22 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                     <Volume2 className="w-3.5 h-3.5" />
                                   </button>
                                 </div>
-                                <div className="text-[11px] tabular-nums">
+                                <div className="text-[11px] tabular-nums flex items-center flex-wrap gap-x-1.5 gap-y-0.5">
                                   {isReadOnly ? (
                                     <span className="text-slate-500 truncate block">{itemFolderName}</span>
-                                  ) : isDue ? (
+                                  ) : isTwoWay ? (
+                                    <>
+                                      <span className="font-semibold text-teal-700">2 chiều</span>
+                                      <span className="text-slate-300" aria-hidden="true">·</span>
+                                      <span className={isFwdDue ? 'text-amber-700 font-medium' : 'text-emerald-700'}>
+                                        Thuận: {isFwdDue ? 'Đến hạn' : formatIntervalLabel(item.srsState.intervalMinutes)}
+                                      </span>
+                                      <span className="text-slate-300" aria-hidden="true">·</span>
+                                      <span className={isRevDue ? 'text-amber-700 font-medium' : 'text-emerald-700'}>
+                                        Đảo: {isRevDue ? 'Đến hạn' : formatIntervalLabel(item.reverseSrsState?.intervalMinutes ?? 0)}
+                                      </span>
+                                    </>
+                                  ) : isFwdDue ? (
                                     <span className="text-amber-700 font-medium">● Đến hạn ôn</span>
                                   ) : (
                                     <span className="text-emerald-700">
@@ -2264,7 +2385,17 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                             <div className="col-span-2 text-[11px] tabular-nums min-w-0">
                               {isReadOnly ? (
                                 <span className="text-slate-500 truncate block">{itemFolderName}</span>
-                              ) : isDue ? (
+                              ) : isTwoWay ? (
+                                <div className="space-y-0.5">
+                                  <div className="font-semibold text-teal-700">2 chiều</div>
+                                  <div className={isFwdDue ? 'text-amber-700 font-medium' : 'text-emerald-700'}>
+                                    Thuận: {isFwdDue ? 'Đến hạn' : formatIntervalLabel(item.srsState.intervalMinutes)}
+                                  </div>
+                                  <div className={isRevDue ? 'text-amber-700 font-medium' : 'text-emerald-700'}>
+                                    Đảo: {isRevDue ? 'Đến hạn' : formatIntervalLabel(item.reverseSrsState?.intervalMinutes ?? 0)}
+                                  </div>
+                                </div>
+                              ) : isFwdDue ? (
                                 <span className="text-amber-700 font-medium">● Đến hạn ôn</span>
                               ) : (
                                 <span className="text-emerald-700">
@@ -2311,7 +2442,10 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
 
                   // Compound word card row
                   const { kanjiItem, compoundWord: cw } = row;
-                  const isDue = cw.srsState.dueAt <= Date.now();
+                  const nowTs = Date.now();
+                  const isTwoWay = cw.cardMode === 'both';
+                  const isFwdDue = cw.srsState.dueAt <= nowTs;
+                  const isRevDue = isTwoWay && (cw.reverseSrsState?.dueAt ?? 0) <= nowTs;
                   const itemFolderName = folderNameMap.get(kanjiItem.folderId) || selectedFolder.name;
                   return (
                     <div
@@ -2354,10 +2488,22 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                   <Volume2 className="w-3.5 h-3.5" />
                                 </button>
                               </div>
-                              <div className="text-[11px] tabular-nums flex items-center gap-1.5">
+                              <div className="text-[11px] tabular-nums flex items-center flex-wrap gap-x-1.5 gap-y-0.5">
                                 {isReadOnly ? (
                                   <span className="text-slate-500 truncate">{itemFolderName}</span>
-                                ) : isDue ? (
+                                ) : isTwoWay ? (
+                                  <>
+                                    <span className="font-semibold text-teal-700">2 chiều</span>
+                                    <span className="text-slate-300" aria-hidden="true">·</span>
+                                    <span className={isFwdDue ? 'text-amber-700 font-medium' : 'text-emerald-700'}>
+                                      Thuận: {isFwdDue ? 'Đến hạn' : formatIntervalLabel(cw.srsState.intervalMinutes)}
+                                    </span>
+                                    <span className="text-slate-300" aria-hidden="true">·</span>
+                                    <span className={isRevDue ? 'text-amber-700 font-medium' : 'text-emerald-700'}>
+                                      Đảo: {isRevDue ? 'Đến hạn' : formatIntervalLabel(cw.reverseSrsState?.intervalMinutes ?? 0)}
+                                    </span>
+                                  </>
+                                ) : isFwdDue ? (
                                   <span className="text-amber-700 font-medium">● Đến hạn ôn</span>
                                 ) : (
                                   <span className="text-emerald-700">
@@ -2463,7 +2609,17 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                           <div className="col-span-2 text-[11px] tabular-nums min-w-0">
                             {isReadOnly ? (
                               <span className="text-slate-500 truncate block">{itemFolderName}</span>
-                            ) : isDue ? (
+                            ) : isTwoWay ? (
+                              <div className="space-y-0.5">
+                                <div className="font-semibold text-teal-700">2 chiều</div>
+                                <div className={isFwdDue ? 'text-amber-700 font-medium' : 'text-emerald-700'}>
+                                  Thuận: {isFwdDue ? 'Đến hạn' : formatIntervalLabel(cw.srsState.intervalMinutes)}
+                                </div>
+                                <div className={isRevDue ? 'text-amber-700 font-medium' : 'text-emerald-700'}>
+                                  Đảo: {isRevDue ? 'Đến hạn' : formatIntervalLabel(cw.reverseSrsState?.intervalMinutes ?? 0)}
+                                </div>
+                              </div>
+                            ) : isFwdDue ? (
                               <span className="text-amber-700 font-medium">● Đến hạn ôn</span>
                             ) : (
                               <span className="text-emerald-700">

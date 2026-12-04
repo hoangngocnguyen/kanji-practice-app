@@ -201,12 +201,24 @@ export function buildClientCanonicalPayload(
               meaning: cw.meaning || '',
               srsState: normalizeSrsState(cw.srsState),
             };
+            if (cw.cardMode === 'both') {
+              cwObj.cardMode = 'both';
+            }
+            if (cw.reverseSrsState) {
+              cwObj.reverseSrsState = normalizeSrsState(cw.reverseSrsState);
+            }
             if (cwExamples.length > 0) {
               cwObj.examples = cwExamples;
             }
             return cwObj;
           }),
       };
+      if (it.cardMode === 'both') {
+        baseObj.cardMode = 'both';
+      }
+      if (it.reverseSrsState) {
+        baseObj.reverseSrsState = normalizeSrsState(it.reverseSrsState);
+      }
       if (itemExamples.length > 0) {
         baseObj.examples = itemExamples;
       }
@@ -226,18 +238,27 @@ export function buildClientCanonicalPayload(
 
   const normalizedVocabCards = [...vocabCards]
     .sort((a, b) => a.id.localeCompare(b.id))
-    .map((c) => ({
-      id: String(c.id),
-      folderId: String(c.folderId),
-      word: String(c.word || ''),
-      reading: String(c.reading || ''),
-      meaning: String(c.meaning || ''),
-      partOfSpeech: String(c.partOfSpeech || ''),
-      hanViet: String(c.hanViet || ''),
-      note: String(c.note || ''),
-      examples: normalizeCanonicalExamples(c.examples),
-      srsState: normalizeSrsState(c.srsState),
-    }));
+    .map((c) => {
+      const cardObj: Record<string, any> = {
+        id: String(c.id),
+        folderId: String(c.folderId),
+        word: String(c.word || ''),
+        reading: String(c.reading || ''),
+        meaning: String(c.meaning || ''),
+        partOfSpeech: String(c.partOfSpeech || ''),
+        hanViet: String(c.hanViet || ''),
+        note: String(c.note || ''),
+        examples: normalizeCanonicalExamples(c.examples),
+        srsState: normalizeSrsState(c.srsState),
+      };
+      if (c.cardMode === 'both') {
+        cardObj.cardMode = 'both';
+      }
+      if (c.reverseSrsState) {
+        cardObj.reverseSrsState = normalizeSrsState(c.reverseSrsState);
+      }
+      return cardObj;
+    });
 
   return JSON.stringify({
     folders: normalizedFolders,
@@ -576,7 +597,11 @@ function canonicalItemFingerprint(item: FolderKanjiItem): string {
     kunReadings: Array.isArray(item.kunReadings) ? item.kunReadings : [],
     meanings: Array.isArray(item.meanings) ? item.meanings : [],
     strokeCount: item.strokeCount ?? null,
+    ...(item.cardMode === 'both' ? { cardMode: 'both' } : {}),
     srsState: normalizeSrsState(item.srsState),
+    ...(item.reverseSrsState
+      ? { reverseSrsState: normalizeSrsState(item.reverseSrsState) }
+      : {}),
     compoundWords: [...(Array.isArray(item.compoundWords) ? item.compoundWords : [])]
       .sort((a, b) => a.id.localeCompare(b.id))
       .map((cw) => ({
@@ -585,7 +610,11 @@ function canonicalItemFingerprint(item: FolderKanjiItem): string {
         reading: cw.reading || '',
         hanViet: cw.hanViet || '',
         meaning: cw.meaning || '',
+        ...(cw.cardMode === 'both' ? { cardMode: 'both' } : {}),
         srsState: normalizeSrsState(cw.srsState),
+        ...(cw.reverseSrsState
+          ? { reverseSrsState: normalizeSrsState(cw.reverseSrsState) }
+          : {}),
       })),
   });
 }
@@ -600,7 +629,11 @@ function canonicalVocabCardFingerprint(card: VocabCard): string {
     hanViet: card.hanViet || '',
     note: card.note || '',
     examples: normalizeCanonicalExamples(card.examples),
+    ...(card.cardMode === 'both' ? { cardMode: 'both' } : {}),
     srsState: normalizeSrsState(card.srsState),
+    ...(card.reverseSrsState
+      ? { reverseSrsState: normalizeSrsState(card.reverseSrsState) }
+      : {}),
   });
 }
 

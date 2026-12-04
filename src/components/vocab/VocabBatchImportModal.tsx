@@ -20,6 +20,8 @@ import {
   parseVocabJson,
   parseVocabQuickText,
 } from '../../utils/vocabParser';
+import type { CardStudyMode } from '../../types/deck';
+import { CardStudyModeSelector } from '../CardStudyModeSelector';
 
 interface VocabBatchImportModalProps {
   isOpen: boolean;
@@ -51,6 +53,7 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
   const [jsonInput, setJsonInput] = useState('');
   const [textInput, setTextInput] = useState('');
   const [selectedKanjiFolderId, setSelectedKanjiFolderId] = useState<string>('');
+  const [defaultCardMode, setDefaultCardMode] = useState<CardStudyMode>('one-way');
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error';
@@ -171,7 +174,7 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
         return;
       }
       const sourceItems = getItemsForFolderRecursive(selectedKanjiFolderId);
-      const res = importCompoundWordsFromKanjiItems(folderId, sourceItems);
+      const res = importCompoundWordsFromKanjiItems(folderId, sourceItems, defaultCardMode);
       setFeedback({
         type: 'success',
         message: `Đã lấy ${res.addedWords} từ vựng mới, gộp ${res.mergedWords} từ trùng và thêm ${res.addedExamples} câu ví dụ.`,
@@ -189,7 +192,7 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
       return;
     }
 
-    const res = batchImportVocabToFolder(folderId, parsed.items);
+    const res = batchImportVocabToFolder(folderId, parsed.items, defaultCardMode);
     if (activeTab === 'json') setJsonInput('');
     else setTextInput('');
 
@@ -437,6 +440,14 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
             </div>
           )}
 
+          <div className="p-3.5 rounded-xl bg-slate-50/90 border border-slate-200/80">
+            <CardStudyModeSelector
+              value={defaultCardMode}
+              onChange={setDefaultCardMode}
+              label="Kiểu mặt thẻ cho từ nhập vào"
+            />
+          </div>
+
           {/* Live Validation & Preview */}
           {activeTab !== 'kanji' && parsed.errors.length > 0 && (
             <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-1">
@@ -474,23 +485,27 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
               </div>
 
               <div className="max-h-40 overflow-y-auto divide-y divide-slate-200/80 bg-white rounded-lg border border-slate-200">
-                {parsed.items.slice(0, 20).map((it, idx) => (
-                  <div
-                    key={`${it.word}-${idx}`}
-                    className="px-3 py-2 flex items-center justify-between gap-3 text-xs"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <span className="font-kanji font-bold text-slate-900 mr-2">{it.word}</span>
-                      {it.reading && (
-                        <span className="font-kanji text-teal-700 mr-2">({it.reading})</span>
-                      )}
-                      <span className="text-slate-600">{it.meaning}</span>
+                {parsed.items.slice(0, 20).map((it, idx) => {
+                  const effectiveMode = it.cardMode ?? defaultCardMode;
+                  return (
+                    <div
+                      key={`${it.word}-${idx}`}
+                      className="px-3 py-2 flex items-center justify-between gap-3 text-xs"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <span className="font-kanji font-bold text-slate-900 mr-2">{it.word}</span>
+                        {it.reading && (
+                          <span className="font-kanji text-teal-700 mr-2">({it.reading})</span>
+                        )}
+                        <span className="text-slate-600">{it.meaning}</span>
+                      </div>
+                      <span className="text-[11px] text-slate-500 shrink-0 tabular-nums">
+                        {effectiveMode === 'both' ? '2 chiều · ' : ''}
+                        {it.examples.length} ví dụ
+                      </span>
                     </div>
-                    <span className="text-[11px] text-slate-400 shrink-0 tabular-nums">
-                      {it.examples.length} ví dụ
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}

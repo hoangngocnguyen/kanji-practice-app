@@ -26,9 +26,11 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { useVocab, doesVocabCardMatchQuery } from '../context/VocabContext';
+import { ArrowLeftRight } from 'lucide-react';
+import { useVocab, doesVocabCardMatchQuery, isVocabCardDue } from '../context/VocabContext';
 import { useDecks } from '../context/DeckContext';
 import { useKanji } from '../context/KanjiContext';
+import { CardStudyMode } from '../types/deck';
 import { VocabCard, VocabPracticeMode } from '../types/vocab';
 import { speakJapanese } from '../utils/speech';
 import { formatIntervalLabel } from '../utils/srsAlgorithm';
@@ -39,6 +41,7 @@ import { VocabBatchImportModal } from '../components/vocab/VocabBatchImportModal
 import { VocabCardDetailModal } from '../components/vocab/VocabCardDetailModal';
 import { VocabPracticeSession } from '../components/vocab/VocabPracticeSession';
 import { VocabShareModal } from '../components/vocab/VocabShareModal';
+import { CardStudyModeSelector } from '../components/CardStudyModeSelector';
 
 type FilterTab = 'all' | 'due' | 'with-examples';
 
@@ -63,6 +66,7 @@ export const VocabDetailPage: React.FC = () => {
     createFolder,
     updateFolderMeta,
     addCard,
+    bulkUpdateCardMode,
     deleteCard,
     deleteCards,
     moveCards,
@@ -130,6 +134,7 @@ export const VocabDetailPage: React.FC = () => {
   const [newExJp, setNewExJp] = useState('');
   const [newExKana, setNewExKana] = useState('');
   const [newExVi, setNewExVi] = useState('');
+  const [newCardMode, setNewCardMode] = useState<CardStudyMode>('one-way');
   const [formError, setFormError] = useState<string | null>(null);
 
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
@@ -199,7 +204,7 @@ export const VocabDetailPage: React.FC = () => {
 
   const now = Date.now();
   const dueCards = useMemo(
-    () => scopeCards.filter((c) => (c.srsState?.dueAt || 0) <= now),
+    () => scopeCards.filter((c) => isVocabCardDue(c, now)),
     [scopeCards, now]
   );
 
@@ -211,7 +216,7 @@ export const VocabDetailPage: React.FC = () => {
   const filteredCards = useMemo(() => {
     const currentNow = Date.now();
     return scopeCards.filter((c) => {
-      if (filterTab === 'due' && (c.srsState?.dueAt || 0) > currentNow) return false;
+      if (filterTab === 'due' && !isVocabCardDue(c, currentNow)) return false;
       if (filterTab === 'with-examples' && c.examples.length === 0) return false;
       if (searchQuery.trim() && !doesVocabCardMatchQuery(c, searchQuery)) return false;
       return true;
@@ -271,7 +276,7 @@ export const VocabDetailPage: React.FC = () => {
 
       const currentNow = Date.now();
       const freshFilteredCards = freshScopeCards.filter((c) => {
-        if (prefs.filterTab === 'due' && (c.srsState?.dueAt || 0) > currentNow) {
+        if (prefs.filterTab === 'due' && !isVocabCardDue(c, currentNow)) {
           return false;
         }
         if (prefs.filterTab === 'with-examples' && c.examples.length === 0) {
@@ -292,7 +297,7 @@ export const VocabDetailPage: React.FC = () => {
         notify('Chưa có từ vựng nào trong bộ này để ôn tập.', 'error');
         return;
       }
-      const dueSubset = pool.filter((c) => (c.srsState?.dueAt || 0) <= currentNow);
+      const dueSubset = pool.filter((c) => isVocabCardDue(c, currentNow));
       const chosen = onlyDue && dueSubset.length > 0 ? dueSubset : pool;
       setPracticeSession({
         title: freshFolder.name || fallbackTitle,
@@ -337,6 +342,7 @@ export const VocabDetailPage: React.FC = () => {
       partOfSpeech: newPos,
       hanViet: newHanViet,
       note: newNote,
+      cardMode: newCardMode,
       examples,
     });
 
@@ -851,6 +857,14 @@ export const VocabDetailPage: React.FC = () => {
             </div>
           </div>
 
+          <div className="pt-1 max-w-md">
+            <CardStudyModeSelector
+              value={newCardMode}
+              onChange={setNewCardMode}
+              label="Kiểu mặt thẻ khi ôn"
+            />
+          </div>
+
           <div className="pt-2 border-t border-slate-100 space-y-2">
             <div className="text-[11px] font-semibold text-slate-500">
               Câu ví dụ đầu tiên (tùy chọn · hỗ trợ <code className="text-teal-700">{'{{c1::từ}}'}</code> cho Cloze)
@@ -975,6 +989,29 @@ export const VocabDetailPage: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
+                onClick={() => {
+                  const updated = bulkUpdateCardMode(Array.from(selectedIds), 'both');
+                  notify(`Đã bật ôn 2 chiều cho ${updated} từ vựng.`);
+                }}
+                className="px-3 py-1.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl flex items-center gap-1.5 cursor-pointer"
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700" />
+                <span>Bật 2 chiều</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const updated = bulkUpdateCardMode(Array.from(selectedIds), 'one-way');
+                  notify(`Đã đổi ${updated} từ vựng về ôn 1 chiều.`);
+                }}
+                className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>Đổi về 1 chiều</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => handleExportCsv(selectedCardList)}
                 className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl flex items-center gap-1.5 cursor-pointer"
               >
@@ -1078,7 +1115,9 @@ export const VocabDetailPage: React.FC = () => {
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-sm">
                   {filteredCards.map((card) => {
-                    const isDue = (card.srsState?.dueAt || 0) <= now;
+                    const isTwoWay = card.cardMode === 'both';
+                    const isFwdDue = (card.srsState?.dueAt || 0) <= now;
+                    const isRevDue = isTwoWay && (card.reverseSrsState?.dueAt ?? 0) <= now;
                     const firstEx = card.examples[0];
                     const isChecked = selectedIds.has(card.id);
                     const originName =
@@ -1182,8 +1221,21 @@ export const VocabDetailPage: React.FC = () => {
                             <span className="text-xs text-slate-400 italic">Chưa có ví dụ</span>
                           )}
                         </td>
-                        <td className="py-3.5 px-3 align-top whitespace-nowrap">
-                          {isDue ? (
+                        <td className="py-3.5 px-3 align-top whitespace-nowrap tabular-nums">
+                          {isTwoWay ? (
+                            <div className="space-y-0.5 text-xs">
+                              <div className="font-semibold text-teal-700">2 chiều</div>
+                              <div className={isFwdDue ? 'text-amber-700 font-semibold' : 'text-emerald-700'}>
+                                Thuận: {isFwdDue ? 'Đến hạn' : formatIntervalLabel(card.srsState.intervalMinutes)}
+                              </div>
+                              <div className={isRevDue ? 'text-amber-700 font-semibold' : 'text-emerald-700'}>
+                                Đảo:{' '}
+                                {isRevDue
+                                  ? 'Đến hạn'
+                                  : formatIntervalLabel(card.reverseSrsState?.intervalMinutes ?? 0)}
+                              </div>
+                            </div>
+                          ) : isFwdDue ? (
                             <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700">
                               <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                               <span>Đến hạn ôn</span>
@@ -1220,7 +1272,9 @@ export const VocabDetailPage: React.FC = () => {
             {/* Mobile Card List */}
             <div className="md:hidden divide-y divide-slate-100">
               {filteredCards.map((card) => {
-                const isDue = (card.srsState?.dueAt || 0) <= now;
+                const isTwoWay = card.cardMode === 'both';
+                const isFwdDue = (card.srsState?.dueAt || 0) <= now;
+                const isRevDue = isTwoWay && (card.reverseSrsState?.dueAt ?? 0) <= now;
                 const firstEx = card.examples[0];
                 const isChecked = selectedIds.has(card.id);
                 const resolvedHanViet =
@@ -1299,12 +1353,29 @@ export const VocabDetailPage: React.FC = () => {
                       </div>
                     )}
 
-                    <div className="pl-6 flex items-center gap-2 text-[11px] text-slate-500">
+                    <div className="pl-6 flex items-center flex-wrap gap-2 text-[11px] text-slate-500 tabular-nums">
                       <span>{card.examples.length} ví dụ</span>
                       <span>·</span>
-                      <span className={isDue ? 'text-amber-700 font-semibold' : 'text-emerald-700'}>
-                        {isDue ? 'Đến hạn ôn' : `Ôn sau ${formatIntervalLabel(card.srsState.intervalMinutes)}`}
-                      </span>
+                      {isTwoWay ? (
+                        <>
+                          <span className="font-semibold text-teal-700">2 chiều</span>
+                          <span>·</span>
+                          <span className={isFwdDue ? 'text-amber-700 font-semibold' : 'text-emerald-700'}>
+                            Thuận: {isFwdDue ? 'Đến hạn' : formatIntervalLabel(card.srsState.intervalMinutes)}
+                          </span>
+                          <span>·</span>
+                          <span className={isRevDue ? 'text-amber-700 font-semibold' : 'text-emerald-700'}>
+                            Đảo:{' '}
+                            {isRevDue
+                              ? 'Đến hạn'
+                              : formatIntervalLabel(card.reverseSrsState?.intervalMinutes ?? 0)}
+                          </span>
+                        </>
+                      ) : (
+                        <span className={isFwdDue ? 'text-amber-700 font-semibold' : 'text-emerald-700'}>
+                          {isFwdDue ? 'Đến hạn ôn' : `Ôn sau ${formatIntervalLabel(card.srsState.intervalMinutes)}`}
+                        </span>
+                      )}
                     </div>
                   </div>
                 );
