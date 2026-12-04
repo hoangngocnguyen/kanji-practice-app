@@ -343,12 +343,12 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                   </button>
                 </div>
 
-                <div className="pt-2 border-t border-slate-200/80 max-w-sm">
+                <div className="pt-2 border-t border-slate-200/80">
                   <CardStudyModeSelector
                     compact
                     value={isTwoWay ? 'both' : 'one-way'}
                     onChange={(nextMode) => updateCard(card.id, { cardMode: nextMode })}
-                    label="Chế độ ôn thẻ này"
+                    label="Chế độ ôn"
                   />
                 </div>
 

@@ -289,6 +289,14 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
 
         {/* Body */}
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-4">
+          <div className="pb-2.5 border-b border-slate-100">
+            <CardStudyModeSelector
+              value={defaultCardMode}
+              onChange={setDefaultCardMode}
+              label="Kiểu thẻ từ nhập vào"
+            />
+          </div>
+
           {activeTab === 'json' && (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -439,14 +447,6 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
               )}
             </div>
           )}
-
-          <div className="p-3.5 rounded-xl bg-slate-50/90 border border-slate-200/80">
-            <CardStudyModeSelector
-              value={defaultCardMode}
-              onChange={setDefaultCardMode}
-              label="Kiểu mặt thẻ cho từ nhập vào"
-            />
-          </div>
 
           {/* Live Validation & Preview */}
           {activeTab !== 'kanji' && parsed.errors.length > 0 && (

@@ -241,6 +241,14 @@ export const BatchImportLessonModal: React.FC<BatchImportLessonModalProps> = ({
 
         {/* Scrollable Body */}
         <div className="px-5 py-4 overflow-y-auto space-y-3.5 flex-1">
+          <div className="pb-2.5 border-b border-slate-100">
+            <CardStudyModeSelector
+              value={defaultCardMode}
+              onChange={setDefaultCardMode}
+              label="Kiểu mặt thẻ nhập vào"
+            />
+          </div>
+
           {activeTab === 'text' ? (
             <div className="space-y-2.5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5">
@@ -279,16 +287,6 @@ export const BatchImportLessonModal: React.FC<BatchImportLessonModalProps> = ({
             </div>
           ) : (
             <div className="space-y-2.5">
-              <div className="bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5 text-xs text-slate-600 space-y-0.5">
-                <div>
-                  Chỉ cần nhập chữ <code className="font-mono font-semibold text-teal-800">kanji</code> và mảng từ ghép{' '}
-                  <code className="font-mono font-semibold text-teal-800">compoundWords</code>.
-                </div>
-                <div className="text-[11px] text-slate-500">
-                  Không cần nhập nghĩa, Hán-Việt hay âm On/Kun của chữ Kanji — hệ thống sẽ tự động tra cứu.
-                </div>
-              </div>
-
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -347,14 +345,6 @@ export const BatchImportLessonModal: React.FC<BatchImportLessonModalProps> = ({
               />
             </div>
           )}
-
-          <div className="p-3.5 rounded-xl bg-slate-50/90 border border-slate-200/80">
-            <CardStudyModeSelector
-              value={defaultCardMode}
-              onChange={setDefaultCardMode}
-              label="Kiểu mặt thẻ cho Kanji & từ ghép nhập vào"
-            />
-          </div>
 
           {/* Parse Errors */}
           {parsed.errors.length > 0 && (

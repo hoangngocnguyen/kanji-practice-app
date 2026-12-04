@@ -376,12 +376,12 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
               </div>
 
               {!readOnly && !isEditingKanji && (
-                <div className="pt-1 max-w-sm">
+                <div className="pt-1">
                   <CardStudyModeSelector
                     compact
                     value={isTwoWay ? 'both' : 'one-way'}
                     onChange={(nextMode) => updateKanjiItem(item.id, { cardMode: nextMode })}
-                    label="Chế độ ôn thẻ Kanji này"
+                    label="Chế độ ôn"
                   />
                 </div>
               )}
@@ -578,12 +578,12 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                             </button>
                           </div>
                         </div>
-                        <div className="max-w-xs">
+                        <div>
                           <CardStudyModeSelector
                             compact
                             value={editingCw.cardMode}
                             onChange={(m) => setEditingCw({ ...editingCw, cardMode: m })}
-                            label=""
+                            label="Kiểu thẻ"
                           />
                         </div>
                       </div>
@@ -738,12 +738,12 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                     <Plus className="w-4 h-4" />
                   </button>
                 </div>
-                <div className="max-w-sm">
+                <div>
                   <CardStudyModeSelector
                     compact
                     value={newCardMode}
                     onChange={setNewCardMode}
-                    label="Kiểu mặt thẻ từ ghép mới"
+                    label="Kiểu thẻ từ ghép mới"
                   />
                 </div>
               </form>

@@ -300,6 +300,15 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
             </div>
 
             <div className="flex-1 overflow-y-auto min-h-0 space-y-3 text-xs">
+              <div className="pb-2.5 border-b border-slate-100">
+                <CardStudyModeSelector
+                  compact
+                  value={cardMode}
+                  onChange={setCardMode}
+                  label="Kiểu mặt thẻ khi ôn"
+                />
+              </div>
+
               {mode === 'existing' ? (
                 folderOptions.length === 0 ? (
                   <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-2 text-slate-600">
@@ -395,14 +404,6 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
                   </div>
                 </div>
               )}
-
-              <div className="p-3 rounded-xl bg-slate-50/90 border border-slate-200/80">
-                <CardStudyModeSelector
-                  value={cardMode}
-                  onChange={setCardMode}
-                  label="Kiểu mặt thẻ khi ôn"
-                />
-              </div>
 
               {error && (
                 <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-center gap-2">

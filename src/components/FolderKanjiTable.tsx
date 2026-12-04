@@ -137,6 +137,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
   const [detailItemId, setDetailItemId] = useState<string | null>(null);
   const [compoundImportItemId, setCompoundImportItemId] = useState<string | null>(null);
   const [openKanjiMenuId, setOpenKanjiMenuId] = useState<string | null>(null);
+  const [openFlatMenuKey, setOpenFlatMenuKey] = useState<string | null>(null);
   const [isHeaderMenuOpen, setIsHeaderMenuOpen] = useState(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [isDeckTableExporterOpen, setIsDeckTableExporterOpen] = useState(false);
@@ -312,6 +313,8 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
     setSelectedFlatKeys([]);
     setIsBulkDeleteModalOpen(false);
     setMoveModalItemIds(null);
+    setOpenKanjiMenuId(null);
+    setOpenFlatMenuKey(null);
     setIsHeaderMenuOpen(false);
     setIncludeSubfolders(true);
   }, [activeSelectedFolderId]);
@@ -324,6 +327,8 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
 
   useEffect(() => {
     setIsBulkDeleteModalOpen(false);
+    setOpenKanjiMenuId(null);
+    setOpenFlatMenuKey(null);
   }, [viewMode]);
 
   // Prune any selected IDs that no longer exist
@@ -369,6 +374,9 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
       if (!target || !target.closest('[data-kanji-menu]')) {
         setOpenKanjiMenuId(null);
       }
+      if (!target || !target.closest('[data-flat-menu]')) {
+        setOpenFlatMenuKey(null);
+      }
       if (!target || !target.closest('[data-header-menu]')) {
         setIsHeaderMenuOpen(false);
       }
@@ -376,6 +384,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setOpenKanjiMenuId(null);
+        setOpenFlatMenuKey(null);
         setIsHeaderMenuOpen(false);
         setIsBulkDeleteModalOpen(false);
       }
@@ -917,6 +926,60 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                           <span>Nhập hàng loạt</span>
                         </button>
                       )}
+
+                      {!isReadOnly && folderItems.length > 0 && (() => {
+                        const hasOneWay = folderItems.some(
+                          (it) =>
+                            it.cardMode !== 'both' ||
+                            (it.compoundWords || []).some((cw) => cw.cardMode !== 'both')
+                        );
+                        const hasTwoWay = folderItems.some(
+                          (it) =>
+                            it.cardMode === 'both' ||
+                            (it.compoundWords || []).some((cw) => cw.cardMode === 'both')
+                        );
+                        return (
+                          <>
+                            <div className="my-1 border-t border-slate-100" />
+                            {hasOneWay && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setIsHeaderMenuOpen(false);
+                                  const changed = bulkUpdateItemsCardMode(
+                                    folderItems.map((it) => it.id),
+                                    'both',
+                                    true
+                                  );
+                                  showTempNotice(`Đã bật ôn 2 chiều cho cả bài (${changed} mục).`);
+                                }}
+                                className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer font-medium"
+                              >
+                                <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                                <span>Bật 2 chiều cả bài</span>
+                              </button>
+                            )}
+                            {hasTwoWay && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setIsHeaderMenuOpen(false);
+                                  const changed = bulkUpdateItemsCardMode(
+                                    folderItems.map((it) => it.id),
+                                    'one-way',
+                                    true
+                                  );
+                                  showTempNotice(`Đã đổi cả bài về ôn 1 chiều (${changed} mục).`);
+                                }}
+                                className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+                              >
+                                <ArrowLeftRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                <span>Đổi cả bài về 1 chiều</span>
+                              </button>
+                            )}
+                          </>
+                        );
+                      })()}
 
                       {!isReadOnly && onExportFolder && (
                         <button
@@ -1705,6 +1768,56 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                         type="button"
                                         onClick={() => {
                                           setOpenKanjiMenuId(null);
+                                          const nextMode: CardStudyMode = isTwoWay ? 'one-way' : 'both';
+                                          updateKanjiItem(item.id, { cardMode: nextMode });
+                                          showTempNotice(
+                                            nextMode === 'both'
+                                              ? `Đã bật ôn 2 chiều cho "${item.kanji}".`
+                                              : `Đã đổi "${item.kanji}" về ôn 1 chiều.`
+                                          );
+                                        }}
+                                        className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+                                      >
+                                        <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                                        <span>
+                                          {isTwoWay ? 'Đổi thẻ về 1 chiều' : 'Bật ôn 2 chiều (A ↔ B)'}
+                                        </span>
+                                      </button>
+
+                                      {cwCount > 0 && (() => {
+                                        const allCompoundsBoth = (item.compoundWords || []).every(
+                                          (cw) => cw.cardMode === 'both'
+                                        );
+                                        const nextBulkMode: CardStudyMode =
+                                          isTwoWay && allCompoundsBoth ? 'one-way' : 'both';
+                                        return (
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setOpenKanjiMenuId(null);
+                                              bulkUpdateItemsCardMode([item.id], nextBulkMode, true);
+                                              showTempNotice(
+                                                nextBulkMode === 'both'
+                                                  ? `Đã bật 2 chiều cho "${item.kanji}" & ${cwCount} từ ghép.`
+                                                  : `Đã đổi "${item.kanji}" & ${cwCount} từ ghép về 1 chiều.`
+                                              );
+                                            }}
+                                            className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+                                          >
+                                            <Layers className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                                            <span>
+                                              {nextBulkMode === 'both'
+                                                ? `Bật 2 chiều cả ${cwCount} từ ghép`
+                                                : `Đổi cả ${cwCount} từ ghép về 1 chiều`}
+                                            </span>
+                                          </button>
+                                        );
+                                      })()}
+
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setOpenKanjiMenuId(null);
                                           setMoveModalItemIds([item.id]);
                                         }}
                                         className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
@@ -2101,6 +2214,56 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                         type="button"
                                         onClick={() => {
                                           setOpenKanjiMenuId(null);
+                                          const nextMode: CardStudyMode = isTwoWay ? 'one-way' : 'both';
+                                          updateKanjiItem(item.id, { cardMode: nextMode });
+                                          showTempNotice(
+                                            nextMode === 'both'
+                                              ? `Đã bật ôn 2 chiều cho "${item.kanji}".`
+                                              : `Đã đổi "${item.kanji}" về ôn 1 chiều.`
+                                          );
+                                        }}
+                                        className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+                                      >
+                                        <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                                        <span>
+                                          {isTwoWay ? 'Đổi thẻ về 1 chiều' : 'Bật ôn 2 chiều (A ↔ B)'}
+                                        </span>
+                                      </button>
+
+                                      {cwCount > 0 && (() => {
+                                        const allCompoundsBoth = (item.compoundWords || []).every(
+                                          (cw) => cw.cardMode === 'both'
+                                        );
+                                        const nextBulkMode: CardStudyMode =
+                                          isTwoWay && allCompoundsBoth ? 'one-way' : 'both';
+                                        return (
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setOpenKanjiMenuId(null);
+                                              bulkUpdateItemsCardMode([item.id], nextBulkMode, true);
+                                              showTempNotice(
+                                                nextBulkMode === 'both'
+                                                  ? `Đã bật 2 chiều cho "${item.kanji}" & ${cwCount} từ ghép.`
+                                                  : `Đã đổi "${item.kanji}" & ${cwCount} từ ghép về 1 chiều.`
+                                              );
+                                            }}
+                                            className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+                                          >
+                                            <Layers className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                                            <span>
+                                              {nextBulkMode === 'both'
+                                                ? `Bật 2 chiều cả ${cwCount} từ ghép`
+                                                : `Đổi cả ${cwCount} từ ghép về 1 chiều`}
+                                            </span>
+                                          </button>
+                                        );
+                                      })()}
+
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setOpenKanjiMenuId(null);
                                           setMoveModalItemIds([item.id]);
                                         }}
                                         className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
@@ -2279,33 +2442,99 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-0.5 shrink-0">
-                              <button
-                                type="button"
-                                onClick={() => setDetailItemId(item.id)}
-                                className="p-1.5 text-slate-400 hover:text-teal-700 rounded-lg cursor-pointer"
-                                title="Chi tiết & từ ghép"
-                              >
-                                <BookOpen className="w-3.5 h-3.5" />
-                              </button>
-                              {!isReadOnly && (
+                            <div className="relative shrink-0" data-flat-menu>
+                              {isReadOnly ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setDetailItemId(item.id)}
+                                  className="p-1.5 text-slate-400 hover:text-teal-700 rounded-lg cursor-pointer"
+                                  title="Chi tiết & từ ghép"
+                                >
+                                  <BookOpen className="w-3.5 h-3.5" />
+                                </button>
+                              ) : (
                                 <>
                                   <button
                                     type="button"
-                                    onClick={() => setMoveModalItemIds([item.id])}
-                                    className="p-1.5 text-slate-400 hover:text-teal-700 rounded-lg cursor-pointer"
-                                    title="Di chuyển sang bộ khác"
+                                    onClick={() =>
+                                      setOpenFlatMenuKey((prev) =>
+                                        prev === row.rowKey ? null : row.rowKey
+                                      )
+                                    }
+                                    className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
+                                      openFlatMenuKey === row.rowKey
+                                        ? 'bg-slate-100 border-slate-300 text-slate-900'
+                                        : 'bg-white border-transparent hover:border-slate-200 hover:bg-slate-100 text-slate-500 hover:text-slate-800'
+                                    }`}
+                                    title="Thao tác thẻ"
+                                    aria-label="Thao tác thẻ"
                                   >
-                                    <FolderInput className="w-3.5 h-3.5" />
+                                    <MoreVertical className="w-4 h-4" />
                                   </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => deleteKanjiItem(item.id)}
-                                    className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer"
-                                    title="Xóa thẻ Kanji"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
+
+                                  {openFlatMenuKey === row.rowKey && (
+                                    <div className="absolute right-0 top-full pt-1 z-30">
+                                      <div className="w-56 bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 text-xs">
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setOpenFlatMenuKey(null);
+                                            setDetailItemId(item.id);
+                                          }}
+                                          className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer font-medium"
+                                        >
+                                          <BookOpen className="w-3.5 h-3.5 text-teal-700" />
+                                          <span>Chi tiết &amp; Từ ghép</span>
+                                        </button>
+
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setOpenFlatMenuKey(null);
+                                            const nextMode: CardStudyMode = isTwoWay ? 'one-way' : 'both';
+                                            updateKanjiItem(item.id, { cardMode: nextMode });
+                                            showTempNotice(
+                                              nextMode === 'both'
+                                                ? `Đã bật ôn 2 chiều cho "${item.kanji}".`
+                                                : `Đã đổi "${item.kanji}" về ôn 1 chiều.`
+                                            );
+                                          }}
+                                          className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+                                        >
+                                          <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                                          <span>
+                                            {isTwoWay ? 'Đổi về 1 chiều (A → B)' : 'Bật ôn 2 chiều (A ↔ B)'}
+                                          </span>
+                                        </button>
+
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setOpenFlatMenuKey(null);
+                                            setMoveModalItemIds([item.id]);
+                                          }}
+                                          className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+                                        >
+                                          <FolderInput className="w-3.5 h-3.5 text-teal-700" />
+                                          <span>Di chuyển sang bộ khác</span>
+                                        </button>
+
+                                        <div className="my-1 border-t border-slate-100" />
+
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setOpenFlatMenuKey(null);
+                                            deleteKanjiItem(item.id);
+                                          }}
+                                          className="w-full px-3.5 py-2 text-left text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 cursor-pointer"
+                                        >
+                                          <Trash2 className="w-3.5 h-3.5" />
+                                          <span>Xóa thẻ Kanji</span>
+                                        </button>
+                                      </div>
+                                    </div>
+                                  )}
                                 </>
                               )}
                             </div>
@@ -2404,33 +2633,102 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                               )}
                             </div>
 
-                            <div className="col-span-1 flex items-center justify-end gap-1">
-                              <button
-                                type="button"
-                                onClick={() => setDetailItemId(item.id)}
-                                className="p-1.5 text-slate-400 hover:text-teal-700 hover:bg-teal-50 rounded-lg cursor-pointer"
-                                title="Chi tiết & từ ghép"
-                              >
-                                <BookOpen className="w-3.5 h-3.5" />
-                              </button>
-                              {!isReadOnly && (
+                            <div
+                              data-flat-menu
+                              className="col-span-1 flex items-center justify-end gap-1 relative"
+                            >
+                              {isReadOnly ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setDetailItemId(item.id)}
+                                  className="p-1.5 text-slate-400 hover:text-teal-700 hover:bg-teal-50 rounded-lg cursor-pointer"
+                                  title="Chi tiết & từ ghép"
+                                >
+                                  <BookOpen className="w-3.5 h-3.5" />
+                                </button>
+                              ) : (
                                 <>
                                   <button
                                     type="button"
-                                    onClick={() => setMoveModalItemIds([item.id])}
-                                    className="p-1.5 text-slate-400 hover:text-teal-700 hover:bg-teal-50 rounded-lg cursor-pointer"
-                                    title="Di chuyển sang bộ khác"
+                                    onClick={() =>
+                                      setOpenFlatMenuKey((prev) =>
+                                        prev === row.rowKey ? null : row.rowKey
+                                      )
+                                    }
+                                    className={`p-2 rounded-xl border transition-colors cursor-pointer ${
+                                      openFlatMenuKey === row.rowKey
+                                        ? 'bg-slate-100 border-slate-300 text-slate-900'
+                                        : 'bg-white border-transparent hover:border-slate-200 hover:bg-slate-100 text-slate-500 hover:text-slate-800'
+                                    }`}
+                                    title="Thao tác thẻ"
+                                    aria-label="Thao tác thẻ"
                                   >
-                                    <FolderInput className="w-3.5 h-3.5" />
+                                    <MoreVertical className="w-4 h-4" />
                                   </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => deleteKanjiItem(item.id)}
-                                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
-                                    title="Xóa thẻ Kanji"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
+
+                                  {openFlatMenuKey === row.rowKey && (
+                                    <div className="absolute right-0 top-full pt-1 z-30">
+                                      <div className="w-56 bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 text-xs">
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setOpenFlatMenuKey(null);
+                                            setDetailItemId(item.id);
+                                          }}
+                                          className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer font-medium"
+                                        >
+                                          <BookOpen className="w-3.5 h-3.5 text-teal-700" />
+                                          <span>Chi tiết &amp; Từ ghép</span>
+                                        </button>
+
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setOpenFlatMenuKey(null);
+                                            const nextMode: CardStudyMode = isTwoWay ? 'one-way' : 'both';
+                                            updateKanjiItem(item.id, { cardMode: nextMode });
+                                            showTempNotice(
+                                              nextMode === 'both'
+                                                ? `Đã bật ôn 2 chiều cho "${item.kanji}".`
+                                                : `Đã đổi "${item.kanji}" về ôn 1 chiều.`
+                                            );
+                                          }}
+                                          className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+                                        >
+                                          <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                                          <span>
+                                            {isTwoWay ? 'Đổi về 1 chiều (A → B)' : 'Bật ôn 2 chiều (A ↔ B)'}
+                                          </span>
+                                        </button>
+
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setOpenFlatMenuKey(null);
+                                            setMoveModalItemIds([item.id]);
+                                          }}
+                                          className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+                                        >
+                                          <FolderInput className="w-3.5 h-3.5 text-teal-700" />
+                                          <span>Di chuyển sang bộ khác</span>
+                                        </button>
+
+                                        <div className="my-1 border-t border-slate-100" />
+
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setOpenFlatMenuKey(null);
+                                            deleteKanjiItem(item.id);
+                                          }}
+                                          className="w-full px-3.5 py-2 text-left text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 cursor-pointer"
+                                        >
+                                          <Trash2 className="w-3.5 h-3.5" />
+                                          <span>Xóa thẻ Kanji</span>
+                                        </button>
+                                      </div>
+                                    </div>
+                                  )}
                                 </>
                               )}
                             </div>
@@ -2516,7 +2814,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-0.5 shrink-0">
+                          <div className="relative shrink-0" data-flat-menu>
                             {isReadOnly ? (
                               <button
                                 type="button"
@@ -2530,20 +2828,73 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                               <>
                                 <button
                                   type="button"
-                                  onClick={() => setDetailItemId(kanjiItem.id)}
-                                  className="p-1.5 text-slate-400 hover:text-teal-700 rounded-lg cursor-pointer"
-                                  title="Sửa từ ghép"
+                                  onClick={() =>
+                                    setOpenFlatMenuKey((prev) =>
+                                      prev === row.rowKey ? null : row.rowKey
+                                    )
+                                  }
+                                  className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
+                                    openFlatMenuKey === row.rowKey
+                                      ? 'bg-slate-100 border-slate-300 text-slate-900'
+                                      : 'bg-white border-transparent hover:border-slate-200 hover:bg-slate-100 text-slate-500 hover:text-slate-800'
+                                  }`}
+                                  title="Thao tác từ ghép"
+                                  aria-label="Thao tác từ ghép"
                                 >
-                                  <Pencil className="w-3.5 h-3.5" />
+                                  <MoreVertical className="w-4 h-4" />
                                 </button>
-                                <button
-                                  type="button"
-                                  onClick={() => deleteCompoundWord(kanjiItem.id, cw.id)}
-                                  className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer"
-                                  title="Xóa từ ghép"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
+
+                                {openFlatMenuKey === row.rowKey && (
+                                  <div className="absolute right-0 top-full pt-1 z-30">
+                                    <div className="w-52 bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 text-xs">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setOpenFlatMenuKey(null);
+                                          setDetailItemId(kanjiItem.id);
+                                        }}
+                                        className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer font-medium"
+                                      >
+                                        <Pencil className="w-3.5 h-3.5 text-teal-700" />
+                                        <span>Xem &amp; Sửa từ ghép</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setOpenFlatMenuKey(null);
+                                          const nextMode: CardStudyMode = isTwoWay ? 'one-way' : 'both';
+                                          updateCompoundWord(kanjiItem.id, cw.id, { cardMode: nextMode });
+                                          showTempNotice(
+                                            nextMode === 'both'
+                                              ? `Đã bật ôn 2 chiều cho "${cw.word}".`
+                                              : `Đã đổi "${cw.word}" về ôn 1 chiều.`
+                                          );
+                                        }}
+                                        className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+                                      >
+                                        <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                                        <span>
+                                          {isTwoWay ? 'Đổi về 1 chiều (A → B)' : 'Bật ôn 2 chiều (A ↔ B)'}
+                                        </span>
+                                      </button>
+
+                                      <div className="my-1 border-t border-slate-100" />
+
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setOpenFlatMenuKey(null);
+                                          deleteCompoundWord(kanjiItem.id, cw.id);
+                                        }}
+                                        className="w-full px-3.5 py-2 text-left text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 cursor-pointer"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                        <span>Xóa từ ghép</span>
+                                      </button>
+                                    </div>
+                                  </div>
+                                )}
                               </>
                             )}
                           </div>
@@ -2628,7 +2979,10 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                             )}
                           </div>
 
-                          <div className="col-span-1 flex items-center justify-end gap-1">
+                          <div
+                            data-flat-menu
+                            className="col-span-1 flex items-center justify-end gap-1 relative"
+                          >
                             {isReadOnly ? (
                               <button
                                 type="button"
@@ -2642,20 +2996,73 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                               <>
                                 <button
                                   type="button"
-                                  onClick={() => setDetailItemId(kanjiItem.id)}
-                                  className="p-1.5 text-slate-400 hover:text-teal-700 hover:bg-teal-50 rounded-lg cursor-pointer"
-                                  title="Sửa từ ghép"
+                                  onClick={() =>
+                                    setOpenFlatMenuKey((prev) =>
+                                      prev === row.rowKey ? null : row.rowKey
+                                    )
+                                  }
+                                  className={`p-2 rounded-xl border transition-colors cursor-pointer ${
+                                    openFlatMenuKey === row.rowKey
+                                      ? 'bg-slate-100 border-slate-300 text-slate-900'
+                                      : 'bg-white border-transparent hover:border-slate-200 hover:bg-slate-100 text-slate-500 hover:text-slate-800'
+                                  }`}
+                                  title="Thao tác từ ghép"
+                                  aria-label="Thao tác từ ghép"
                                 >
-                                  <Pencil className="w-3.5 h-3.5" />
+                                  <MoreVertical className="w-4 h-4" />
                                 </button>
-                                <button
-                                  type="button"
-                                  onClick={() => deleteCompoundWord(kanjiItem.id, cw.id)}
-                                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
-                                  title="Xóa từ ghép"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
+
+                                {openFlatMenuKey === row.rowKey && (
+                                  <div className="absolute right-0 top-full pt-1 z-30">
+                                    <div className="w-52 bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 text-xs">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setOpenFlatMenuKey(null);
+                                          setDetailItemId(kanjiItem.id);
+                                        }}
+                                        className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer font-medium"
+                                      >
+                                        <Pencil className="w-3.5 h-3.5 text-teal-700" />
+                                        <span>Xem &amp; Sửa từ ghép</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setOpenFlatMenuKey(null);
+                                          const nextMode: CardStudyMode = isTwoWay ? 'one-way' : 'both';
+                                          updateCompoundWord(kanjiItem.id, cw.id, { cardMode: nextMode });
+                                          showTempNotice(
+                                            nextMode === 'both'
+                                              ? `Đã bật ôn 2 chiều cho "${cw.word}".`
+                                              : `Đã đổi "${cw.word}" về ôn 1 chiều.`
+                                          );
+                                        }}
+                                        className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+                                      >
+                                        <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                                        <span>
+                                          {isTwoWay ? 'Đổi về 1 chiều (A → B)' : 'Bật ôn 2 chiều (A ↔ B)'}
+                                        </span>
+                                      </button>
+
+                                      <div className="my-1 border-t border-slate-100" />
+
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setOpenFlatMenuKey(null);
+                                          deleteCompoundWord(kanjiItem.id, cw.id);
+                                        }}
+                                        className="w-full px-3.5 py-2 text-left text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 cursor-pointer"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                        <span>Xóa từ ghép</span>
+                                      </button>
+                                    </div>
+                                  </div>
+                                )}
                               </>
                             )}
                           </div>

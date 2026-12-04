@@ -16,6 +16,7 @@ import {
   HelpCircle,
   Layers,
   Link2,
+  MoreVertical,
   PenLine,
   Play,
   Plus,
@@ -123,6 +124,7 @@ export const VocabDetailPage: React.FC = () => {
   const [isMoveCardsOpen, setIsMoveCardsOpen] = useState(false);
   const [moveTargetFolderId, setMoveTargetFolderId] = useState('');
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [openRowMenuId, setOpenRowMenuId] = useState<string | null>(null);
 
   // Add single word form fields
   const [newWord, setNewWord] = useState('');
@@ -171,7 +173,29 @@ export const VocabDetailPage: React.FC = () => {
       setSearchQuery(qParam);
     }
     setSelectedIds(new Set());
+    setOpenRowMenuId(null);
   }, [folderId, searchParams]);
+
+  useEffect(() => {
+    if (!openRowMenuId) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target || !target.closest('[data-vocab-menu]')) {
+        setOpenRowMenuId(null);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpenRowMenuId(null);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [openRowMenuId]);
 
   const linkedKanjiFolder = useMemo(
     () =>
@@ -776,6 +800,14 @@ export const VocabDetailPage: React.FC = () => {
             </button>
           </div>
 
+          <div className="pb-2.5 border-b border-slate-100">
+            <CardStudyModeSelector
+              value={newCardMode}
+              onChange={setNewCardMode}
+              label="Kiểu thẻ khi ôn"
+            />
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div>
               <label className="block text-[11px] font-semibold text-slate-600 mb-1">
@@ -855,14 +887,6 @@ export const VocabDetailPage: React.FC = () => {
                 className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
               />
             </div>
-          </div>
-
-          <div className="pt-1 max-w-md">
-            <CardStudyModeSelector
-              value={newCardMode}
-              onChange={setNewCardMode}
-              label="Kiểu mặt thẻ khi ôn"
-            />
           </div>
 
           <div className="pt-2 border-t border-slate-100 space-y-2">
@@ -1053,7 +1077,7 @@ export const VocabDetailPage: React.FC = () => {
       </div>
 
       {/* Vocab Cards List / Table */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/90 overflow-visible">
         {filteredCards.length === 0 ? (
           <div className="py-14 px-4 text-center space-y-3">
             <BookOpen className="w-9 h-9 text-slate-300 mx-auto" />
@@ -1093,10 +1117,10 @@ export const VocabDetailPage: React.FC = () => {
         ) : (
           <>
             {/* Desktop Table */}
-            <div className="hidden md:block overflow-x-auto">
+            <div className="hidden md:block">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500 [&>th:first-child]:rounded-tl-2xl [&>th:last-child]:rounded-tr-2xl">
                     <th className="py-3 pl-4 pr-2 w-10">
                       <input
                         type="checkbox"
@@ -1250,17 +1274,76 @@ export const VocabDetailPage: React.FC = () => {
                           className="py-3.5 pl-3 pr-4 align-top text-right whitespace-nowrap"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <button
-                            type="button"
-                            onClick={() => {
-                              deleteCard(card.id);
-                              notify(`Đã xóa "${card.word}".`);
-                            }}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                            title="Xóa từ này"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          <div className="relative inline-block text-left" data-vocab-menu>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setOpenRowMenuId((prev) => (prev === card.id ? null : card.id))
+                              }
+                              className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
+                                openRowMenuId === card.id
+                                  ? 'bg-slate-100 border-slate-300 text-slate-900'
+                                  : 'bg-white border-transparent hover:border-slate-200 hover:bg-slate-100 text-slate-500 hover:text-slate-800'
+                              }`}
+                              title="Thao tác từ vựng"
+                              aria-label="Thao tác từ vựng"
+                            >
+                              <MoreVertical className="w-4 h-4" />
+                            </button>
+
+                            {openRowMenuId === card.id && (
+                              <div className="absolute right-0 top-full pt-1 z-30">
+                                <div className="w-52 bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 text-xs">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenRowMenuId(null);
+                                      setActiveCardId(card.id);
+                                    }}
+                                    className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer font-medium"
+                                  >
+                                    <BookOpen className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                                    <span>Xem chi tiết &amp; Sửa</span>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenRowMenuId(null);
+                                      const nextMode: CardStudyMode = isTwoWay ? 'one-way' : 'both';
+                                      bulkUpdateCardMode([card.id], nextMode);
+                                      notify(
+                                        nextMode === 'both'
+                                          ? `Đã bật ôn 2 chiều cho "${card.word}".`
+                                          : `Đã đổi "${card.word}" về ôn 1 chiều.`
+                                      );
+                                    }}
+                                    className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+                                  >
+                                    <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                                    <span>
+                                      {isTwoWay ? 'Đổi về 1 chiều (A → B)' : 'Bật ôn 2 chiều (A ↔ B)'}
+                                    </span>
+                                  </button>
+
+                                  <div className="my-1 border-t border-slate-100" />
+
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenRowMenuId(null);
+                                      deleteCard(card.id);
+                                      notify(`Đã xóa "${card.word}".`);
+                                    }}
+                                    className="w-full px-3.5 py-2 text-left text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                                    <span>Xóa từ này</span>
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );
@@ -1329,14 +1412,75 @@ export const VocabDetailPage: React.FC = () => {
                         >
                           <Volume2 className="w-4 h-4" />
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteCard(card.id)}
-                          className="p-2 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer"
-                          aria-label="Xóa"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <div className="relative" data-vocab-menu>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOpenRowMenuId((prev) => (prev === card.id ? null : card.id))
+                            }
+                            className={`p-2 rounded-lg border transition-colors cursor-pointer ${
+                              openRowMenuId === card.id
+                                ? 'bg-slate-100 border-slate-300 text-slate-900'
+                                : 'bg-white border-transparent hover:border-slate-200 hover:bg-slate-100 text-slate-500'
+                            }`}
+                            aria-label="Thao tác từ vựng"
+                          >
+                            <MoreVertical className="w-4 h-4" />
+                          </button>
+
+                          {openRowMenuId === card.id && (
+                            <div className="absolute right-0 top-full pt-1 z-30">
+                              <div className="w-52 bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 text-xs">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenRowMenuId(null);
+                                    setActiveCardId(card.id);
+                                  }}
+                                  className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer font-medium"
+                                >
+                                  <BookOpen className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                                  <span>Xem chi tiết &amp; Sửa</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenRowMenuId(null);
+                                    const nextMode: CardStudyMode = isTwoWay ? 'one-way' : 'both';
+                                    bulkUpdateCardMode([card.id], nextMode);
+                                    notify(
+                                      nextMode === 'both'
+                                        ? `Đã bật ôn 2 chiều cho "${card.word}".`
+                                        : `Đã đổi "${card.word}" về ôn 1 chiều.`
+                                    );
+                                  }}
+                                  className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+                                >
+                                  <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                                  <span>
+                                    {isTwoWay ? 'Đổi về 1 chiều (A → B)' : 'Bật ôn 2 chiều (A ↔ B)'}
+                                  </span>
+                                </button>
+
+                                <div className="my-1 border-t border-slate-100" />
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenRowMenuId(null);
+                                    deleteCard(card.id);
+                                    notify(`Đã xóa "${card.word}".`);
+                                  }}
+                                  className="w-full px-3.5 py-2 text-left text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                                  <span>Xóa từ này</span>
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
 
