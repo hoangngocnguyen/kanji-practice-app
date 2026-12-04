@@ -2654,6 +2654,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
       <InteractiveDrillsModal
         isOpen={isDrillsOpen}
         title={selectedFolder.name}
+        folderId={selectedFolder.id}
         seedChars={getActiveKanjiCharsForAction()}
         compoundSeeds={folderItems.flatMap<DrillCompoundSeed>((it) =>
           (it.compoundWords || []).map((cw) => ({

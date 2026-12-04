@@ -28,6 +28,7 @@ import {
   recordKanjiMistake,
   recordKanjiSuccess,
 } from '../services/mistakeBankService';
+import { SrsMatchGradeResult, useDecks } from '../context/DeckContext';
 
 export type QuizModeType =
   | 'kanji-to-meaning'
@@ -104,6 +105,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
   onExportWrongKanji,
   onExitQuiz,
 }) => {
+  const { gradeKanjiCharSrs } = useDecks();
   const [selectedModes, setSelectedModes] = useState<ConcreteQuizMode[]>([
     'kanji-to-meaning',
   ]);
@@ -119,6 +121,11 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
   const [currentIdx, setCurrentIdx] = useState<number>(0);
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [answeredCorrect, setAnsweredCorrect] = useState<boolean | null>(null);
+  const [questionSrsInfo, setQuestionSrsInfo] = useState<SrsMatchGradeResult | null>(null);
+  const [srsSessionCounts, setSrsSessionCounts] = useState<{ good: number; hard: number }>({
+    good: 0,
+    hard: 0,
+  });
   const [score, setScore] = useState<number>(0);
   const [streak, setStreak] = useState<number>(0);
   const [bestStreak, setBestStreak] = useState<number>(0);
@@ -362,6 +369,8 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
       setCurrentIdx(0);
       setSelectedOptionId(null);
       setAnsweredCorrect(null);
+      setQuestionSrsInfo(null);
+      setSrsSessionCounts({ good: 0, hard: 0 });
       setTypedKanjiAnswer('');
       setScore(0);
       setStreak(0);
@@ -385,6 +394,19 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
       const isRight = opt.isCorrect;
       setAnsweredCorrect(isRight);
 
+      const srsRes = gradeKanjiCharSrs(
+        currentQuestion.target.c,
+        isRight ? 'good' : 'hard',
+        { skipMistakeBank: true }
+      );
+      setQuestionSrsInfo(srsRes);
+      if (srsRes.updatedCount > 0) {
+        setSrsSessionCounts((prev) => ({
+          good: prev.good + (isRight ? 1 : 0),
+          hard: prev.hard + (isRight ? 0 : 1),
+        }));
+      }
+
       if (isRight) {
         recordKanjiSuccess(currentQuestion.target.c);
         setScore((s) => s + 1);
@@ -403,7 +425,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
         );
       }
     },
-    [currentQuestion, isAnswered]
+    [currentQuestion, isAnswered, gradeKanjiCharSrs]
   );
 
   const handleSubmitTypedCloze = useCallback(
@@ -417,6 +439,20 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
         cleaned === currentQuestion.target.c ||
         cleaned.includes(currentQuestion.target.c);
       setAnsweredCorrect(isRight);
+
+      const srsRes = gradeKanjiCharSrs(
+        currentQuestion.target.c,
+        isRight ? 'good' : 'hard',
+        { skipMistakeBank: true }
+      );
+      setQuestionSrsInfo(srsRes);
+      if (srsRes.updatedCount > 0) {
+        setSrsSessionCounts((prev) => ({
+          good: prev.good + (isRight ? 1 : 0),
+          hard: prev.hard + (isRight ? 0 : 1),
+        }));
+      }
+
       if (isRight) {
         recordKanjiSuccess(currentQuestion.target.c);
         setSelectedOptionId(currentQuestion.correctOptionId);
@@ -437,7 +473,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
         );
       }
     },
-    [currentQuestion, isAnswered, typedKanjiAnswer]
+    [currentQuestion, isAnswered, typedKanjiAnswer, gradeKanjiCharSrs]
   );
 
   const handleNextQuestion = useCallback(() => {
@@ -447,6 +483,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
       setCurrentIdx((idx) => idx + 1);
       setSelectedOptionId(null);
       setAnsweredCorrect(null);
+      setQuestionSrsInfo(null);
       setTypedKanjiAnswer('');
     }
   }, [currentIdx, questions.length]);
@@ -734,6 +771,11 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
           <p className="text-sm text-slate-600 tabular-nums">
             Kết quả: <strong className="text-teal-700">{score}/{questions.length}</strong> câu đúng ({accuracy}%) · Chuỗi đúng dài nhất: <strong>{bestStreak}</strong>
           </p>
+          {srsSessionCounts.good + srsSessionCounts.hard > 0 && (
+            <p className="text-xs font-semibold text-teal-800 tabular-nums">
+              Đã cập nhật SRS cho thẻ trong thư mục: {srsSessionCounts.good} mức Tốt · {srsSessionCounts.hard} mức Khó
+            </p>
+          )}
         </div>
 
         {/* Summary Stats */}
@@ -1119,6 +1161,18 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
               {formatReadingsPair(currentQuestion.target)} · Nghĩa:{' '}
               {currentQuestion.target.vi.join(', ')}
             </p>
+            {questionSrsInfo && questionSrsInfo.updatedCount > 0 && (
+              <p
+                className={`text-[11px] font-bold tabular-nums pt-0.5 ${
+                  questionSrsInfo.rating === 'hard' ? 'text-rose-800' : 'text-emerald-800'
+                }`}
+              >
+                {questionSrsInfo.rating === 'hard'
+                  ? 'Đã tính SRS mức Khó cho thẻ trong thư mục'
+                  : 'Đã tính SRS mức Tốt cho thẻ trong thư mục'}{' '}
+                · Ôn lại sau {questionSrsInfo.nextIntervalLabel}
+              </p>
+            )}
           </div>
 
           <div className="flex items-center gap-2 shrink-0">

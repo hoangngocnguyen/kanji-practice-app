@@ -11,8 +11,10 @@ import {
   FolderPlus,
   Loader2,
   Award,
+  AlertTriangle,
 } from 'lucide-react';
 import { KanjiDetail } from '../types/kanji';
+import { SrsMatchGradeResult, useDecks } from '../context/DeckContext';
 import { RADICALS_LIST, getKanjiDecomposition } from '../data/radicalsData';
 import { fetchAndDecomposeKanji } from '../utils/kanjiSubElementParser';
 import { KANJI_DICTIONARY, SINO_VIETNAMESE_MAP } from '../data/kanjiDictionary';
@@ -38,6 +40,7 @@ export interface DrillCompoundSeed {
 interface InteractiveDrillsModalProps {
   isOpen: boolean;
   title: string;
+  folderId?: string | null;
   seedChars: string[];
   compoundSeeds?: DrillCompoundSeed[];
   initialMode?: 'radicals' | 'match';
@@ -69,6 +72,7 @@ interface MatchPairItem {
   rightMeaning: string;
   readingHint: string;
   kanjiChar: string;
+  isCompound: boolean;
 }
 
 function shuffleArray<T>(list: T[]): T[] {
@@ -189,6 +193,7 @@ const EMPTY_COMPOUND_SEEDS: DrillCompoundSeed[] = [];
 export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
   isOpen,
   title,
+  folderId = null,
   seedChars,
   compoundSeeds = EMPTY_COMPOUND_SEEDS,
   initialMode = 'radicals',
@@ -196,6 +201,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
   onInspectChar,
   onClose,
 }) => {
+  const { gradeKanjiCharSrs, gradeCompoundWordSrs } = useDecks();
   const [drillMode, setDrillMode] = useState<'radicals' | 'match'>(initialMode);
   const [isPreparing, setIsPreparing] = useState(false);
 
@@ -206,6 +212,8 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
   const [radStatus, setRadStatus] = useState<'idle' | 'correct' | 'wrong' | 'revealed'>('idle');
   const [radScore, setRadScore] = useState(0);
   const [radFinished, setRadFinished] = useState(false);
+  const [radCurrentHadMistake, setRadCurrentHadMistake] = useState(false);
+  const [radCurrentSrsStatus, setRadCurrentSrsStatus] = useState<SrsMatchGradeResult | null>(null);
 
   // Pair matching state
   const [matchRounds, setMatchRounds] = useState<MatchPairItem[][]>([]);
@@ -216,15 +224,25 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
   const [mismatchPair, setMismatchPair] = useState<{ left: string; right: string } | null>(null);
   const [matchMistakes, setMatchMistakes] = useState(0);
   const [matchFinished, setMatchFinished] = useState(false);
+  const [lastMatchSrsNotice, setLastMatchSrsNotice] = useState<{
+    word: string;
+    result: SrsMatchGradeResult;
+  } | null>(null);
 
-  // Shared missed characters log
+  // Shared missed characters & SRS counters per session
   const [wrongKanjiChars, setWrongKanjiChars] = useState<string[]>([]);
+  const [srsSessionCounts, setSrsSessionCounts] = useState<{ good: number; hard: number }>({
+    good: 0,
+    hard: 0,
+  });
 
   const compoundSeedsRef = React.useRef<DrillCompoundSeed[]>(compoundSeeds);
   compoundSeedsRef.current = compoundSeeds;
 
   const prepRequestIdRef = React.useRef(0);
   const lastSessionKeyRef = React.useRef<string>('');
+  const matchMistakenIdsRef = React.useRef<Set<string>>(new Set());
+  const matchGradedIdsRef = React.useRef<Set<string>>(new Set());
 
   useEffect(() => {
     if (isOpen) {
@@ -275,7 +293,10 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
     setRadStatus('idle');
     setRadScore(0);
     setRadFinished(false);
+    setRadCurrentHadMistake(false);
+    setRadCurrentSrsStatus(null);
     setWrongKanjiChars([]);
+    setSrsSessionCounts({ good: 0, hard: 0 });
 
     try {
       const sampleChars = shuffleArray(uniqueChars).slice(0, 16);
@@ -355,7 +376,11 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
     setMismatchPair(null);
     setMatchMistakes(0);
     setMatchFinished(false);
+    setLastMatchSrsNotice(null);
     setWrongKanjiChars([]);
+    setSrsSessionCounts({ good: 0, hard: 0 });
+    matchMistakenIdsRef.current = new Set();
+    matchGradedIdsRef.current = new Set();
 
     const validCompounds = compoundSeedsRef.current.filter(
       (c) => c.word && c.meaning && !isPlaceholderKanjiText(c.meaning)
@@ -375,6 +400,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
             .filter(Boolean)
             .join(' · '),
           kanjiChar: c.kanji,
+          isCompound: true,
         }));
 
       const chunks: MatchPairItem[][] = [];
@@ -420,6 +446,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
             rightMeaning: mean || (hv ? `Âm Hán-Việt: ${hv}` : ''),
             readingHint: [hv, reading].filter(Boolean).join(' · '),
             kanjiChar: char,
+            isCompound: false,
           };
         })
         .filter((p) => Boolean(p.rightMeaning));
@@ -487,15 +514,50 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
 
       if (targetSorted === pickedSorted) {
         setRadStatus('correct');
-        setRadScore((s) => s + 1);
+        if (!radCurrentHadMistake) {
+          setRadScore((s) => s + 1);
+          if (!radCurrentSrsStatus) {
+            const res = gradeKanjiCharSrs(currentRadQ.kanji, 'good', { folderId });
+            setRadCurrentSrsStatus(res);
+            if (res.updatedCount > 0) {
+              setSrsSessionCounts((c) => ({ ...c, good: c.good + 1 }));
+            }
+          }
+        }
         speakJapanese(currentRadQ.kanji);
       } else {
         setRadStatus('wrong');
+        if (!radCurrentHadMistake) {
+          setRadCurrentHadMistake(true);
+          const res = gradeKanjiCharSrs(currentRadQ.kanji, 'hard', { folderId });
+          setRadCurrentSrsStatus(res);
+          if (res.updatedCount > 0) {
+            setSrsSessionCounts((c) => ({ ...c, hard: c.hard + 1 }));
+          }
+        }
         setWrongKanjiChars((prev) =>
           prev.includes(currentRadQ.kanji) ? prev : [...prev, currentRadQ.kanji]
         );
       }
     }
+  };
+
+  const handleRevealRadicalAnswer = () => {
+    if (!currentRadQ || radStatus === 'correct' || radStatus === 'revealed') return;
+    setRadStatus('revealed');
+    if (!radCurrentHadMistake) {
+      setRadCurrentHadMistake(true);
+      if (!radCurrentSrsStatus) {
+        const res = gradeKanjiCharSrs(currentRadQ.kanji, 'hard', { folderId });
+        setRadCurrentSrsStatus(res);
+        if (res.updatedCount > 0) {
+          setSrsSessionCounts((c) => ({ ...c, hard: c.hard + 1 }));
+        }
+      }
+    }
+    setWrongKanjiChars((prev) =>
+      prev.includes(currentRadQ.kanji) ? prev : [...prev, currentRadQ.kanji]
+    );
   };
 
   const handleNextRadQuestion = () => {
@@ -505,10 +567,32 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
       setRadIdx((i) => i + 1);
       setPickedTiles([]);
       setRadStatus('idle');
+      setRadCurrentHadMistake(false);
+      setRadCurrentSrsStatus(null);
     }
   };
 
   const currentRound = matchRounds[roundIdx] || [];
+
+  const gradeMatchPairOnce = (pair: MatchPairItem, rating: 'good' | 'hard') => {
+    if (matchGradedIdsRef.current.has(pair.id)) return;
+    matchGradedIdsRef.current.add(pair.id);
+
+    const res = pair.isCompound
+      ? gradeCompoundWordSrs(pair.leftWord, rating, {
+          folderId,
+          fallbackKanjiChar: pair.kanjiChar,
+        })
+      : gradeKanjiCharSrs(pair.kanjiChar, rating, { folderId });
+
+    if (res.updatedCount > 0) {
+      setSrsSessionCounts((prev) => ({
+        good: prev.good + (rating === 'good' ? 1 : 0),
+        hard: prev.hard + (rating === 'hard' ? 1 : 0),
+      }));
+      setLastMatchSrsNotice({ word: pair.leftWord, result: res });
+    }
+  };
 
   const handleSelectRightMatch = (rightItem: MatchPairItem) => {
     if (!selectedLeftId || matchedIds.includes(rightItem.id)) return;
@@ -519,6 +603,10 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
       setSelectedLeftId(null);
       setMismatchPair(null);
       speakJapanese(rightItem.leftWord);
+
+      if (!matchMistakenIdsRef.current.has(rightItem.id)) {
+        gradeMatchPairOnce(rightItem, 'good');
+      }
 
       if (nextMatched.length >= currentRound.length) {
         window.setTimeout(() => {
@@ -536,6 +624,10 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
     } else {
       const leftObj = currentRound.find((p) => p.id === selectedLeftId);
       setMatchMistakes((m) => m + 1);
+      if (leftObj) {
+        matchMistakenIdsRef.current.add(leftObj.id);
+        gradeMatchPairOnce(leftObj, 'hard');
+      }
       if (leftObj?.kanjiChar) {
         setWrongKanjiChars((prev) =>
           prev.includes(leftObj.kanjiChar) ? prev : [...prev, leftObj.kanjiChar]
@@ -634,7 +726,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
               <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center mx-auto">
                 <Award className="w-6 h-6" />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
                   Hoàn thành lượt luyện tập!
                 </h3>
@@ -643,6 +735,11 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                     ? `Bạn ghép đúng ${radScore}/${radicalQuestions.length} chữ Kanji ngay từ lần đầu.`
                     : `Bạn đã nối xong toàn bộ ${matchRounds.length} vòng (${matchMistakes} lần nhầm).`}
                 </p>
+                {srsSessionCounts.good + srsSessionCounts.hard > 0 && (
+                  <p className="text-xs font-semibold text-teal-800 tabular-nums">
+                    Đã cập nhật SRS trong bộ thẻ: {srsSessionCounts.good} mức Tốt · {srsSessionCounts.hard} mức Khó
+                  </p>
+                )}
               </div>
 
               {wrongKanjiChars.length > 0 && (
@@ -731,7 +828,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                   </span>
                   <button
                     type="button"
-                    onClick={() => setRadStatus('revealed')}
+                    onClick={handleRevealRadicalAnswer}
                     className="text-xs font-semibold text-slate-500 hover:text-teal-800 cursor-pointer"
                   >
                     Xem đáp án
@@ -847,6 +944,27 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                         <p className="text-xs text-slate-700 leading-relaxed">
                           {currentRadQ.mnemonicStory}
                         </p>
+                        {radCurrentSrsStatus && radCurrentSrsStatus.updatedCount > 0 && (
+                          <div
+                            className={`pt-1.5 border-t border-emerald-200/70 flex items-center gap-1.5 text-[11px] font-bold tabular-nums ${
+                              radCurrentSrsStatus.rating === 'hard'
+                                ? 'text-rose-800'
+                                : 'text-emerald-800'
+                            }`}
+                          >
+                            {radCurrentSrsStatus.rating === 'hard' ? (
+                              <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                            ) : (
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                            )}
+                            <span>
+                              {radCurrentSrsStatus.rating === 'hard'
+                                ? 'Đã tính SRS mức Khó'
+                                : 'Đã tính SRS mức Tốt'}{' '}
+                              · Ôn lại sau {radCurrentSrsStatus.nextIntervalLabel}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -912,7 +1030,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
             </div>
           ) : (
             <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 space-y-4">
-              <div className="flex items-center justify-between text-xs text-slate-500 tabular-nums pb-3 border-b border-slate-100">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 tabular-nums pb-3 border-b border-slate-100">
                 <span>
                   Vòng{' '}
                   <strong className="text-slate-900">
@@ -920,9 +1038,31 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                   </strong>{' '}
                   · Chọn 1 thẻ bên trái rồi chọn nghĩa khớp bên phải
                 </span>
-                <span>
-                  Đã nối: <strong className="text-teal-700">{matchedIds.length}/{currentRound.length}</strong>
-                </span>
+                <div className="flex items-center gap-3">
+                  {lastMatchSrsNotice && lastMatchSrsNotice.result.updatedCount > 0 && (
+                    <span
+                      className={`inline-flex items-center gap-1 text-[11px] font-bold ${
+                        lastMatchSrsNotice.result.rating === 'hard'
+                          ? 'text-rose-700'
+                          : 'text-emerald-700'
+                      }`}
+                    >
+                      {lastMatchSrsNotice.result.rating === 'hard' ? (
+                        <AlertTriangle className="w-3 h-3 shrink-0" />
+                      ) : (
+                        <CheckCircle2 className="w-3 h-3 shrink-0" />
+                      )}
+                      <span>
+                        {lastMatchSrsNotice.word}:{' '}
+                        {lastMatchSrsNotice.result.rating === 'hard' ? 'Khó' : 'Tốt'} (
+                        {lastMatchSrsNotice.result.nextIntervalLabel})
+                      </span>
+                    </span>
+                  )}
+                  <span>
+                    Đã nối: <strong className="text-teal-700">{matchedIds.length}/{currentRound.length}</strong>
+                  </span>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5">

@@ -19,6 +19,7 @@ import {
   ReviewFilterMode,
   SrsConfig,
   SrsRating,
+  SrsState,
   StudyFolder,
 } from '../types/deck';
 import { KanjiDetail } from '../types/kanji';
@@ -26,6 +27,7 @@ import {
   calculateNextSrsState,
   createInitialSrsState,
   DEFAULT_SRS_CONFIG,
+  formatIntervalLabel,
 } from '../utils/srsAlgorithm';
 import { extractUniqueKanji } from '../utils/kanji';
 import { getKanjiInfo } from '../data/kanjiDictionary';
@@ -74,6 +76,7 @@ import {
 import { recordStudyReview } from '../services/studyStatsService';
 import {
   getActiveMistakes,
+  MistakeSource,
   recordKanjiMistake,
   recordKanjiSuccess,
 } from '../services/mistakeBankService';
@@ -275,6 +278,12 @@ export type SyncTriggerSource =
   | 'auto_save'
   | 'manual';
 
+export interface SrsMatchGradeResult {
+  updatedCount: number;
+  rating: SrsRating;
+  nextIntervalLabel: string;
+}
+
 interface DeckContextValue {
   folders: StudyFolder[];
   items: FolderKanjiItem[];
@@ -357,7 +366,31 @@ interface DeckContextValue {
   deleteCompoundWords: (kanjiItemId: string, wordIds: string[]) => void;
 
   // SRS Grading
-  gradeFlashcard: (card: FlashcardReviewItem, rating: SrsRating) => void;
+  gradeFlashcard: (
+    card: FlashcardReviewItem,
+    rating: SrsRating,
+    options?: {
+      baselineSrsState?: SrsState;
+      skipStats?: boolean;
+    }
+  ) => { nextState: SrsState; intervalLabel: string };
+  gradeKanjiCharSrs: (
+    kanjiChar: string,
+    rating: SrsRating,
+    options?: {
+      folderId?: string | null;
+      mistakeSource?: MistakeSource;
+      skipMistakeBank?: boolean;
+    }
+  ) => SrsMatchGradeResult;
+  gradeCompoundWordSrs: (
+    word: string,
+    rating: SrsRating,
+    options?: {
+      folderId?: string | null;
+      fallbackKanjiChar?: string;
+    }
+  ) => SrsMatchGradeResult;
 
   // JSON Export / Import
   buildExportBundle: (folderId: string) => KanjiDeckExportBundle | null;
@@ -1817,10 +1850,20 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // SRS Grading
   const gradeFlashcard = useCallback(
-    (card: FlashcardReviewItem, rating: SrsRating) => {
+    (
+      card: FlashcardReviewItem,
+      rating: SrsRating,
+      options?: {
+        baselineSrsState?: SrsState;
+        skipStats?: boolean;
+      }
+    ): { nextState: SrsState; intervalLabel: string } => {
+      const baseState = options?.baselineSrsState ?? card.srsState;
+      const now = Date.now();
+      const nextState = calculateNextSrsState(baseState, rating, srsConfig, now);
+      const intervalLabel = formatIntervalLabel(nextState.intervalMinutes);
+
       if (card.folderId !== '__MISTAKES__') {
-        const nextState = calculateNextSrsState(card.srsState, rating, srsConfig);
-        const now = Date.now();
         if (card.cardType === 'kanji') {
           setItems((prev) =>
             prev.map((it) =>
@@ -1846,14 +1889,181 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         markLocalMutation();
       }
-      recordStudyReview(rating);
+      if (!options?.skipStats) {
+        recordStudyReview(rating);
+      }
       if (rating === 'hard') {
         recordKanjiMistake(card.kanji, 'srs');
       } else {
         recordKanjiSuccess(card.kanji);
       }
+      return { nextState, intervalLabel };
     },
     [srsConfig, markLocalMutation]
+  );
+
+  const gradeKanjiCharSrs = useCallback(
+    (
+      kanjiChar: string,
+      rating: SrsRating,
+      options?: {
+        folderId?: string | null;
+        mistakeSource?: MistakeSource;
+        skipMistakeBank?: boolean;
+      }
+    ): SrsMatchGradeResult => {
+      const cleanChar = (kanjiChar || '').trim();
+      if (!cleanChar) {
+        return { updatedCount: 0, rating, nextIntervalLabel: '' };
+      }
+
+      const currentItems = latestItemsRef.current;
+      const scopeFolderId = options?.folderId;
+      const scopedSet =
+        scopeFolderId && scopeFolderId !== '__ALL__' && scopeFolderId !== '__MISTAKES__'
+          ? new Set(getDescendantFolderIds(scopeFolderId))
+          : null;
+
+      let matched = currentItems.filter(
+        (it) => it.kanji === cleanChar && (!scopedSet || scopedSet.has(it.folderId))
+      );
+      if (matched.length === 0 && scopedSet) {
+        matched = currentItems.filter((it) => it.kanji === cleanChar);
+      }
+
+      if (!options?.skipMistakeBank) {
+        if (rating === 'hard') {
+          recordKanjiMistake(cleanChar, options?.mistakeSource || 'srs');
+        } else {
+          recordKanjiSuccess(cleanChar);
+        }
+      }
+
+      if (matched.length === 0) {
+        return { updatedCount: 0, rating, nextIntervalLabel: '' };
+      }
+
+      const now = Date.now();
+      const matchedIds = new Set(matched.map((m) => m.id));
+      const primaryNext = calculateNextSrsState(matched[0].srsState, rating, srsConfig, now);
+      const nextIntervalLabel = formatIntervalLabel(primaryNext.intervalMinutes);
+
+      setItems((prev) =>
+        prev.map((it) =>
+          matchedIds.has(it.id)
+            ? {
+                ...it,
+                srsState: calculateNextSrsState(it.srsState, rating, srsConfig, now),
+                updatedAt: now,
+              }
+            : it
+        )
+      );
+      markLocalMutation();
+      recordStudyReview(rating);
+
+      return {
+        updatedCount: matched.length,
+        rating,
+        nextIntervalLabel,
+      };
+    },
+    [srsConfig, getDescendantFolderIds, markLocalMutation]
+  );
+
+  const gradeCompoundWordSrs = useCallback(
+    (
+      word: string,
+      rating: SrsRating,
+      options?: {
+        folderId?: string | null;
+        fallbackKanjiChar?: string;
+      }
+    ): SrsMatchGradeResult => {
+      const cleanWord = (word || '').trim();
+      if (!cleanWord) {
+        return { updatedCount: 0, rating, nextIntervalLabel: '' };
+      }
+
+      const currentItems = latestItemsRef.current;
+      const scopeFolderId = options?.folderId;
+      const scopedSet =
+        scopeFolderId && scopeFolderId !== '__ALL__' && scopeFolderId !== '__MISTAKES__'
+          ? new Set(getDescendantFolderIds(scopeFolderId))
+          : null;
+
+      const findMatches = (useScope: boolean) => {
+        const hits: Array<{ itemId: string; wordId: string; kanji: string; srsState: SrsState }> = [];
+        for (const it of currentItems) {
+          if (useScope && scopedSet && !scopedSet.has(it.folderId)) continue;
+          for (const cw of it.compoundWords || []) {
+            if ((cw.word || '').trim() === cleanWord) {
+              hits.push({
+                itemId: it.id,
+                wordId: cw.id,
+                kanji: it.kanji,
+                srsState: cw.srsState,
+              });
+            }
+          }
+        }
+        return hits;
+      };
+
+      let hits = findMatches(Boolean(scopedSet));
+      if (hits.length === 0 && scopedSet) {
+        hits = findMatches(false);
+      }
+
+      if (hits.length === 0) {
+        if (options?.fallbackKanjiChar) {
+          return gradeKanjiCharSrs(options.fallbackKanjiChar, rating, {
+            folderId: options.folderId,
+          });
+        }
+        return { updatedCount: 0, rating, nextIntervalLabel: '' };
+      }
+
+      const now = Date.now();
+      const hitItemIds = new Set(hits.map((h) => h.itemId));
+      const hitWordIds = new Set(hits.map((h) => h.wordId));
+      const primaryNext = calculateNextSrsState(hits[0].srsState, rating, srsConfig, now);
+      const nextIntervalLabel = formatIntervalLabel(primaryNext.intervalMinutes);
+
+      setItems((prev) =>
+        prev.map((it) => {
+          if (!hitItemIds.has(it.id)) return it;
+          return {
+            ...it,
+            updatedAt: now,
+            compoundWords: (it.compoundWords || []).map((cw) =>
+              hitWordIds.has(cw.id)
+                ? {
+                    ...cw,
+                    srsState: calculateNextSrsState(cw.srsState, rating, srsConfig, now),
+                    updatedAt: now,
+                  }
+                : cw
+            ),
+          };
+        })
+      );
+      markLocalMutation();
+      recordStudyReview(rating);
+
+      const touchedKanji = new Set(hits.map((h) => h.kanji));
+      touchedKanji.forEach((ch) => {
+        if (rating === 'hard') recordKanjiMistake(ch, 'srs');
+        else recordKanjiSuccess(ch);
+      });
+
+      return {
+        updatedCount: hits.length,
+        rating,
+        nextIntervalLabel,
+      };
+    },
+    [srsConfig, getDescendantFolderIds, markLocalMutation, gradeKanjiCharSrs]
   );
 
   // JSON Export & Import
@@ -3425,6 +3635,8 @@ export const DeckProvider: React.FC<{ children: React.ReactNode }> = ({ children
         deleteCompoundWord,
         deleteCompoundWords,
         gradeFlashcard,
+        gradeKanjiCharSrs,
+        gradeCompoundWordSrs,
         buildExportBundle,
         buildFullExportBundle,
         detectImportConflicts,

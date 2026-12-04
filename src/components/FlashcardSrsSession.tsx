@@ -17,6 +17,7 @@ import {
   Eye,
   Check,
   XCircle,
+  ArrowRight,
 } from 'lucide-react';
 import { useDecks } from '../context/DeckContext';
 import { useKanji } from '../context/KanjiContext';
@@ -25,6 +26,7 @@ import {
   FlashcardReviewItem,
   ReviewFilterMode,
   SrsRating,
+  SrsState,
 } from '../types/deck';
 import { previewNextIntervals } from '../utils/srsAlgorithm';
 import { speakJapanese } from '../utils/speech';
@@ -111,6 +113,12 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
   );
   const [isFlipped, setIsFlipped] = useState(false);
   const [selectedChoice, setSelectedChoice] = useState<string | null>(null);
+  const [autoGradedInfo, setAutoGradedInfo] = useState<{
+    cardId: string;
+    rating: SrsRating;
+    intervalLabel: string;
+    baselineSrsState: SrsState;
+  } | null>(null);
   const [showConfig, setShowConfig] = useState(false);
   const [requeuedIds, setRequeuedIds] = useState<Set<string>>(new Set());
   const [stats, setStats] = useState({ hard: 0, good: 0, easy: 0 });
@@ -141,6 +149,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
       setInitialTotal(cards.length);
       setIsFlipped(false);
       setSelectedChoice(null);
+      setAutoGradedInfo(null);
       setRequeuedIds(new Set());
       setStats({ hard: 0, good: 0, easy: 0 });
     },
@@ -156,6 +165,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
     setStudyStyle(style);
     setIsFlipped(false);
     setSelectedChoice(null);
+    setAutoGradedInfo(null);
   };
 
   const currentCard = queue[currentIndex] || null;
@@ -330,7 +340,9 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
 
   // Reset choice, scroll position & auto-speak in Listen mode when moving to a card
   useEffect(() => {
-    setSelectedChoice(null);
+    if (!isFlipped) {
+      setSelectedChoice(null);
+    }
     if (cardBodyRef.current) cardBodyRef.current.scrollTop = 0;
     if (answerDetailsRef.current) answerDetailsRef.current.scrollTop = 0;
     if (!isFlipped && currentCard && studyStyle === 'listen' && recallTargetText) {
@@ -341,23 +353,109 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
     }
   }, [currentCard?.cardId, studyStyle, isFlipped, recallTargetText]);
 
+  useEffect(() => {
+    setAutoGradedInfo((prev) =>
+      prev && currentCard && prev.cardId === currentCard.cardId ? prev : null
+    );
+  }, [currentCard?.cardId]);
+
+  const handleAdvanceAutoGraded = useCallback(() => {
+    if (!currentCard) return;
+    const rating =
+      autoGradedInfo && autoGradedInfo.cardId === currentCard.cardId
+        ? autoGradedInfo.rating
+        : 'good';
+
+    const nextQueue = queue.filter((_, idx) => idx !== currentIndex);
+    if (rating === 'hard' && !requeuedIds.has(currentCard.cardId)) {
+      setRequeuedIds((s) => new Set(s).add(currentCard.cardId));
+      nextQueue.push(currentCard);
+    }
+
+    setQueue(nextQueue);
+    setCurrentIndex((prevIdx) =>
+      nextQueue.length === 0 ? 0 : Math.min(prevIdx, nextQueue.length - 1)
+    );
+    setIsFlipped(false);
+    setSelectedChoice(null);
+    setAutoGradedInfo(null);
+  }, [currentCard, autoGradedInfo, queue, currentIndex, requeuedIds]);
+
   const handlePrevCard = useCallback(() => {
     if (queue.length <= 1 || currentIndex <= 0) return;
     setCurrentIndex((i) => Math.max(0, i - 1));
     setIsFlipped(false);
     setSelectedChoice(null);
+    setAutoGradedInfo(null);
   }, [queue.length, currentIndex]);
 
   const handleNextCard = useCallback(() => {
+    if (currentCard && autoGradedInfo && autoGradedInfo.cardId === currentCard.cardId) {
+      handleAdvanceAutoGraded();
+      return;
+    }
     if (queue.length <= 1 || currentIndex >= queue.length - 1) return;
     setCurrentIndex((i) => Math.min(queue.length - 1, i + 1));
     setIsFlipped(false);
     setSelectedChoice(null);
-  }, [queue.length, currentIndex]);
+    setAutoGradedInfo(null);
+  }, [queue.length, currentIndex, currentCard, autoGradedInfo, handleAdvanceAutoGraded]);
+
+  const handleAutoGradeChoice = useCallback(
+    (isCorrect: boolean) => {
+      if (!currentCard) return;
+      if (autoGradedInfo && autoGradedInfo.cardId === currentCard.cardId) return;
+
+      const rating: SrsRating = isCorrect ? 'good' : 'hard';
+      const baselineSrsState = currentCard.srsState;
+      const res = gradeFlashcard(currentCard, rating);
+      setStats((prev) => ({ ...prev, [rating]: prev[rating] + 1 }));
+      setAutoGradedInfo({
+        cardId: currentCard.cardId,
+        rating,
+        intervalLabel: res.intervalLabel,
+        baselineSrsState,
+      });
+    },
+    [currentCard, autoGradedInfo, gradeFlashcard]
+  );
+
+  const handleOverrideAutoGrade = useCallback(
+    (newRating: SrsRating) => {
+      if (!currentCard || !autoGradedInfo || autoGradedInfo.cardId !== currentCard.cardId) return;
+      if (newRating === autoGradedInfo.rating) return;
+
+      const oldRating = autoGradedInfo.rating;
+      const res = gradeFlashcard(currentCard, newRating, {
+        baselineSrsState: autoGradedInfo.baselineSrsState,
+        skipStats: true,
+      });
+
+      setStats((prev) => ({
+        ...prev,
+        [oldRating]: Math.max(0, prev[oldRating] - 1),
+        [newRating]: prev[newRating] + 1,
+      }));
+      setAutoGradedInfo({
+        ...autoGradedInfo,
+        rating: newRating,
+        intervalLabel: res.intervalLabel,
+      });
+    },
+    [currentCard, autoGradedInfo, gradeFlashcard]
+  );
 
   const handleRate = useCallback(
     (rating: SrsRating) => {
       if (!currentCard) return;
+      if (autoGradedInfo && autoGradedInfo.cardId === currentCard.cardId) {
+        if (rating !== autoGradedInfo.rating) {
+          handleOverrideAutoGrade(rating);
+        }
+        handleAdvanceAutoGraded();
+        return;
+      }
+
       gradeFlashcard(currentCard, rating);
       setStats((prev) => ({ ...prev, [rating]: prev[rating] + 1 }));
 
@@ -373,8 +471,18 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
       );
       setIsFlipped(false);
       setSelectedChoice(null);
+      setAutoGradedInfo(null);
     },
-    [currentCard, currentIndex, queue, gradeFlashcard, requeuedIds]
+    [
+      currentCard,
+      currentIndex,
+      queue,
+      gradeFlashcard,
+      requeuedIds,
+      autoGradedInfo,
+      handleOverrideAutoGrade,
+      handleAdvanceAutoGraded,
+    ]
   );
 
   // Lock background scroll while flashcard review modal is open
@@ -409,7 +517,15 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
       if (e.target instanceof HTMLButtonElement && (e.code === 'Space' || e.code === 'Enter')) {
         return;
       }
+      const isCurrentAutoGraded = Boolean(
+        currentCard && autoGradedInfo && autoGradedInfo.cardId === currentCard.cardId
+      );
       if (e.code === 'Space' || e.code === 'Enter') {
+        if (isFlipped && isCurrentAutoGraded) {
+          e.preventDefault();
+          handleAdvanceAutoGraded();
+          return;
+        }
         if (studyStyle === 'flip' || isFlipped || selectedChoice !== null) {
           e.preventDefault();
           if (currentCard) setIsFlipped((f) => !f);
@@ -421,9 +537,15 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
         e.preventDefault();
         handleNextCard();
       } else if (isFlipped && currentCard) {
-        if (e.key === '1') handleRate('hard');
-        if (e.key === '2') handleRate('good');
-        if (e.key === '3') handleRate('easy');
+        if (isCurrentAutoGraded) {
+          if (e.key === '1') handleOverrideAutoGrade('hard');
+          if (e.key === '2') handleOverrideAutoGrade('good');
+          if (e.key === '3') handleOverrideAutoGrade('easy');
+        } else {
+          if (e.key === '1') handleRate('hard');
+          if (e.key === '2') handleRate('good');
+          if (e.key === '3') handleRate('easy');
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -434,6 +556,9 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
     isFlipped,
     studyStyle,
     selectedChoice,
+    autoGradedInfo,
+    handleAdvanceAutoGraded,
+    handleOverrideAutoGrade,
     handleRate,
     handlePrevCard,
     handleNextCard,
@@ -830,8 +955,10 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                                 type="button"
                                 disabled={showResult}
                                 onClick={() => {
+                                  const isRight = opt === recallTargetText;
                                   setSelectedChoice(opt);
-                                  if (opt === recallTargetText) {
+                                  handleAutoGradeChoice(isRight);
+                                  if (isRight) {
                                     window.setTimeout(() => setIsFlipped(true), 450);
                                   }
                                 }}
@@ -856,14 +983,18 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                         </div>
 
                         {selectedChoice !== null && selectedChoice !== recallTargetText && (
-                          <div className="pt-1">
+                          <div className="pt-1 flex flex-col items-center gap-2">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-800">
+                              <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
+                              <span>Đã tính mức Khó · Ôn lại sau {autoGradedInfo?.intervalLabel || intervals.hard}</span>
+                            </span>
                             <button
                               type="button"
                               onClick={() => setIsFlipped(true)}
                               className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
                             >
                               <Eye className="w-3.5 h-3.5" />
-                              <span>Xem chi tiết &amp; Chấm SRS</span>
+                              <span>Mở mặt sau xem chi tiết</span>
                             </button>
                           </div>
                         )}
@@ -912,6 +1043,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                                 disabled={showResult}
                                 onClick={() => {
                                   setSelectedChoice(opt);
+                                  handleAutoGradeChoice(isCorrect);
                                   speakJapanese(clozePromptData.fullJp || recallTargetText);
                                   if (isCorrect) {
                                     window.setTimeout(() => setIsFlipped(true), 500);
@@ -940,14 +1072,18 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                         {selectedChoice !== null &&
                           selectedChoice !== clozePromptData.correctToken &&
                           selectedChoice !== recallTargetText && (
-                            <div className="pt-1">
+                            <div className="pt-1 flex flex-col items-center gap-2">
+                              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-800">
+                                <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
+                                <span>Đã tính mức Khó · Ôn lại sau {autoGradedInfo?.intervalLabel || intervals.hard}</span>
+                              </span>
                               <button
                                 type="button"
                                 onClick={() => setIsFlipped(true)}
                                 className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
                               >
                                 <Eye className="w-3.5 h-3.5" />
-                                <span>Mở đáp án &amp; Chấm SRS</span>
+                                <span>Mở mặt sau xem chi tiết</span>
                               </button>
                             </div>
                           )}
@@ -1233,7 +1369,11 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                 {/* Card Footer Hint */}
                 <div className="flex items-center justify-center text-[11px] text-slate-400 shrink-0 pt-1.5 border-t border-slate-100/80">
                   {isFlipped ? (
-                    <span>Chọn mức đánh giá bên dưới (1 · 2 · 3)</span>
+                    autoGradedInfo?.cardId === currentCard.cardId ? (
+                      <span>Nhấn Enter/Space sang thẻ tiếp theo · Phím 1, 2, 3 để đổi mức</span>
+                    ) : (
+                      <span>Chọn mức đánh giá bên dưới (1 · 2 · 3)</span>
+                    )
                   ) : (
                     <span className="flex items-center gap-1">
                       <RotateCw className="w-3 h-3" />
@@ -1247,7 +1387,10 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
               <button
                 type="button"
                 onClick={handleNextCard}
-                disabled={currentIndex >= queue.length - 1}
+                disabled={
+                  !(autoGradedInfo && autoGradedInfo.cardId === currentCard.cardId) &&
+                  currentIndex >= queue.length - 1
+                }
                 className="hidden sm:flex self-center w-10 h-10 rounded-full bg-white border border-slate-200 hover:border-teal-300 hover:bg-teal-50 text-slate-600 hover:text-teal-800 disabled:opacity-30 disabled:pointer-events-none items-center justify-center shadow-2xs transition-all cursor-pointer shrink-0"
                 title="Thẻ tiếp theo (→)"
                 aria-label="Thẻ tiếp theo"
@@ -1272,12 +1415,83 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                 <button
                   type="button"
                   onClick={handleNextCard}
-                  disabled={currentIndex >= queue.length - 1}
+                  disabled={
+                    !(autoGradedInfo && autoGradedInfo.cardId === currentCard.cardId) &&
+                    currentIndex >= queue.length - 1
+                  }
                   className="flex-1 h-10 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 disabled:opacity-30 flex items-center justify-center gap-1"
                 >
                   <span>Thẻ sau</span>
                   <ChevronRight className="w-4 h-4" />
                 </button>
+              </div>
+            ) : autoGradedInfo && autoGradedInfo.cardId === currentCard.cardId ? (
+              <div className="w-full space-y-2 shrink-0">
+                <div
+                  className={`rounded-2xl border p-2.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+                    autoGradedInfo.rating === 'hard'
+                      ? 'bg-rose-50/90 border-rose-200 text-rose-950'
+                      : 'bg-emerald-50/90 border-emerald-200 text-emerald-950'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2.5 min-w-0">
+                    <div className="flex items-center gap-2 text-xs sm:text-[13px] font-bold">
+                      {autoGradedInfo.rating === 'hard' ? (
+                        <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                      ) : (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      )}
+                      <span className="tabular-nums">
+                        {autoGradedInfo.rating === 'hard'
+                          ? 'Đã tính mức Khó'
+                          : autoGradedInfo.rating === 'easy'
+                          ? 'Đã đổi sang mức Dễ'
+                          : 'Đã tự tính mức Tốt'}{' '}
+                        · Ôn lại sau {autoGradedInfo.intervalLabel}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1 text-[11px]">
+                      <span className="text-slate-500 mr-0.5">Đổi mức:</span>
+                      {(
+                        [
+                          { id: 'hard' as SrsRating, label: 'Khó' },
+                          { id: 'good' as SrsRating, label: 'Tốt' },
+                          { id: 'easy' as SrsRating, label: 'Dễ' },
+                        ] as const
+                      ).map((opt) => {
+                        const active = autoGradedInfo.rating === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => handleOverrideAutoGrade(opt.id)}
+                            className={`px-2 py-1 rounded-lg font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                              active
+                                ? opt.id === 'hard'
+                                  ? 'bg-rose-600 text-white border-rose-700'
+                                  : opt.id === 'easy'
+                                  ? 'bg-emerald-700 text-white border-emerald-800'
+                                  : 'bg-teal-700 text-white border-teal-800'
+                                : 'bg-white/90 hover:bg-white text-slate-700 border-slate-200'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleAdvanceAutoGraded}
+                    className="w-full sm:w-auto min-h-[42px] px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
+                  >
+                    <span>Thẻ tiếp theo</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="w-full space-y-2 shrink-0">

@@ -7,7 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { FolderKanjiItem, SrsConfig, SrsRating } from '../types/deck';
+import { FolderKanjiItem, SrsConfig, SrsRating, SrsState } from '../types/deck';
 import {
   VocabCard,
   VocabDeckExportBundle,
@@ -17,6 +17,7 @@ import {
 import {
   calculateNextSrsState,
   createInitialSrsState,
+  formatIntervalLabel,
 } from '../utils/srsAlgorithm';
 import {
   normalizeSearchVi,
@@ -356,7 +357,14 @@ interface VocabContextValue {
     folderId: string,
     kanjiItems: FolderKanjiItem[]
   ) => { addedWords: number; mergedWords: number; addedExamples: number };
-  submitCardReview: (cardId: string, rating: SrsRating) => void;
+  submitCardReview: (
+    cardId: string,
+    rating: SrsRating,
+    options?: {
+      baselineSrsState?: SrsState;
+      skipStats?: boolean;
+    }
+  ) => { updated: boolean; nextState: SrsState | null; intervalLabel: string };
   buildExportBundle: (folderId: string) => VocabDeckExportBundle | null;
   buildFullExportBundle: () => VocabDeckExportBundle;
   importVocabBundle: (
@@ -1032,21 +1040,39 @@ export const VocabProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const submitCardReview = useCallback(
-    (cardId: string, rating: SrsRating) => {
+    (
+      cardId: string,
+      rating: SrsRating,
+      options?: {
+        baselineSrsState?: SrsState;
+        skipStats?: boolean;
+      }
+    ): { updated: boolean; nextState: SrsState | null; intervalLabel: string } => {
       const now = Date.now();
       const activeConfig = loadLocalSrsConfig();
+      let updated = false;
+      let nextState: SrsState | null = null;
+      let intervalLabel = '';
+
       const next = latestCardsRef.current.map((c) => {
         if (c.id !== cardId) return c;
+        updated = true;
+        const baseState = options?.baselineSrsState ?? c.srsState;
+        nextState = calculateNextSrsState(baseState, rating, activeConfig, now);
+        intervalLabel = formatIntervalLabel(nextState.intervalMinutes);
         return {
           ...c,
-          srsState: calculateNextSrsState(c.srsState, rating, activeConfig, now),
+          srsState: nextState,
           updatedAt: now,
         };
       });
       latestCardsRef.current = next;
       setCards(next);
-      recordStudyReview(rating);
+      if (!options?.skipStats) {
+        recordStudyReview(rating);
+      }
       notifyMutated();
+      return { updated, nextState, intervalLabel };
     },
     [notifyMutated]
   );

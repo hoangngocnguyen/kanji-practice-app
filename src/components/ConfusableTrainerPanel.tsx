@@ -9,6 +9,7 @@ import {
   Play,
 } from 'lucide-react';
 import { getKanjiInfo } from '../data/kanjiDictionary';
+import { SrsMatchGradeResult, useDecks } from '../context/DeckContext';
 import { recordKanjiMistake, recordKanjiSuccess } from '../services/mistakeBankService';
 
 export interface ConfusableGroupSet {
@@ -126,6 +127,7 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
   currentCompareChars,
   onSendToCompare,
 }) => {
+  const { gradeKanjiCharSrs } = useDecks();
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'visual' | 'phonetic'>('all');
   const [selectedSetId, setSelectedSetId] = useState<string>('vis-tera');
   const [phase, setPhase] = useState<'setup' | 'playing' | 'summary'>('setup');
@@ -136,6 +138,14 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
   const [streak, setStreak] = useState(0);
   const [wrongChars, setWrongChars] = useState<string[]>([]);
   const [reactionTimesMs, setReactionTimesMs] = useState<number[]>([]);
+  const [srsSessionCounts, setSrsSessionCounts] = useState<{ good: number; hard: number }>({
+    good: 0,
+    hard: 0,
+  });
+  const [lastSrsFeedback, setLastSrsFeedback] = useState<{
+    char: string;
+    result: SrsMatchGradeResult;
+  } | null>(null);
   const questionStartRef = useRef<number>(Date.now());
 
   const customSetAvailable = currentCompareChars.length >= 2;
@@ -201,6 +211,8 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
       setStreak(0);
       setWrongChars([]);
       setReactionTimesMs([]);
+      setSrsSessionCounts({ good: 0, hard: 0 });
+      setLastSrsFeedback(null);
       setPhase('playing');
       questionStartRef.current = Date.now();
     },
@@ -217,6 +229,21 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
       setReactionTimesMs((prev) => [...prev, elapsed]);
 
       const isCorrect = ch === currentQuestion.targetChar;
+      const srsRes = gradeKanjiCharSrs(
+        currentQuestion.targetChar,
+        isCorrect ? 'good' : 'hard',
+        { skipMistakeBank: true }
+      );
+      if (srsRes.updatedCount > 0) {
+        setSrsSessionCounts((prev) => ({
+          good: prev.good + (isCorrect ? 1 : 0),
+          hard: prev.hard + (isCorrect ? 0 : 1),
+        }));
+        setLastSrsFeedback({ char: currentQuestion.targetChar, result: srsRes });
+      } else {
+        setLastSrsFeedback(null);
+      }
+
       if (isCorrect) {
         setCorrectCount((c) => c + 1);
         setStreak((s) => s + 1);
@@ -237,11 +264,12 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
         } else {
           setQIndex((idx) => idx + 1);
           setPickedChar(null);
+          setLastSrsFeedback(null);
           questionStartRef.current = Date.now();
         }
-      }, isCorrect ? 380 : 900);
+      }, isCorrect ? 420 : 950);
     },
-    [currentQuestion, pickedChar, qIndex, questions.length]
+    [currentQuestion, pickedChar, qIndex, questions.length, gradeKanjiCharSrs]
   );
 
   // Keyboard 1-4 support during active round
@@ -327,6 +355,20 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
             );
           })}
         </div>
+
+        {lastSrsFeedback && lastSrsFeedback.result.updatedCount > 0 && (
+          <div
+            className={`text-center text-xs font-bold tabular-nums ${
+              lastSrsFeedback.result.rating === 'hard' ? 'text-rose-700' : 'text-emerald-700'
+            }`}
+          >
+            {lastSrsFeedback.char}:{' '}
+            {lastSrsFeedback.result.rating === 'hard'
+              ? 'Đã tính SRS mức Khó'
+              : 'Đã tính SRS mức Tốt'}{' '}
+            · Ôn lại sau {lastSrsFeedback.result.nextIntervalLabel}
+          </div>
+        )}
       </div>
     );
   }
@@ -359,6 +401,11 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
                 <Clock className="w-3 h-3" />
                 Tốc độ trung bình: {avgSec} giây/câu
               </p>
+              {srsSessionCounts.good + srsSessionCounts.hard > 0 && (
+                <p className="text-xs font-semibold text-teal-800 tabular-nums mt-0.5">
+                  Đã cập nhật SRS trong bộ thẻ: {srsSessionCounts.good} mức Tốt · {srsSessionCounts.hard} mức Khó
+                </p>
+              )}
             </div>
           </div>
 

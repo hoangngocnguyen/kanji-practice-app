@@ -18,7 +18,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { SrsRating } from '../../types/deck';
+import { SrsRating, SrsState } from '../../types/deck';
 import { VocabCard, VocabPracticeMode } from '../../types/vocab';
 import { useVocab } from '../../context/VocabContext';
 import { useKanji } from '../../context/KanjiContext';
@@ -135,6 +135,12 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   const [clozeResult, setClozeResult] = useState<'correct' | 'wrong' | null>(null);
   const [sentenceClozeRevealed, setSentenceClozeRevealed] = useState(false);
   const [showClozeReadingHint, setShowClozeReadingHint] = useState(false);
+  const [lastGradedBanner, setLastGradedBanner] = useState<{
+    cardId: string;
+    rating: SrsRating;
+    intervalLabel: string;
+    baselineSrsState: SrsState;
+  } | null>(null);
 
   const currentCard = sessionCards[currentIndex] || null;
   const distractorPool = allPoolCards.length >= sessionCards.length ? allPoolCards : sessionCards;
@@ -142,6 +148,8 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   currentCardRef.current = currentCard;
   const distractorPoolRef = useRef<VocabCard[]>(distractorPool);
   distractorPoolRef.current = distractorPool;
+  const lastGradedBannerRef = useRef(lastGradedBanner);
+  lastGradedBannerRef.current = lastGradedBanner;
 
   const resetCardInteractionState = useCallback(() => {
     setIsFlipped(false);
@@ -155,6 +163,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     setClozeResult(null);
     setSentenceClozeRevealed(false);
     setShowClozeReadingHint(false);
+    setLastGradedBanner(null);
   }, []);
 
   const handleModeSwitch = (nextMode: VocabPracticeMode) => {
@@ -170,22 +179,78 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
       source: VocabMistakeSource,
       explicitRating?: SrsRating
     ) => {
+      if (
+        lastGradedBannerRef.current &&
+        lastGradedBannerRef.current.cardId === cardId
+      ) {
+        return;
+      }
+
+      const appliedRating: SrsRating = explicitRating || (isCorrect ? 'good' : 'hard');
+      const card =
+        sessionCards.find((c) => c.id === cardId) ||
+        allPoolCards.find((c) => c.id === cardId);
+
       setAttemptedCount((n) => n + 1);
       if (isCorrect) {
         setCorrectCount((n) => n + 1);
         void recordVocabSuccess(cardId);
       } else {
         setMissedCardIds((prev) => (prev.includes(cardId) ? prev : [...prev, cardId]));
-        const card =
-          sessionCards.find((c) => c.id === cardId) ||
-          allPoolCards.find((c) => c.id === cardId);
         if (card) {
           void recordVocabMistake(card, source);
         }
       }
-      submitCardReview(cardId, explicitRating || (isCorrect ? 'good' : 'hard'));
+
+      if (card) {
+        const baselineSrsState = card.srsState;
+        const res = submitCardReview(cardId, appliedRating);
+        if (res.updated) {
+          setLastGradedBanner({
+            cardId,
+            rating: appliedRating,
+            intervalLabel: res.intervalLabel,
+            baselineSrsState,
+          });
+        }
+      }
     },
     [submitCardReview, sessionCards, allPoolCards]
+  );
+
+  const handleOverrideGradedRating = useCallback(
+    (newRating: SrsRating) => {
+      if (!lastGradedBanner) return;
+      if (newRating === lastGradedBanner.rating) return;
+
+      const oldRating = lastGradedBanner.rating;
+      const cardId = lastGradedBanner.cardId;
+      const res = submitCardReview(cardId, newRating, {
+        baselineSrsState: lastGradedBanner.baselineSrsState,
+        skipStats: true,
+      });
+
+      const wasCorrect = oldRating !== 'hard';
+      const nowCorrect = newRating !== 'hard';
+      if (wasCorrect !== nowCorrect) {
+        setCorrectCount((n) => Math.max(0, n + (nowCorrect ? 1 : -1)));
+        if (nowCorrect) {
+          setMissedCardIds((prev) => prev.filter((id) => id !== cardId));
+          void recordVocabSuccess(cardId);
+        } else {
+          setMissedCardIds((prev) => (prev.includes(cardId) ? prev : [...prev, cardId]));
+        }
+      }
+
+      if (res.updated) {
+        setLastGradedBanner({
+          ...lastGradedBanner,
+          rating: newRating,
+          intervalLabel: res.intervalLabel,
+        });
+      }
+    },
+    [lastGradedBanner, submitCardReview]
   );
 
   const goPrev = useCallback(() => {
@@ -487,6 +552,67 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   const srsIntervals = currentCard
     ? previewNextIntervals(currentCard.srsState, srsConfig)
     : null;
+
+  const renderSrsGradedBanner = (targetCardId: string) => {
+    if (!lastGradedBanner || lastGradedBanner.cardId !== targetCardId) return null;
+    const isHard = lastGradedBanner.rating === 'hard';
+    return (
+      <div
+        className={`rounded-xl border px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs ${
+          isHard
+            ? 'bg-rose-50/90 border-rose-200 text-rose-900'
+            : 'bg-emerald-50/90 border-emerald-200 text-emerald-900'
+        }`}
+      >
+        <div className="flex items-center gap-1.5 font-bold tabular-nums">
+          {isHard ? (
+            <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+          ) : (
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+          )}
+          <span>
+            {isHard
+              ? 'Đã tính mức Khó'
+              : lastGradedBanner.rating === 'easy'
+              ? 'Đã đổi sang mức Dễ'
+              : 'Đã tự tính mức Tốt'}{' '}
+            · Ôn lại sau {lastGradedBanner.intervalLabel}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1 text-[11px]">
+          <span className="text-slate-500 mr-0.5">Đổi mức:</span>
+          {(
+            [
+              { id: 'hard' as SrsRating, label: 'Khó' },
+              { id: 'good' as SrsRating, label: 'Tốt' },
+              { id: 'easy' as SrsRating, label: 'Dễ' },
+            ] as const
+          ).map((opt) => {
+            const active = lastGradedBanner.rating === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => handleOverrideGradedRating(opt.id)}
+                className={`px-2 py-0.5 rounded-md font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                  active
+                    ? opt.id === 'hard'
+                      ? 'bg-rose-600 text-white border-rose-700'
+                      : opt.id === 'easy'
+                      ? 'bg-emerald-700 text-white border-emerald-800'
+                      : 'bg-teal-700 text-white border-teal-800'
+                    : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="fixed inset-0 z-50 w-screen h-[100dvh] bg-slate-50 flex flex-col overflow-hidden">
@@ -1144,6 +1270,8 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                           </button>
                         </div>
 
+                        {renderSrsGradedBanner(currentCard.id)}
+
                         <KanjiBreakdownStrip
                           text={currentCard.word}
                           compact
@@ -1367,6 +1495,8 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                       </button>
                     </div>
 
+                    {renderSrsGradedBanner(currentCard.id)}
+
                     <KanjiBreakdownStrip
                       text={currentCard.word}
                       compact
@@ -1537,7 +1667,8 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                       </div>
 
                       {clozeResult !== null && (
-                        <div className="space-y-2.5 pt-2">
+                        <div className="space-y-2.5 pt-2 text-left">
+                          {renderSrsGradedBanner(currentCard.id)}
                           <KanjiBreakdownStrip
                             text={currentCard.word}
                             align="center"
@@ -1776,15 +1907,18 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                         </div>
 
                         {clozeResult !== null ? (
-                          <div className="flex justify-end">
-                            <button
-                              type="button"
-                              onClick={goNext}
-                              className="px-5 py-2.5 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
-                            >
-                              <span>Tiếp theo</span>
-                              <ArrowRight className="w-3.5 h-3.5" />
-                            </button>
+                          <div className="space-y-2.5">
+                            {renderSrsGradedBanner(currentCard.id)}
+                            <div className="flex justify-end">
+                              <button
+                                type="button"
+                                onClick={goNext}
+                                className="px-5 py-2.5 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+                              >
+                                <span>Tiếp theo</span>
+                                <ArrowRight className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </div>
                         ) : (
                           <div className="grid grid-cols-3 gap-2.5">
