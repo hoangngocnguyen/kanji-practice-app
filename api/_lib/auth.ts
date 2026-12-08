@@ -2,13 +2,10 @@ import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { getSupabaseAdmin, isServerSupabaseConfigured } from './supabaseAdmin.js';
 import { formatSafeServerError } from './errorFormatter.js';
 
-export function setCorsHeaders(res: any) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-  res.setHeader('Pragma', 'no-cache');
-  res.setHeader('Expires', '0');
+import { applyCorsHeaders } from './security.js';
+
+export function setCorsHeaders(res: any, req?: any) {
+  applyCorsHeaders(req, res);
 }
 
 export interface AuthContext {

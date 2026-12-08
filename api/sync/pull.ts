@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { ensureUserProfile, requireAuth, setCorsHeaders } from '../_lib/auth.js';
+import { ensureUserProfile, requireAuth } from '../_lib/auth.js';
 import { formatSafeServerError } from '../_lib/errorFormatter.js';
 import {
   computeServerDeckHash,
@@ -10,16 +10,25 @@ import {
   fetchActiveExamplesByCard,
   isMissingVocabTableError,
 } from '../_lib/hash.js';
+import { enforceRateLimit, guardApiOriginAndOptions } from '../_lib/security.js';
 
 export default async function handler(req: VercelRequest | any, res: VercelResponse | any) {
-  setCorsHeaders(res);
-
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+  if (guardApiOriginAndOptions(req, res) === 'handled') {
+    return;
   }
 
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Chỉ chấp nhận phương thức GET.' });
+  }
+
+  if (
+    !enforceRateLimit(req, res, {
+      bucket: 'sync:pull',
+      max: 45,
+      windowMs: 60 * 1000,
+    })
+  ) {
+    return;
   }
 
   const auth = await requireAuth(req, res);

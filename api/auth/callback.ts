@@ -58,10 +58,16 @@ const CALLBACK_HTML = `<!doctype html>
     <div class="card">
       <h1 id="status-title">Đang xác thực tài khoản Google...</h1>
       <p id="status-desc">Cửa sổ này sẽ tự động đóng ngay khi hoàn tất.</p>
-      <button id="close-btn" type="button" onclick="window.close()">Đóng cửa sổ</button>
+      <button id="close-btn" type="button">Đóng cửa sổ</button>
     </div>
     <script>
       (function () {
+        var closeBtn = document.getElementById('close-btn');
+        if (closeBtn) {
+          closeBtn.addEventListener('click', function () {
+            window.close();
+          });
+        }
         try {
           var searchParams = new URLSearchParams(window.location.search || '');
           var hashRaw = window.location.hash ? window.location.hash.slice(1) : '';
@@ -83,14 +89,17 @@ const CALLBACK_HTML = `<!doctype html>
           };
 
           if (window.opener && !window.opener.closed) {
-            try {
-              window.opener.postMessage(payload, window.location.origin);
-            } catch (err) {
-              window.opener.postMessage(payload, '*');
-            }
-
             var titleEl = document.getElementById('status-title');
             var descEl = document.getElementById('status-desc');
+            try {
+              // Strictly post OAuth credentials only to exact same-origin opener
+              window.opener.postMessage(payload, window.location.origin);
+            } catch (err) {
+              if (titleEl) titleEl.textContent = 'Không thể chuyển phiên đăng nhập';
+              if (descEl) descEl.textContent = 'Nguồn gốc cửa sổ mở không khớp với ứng dụng.';
+              return;
+            }
+
             if (payload.error) {
               if (titleEl) titleEl.textContent = 'Đăng nhập không thành công';
               if (descEl) descEl.textContent = payload.errorDescription || 'Vui lòng đóng cửa sổ và thử lại.';
@@ -119,8 +128,17 @@ const CALLBACK_HTML = `<!doctype html>
   </body>
 </html>`;
 
-export default async function handler(req: VercelRequest | any, res: VercelResponse | any) {
+export default async function handler(_req: VercelRequest | any, res: VercelResponse | any) {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  );
   return res.status(200).send(CALLBACK_HTML);
 }

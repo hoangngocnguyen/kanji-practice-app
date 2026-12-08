@@ -1,12 +1,17 @@
 import dns from 'node:dns';
 import { GoogleGenAI } from '@google/genai';
 import { formatSafeServerError } from './_lib/errorFormatter.js';
+import { requireAuth } from './_lib/auth.js';
+import { enforceRateLimit, guardApiOriginAndOptions } from './_lib/security.js';
 
 try {
   dns.setDefaultResultOrder('ipv4first');
 } catch {
   // Ignore in runtimes that do not support setDefaultResultOrder
 }
+
+const MAX_GOOGLE_TEXT_LENGTH = 2000;
+const MAX_GEMINI_TEXT_LENGTH = 1500;
 
 async function translateViaGoogleGtx(text: string, sourceLang = 'ja'): Promise<string | null> {
   try {
@@ -55,51 +60,42 @@ async function translateViaMyMemory(text: string, sourceLang = 'ja'): Promise<st
   return null;
 }
 
-async function translateViaGemini(trimmedText: string): Promise<string | null> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return null;
-  try {
-    const ai = new GoogleGenAI({
-      apiKey,
-      httpOptions: {
-        headers: { 'User-Agent': 'aistudio-build' },
-        timeout: 12000,
-      },
-    });
-    const prompt = `Bạn là một dịch giả cao cấp chuyên ngữ Nhật - Việt. Hãy dịch chuẩn xác, tự nhiên văn bản sau đây sang tiếng Việt:\n"${trimmedText}"\n\nQUY TẮC: Trả về DUY NHẤT câu dịch tiếng Việt hoàn chỉnh, không thêm ngoặc kép hay ghi chú.`;
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: prompt,
-    });
-    return response.text?.trim() || null;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Serverless / Express translate handler
  * Supports:
- * 1. engine: 'google' (default) -> Google Translate via fast GTX endpoint
- * 2. engine: 'gemini' -> Gemini AI via @google/genai SDK
+ * 1. engine: 'google' (default) -> Google Translate via fast GTX endpoint (+ MyMemory fallback)
+ * 2. engine: 'gemini' -> Gemini AI via @google/genai SDK (Requires authenticated session + strict quota)
  */
 export default async function handler(req: any, res: any) {
-  // Set CORS headers for Vercel Serverless & local dev
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+  if (
+    guardApiOriginAndOptions(req, res, {
+      methods: 'GET, POST, OPTIONS',
+      headers: 'Content-Type, Authorization',
+    }) === 'handled'
+  ) {
+    return;
   }
 
   if (req.method === 'GET') {
+    if (
+      !enforceRateLimit(req, res, {
+        bucket: 'translate:info',
+        max: 30,
+        windowMs: 60 * 1000,
+      })
+    ) {
+      return;
+    }
+
     return res.status(200).json({
       status: 'online',
       service: 'Kanji Stroke Tool - Multi-Engine Translation API',
-      engines: ['google (default - fast & accurate)', 'gemini (AI contextual)'],
-      geminiConfigured: !!process.env.GEMINI_API_KEY,
-      usage: 'POST { "text": "...", "engine": "google"|"gemini" }',
+      engines: ['google (default - fast & accurate)', 'gemini (AI contextual - auth required)'],
+      geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
+      limits: {
+        googleMaxChars: MAX_GOOGLE_TEXT_LENGTH,
+        geminiMaxChars: MAX_GEMINI_TEXT_LENGTH,
+      },
     });
   }
 
@@ -107,15 +103,38 @@ export default async function handler(req: any, res: any) {
     return res.status(405).json({ error: 'Chỉ chấp nhận phương thức POST hoặc GET' });
   }
 
-  const { text, engine = 'google' } = req.body || {};
-  if (!text || typeof text !== 'string' || !text.trim()) {
+  // Anti-DDoS IP rate limit for translation requests
+  if (
+    !enforceRateLimit(req, res, {
+      bucket: 'translate:ip',
+      max: 25,
+      windowMs: 60 * 1000,
+      message: 'Bạn gửi yêu cầu dịch quá nhanh. Vui lòng chờ vài giây rồi thử lại.',
+    })
+  ) {
+    return;
+  }
+
+  const rawText = req.body?.text;
+  const requestedEngine = req.body?.engine === 'gemini' ? 'gemini' : 'google';
+
+  if (!rawText || typeof rawText !== 'string' || !rawText.trim()) {
     return res.status(400).json({ error: 'Vui lòng cung cấp văn bản tiếng Nhật cần dịch' });
   }
 
-  const trimmedText = text.trim();
+  const trimmedText = rawText.trim();
+  const maxAllowedLen =
+    requestedEngine === 'gemini' ? MAX_GEMINI_TEXT_LENGTH : MAX_GOOGLE_TEXT_LENGTH;
 
-  // 1. ENGINE 1: GOOGLE TRANSLATE (Default, instant ~150ms, accurate, no key required)
-  if (engine === 'google') {
+  if (trimmedText.length > maxAllowedLen) {
+    return res.status(400).json({
+      error: `Văn bản dịch tối đa ${maxAllowedLen} ký tự mỗi lần (hiện tại ${trimmedText.length} ký tự).`,
+      code: 'TEXT_TOO_LONG',
+    });
+  }
+
+  // 1. ENGINE 1: GOOGLE TRANSLATE (Free, never falls through to paid Gemini AI)
+  if (requestedEngine === 'google') {
     const gtxTranslated = await translateViaGoogleGtx(trimmedText, 'ja');
     if (gtxTranslated) {
       return res.status(200).json({
@@ -124,9 +143,49 @@ export default async function handler(req: any, res: any) {
         source: 'Google Translate',
       });
     }
+
+    const mmFallback = await translateViaMyMemory(trimmedText, 'ja');
+    if (mmFallback) {
+      return res.status(200).json({
+        translatedText: mmFallback,
+        engine: 'google',
+        source: 'MyMemory Translate',
+      });
+    }
+
+    return res.status(503).json({
+      error: 'Dịch vụ dịch thuật hiện đang bận. Vui lòng thử lại sau ít giây.',
+    });
   }
 
-  // 2. ENGINE 2: GEMINI AI (Contextual translation)
+  // 2. ENGINE 2: GEMINI AI (Requires authenticated user + per-user rate/quota caps)
+  const auth = await requireAuth(req, res);
+  if (!auth) return;
+
+  if (
+    !enforceRateLimit(req, res, {
+      bucket: 'translate:gemini:minute',
+      keySuffix: `user:${auth.user.id}`,
+      max: 12,
+      windowMs: 60 * 1000,
+      message: 'Bạn đang dùng Gemini AI hơi nhanh (tối đa 12 lượt/phút). Vui lòng đợi một lát.',
+    })
+  ) {
+    return;
+  }
+
+  if (
+    !enforceRateLimit(req, res, {
+      bucket: 'translate:gemini:hourly',
+      keySuffix: `user:${auth.user.id}`,
+      max: 80,
+      windowMs: 60 * 60 * 1000,
+      message: 'Bạn đã đạt giới hạn lượt dịch Gemini AI trong giờ này. Bạn vẫn có thể dùng Google Dịch.',
+    })
+  ) {
+    return;
+  }
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     const gtxFallback = await translateViaGoogleGtx(trimmedText, 'ja');
@@ -134,21 +193,12 @@ export default async function handler(req: any, res: any) {
       return res.status(200).json({
         translatedText: gtxFallback,
         engine: 'google',
-        source: 'Google Translate (Tự động chuyển từ Gemini do chưa có API Key)',
-      });
-    }
-
-    const mmFallback = await translateViaMyMemory(trimmedText, 'ja');
-    if (mmFallback) {
-      return res.status(200).json({
-        translatedText: mmFallback,
-        engine: 'mymemory',
-        source: 'MyMemory Translate',
+        source: 'Google Translate (Tự động chuyển do máy chủ chưa cấu hình Gemini)',
       });
     }
 
     return res.status(503).json({
-      error: 'Chưa cấu hình GEMINI_API_KEY trong biến môi trường server/Vercel',
+      error: 'Chưa cấu hình GEMINI_API_KEY trên máy chủ.',
       code: 'NO_API_KEY',
     });
   }
@@ -174,7 +224,7 @@ QUY TẮC BẮT BUỘC:
 4. Giữ đúng sắc thái trang trọng/thân mật và ngữ pháp của câu gốc.`;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
+      model: 'gemini-2.5-flash',
       contents: prompt,
     });
 
@@ -204,4 +254,3 @@ QUY TẮC BẮT BUỘC:
     });
   }
 }
-

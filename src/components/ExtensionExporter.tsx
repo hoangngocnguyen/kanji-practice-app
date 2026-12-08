@@ -1377,7 +1377,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   </div>
   <div class="footer">
     <span>Luyện Kanji Extension</span>
-    <a href="https://luyenkanji.vercel.app" target="_blank" id="open-web-app">🌐 Web App ↗</a>
+    <a href="https://luyenkanji.vercel.app" target="_blank" rel="noopener noreferrer" id="open-web-app">🌐 Web App ↗</a>
   </div>
   <script src="popup.js"></script>
 </body>

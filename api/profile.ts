@@ -4,9 +4,9 @@ import {
   requireAuth,
   resolveUserIdentity,
   sanitizeHttpAvatarUrl,
-  setCorsHeaders,
 } from './_lib/auth.js';
 import { formatSafeServerError } from './_lib/errorFormatter.js';
+import { enforceRateLimit, guardApiOriginAndOptions } from './_lib/security.js';
 
 function sanitizeSrsConfig(raw: unknown): Record<string, number> | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -30,10 +30,18 @@ function sanitizeSrsConfig(raw: unknown): Record<string, number> | null {
 }
 
 export default async function handler(req: VercelRequest | any, res: VercelResponse | any) {
-  setCorsHeaders(res);
+  if (guardApiOriginAndOptions(req, res) === 'handled') {
+    return;
+  }
 
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+  if (
+    !enforceRateLimit(req, res, {
+      bucket: 'profile:ip',
+      max: 45,
+      windowMs: 60 * 1000,
+    })
+  ) {
+    return;
   }
 
   const auth = await requireAuth(req, res);

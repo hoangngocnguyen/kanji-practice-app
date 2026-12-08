@@ -450,7 +450,7 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
                     <a
                       href={shareUrl}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="p-1.5 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200"
                       title="Mở trang chia sẻ"
                     >

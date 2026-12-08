@@ -14,6 +14,26 @@ import {
 const ARENA_PLAYER_ID_KEY = 'luyenkanji_arena_player_id_v1';
 const ARENA_GUEST_NAME_KEY = 'luyenkanji_arena_guest_name_v1';
 const ARENA_LOCAL_QUIZZES_KEY = 'luyenkanji_arena_local_quizzes_v1';
+const ARENA_ROOM_TOKEN_PREFIX = 'luyenkanji_arena_token_v1_';
+
+function getStoredArenaToken(roomCode?: string | null, playerId?: string | null): string | null {
+  if (!roomCode || !playerId) return null;
+  try {
+    return sessionStorage.getItem(`${ARENA_ROOM_TOKEN_PREFIX}${roomCode.toUpperCase()}_${playerId}`);
+  } catch {
+    return null;
+  }
+}
+
+function storeArenaToken(room: ArenaRoomState | null | undefined, playerId?: string | null) {
+  if (!room?.viewerToken || !room?.roomCode || !playerId) return;
+  try {
+    sessionStorage.setItem(
+      `${ARENA_ROOM_TOKEN_PREFIX}${room.roomCode.toUpperCase()}_${playerId}`,
+      room.viewerToken
+    );
+  } catch {}
+}
 
 export function getOrCreateArenaPlayerId(authUserId?: string | null): string {
   if (authUserId) {
@@ -54,11 +74,18 @@ async function arenaFetch<T = any>(
   query?: Record<string, string>
 ): Promise<T> {
   const token = await getSupabaseAccessToken().catch(() => null);
+  const roomCode = body?.roomCode || query?.code || '';
+  const playerId = body?.playerId || query?.playerId || '';
+  const arenaToken = getStoredArenaToken(roomCode, playerId);
+
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
   if (token) {
     headers.Authorization = `Bearer ${token}`;
+  }
+  if (arenaToken) {
+    headers['X-Arena-Token'] = arenaToken;
   }
 
   let url = `/api/arena?action=${encodeURIComponent(action)}`;
@@ -89,6 +116,7 @@ export async function fetchArenaRoom(
     code: roomCode,
     playerId,
   });
+  storeArenaToken(res.room, playerId);
   return res.room;
 }
 
@@ -104,6 +132,7 @@ export async function createArenaRoom(params: {
   questions: ArenaQuestionDraft[];
 }): Promise<ArenaRoomState> {
   const res = await arenaFetch<{ room: ArenaRoomState }>('POST', 'create_room', params);
+  storeArenaToken(res.room, params.playerId);
   return res.room;
 }
 
@@ -113,6 +142,7 @@ export async function joinArenaRoom(params: {
   displayName: string;
 }): Promise<ArenaRoomState> {
   const res = await arenaFetch<{ room: ArenaRoomState }>('POST', 'join_room', params);
+  storeArenaToken(res.room, params.playerId);
   return res.room;
 }
 
@@ -130,6 +160,7 @@ export async function kickArenaPlayer(
     playerId,
     targetPlayerId,
   });
+  storeArenaToken(res.room, playerId);
   return res.room;
 }
 
@@ -144,6 +175,7 @@ export async function updateArenaRoomSettings(params: {
     'update_room_settings',
     params
   );
+  storeArenaToken(res.room, params.playerId);
   return res.room;
 }
 
@@ -155,6 +187,7 @@ export async function startArenaRoom(
     roomCode,
     playerId,
   });
+  storeArenaToken(res.room, playerId);
   return res.room;
 }
 
@@ -181,49 +214,13 @@ export async function advanceArenaQuestion(params: {
 }
 
 export async function resolveCorrectOptionsFromHashes(
-  roomId: string,
+  _roomId: string,
   questions: ArenaPublicQuestion[]
 ): Promise<Record<string, string>> {
   const resolved: Record<string, string> = {};
-  if (
-    typeof crypto === 'undefined' ||
-    !crypto.subtle ||
-    typeof TextEncoder === 'undefined'
-  ) {
-    for (const q of questions) {
-      if (q.correctOptionId) resolved[q.id] = q.correctOptionId;
-    }
-    return resolved;
+  for (const q of questions) {
+    if (q.correctOptionId) resolved[q.id] = q.correctOptionId;
   }
-
-  const encoder = new TextEncoder();
-
-  await Promise.all(
-    questions.map(async (q) => {
-      if (q.correctOptionId) {
-        resolved[q.id] = q.correctOptionId;
-        return;
-      }
-      if (!q.correctHash) return;
-
-      for (const opt of q.options) {
-        const buf = await crypto.subtle.digest(
-          'SHA-256',
-          encoder.encode(`${roomId}:${q.id}:${opt.id}`)
-        );
-        const bytes = new Uint8Array(buf);
-        let hex = '';
-        for (let i = 0; i < bytes.length; i++) {
-          hex += bytes[i].toString(16).padStart(2, '0');
-        }
-        if (hex === q.correctHash) {
-          resolved[q.id] = opt.id;
-          return;
-        }
-      }
-    })
-  );
-
   return resolved;
 }
 
@@ -233,6 +230,7 @@ export async function rematchArenaRoom(params: {
   questions?: ArenaQuestionDraft[];
 }): Promise<ArenaRoomState | null> {
   const res = await arenaFetch<{ room: ArenaRoomState | null }>('POST', 'rematch_room', params);
+  storeArenaToken(res.room, params.playerId);
   return res.room;
 }
 

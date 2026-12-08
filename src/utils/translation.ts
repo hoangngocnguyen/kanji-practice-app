@@ -1,7 +1,9 @@
+import { getSupabaseAccessToken } from './supabaseClient';
+
 /**
  * Hệ thống dịch thuật tiếng Nhật ➔ Tiếng Việt 3 tầng (3-Tier Engine):
  * 1. Tầng 1: Curated Master Corpus (Thành ngữ, tục ngữ, mẫu câu kinh điển dịch chuẩn 100% tức thì 0ms)
- * 2. Tầng 2: Gemini AI API Serverless Route (/api/translate - gemini-3.8-flash) hiểu sâu sắc ngữ cảnh văn hóa
+ * 2. Tầng 2: Gemini AI API Serverless Route (/api/translate) hiểu sâu sắc ngữ cảnh văn hóa
  * 3. Tầng 3: Intelligent Fallback Translation với bộ lọc ngữ cảnh
  */
 
@@ -141,11 +143,18 @@ export async function translateWithDetails(
 
   // 4. TẦNG 2: Gọi Serverless API (/api/translate)
   try {
+    const token =
+      engine === 'gemini' ? await getSupabaseAccessToken().catch(() => null) : null;
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
     const response = await fetch('/api/translate', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers,
       body: JSON.stringify({ text: trimmed, engine }),
     });
 
@@ -170,9 +179,25 @@ export async function translateWithDetails(
       }
     } else {
       const errData = await response.json().catch(() => null);
+      if (response.status === 401 && engine === 'gemini') {
+        throw new Error('Vui lòng đăng nhập tài khoản để sử dụng dịch ngữ cảnh Gemini AI.');
+      }
+      if (response.status === 429 || response.status === 400) {
+        throw new Error(
+          errData?.error || 'Yêu cầu dịch vượt quá giới hạn cho phép. Vui lòng thử lại sau.'
+        );
+      }
       console.warn('API /api/translate phản hồi cảnh báo:', response.status, errData);
     }
-  } catch (apiErr) {
+  } catch (apiErr: any) {
+    if (
+      apiErr?.message &&
+      (apiErr.message.includes('đăng nhập') ||
+        apiErr.message.includes('giới hạn') ||
+        apiErr.message.includes('tối đa'))
+    ) {
+      throw apiErr;
+    }
     console.warn('Không thể gọi API /api/translate, chuyển sang gọi trực tiếp client-side:', apiErr);
   }
 

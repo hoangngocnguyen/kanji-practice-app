@@ -103,6 +103,53 @@ export async function fetchKanjiSvg(svgUrl: string, hex?: string): Promise<strin
   throw new Error(`Không thể tải hình ảnh nét vẽ SVG: ${svgUrl}`);
 }
 
+export function sanitizeSvgDocument(doc: Document): SVGSVGElement | null {
+  if (!doc || doc.querySelector('parsererror')) return null;
+  const svgEl = doc.querySelector('svg');
+  if (!svgEl) return null;
+
+  const forbiddenTags = new Set([
+    'script',
+    'foreignobject',
+    'iframe',
+    'object',
+    'embed',
+    'style',
+    'link',
+    'meta',
+    'use',
+    'audio',
+    'video',
+  ]);
+
+  const allNodes = Array.from(doc.querySelectorAll('*'));
+  for (const el of allNodes) {
+    const tag = el.tagName.toLowerCase();
+    if (forbiddenTags.has(tag)) {
+      el.remove();
+      continue;
+    }
+
+    const attrs = Array.from(el.attributes);
+    for (const attr of attrs) {
+      const name = attr.name.toLowerCase();
+      const val = attr.value.trim().toLowerCase();
+      if (name.startsWith('on')) {
+        el.removeAttribute(attr.name);
+        continue;
+      }
+      if (
+        (name === 'href' || name === 'xlink:href' || name === 'src') &&
+        (val.startsWith('javascript:') || val.startsWith('data:') || /^https?:/i.test(val))
+      ) {
+        el.removeAttribute(attr.name);
+      }
+    }
+  }
+
+  return svgEl;
+}
+
 /**
  * Chuyển SVG từ KanjiVG CDN sang PNG Blob với nền trắng tinh khiết (#FFFFFF)
  * Áp dụng chế độ Đa màu nét (Mazii style) hoặc Đơn màu người dùng cấu hình
@@ -117,9 +164,12 @@ export async function convertSvgToPngBlob(svgUrl: string, addPracticeGrid: boole
     singleColor = localStorage.getItem('kanji_stroke_single_color') || '#0f172a';
   } catch {}
 
-  // Parse SVG XML và áp dụng màu sắc nét vẽ theo cấu hình hệ thống
+  // Parse SVG XML và làm sạch trước khi áp dụng màu sắc nét vẽ theo cấu hình hệ thống
   const parser = new DOMParser();
   const doc = parser.parseFromString(rawSvg, 'image/svg+xml');
+  if (!sanitizeSvgDocument(doc)) {
+    throw new Error('Tệp SVG không hợp lệ hoặc bị chặn vì lý do bảo mật');
+  }
   const paths = Array.from(doc.querySelectorAll('path[d]'));
 
   paths.forEach((path, idx) => {

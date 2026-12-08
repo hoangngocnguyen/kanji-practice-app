@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { MAZII_STROKE_COLORS } from './StrokeAnimation';
-import { fetchKanjiSvg } from '../utils/kanji';
+import { fetchKanjiSvg, sanitizeSvgDocument } from '../utils/kanji';
 
 interface KanjiSvgViewProps {
   svgUrl: string;
@@ -82,6 +82,8 @@ export const KanjiSvgView: React.FC<KanjiSvgViewProps> = ({
     try {
       const parser = new DOMParser();
       const doc = parser.parseFromString(rawSvg, 'image/svg+xml');
+      const sanitizedSvgRoot = sanitizeSvgDocument(doc);
+      if (!sanitizedSvgRoot) return '';
       const paths = Array.from(doc.querySelectorAll('path[d]'));
       const numPaths = paths.length;
 

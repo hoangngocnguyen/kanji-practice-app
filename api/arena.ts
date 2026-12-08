@@ -1,9 +1,15 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { createHash } from 'node:crypto';
-import { optionalAuth, requireAuth, setCorsHeaders } from './_lib/auth.js';
+import { randomInt } from 'node:crypto';
+import { optionalAuth, requireAuth } from './_lib/auth.js';
 import { getSupabaseAdmin, isServerSupabaseConfigured } from './_lib/supabaseAdmin.js';
 import { formatSafeServerError } from './_lib/errorFormatter.js';
+import {
+  enforceRateLimit,
+  guardApiOriginAndOptions,
+  signArenaPlayerToken,
+  verifyArenaPlayerToken,
+} from './_lib/security.js';
 
 function getAdminOnly(res: any): SupabaseClient | null {
   if (!isServerSupabaseConfigured()) {
@@ -14,12 +20,6 @@ function getAdminOnly(res: any): SupabaseClient | null {
     return null;
   }
   return getSupabaseAdmin();
-}
-
-function computeOptionHash(roomId: string, questionId: string, optionId: string): string {
-  return createHash('sha256')
-    .update(`${roomId}:${questionId}:${optionId}`)
-    .digest('hex');
 }
 
 interface StoredArenaOption {
@@ -47,7 +47,7 @@ const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function generateRoomCode(): string {
   let code = '';
   for (let i = 0; i < 6; i++) {
-    code += ROOM_CODE_ALPHABET[Math.floor(Math.random() * ROOM_CODE_ALPHABET.length)];
+    code += ROOM_CODE_ALPHABET[randomInt(ROOM_CODE_ALPHABET.length)];
   }
   return code;
 }
@@ -110,12 +110,59 @@ function sanitizeQuestions(rawQuestions: unknown): StoredArenaQuestion[] {
   return out;
 }
 
-function buildPublicRoomPayload(room: any, players: any[], viewerPlayerId?: string) {
+function extractArenaToken(req: any): string {
+  const headerToken = req?.headers?.['x-arena-token'];
+  if (typeof headerToken === 'string' && headerToken.trim()) {
+    return headerToken.trim();
+  }
+  if (typeof req?.body?.playerToken === 'string' && req.body.playerToken.trim()) {
+    return req.body.playerToken.trim();
+  }
+  if (typeof req?.query?.playerToken === 'string' && req.query.playerToken.trim()) {
+    return req.query.playerToken.trim();
+  }
+  return '';
+}
+
+function isAuthorizedPlayerActor(params: {
+  roomId: string;
+  player: any | undefined;
+  playerId: string;
+  arenaToken: string;
+  authUserId?: string | null;
+}): boolean {
+  const { roomId, player, playerId, arenaToken, authUserId } = params;
+  if (!player || !playerId) return false;
+
+  if (arenaToken && verifyArenaPlayerToken(arenaToken, roomId, playerId)) {
+    return true;
+  }
+
+  if (
+    authUserId &&
+    (player.user_id === authUserId || playerId === `user_${authUserId}`)
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+function buildPublicRoomPayload(
+  room: any,
+  players: any[],
+  viewerPlayerId?: string,
+  options: { viewerAuthorized?: boolean; issueToken?: boolean } = {}
+) {
   const viewer = viewerPlayerId
     ? players.find((p) => p.player_id === viewerPlayerId)
     : undefined;
+  const viewerAuthorized = Boolean(viewer && options.viewerAuthorized);
+
   const viewerAnswers: Record<string, any> =
-    viewer && viewer.answers_by_index && typeof viewer.answers_by_index === 'object'
+    viewerAuthorized &&
+    viewer.answers_by_index &&
+    typeof viewer.answers_by_index === 'object'
       ? viewer.answers_by_index
       : {};
 
@@ -135,7 +182,6 @@ function buildPublicRoomPayload(room: any, players: any[], viewerPlayerId?: stri
       promptSub: q.promptSub,
       sentenceVi: q.sentenceVi,
       options: publicOptions,
-      correctHash: computeOptionHash(room.id, q.id, q.correctOptionId),
       ...(revealAnswer
         ? {
             kanji: q.kanji,
@@ -199,6 +245,9 @@ function buildPublicRoomPayload(room: any, players: any[], viewerPlayerId?: stri
     questions: publicQuestions,
     players: sortedPlayers,
     myAnswers: viewerAnswers,
+    ...(options.issueToken && viewerAuthorized && viewerPlayerId
+      ? { viewerToken: signArenaPlayerToken(room.id, viewerPlayerId) }
+      : {}),
   };
 }
 
@@ -229,10 +278,8 @@ export default async function handler(
   req: VercelRequest | any,
   res: VercelResponse | any
 ) {
-  setCorsHeaders(res);
-
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+  if (guardApiOriginAndOptions(req, res) === 'handled') {
+    return;
   }
 
   const action = String(
@@ -248,16 +295,26 @@ export default async function handler(
     // GET: Fetch full live room state (sanitized for viewer)
     // ------------------------------------------------------------------------
     if (req.method === 'GET' && action === 'get_room') {
+      if (
+        !enforceRateLimit(req, res, {
+          bucket: 'arena:get_room',
+          max: 120,
+          windowMs: 60 * 1000,
+        })
+      ) {
+        return;
+      }
+
       const code = normalizeRoomCode(req.query?.code);
-      const playerId = String(req.query?.playerId || '').trim();
+      const playerId = String(req.query?.playerId || '').trim().slice(0, 128);
       if (code.length !== 6) {
         return res.status(400).json({ error: 'Mã phòng phải gồm đúng 6 ký tự.' });
       }
 
-      const supabaseAdmin = getAdminOnly(res);
-      if (!supabaseAdmin) return;
+      const ctx = await optionalAuth(req, res);
+      if (!ctx) return;
 
-      const loaded = await loadRoomAndPlayers(supabaseAdmin, code);
+      const loaded = await loadRoomAndPlayers(ctx.supabaseAdmin, code);
       if (!loaded) {
         return res.status(404).json({ error: 'Không tìm thấy phòng thi đấu này.' });
       }
@@ -266,15 +323,40 @@ export default async function handler(
         return res.status(410).json({ error: 'Phòng thi đấu đã hết hạn.' });
       }
 
-      return res
-        .status(200)
-        .json({ room: buildPublicRoomPayload(loaded.room, loaded.players, playerId) });
+      const viewerPlayer = playerId
+        ? loaded.players.find((p) => p.player_id === playerId)
+        : undefined;
+      const arenaToken = extractArenaToken(req);
+      const viewerAuthorized = isAuthorizedPlayerActor({
+        roomId: loaded.room.id,
+        player: viewerPlayer,
+        playerId,
+        arenaToken,
+        authUserId: ctx.user?.id,
+      });
+
+      return res.status(200).json({
+        room: buildPublicRoomPayload(loaded.room, loaded.players, playerId, {
+          viewerAuthorized,
+          issueToken: viewerAuthorized && !arenaToken,
+        }),
+      });
     }
 
     // ------------------------------------------------------------------------
     // GET: List host's saved custom quizzes
     // ------------------------------------------------------------------------
     if (req.method === 'GET' && action === 'list_quizzes') {
+      if (
+        !enforceRateLimit(req, res, {
+          bucket: 'arena:quiz_read',
+          max: 45,
+          windowMs: 60 * 1000,
+        })
+      ) {
+        return;
+      }
+
       const ctx = await requireAuth(req, res);
       if (!ctx) return;
 
@@ -293,6 +375,16 @@ export default async function handler(
     // POST: Save / Update custom quiz (authenticated)
     // ------------------------------------------------------------------------
     if (req.method === 'POST' && action === 'save_quiz') {
+      if (
+        !enforceRateLimit(req, res, {
+          bucket: 'arena:quiz_write',
+          max: 25,
+          windowMs: 60 * 1000,
+        })
+      ) {
+        return;
+      }
+
       const ctx = await requireAuth(req, res);
       if (!ctx) return;
 
@@ -353,6 +445,16 @@ export default async function handler(
     // POST: Delete custom quiz (authenticated)
     // ------------------------------------------------------------------------
     if (req.method === 'POST' && action === 'delete_quiz') {
+      if (
+        !enforceRateLimit(req, res, {
+          bucket: 'arena:quiz_write',
+          max: 25,
+          windowMs: 60 * 1000,
+        })
+      ) {
+        return;
+      }
+
       const ctx = await requireAuth(req, res);
       if (!ctx) return;
 
@@ -372,13 +474,39 @@ export default async function handler(
     }
 
     // ------------------------------------------------------------------------
-    // POST: Create Live Room (Guest OR Authenticated)
+    // POST: Create Live Room (Guest OR Authenticated - strict IP anti-spam)
     // ------------------------------------------------------------------------
     if (req.method === 'POST' && action === 'create_room') {
+      if (
+        !enforceRateLimit(req, res, {
+          bucket: 'arena:create_room_min',
+          max: 6,
+          windowMs: 60 * 1000,
+          message: 'Bạn tạo phòng quá nhanh. Vui lòng đợi một chút rồi thử lại.',
+        })
+      ) {
+        return;
+      }
+      if (
+        !enforceRateLimit(req, res, {
+          bucket: 'arena:create_room_hour',
+          max: 25,
+          windowMs: 60 * 60 * 1000,
+          message: 'Bạn đã tạo quá nhiều phòng trong giờ qua. Vui lòng thử lại sau.',
+        })
+      ) {
+        return;
+      }
+
       const ctx = await optionalAuth(req, res);
       if (!ctx) return;
 
-      const playerId = String(req.body?.playerId || '').trim().slice(0, 128);
+      const rawPlayerId = String(req.body?.playerId || '').trim().slice(0, 128);
+      const playerId = ctx.user ? `user_${ctx.user.id}` : rawPlayerId;
+      if (!ctx.user && playerId.startsWith('user_')) {
+        return res.status(403).json({ error: 'Định danh người chơi không hợp lệ.' });
+      }
+
       const displayName = sanitizeDisplayName(req.body?.displayName) || 'Chủ phòng';
       const mode = req.body?.mode === 'group' ? 'group' : '1v1';
       const advanceMode = req.body?.advanceMode === 'host' ? 'host' : 'auto';
@@ -464,7 +592,10 @@ export default async function handler(
       }
 
       return res.status(200).json({
-        room: buildPublicRoomPayload(createdRoom, [hostPlayer], playerId),
+        room: buildPublicRoomPayload(createdRoom, [hostPlayer], playerId, {
+          viewerAuthorized: true,
+          issueToken: true,
+        }),
       });
     }
 
@@ -472,11 +603,26 @@ export default async function handler(
     // POST: Join Live Room (Guest OR Authenticated)
     // ------------------------------------------------------------------------
     if (req.method === 'POST' && action === 'join_room') {
+      if (
+        !enforceRateLimit(req, res, {
+          bucket: 'arena:join_room',
+          max: 20,
+          windowMs: 60 * 1000,
+        })
+      ) {
+        return;
+      }
+
       const ctx = await optionalAuth(req, res);
       if (!ctx) return;
 
       const roomCode = normalizeRoomCode(req.body?.roomCode);
-      const playerId = String(req.body?.playerId || '').trim().slice(0, 128);
+      const rawPlayerId = String(req.body?.playerId || '').trim().slice(0, 128);
+      const playerId = ctx.user ? `user_${ctx.user.id}` : rawPlayerId;
+      if (!ctx.user && playerId.startsWith('user_')) {
+        return res.status(403).json({ error: 'Định danh người chơi không hợp lệ.' });
+      }
+
       const displayName = sanitizeDisplayName(req.body?.displayName);
 
       if (roomCode.length !== 6) {
@@ -501,6 +647,26 @@ export default async function handler(
 
       const existingPlayer = players.find((p) => p.player_id === playerId);
       if (existingPlayer) {
+        const arenaToken = extractArenaToken(req);
+        const canReattach =
+          isAuthorizedPlayerActor({
+            roomId: room.id,
+            player: existingPlayer,
+            playerId,
+            arenaToken,
+            authUserId: ctx.user?.id,
+          }) ||
+          (!existingPlayer.user_id && !ctx.user && existingPlayer.player_id === playerId && !arenaToken
+            ? false
+            : false);
+
+        // Allow guest re-entry if they hold the signed token OR if they are the authenticated owner
+        if (!canReattach) {
+          return res.status(403).json({
+            error: 'Mã người chơi này đang thuộc một phiên khác trong phòng.',
+          });
+        }
+
         await ctx.supabaseAdmin
           .from('arena_room_players')
           .update({
@@ -542,8 +708,22 @@ export default async function handler(
       }
 
       return res.status(200).json({
-        room: buildPublicRoomPayload(refreshed.room, refreshed.players, playerId),
+        room: buildPublicRoomPayload(refreshed.room, refreshed.players, playerId, {
+          viewerAuthorized: true,
+          issueToken: true,
+        }),
       });
+    }
+
+    // All room-mutating actions below enforce rate limits + player ownership token/auth
+    if (
+      !enforceRateLimit(req, res, {
+        bucket: 'arena:action',
+        max: 90,
+        windowMs: 60 * 1000,
+      })
+    ) {
+      return;
     }
 
     // ------------------------------------------------------------------------
@@ -554,11 +734,24 @@ export default async function handler(
       if (!ctx) return;
 
       const roomCode = normalizeRoomCode(req.body?.roomCode);
-      const playerId = String(req.body?.playerId || '').trim();
+      const playerId = String(req.body?.playerId || '').trim().slice(0, 128);
       const loaded = await loadRoomAndPlayers(ctx.supabaseAdmin, roomCode);
       if (!loaded) return res.status(200).json({ success: true });
 
       const { room, players } = loaded;
+      const actorPlayer = players.find((p) => p.player_id === playerId);
+      if (
+        !isAuthorizedPlayerActor({
+          roomId: room.id,
+          player: actorPlayer,
+          playerId,
+          arenaToken: extractArenaToken(req),
+          authUserId: ctx.user?.id,
+        })
+      ) {
+        return res.status(403).json({ error: 'Phiên người chơi không hợp lệ.' });
+      }
+
       await ctx.supabaseAdmin
         .from('arena_room_players')
         .delete()
@@ -593,10 +786,23 @@ export default async function handler(
       if (!ctx) return;
 
       const roomCode = normalizeRoomCode(req.body?.roomCode);
-      const hostPlayerId = String(req.body?.playerId || '').trim();
-      const targetPlayerId = String(req.body?.targetPlayerId || '').trim();
+      const hostPlayerId = String(req.body?.playerId || '').trim().slice(0, 128);
+      const targetPlayerId = String(req.body?.targetPlayerId || '').trim().slice(0, 128);
       const loaded = await loadRoomAndPlayers(ctx.supabaseAdmin, roomCode);
       if (!loaded) return res.status(404).json({ error: 'Không tìm thấy phòng.' });
+
+      const actorPlayer = loaded.players.find((p) => p.player_id === hostPlayerId);
+      if (
+        !isAuthorizedPlayerActor({
+          roomId: loaded.room.id,
+          player: actorPlayer,
+          playerId: hostPlayerId,
+          arenaToken: extractArenaToken(req),
+          authUserId: ctx.user?.id,
+        })
+      ) {
+        return res.status(403).json({ error: 'Phiên chủ phòng không hợp lệ.' });
+      }
 
       if (loaded.room.host_player_id !== hostPlayerId) {
         return res.status(403).json({ error: 'Chỉ chủ phòng mới có quyền mời người chơi ra ngoài.' });
@@ -614,7 +820,9 @@ export default async function handler(
       const refreshed = await loadRoomAndPlayers(ctx.supabaseAdmin, roomCode);
       return res.status(200).json({
         room: refreshed
-          ? buildPublicRoomPayload(refreshed.room, refreshed.players, hostPlayerId)
+          ? buildPublicRoomPayload(refreshed.room, refreshed.players, hostPlayerId, {
+              viewerAuthorized: true,
+            })
           : null,
       });
     }
@@ -627,9 +835,22 @@ export default async function handler(
       if (!ctx) return;
 
       const roomCode = normalizeRoomCode(req.body?.roomCode);
-      const playerId = String(req.body?.playerId || '').trim();
+      const playerId = String(req.body?.playerId || '').trim().slice(0, 128);
       const loaded = await loadRoomAndPlayers(ctx.supabaseAdmin, roomCode);
       if (!loaded) return res.status(404).json({ error: 'Không tìm thấy phòng.' });
+
+      const actorPlayer = loaded.players.find((p) => p.player_id === playerId);
+      if (
+        !isAuthorizedPlayerActor({
+          roomId: loaded.room.id,
+          player: actorPlayer,
+          playerId,
+          arenaToken: extractArenaToken(req),
+          authUserId: ctx.user?.id,
+        })
+      ) {
+        return res.status(403).json({ error: 'Phiên chủ phòng không hợp lệ.' });
+      }
 
       if (loaded.room.host_player_id !== playerId) {
         return res.status(403).json({ error: 'Chỉ chủ phòng mới chỉnh được cài đặt phòng.' });
@@ -659,7 +880,9 @@ export default async function handler(
       const refreshed = await loadRoomAndPlayers(ctx.supabaseAdmin, roomCode);
       return res.status(200).json({
         room: refreshed
-          ? buildPublicRoomPayload(refreshed.room, refreshed.players, playerId)
+          ? buildPublicRoomPayload(refreshed.room, refreshed.players, playerId, {
+              viewerAuthorized: true,
+            })
           : null,
       });
     }
@@ -668,15 +891,29 @@ export default async function handler(
     // POST: Host Start Match
     // ------------------------------------------------------------------------
     if (req.method === 'POST' && action === 'start_room') {
-      const supabaseAdmin = getAdminOnly(res);
-      if (!supabaseAdmin) return;
+      const ctx = await optionalAuth(req, res);
+      if (!ctx) return;
+      const supabaseAdmin = ctx.supabaseAdmin;
 
       const roomCode = normalizeRoomCode(req.body?.roomCode);
-      const playerId = String(req.body?.playerId || '').trim();
+      const playerId = String(req.body?.playerId || '').trim().slice(0, 128);
       const loaded = await loadRoomAndPlayers(supabaseAdmin, roomCode);
       if (!loaded) return res.status(404).json({ error: 'Không tìm thấy phòng.' });
 
       const { room, players } = loaded;
+      const actorPlayer = players.find((p) => p.player_id === playerId);
+      if (
+        !isAuthorizedPlayerActor({
+          roomId: room.id,
+          player: actorPlayer,
+          playerId,
+          arenaToken: extractArenaToken(req),
+          authUserId: ctx.user?.id,
+        })
+      ) {
+        return res.status(403).json({ error: 'Phiên chủ phòng không hợp lệ.' });
+      }
+
       if (room.host_player_id !== playerId) {
         return res.status(403).json({ error: 'Chỉ chủ phòng mới có thể bắt đầu trận đấu.' });
       }
@@ -713,7 +950,9 @@ export default async function handler(
       const refreshed = await loadRoomAndPlayers(supabaseAdmin, roomCode);
       return res.status(200).json({
         room: refreshed
-          ? buildPublicRoomPayload(refreshed.room, refreshed.players, playerId)
+          ? buildPublicRoomPayload(refreshed.room, refreshed.players, playerId, {
+              viewerAuthorized: true,
+            })
           : null,
       });
     }
@@ -722,13 +961,14 @@ export default async function handler(
     // POST: Authoritative Answer Submission (Idempotent per question index)
     // ------------------------------------------------------------------------
     if (req.method === 'POST' && action === 'submit_answer') {
-      const supabaseAdmin = getAdminOnly(res);
-      if (!supabaseAdmin) return;
+      const ctx = await optionalAuth(req, res);
+      if (!ctx) return;
+      const supabaseAdmin = ctx.supabaseAdmin;
 
       const roomCode = normalizeRoomCode(req.body?.roomCode);
-      const playerId = String(req.body?.playerId || '').trim();
+      const playerId = String(req.body?.playerId || '').trim().slice(0, 128);
       const questionIndex = Math.floor(Number(req.body?.questionIndex));
-      const optionId = String(req.body?.optionId || '').trim();
+      const optionId = String(req.body?.optionId || '').trim().slice(0, 64);
 
       const loaded = await loadRoomAndPlayers(supabaseAdmin, roomCode);
       if (!loaded) return res.status(404).json({ error: 'Không tìm thấy phòng.' });
@@ -742,14 +982,29 @@ export default async function handler(
       }
 
       const player = players.find((p) => p.player_id === playerId);
-      if (!player) {
-        return res.status(403).json({ error: 'Bạn không có mặt trong phòng này.' });
+      if (
+        !isAuthorizedPlayerActor({
+          roomId: room.id,
+          player,
+          playerId,
+          arenaToken: extractArenaToken(req),
+          authUserId: ctx.user?.id,
+        })
+      ) {
+        return res.status(403).json({ error: 'Phiên người chơi không hợp lệ.' });
       }
 
       const questions: StoredArenaQuestion[] = Array.isArray(room.questions) ? room.questions : [];
       const targetQuestion = questions[questionIndex];
       if (!targetQuestion) {
         return res.status(400).json({ error: 'Chỉ mục câu hỏi không hợp lệ.' });
+      }
+
+      if (
+        optionId !== '__TIMEOUT__' &&
+        !targetQuestion.options.some((opt) => opt.id === optionId)
+      ) {
+        return res.status(400).json({ error: 'Phương án trả lời không hợp lệ.' });
       }
 
       const existingAnswers: Record<string, any> =
@@ -860,17 +1115,31 @@ export default async function handler(
     // POST: Atomic Question Advance / Match Finish (Fast Delta Response)
     // ------------------------------------------------------------------------
     if (req.method === 'POST' && action === 'advance_question') {
-      const supabaseAdmin = getAdminOnly(res);
-      if (!supabaseAdmin) return;
+      const ctx = await optionalAuth(req, res);
+      if (!ctx) return;
+      const supabaseAdmin = ctx.supabaseAdmin;
 
       const roomCode = normalizeRoomCode(req.body?.roomCode);
-      const playerId = String(req.body?.playerId || '').trim();
+      const playerId = String(req.body?.playerId || '').trim().slice(0, 128);
       const expectedIndex = Math.floor(Number(req.body?.expectedIndex));
 
       const loaded = await loadRoomAndPlayers(supabaseAdmin, roomCode);
       if (!loaded) return res.status(404).json({ error: 'Không tìm thấy phòng.' });
 
       const { room, players } = loaded;
+      const actorPlayer = players.find((p) => p.player_id === playerId);
+      if (
+        !isAuthorizedPlayerActor({
+          roomId: room.id,
+          player: actorPlayer,
+          playerId,
+          arenaToken: extractArenaToken(req),
+          authUserId: ctx.user?.id,
+        })
+      ) {
+        return res.status(403).json({ error: 'Phiên người chơi không hợp lệ.' });
+      }
+
       const serverNow = new Date().toISOString();
 
       if (room.status !== 'playing' || room.current_question_index !== expectedIndex) {
@@ -957,9 +1226,22 @@ export default async function handler(
       if (!ctx) return;
 
       const roomCode = normalizeRoomCode(req.body?.roomCode);
-      const playerId = String(req.body?.playerId || '').trim();
+      const playerId = String(req.body?.playerId || '').trim().slice(0, 128);
       const loaded = await loadRoomAndPlayers(ctx.supabaseAdmin, roomCode);
       if (!loaded) return res.status(404).json({ error: 'Không tìm thấy phòng.' });
+
+      const actorPlayer = loaded.players.find((p) => p.player_id === playerId);
+      if (
+        !isAuthorizedPlayerActor({
+          roomId: loaded.room.id,
+          player: actorPlayer,
+          playerId,
+          arenaToken: extractArenaToken(req),
+          authUserId: ctx.user?.id,
+        })
+      ) {
+        return res.status(403).json({ error: 'Phiên chủ phòng không hợp lệ.' });
+      }
 
       if (loaded.room.host_player_id !== playerId) {
         return res.status(403).json({ error: 'Chỉ chủ phòng mới tạo được ván tái đấu.' });
@@ -997,7 +1279,9 @@ export default async function handler(
       const refreshed = await loadRoomAndPlayers(ctx.supabaseAdmin, roomCode);
       return res.status(200).json({
         room: refreshed
-          ? buildPublicRoomPayload(refreshed.room, refreshed.players, playerId)
+          ? buildPublicRoomPayload(refreshed.room, refreshed.players, playerId, {
+              viewerAuthorized: true,
+            })
           : null,
       });
     }

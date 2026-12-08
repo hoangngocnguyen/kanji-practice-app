@@ -5,13 +5,18 @@ import {
   ensureUserProfile,
   optionalAuth,
   requireAuth,
-  setCorsHeaders,
 } from './_lib/auth.js';
 import { formatSafeServerError } from './_lib/errorFormatter.js';
 import {
   createNotificationAndPush,
   isMissingTableError,
 } from './_lib/notifications.js';
+import {
+  enforceRateLimit,
+  escapeIlikePattern,
+  guardApiOriginAndOptions,
+  UUID_REGEX,
+} from './_lib/security.js';
 
 const MAX_FRIEND_STREAK_SLOTS = 6;
 const MAX_PENDING_OUTGOING_INVITES = 10;
@@ -544,10 +549,8 @@ export default async function handler(
   req: VercelRequest | any,
   res: VercelResponse | any
 ) {
-  setCorsHeaders(res);
-
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+  if (guardApiOriginAndOptions(req, res) === 'handled') {
+    return;
   }
 
   const action = String(
@@ -559,6 +562,17 @@ export default async function handler(
   }
 
   try {
+    if (
+      req.method === 'GET' &&
+      !enforceRateLimit(req, res, {
+        bucket: 'community:get',
+        max: 90,
+        windowMs: 60 * 1000,
+      })
+    ) {
+      return;
+    }
+
     // 1. Public & Auth-optional GET actions
     if (req.method === 'GET' && action === 'deck_meta') {
       const slug = String(req.query?.slug || '').trim();
@@ -639,8 +653,8 @@ export default async function handler(
 
     if (req.method === 'GET' && action === 'public_profile') {
       const targetUserId = String(req.query?.userId || '').trim();
-      if (!targetUserId) {
-        return res.status(400).json({ error: 'Thiếu userId hồ sơ công khai.' });
+      if (!UUID_REGEX.test(targetUserId)) {
+        return res.status(400).json({ error: 'ID hồ sơ người dùng không hợp lệ.' });
       }
 
       const ctx = await optionalAuth(req, res);
@@ -776,11 +790,32 @@ export default async function handler(
       });
     }
 
-    // 2. Guest-allowed POST: Record a download when saving shared deck
+    // 2. Guest-allowed POST: Record a download when saving shared deck (rate limited & slug-deduped)
     if (req.method === 'POST' && action === 'record_download') {
-      const slug = String(req.body?.slug || '').trim();
+      if (
+        !enforceRateLimit(req, res, {
+          bucket: 'community:download:ip',
+          max: 15,
+          windowMs: 60 * 1000,
+        })
+      ) {
+        return;
+      }
+
+      const slug = String(req.body?.slug || '').trim().slice(0, 120);
       if (!slug) {
         return res.status(400).json({ error: 'Thiếu slug bộ thẻ chia sẻ.' });
+      }
+
+      if (
+        !enforceRateLimit(req, res, {
+          bucket: `community:download:slug:${slug}`,
+          max: 3,
+          windowMs: 10 * 60 * 1000,
+          message: 'Bộ thẻ này vừa được ghi nhận lượt tải gần đây.',
+        })
+      ) {
+        return;
       }
 
       const ctx = await optionalAuth(req, res);
@@ -823,6 +858,18 @@ export default async function handler(
     const auth = await requireAuth(req, res);
     if (!auth) return;
     const { user, supabaseAdmin } = auth;
+
+    if (
+      req.method === 'POST' &&
+      !enforceRateLimit(req, res, {
+        bucket: 'community:post:user',
+        keySuffix: `user:${user.id}`,
+        max: 45,
+        windowMs: 60 * 1000,
+      })
+    ) {
+      return;
+    }
 
     if (req.method === 'POST' && action === 'toggle_like') {
       const slug = String(req.body?.slug || '').trim();
@@ -1019,8 +1066,8 @@ export default async function handler(
 
     if (req.method === 'POST' && action === 'toggle_follow') {
       const targetUserId = String(req.body?.targetUserId || '').trim();
-      if (!targetUserId) {
-        return res.status(400).json({ error: 'Thiếu ID người dùng cần theo dõi.' });
+      if (!UUID_REGEX.test(targetUserId)) {
+        return res.status(400).json({ error: 'ID người dùng cần theo dõi không hợp lệ.' });
       }
       if (targetUserId === user.id) {
         return res.status(400).json({ error: 'Bạn không thể tự theo dõi chính mình.' });
@@ -1339,7 +1386,7 @@ export default async function handler(
     }
 
     if (req.method === 'GET' && action === 'search_users') {
-      const q = String(req.query?.q || '').trim();
+      const q = String(req.query?.q || '').trim().slice(0, 60);
 
       let query = supabaseAdmin
         .from('profiles')
@@ -1349,7 +1396,7 @@ export default async function handler(
         .limit(20);
 
       if (q) {
-        query = query.ilike('display_name', `%${q}%`);
+        query = query.ilike('display_name', `%${escapeIlikePattern(q)}%`);
       }
 
       const [{ data: profileRows, error: searchErr }, { data: myFollowingRows }] =
@@ -2016,7 +2063,11 @@ export default async function handler(
     }
 
     if (req.method === 'POST' && action === 'create_friend_streak_invite') {
-      const targetUserId = String(req.body?.targetUserId || '').trim() || null;
+      const rawTargetId = String(req.body?.targetUserId || '').trim();
+      if (rawTargetId && !UUID_REGEX.test(rawTargetId)) {
+        return res.status(400).json({ error: 'ID người nhận lời mời không hợp lệ.' });
+      }
+      const targetUserId = rawTargetId || null;
       if (targetUserId && targetUserId === user.id) {
         return res.status(400).json({ error: 'Bạn không thể tự mời chính mình nối Streak.' });
       }
@@ -2334,8 +2385,8 @@ export default async function handler(
 
     if (req.method === 'POST' && action === 'nudge_friend_streak') {
       const pairId = String(req.body?.pairId || '').trim();
-      if (!pairId) {
-        return res.status(400).json({ error: 'Thiếu pairId.' });
+      if (!UUID_REGEX.test(pairId)) {
+        return res.status(400).json({ error: 'pairId không hợp lệ.' });
       }
 
       const { data: pair, error: pairErr } = await supabaseAdmin
@@ -2400,8 +2451,8 @@ export default async function handler(
 
     if (req.method === 'POST' && action === 'rescue_friend_streak') {
       const pairId = String(req.body?.pairId || '').trim();
-      if (!pairId) {
-        return res.status(400).json({ error: 'Thiếu pairId.' });
+      if (!UUID_REGEX.test(pairId)) {
+        return res.status(400).json({ error: 'pairId không hợp lệ.' });
       }
 
       const { data: pair, error: pairErr } = await supabaseAdmin
@@ -2589,8 +2640,8 @@ export default async function handler(
 
     if (req.method === 'POST' && action === 'end_friend_streak') {
       const pairId = String(req.body?.pairId || '').trim();
-      if (!pairId) {
-        return res.status(400).json({ error: 'Thiếu pairId.' });
+      if (!UUID_REGEX.test(pairId)) {
+        return res.status(400).json({ error: 'pairId không hợp lệ.' });
       }
 
       const { data: pair, error: pairErr } = await supabaseAdmin

@@ -146,13 +146,14 @@ export const TranslationView: React.FC = () => {
           <textarea
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
+            maxLength={2000}
             placeholder="Nhập hoặc dán câu tiếng Nhật vào đây để dịch nghĩa..."
             rows={6}
             className="w-full p-3.5 bg-slate-50/70 focus:bg-white rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 text-sm font-kanji text-slate-800 resize-y leading-relaxed"
           />
 
           <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
-            <span>{inputText.length} ký tự</span>
+            <span>{inputText.length}/{engine === 'gemini' ? 1500 : 2000} ký tự</span>
             <button
               type="button"
               onClick={() => handleTranslate()}

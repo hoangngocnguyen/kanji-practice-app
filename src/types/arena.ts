@@ -87,6 +87,7 @@ export interface ArenaRoomState {
   questions: ArenaPublicQuestion[];
   players: ArenaPlayer[];
   myAnswers: Record<string, ArenaPlayerAnswerEntry>;
+  viewerToken?: string;
 }
 
 export interface ArenaQuiz {

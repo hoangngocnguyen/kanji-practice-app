@@ -34,9 +34,9 @@
 - **Tra cứu 3.000+ Kanji:** Tìm theo âm Hán-Việt, nghĩa Việt, On/Kun, **214 bộ thủ Khang Hy** hoặc **vẽ tay trực tiếp** để nhận diện chữ chưa biết.
 
 ### 3. Kho Từ Vựng & Tra Kanji Nội Tuyến (`/vocab`, `/vocab/:folderId`)
-- **Tổ chức & Nhập liệu nhanh:** Thư mục nhiều tầng liên kết với bài Kanji cùng chủ đề; nhập nhanh từ vựng, JSON và câu ví dụ Cloze kiểu Anki (`{{c1::...}}`).
-- **4 chế độ ôn tập:** `Flashcard SRS`, `Quiz` (3 chiều, giữ cố định thứ tự A/B/C/D khi hiện đáp án), `Điền chỗ trống` và `Cloze Anki` (che chữ trong từ & trong câu), kèm phát âm cả từ lẫn câu ví dụ.
-- **Tách & tra từng chữ Kanji:** Hiển thị dải phân tích Hán-Việt và cho phép bấm vào từng chữ Kanji trong từ chính lẫn câu ví dụ (chỉ mở gợi ý sau khi lật thẻ hoặc trả lời).
+- **Tổ chức & Nhập liệu nhanh:** Thư mục nhiều tầng; nhập hàng loạt qua Text/JSON với bộ chọn nhanh `1 chiều` / `2 chiều` gọn nhẹ.
+- **Học 2 chiều & SRS thông minh:** Hỗ trợ thẻ 1 chiều (A → B) và 2 chiều (A ↔ B) với 2 lịch SRS độc lập; tự động chấm mức **Tốt** khi đúng ngay lần đầu.
+- **4 chế độ ôn tập & Tra cứu:** `Flashcard SRS`, `Quiz` (cố định thứ tự A/B/C/D), `Điền chỗ trống`, `Cloze Anki` và bấm tra nhanh từng chữ Kanji ngay trong từ/câu.
 
 ### 4. Dashboard Trang Chủ, SRS Chung & Đồng Bộ Cloud (`/`, `/decks`)
 - **Bảng điều khiển Trang chủ:** Tóm tắt thẻ Kanji & Từ vựng đến hạn, số lượng lỗi hay sai, Streak hiện tại và nút **Ôn ngay** một chạm.

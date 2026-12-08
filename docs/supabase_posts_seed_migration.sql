@@ -35,9 +35,10 @@ CREATE INDEX IF NOT EXISTS idx_posts_created_at
 CREATE INDEX IF NOT EXISTS idx_posts_published 
   ON public.posts (published, created_at DESC);
 
--- 4. Cấp quyền truy cập bảng (Rất quan trọng trên Supabase để service_role và anon không bị 42501 permission denied)
-GRANT ALL ON TABLE public.posts TO postgres, service_role, authenticated, anon;
-GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO postgres, service_role, authenticated, anon;
+-- 4. Cấp quyền truy cập bảng theo nguyên tắc tối thiểu (Chỉ service_role được toàn quyền; anon/authenticated chỉ SELECT qua RLS)
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL PRIVILEGES ON TABLE public.posts TO postgres, service_role;
+GRANT SELECT ON TABLE public.posts TO anon, authenticated;
 
 -- 5. Bật Row Level Security (RLS) cho bảng posts
 ALTER TABLE public.posts ENABLE ROW LEVEL SECURITY;
@@ -56,7 +57,7 @@ CREATE POLICY "Admin insert posts"
   WITH CHECK (
     EXISTS (
       SELECT 1 FROM public.profiles 
-      WHERE id = auth.uid() AND (role = 'admin' OR email = 'nguyenhoang19112005@gmail.com')
+      WHERE id = auth.uid() AND role = 'admin'
     )
   );
 
@@ -67,7 +68,7 @@ CREATE POLICY "Admin update posts"
   USING (
     EXISTS (
       SELECT 1 FROM public.profiles 
-      WHERE id = auth.uid() AND (role = 'admin' OR email = 'nguyenhoang19112005@gmail.com')
+      WHERE id = auth.uid() AND role = 'admin'
     )
   );
 
@@ -78,7 +79,7 @@ CREATE POLICY "Admin delete posts"
   USING (
     EXISTS (
       SELECT 1 FROM public.profiles 
-      WHERE id = auth.uid() AND (role = 'admin' OR email = 'nguyenhoang19112005@gmail.com')
+      WHERE id = auth.uid() AND role = 'admin'
     )
   );
 

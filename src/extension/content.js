@@ -998,7 +998,7 @@
         </div>
         <div style="margin-top: 14px; display: flex; gap: 8px; justify-content: center;">
           <button class="lk-btn lk-btn-primary" id="lk-speak-char">🔊 Phát âm [${char}]</button>
-          <a class="lk-btn" href="${TARGET_WEB_APP_URL}/?text=${encodeURIComponent(char)}" target="_blank">🌐 Mở tập viết trên Web App ↗</a>
+          <a class="lk-btn" href="${TARGET_WEB_APP_URL}/?text=${encodeURIComponent(char)}" target="_blank" rel="noopener noreferrer">🌐 Mở tập viết trên Web App ↗</a>
         </div>
       </div>
     `;

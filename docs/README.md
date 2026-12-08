@@ -53,6 +53,11 @@ Thư mục này chứa toàn bộ tài liệu kỹ thuật chi tiết giải th�
    * Thuật toán kiểm tra 3 chiều bằng SHA-256 hash & `sync_version`, cùng Modal giải quyết xung đột (Upload / Download).
    * Luồng Guest-first, Auth Guard Modal, Avatar Header và trang Thông tin cá nhân (`/profile`).
 
+10. [10. Bảo Mật Hệ Thống, Chống DDoS & Phân Quyền CSDL](./10-bao-mat-va-chong-ddos.md)
+   * Kiến trúc phòng thủ nhiều lớp (Rate Limit theo IP/User, giới hạn tải trọng JSON, khóa AI với khách).
+   * Cấu hình CORS Allowlist (tên miền web & Chrome Extension ID) và HTTP Security Headers.
+   * Hướng dẫn thiết lập **Vercel Firewall / WAF**, biến môi trường (`CRON_SECRET`, `ARENA_HMAC_SECRET`, ...) và chạy SQL hardening trên Supabase.
+
 ---
 
 *Tài liệu kỹ thuật hệ thống Luyện Kanji v3.2.0* 🚀

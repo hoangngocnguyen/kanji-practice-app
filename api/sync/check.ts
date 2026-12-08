@@ -1,19 +1,28 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { ensureUserProfile, requireAuth, setCorsHeaders } from '../_lib/auth.js';
+import { ensureUserProfile, requireAuth } from '../_lib/auth.js';
 import { formatSafeServerError } from '../_lib/errorFormatter.js';
 import { isMissingVocabTableError } from '../_lib/hash.js';
+import { enforceRateLimit, guardApiOriginAndOptions } from '../_lib/security.js';
 
 export type SyncCheckDecision = 'up_to_date' | 'auto_push' | 'auto_pull' | 'conflict';
 
 export default async function handler(req: VercelRequest | any, res: VercelResponse | any) {
-  setCorsHeaders(res);
-
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+  if (guardApiOriginAndOptions(req, res) === 'handled') {
+    return;
   }
 
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Chỉ chấp nhận phương thức POST.' });
+  }
+
+  if (
+    !enforceRateLimit(req, res, {
+      bucket: 'sync:check',
+      max: 60,
+      windowMs: 60 * 1000,
+    })
+  ) {
+    return;
   }
 
   const auth = await requireAuth(req, res);

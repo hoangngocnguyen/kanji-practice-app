@@ -1,7 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { ensureUserProfile, optionalAuth, requireAuth, setCorsHeaders } from './_lib/auth.js';
+import { ensureUserProfile, optionalAuth, requireAuth } from './_lib/auth.js';
 import { formatSafeServerError } from './_lib/errorFormatter.js';
 import { isServerSupabaseConfigured } from './_lib/supabaseAdmin.js';
+import { enforceRateLimit, guardApiOriginAndOptions } from './_lib/security.js';
 
 const KANJI_CHAR_REGEX = /^[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]$/;
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -59,14 +60,21 @@ function formatMnemonicDto(row: MnemonicRow, votedIds: Set<string>, viewerId?: s
 }
 
 export default async function handler(req: VercelRequest | any, res: VercelResponse | any) {
-  setCorsHeaders(res);
-
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+  if (guardApiOriginAndOptions(req, res) === 'handled') {
+    return;
   }
 
   try {
     if (req.method === 'GET') {
+      if (
+        !enforceRateLimit(req, res, {
+          bucket: 'mnemonics:get',
+          max: 60,
+          windowMs: 60 * 1000,
+        })
+      ) {
+        return;
+      }
       const kanji = typeof req.query?.kanji === 'string' ? req.query.kanji.trim() : '';
       if (!KANJI_CHAR_REGEX.test(kanji)) {
         return res.status(400).json({ error: 'Chữ Kanji không hợp lệ.' });
@@ -147,6 +155,15 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
     }
 
     if (req.method === 'POST') {
+      if (
+        !enforceRateLimit(req, res, {
+          bucket: 'mnemonics:post',
+          max: 25,
+          windowMs: 60 * 1000,
+        })
+      ) {
+        return;
+      }
       const action = typeof req.body?.action === 'string' ? req.body.action.trim() : '';
 
       // 1. SAVE OR RESET PERSONAL MNEMONIC (Authenticated)

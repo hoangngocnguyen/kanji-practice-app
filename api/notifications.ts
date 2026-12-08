@@ -1,5 +1,10 @@
+import {
+  enforceRateLimit,
+  guardApiOriginAndOptions,
+  timingSafeEqualStrings,
+} from './_lib/security.js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { ensureUserProfile, requireAuth, setCorsHeaders } from './_lib/auth.js';
+import { ensureUserProfile, requireAuth } from './_lib/auth.js';
 import { getSupabaseAdmin, isServerSupabaseConfigured } from './_lib/supabaseAdmin.js';
 import {
   createNotificationAndPush,
@@ -21,10 +26,8 @@ export default async function handler(
   req: VercelRequest | any,
   res: VercelResponse | any
 ) {
-  setCorsHeaders(res);
-
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+  if (guardApiOriginAndOptions(req, res) === 'handled') {
+    return;
   }
 
   const action = String(
@@ -38,6 +41,15 @@ export default async function handler(
   try {
     // Public VAPID key check so frontend knows if background push is enabled on server
     if (req.method === 'GET' && action === 'vapid_public_key') {
+      if (
+        !enforceRateLimit(req, res, {
+          bucket: 'notifications:vapid',
+          max: 60,
+          windowMs: 60 * 1000,
+        })
+      ) {
+        return;
+      }
       const cfg = getVapidConfig();
       return res.status(200).json({
         configured: cfg.configured,
@@ -47,17 +59,30 @@ export default async function handler(
 
     // Daily background Streak Reminder Cron (runs at 20:00 Asia/Ho_Chi_Minh via Vercel Cron)
     if (action === 'cron_daily_reminders') {
+      if (
+        !enforceRateLimit(req, res, {
+          bucket: 'notifications:cron',
+          max: 6,
+          windowMs: 60 * 1000,
+        })
+      ) {
+        return;
+      }
       if (!isServerSupabaseConfigured()) {
         return res.status(503).json({ error: 'Supabase chưa được cấu hình.' });
       }
       const expectedSecret = (process.env.CRON_SECRET || '').trim();
+      if (!expectedSecret) {
+        return res.status(503).json({ error: 'Máy chủ chưa cấu hình CRON_SECRET.' });
+      }
+
       const authHeader = String(
         req.headers?.authorization || req.headers?.Authorization || ''
       ).trim();
-      const bearerSecret = authHeader.replace(/^Bearer\s+/i, '').trim();
-      const querySecret = String(req.query?.secret || '').trim();
+      const bearerMatch = /^Bearer\s+(.+)$/i.exec(authHeader);
+      const bearerSecret = bearerMatch?.[1]?.trim() || '';
 
-      if (expectedSecret && bearerSecret !== expectedSecret && querySecret !== expectedSecret) {
+      if (!timingSafeEqualStrings(bearerSecret, expectedSecret)) {
         return res.status(401).json({ error: 'Cron secret không hợp lệ.' });
       }
 
@@ -166,6 +191,17 @@ export default async function handler(
     const auth = await requireAuth(req, res);
     if (!auth) return;
     const { user, supabaseAdmin } = auth;
+
+    if (
+      !enforceRateLimit(req, res, {
+        bucket: 'notifications:auth',
+        keySuffix: `user:${user.id}`,
+        max: 60,
+        windowMs: 60 * 1000,
+      })
+    ) {
+      return;
+    }
 
     await ensureUserProfile(supabaseAdmin, user).catch(() => null);
 

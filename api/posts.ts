@@ -1,6 +1,11 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { optionalAuth, requireAuth, setCorsHeaders } from './_lib/auth.js';
+import { optionalAuth, requireAuth } from './_lib/auth.js';
 import { formatSafeServerError } from './_lib/errorFormatter.js';
+import {
+  enforceRateLimit,
+  guardApiOriginAndOptions,
+  UUID_REGEX,
+} from './_lib/security.js';
 
 const DEFAULT_SEED_POSTS = [
   {
@@ -62,32 +67,69 @@ Hãy vào mục **Đấu trường** hoặc **Bảng xếp hạng** để mời 
   },
 ];
 
-export default async function handler(req: VercelRequest | any, res: VercelResponse | any) {
-  setCorsHeaders(res);
+function isAdminUser(role: unknown, email: unknown): boolean {
+  if (String(role || '').toLowerCase() === 'admin') return true;
+  const rawAdminEmails = (process.env.ADMIN_EMAILS || '').trim();
+  if (!rawAdminEmails || !email) return false;
+  const userEmail = String(email).trim().toLowerCase();
+  const allowSet = new Set(
+    rawAdminEmails
+      .split(',')
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean)
+  );
+  return allowSet.has(userEmail);
+}
 
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
+export default async function handler(req: VercelRequest | any, res: VercelResponse | any) {
+  if (guardApiOriginAndOptions(req, res) === 'handled') {
+    return;
   }
 
   try {
-    const { user, supabaseAdmin } = await optionalAuth(req, res);
-
     if (req.method === 'GET') {
-      const { data, error } = await supabaseAdmin
+      if (
+        !enforceRateLimit(req, res, {
+          bucket: 'posts:get',
+          max: 60,
+          windowMs: 60 * 1000,
+        })
+      ) {
+        return;
+      }
+
+      const authCtx = await optionalAuth(req, res);
+      if (!authCtx) return;
+      const { user, supabaseAdmin } = authCtx;
+
+      let isAdminViewer = false;
+      if (user) {
+        const { data: viewerProfile } = await supabaseAdmin
+          .from('profiles')
+          .select('role')
+          .eq('id', user.id)
+          .maybeSingle();
+        isAdminViewer = isAdminUser(viewerProfile?.role, user.email);
+      }
+
+      let query = supabaseAdmin
         .from('posts')
-        .select('*')
-        .order('created_at', { ascending: false });
+        .select('id, title, summary, content, category, author_name, published, created_at, updated_at')
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (!isAdminViewer) {
+        query = query.eq('published', true);
+      }
+
+      const { data, error } = await query;
 
       if (error) {
         console.error('Supabase posts error:', error);
         return res.status(200).json({
           posts: DEFAULT_SEED_POSTS,
           isFallback: true,
-          errorDetails: error,
-          notice:
-            error.code === '42501'
-              ? 'Bảng posts trên Supabase chưa được cấp quyền GRANT. Vui lòng chạy lệnh GRANT ALL ON TABLE public.posts TO anon, authenticated, service_role; trong SQL Editor.'
-              : 'Bảng posts chưa được khởi tạo. Đang hiển thị dữ liệu bài viết mẫu.',
+          notice: 'Bảng tin hiện đang sử dụng dữ liệu mặc định.',
         });
       }
 
@@ -95,47 +137,62 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
         return res.status(200).json({
           posts: DEFAULT_SEED_POSTS,
           isFallback: true,
-          notice: 'Bảng posts trong database đang trống. Hãy chạy đoạn seed script trong SQL Editor.',
+          notice: 'Chưa có bài viết nào được xuất bản.',
         });
       }
 
       return res.status(200).json({ posts: data, isFallback: false });
     }
 
+    if (
+      !enforceRateLimit(req, res, {
+        bucket: 'posts:write',
+        max: 20,
+        windowMs: 60 * 1000,
+      })
+    ) {
+      return;
+    }
+
     if (req.method === 'POST') {
       const auth = await requireAuth(req, res);
       if (!auth) return;
 
-      const { data: profile } = await supabaseAdmin
+      const { data: profile } = await auth.supabaseAdmin
         .from('profiles')
         .select('role, display_name')
         .eq('id', auth.user.id)
         .maybeSingle();
 
-      const userRole = profile?.role || 'user';
-      const userEmail = (auth.user.email || '').toLowerCase();
-      const isAllowed = userRole === 'admin' || userEmail === 'nguyenhoang19112005@gmail.com';
-      if (!isAllowed) {
+      if (!isAdminUser(profile?.role, auth.user.email)) {
         return res.status(403).json({ error: 'Bạn không có quyền quản trị để đăng bài viết.' });
       }
 
-      const { title, summary, content, category, published } = req.body || {};
+      const title = String(req.body?.title || '').trim().slice(0, 200);
+      const summary = String(req.body?.summary || '').trim().slice(0, 500);
+      const content = String(req.body?.content || '').trim().slice(0, 30000);
+      const category = String(req.body?.category || 'Tính năng mới').trim().slice(0, 50);
+      const published = req.body?.published !== false;
+
       if (!title || !content) {
         return res.status(400).json({ error: 'Tiêu đề và nội dung bài viết là bắt buộc.' });
       }
 
-      const authorName = profile?.display_name || auth.user.email?.split('@')[0] || 'Ban Quản Trị';
+      const authorName =
+        String(profile?.display_name || auth.user.email?.split('@')[0] || 'Ban Quản Trị')
+          .trim()
+          .slice(0, 60);
 
-      const { data: newPost, error: insertError } = await supabaseAdmin
+      const { data: newPost, error: insertError } = await auth.supabaseAdmin
         .from('posts')
         .insert({
-          title: title.trim(),
-          summary: (summary || '').trim(),
-          content: content.trim(),
-          category: (category || 'Tính năng mới').trim(),
+          title,
+          summary,
+          content,
+          category: category || 'Tính năng mới',
           author_id: auth.user.id,
           author_name: authorName,
-          published: published !== false,
+          published,
         })
         .select('*')
         .single();
@@ -151,35 +208,38 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
       const auth = await requireAuth(req, res);
       if (!auth) return;
 
-      const { data: profile } = await supabaseAdmin
+      const { data: profile } = await auth.supabaseAdmin
         .from('profiles')
         .select('role')
         .eq('id', auth.user.id)
         .maybeSingle();
 
-      const userRole = profile?.role || 'user';
-      const userEmail = (auth.user.email || '').toLowerCase();
-      const isAllowed = userRole === 'admin' || userEmail === 'nguyenhoang19112005@gmail.com';
-      if (!isAllowed) {
+      if (!isAdminUser(profile?.role, auth.user.email)) {
         return res.status(403).json({ error: 'Chỉ Quản trị viên (Admin) mới có quyền chỉnh sửa bài viết.' });
       }
 
-      const { id, title, summary, content, category, published } = req.body || {};
-      if (!id) {
-        return res.status(400).json({ error: 'Thiếu ID bài viết cần cập nhật.' });
+      const id = String(req.body?.id || '').trim();
+      const title = String(req.body?.title || '').trim().slice(0, 200);
+      const summary = String(req.body?.summary || '').trim().slice(0, 500);
+      const content = String(req.body?.content || '').trim().slice(0, 30000);
+      const category = String(req.body?.category || 'Tính năng mới').trim().slice(0, 50);
+      const published = req.body?.published !== false;
+
+      if (!UUID_REGEX.test(id)) {
+        return res.status(400).json({ error: 'ID bài viết không hợp lệ.' });
       }
       if (!title || !content) {
         return res.status(400).json({ error: 'Tiêu đề và nội dung bài viết không được để trống.' });
       }
 
-      const { data: updatedPost, error: updateError } = await supabaseAdmin
+      const { data: updatedPost, error: updateError } = await auth.supabaseAdmin
         .from('posts')
         .update({
-          title: title.trim(),
-          summary: (summary || '').trim(),
-          content: content.trim(),
-          category: (category || 'Tính năng mới').trim(),
-          published: published !== false,
+          title,
+          summary,
+          content,
+          category: category || 'Tính năng mới',
+          published,
           updated_at: new Date().toISOString(),
         })
         .eq('id', id)
@@ -197,25 +257,22 @@ export default async function handler(req: VercelRequest | any, res: VercelRespo
       const auth = await requireAuth(req, res);
       if (!auth) return;
 
-      const postId = req.query?.id || req.body?.id;
-      if (!postId) {
-        return res.status(400).json({ error: 'Thiếu ID bài viết cần xóa.' });
+      const postId = String(req.query?.id || req.body?.id || '').trim();
+      if (!UUID_REGEX.test(postId)) {
+        return res.status(400).json({ error: 'ID bài viết không hợp lệ.' });
       }
 
-      const { data: profile } = await supabaseAdmin
+      const { data: profile } = await auth.supabaseAdmin
         .from('profiles')
         .select('role')
         .eq('id', auth.user.id)
         .maybeSingle();
 
-      const userRole = profile?.role || 'user';
-      const userEmail = (auth.user.email || '').toLowerCase();
-      const isAllowed = userRole === 'admin' || userEmail === 'nguyenhoang19112005@gmail.com';
-      if (!isAllowed) {
+      if (!isAdminUser(profile?.role, auth.user.email)) {
         return res.status(403).json({ error: 'Chỉ Quản trị viên (Admin) mới có quyền xóa bài viết.' });
       }
 
-      const { error: deleteError } = await supabaseAdmin
+      const { error: deleteError } = await auth.supabaseAdmin
         .from('posts')
         .delete()
         .eq('id', postId);
