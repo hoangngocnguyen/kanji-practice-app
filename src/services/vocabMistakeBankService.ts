@@ -1,7 +1,7 @@
 import { VocabCard } from '../types/vocab';
 import { getSupabaseAccessToken } from '../utils/supabaseClient';
 
-export type VocabMistakeSource = 'srs' | 'quiz' | 'fill' | 'cloze';
+export type VocabMistakeSource = 'srs' | 'quiz' | 'fill' | 'cloze' | 'dictation';
 
 export interface VocabMistakeRecord {
   cardId: string;
@@ -36,7 +36,10 @@ function normalizeRecord(raw: any): VocabMistakeRecord | null {
 
   const sourceRaw = String(raw?.lastMistakeSource || raw?.last_mistake_source || 'srs');
   const lastMistakeSource: VocabMistakeSource =
-    sourceRaw === 'quiz' || sourceRaw === 'fill' || sourceRaw === 'cloze'
+    sourceRaw === 'quiz' ||
+    sourceRaw === 'fill' ||
+    sourceRaw === 'cloze' ||
+    sourceRaw === 'dictation'
       ? sourceRaw
       : 'srs';
 
@@ -177,7 +180,8 @@ export function recordVocabMistake(
       consecutiveCorrect: 0,
       srsHardCount: prev.srsHardCount + (source === 'srs' ? 1 : 0),
       quizWrongCount: prev.quizWrongCount + (source === 'quiz' ? 1 : 0),
-      fillWrongCount: prev.fillWrongCount + (source === 'fill' ? 1 : 0),
+      fillWrongCount:
+        prev.fillWrongCount + (source === 'fill' || source === 'dictation' ? 1 : 0),
       clozeWrongCount: prev.clozeWrongCount + (source === 'cloze' ? 1 : 0),
       isMastered: false,
       lastMistakeSource: source,
@@ -196,7 +200,7 @@ export function recordVocabMistake(
       consecutiveCorrect: 0,
       srsHardCount: source === 'srs' ? 1 : 0,
       quizWrongCount: source === 'quiz' ? 1 : 0,
-      fillWrongCount: source === 'fill' ? 1 : 0,
+      fillWrongCount: source === 'fill' || source === 'dictation' ? 1 : 0,
       clozeWrongCount: source === 'cloze' ? 1 : 0,
       isMastered: false,
       lastMistakeSource: source,

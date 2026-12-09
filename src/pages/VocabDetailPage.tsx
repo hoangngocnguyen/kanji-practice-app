@@ -13,6 +13,7 @@ import {
   Folder,
   FolderInput,
   FolderPlus,
+  Headphones,
   HelpCircle,
   Layers,
   Link2,
@@ -337,7 +338,7 @@ export const VocabDetailPage: React.FC = () => {
     if (
       folder &&
       modeParam &&
-      ['flashcard', 'quiz', 'fill', 'cloze'].includes(modeParam) &&
+      ['flashcard', 'quiz', 'fill', 'cloze', 'dictation'].includes(modeParam) &&
       scopeCards.length > 0
     ) {
       setSearchParams({}, { replace: true });
@@ -634,6 +635,16 @@ export const VocabDetailPage: React.FC = () => {
             >
               <Layers className="w-3.5 h-3.5 text-teal-700" />
               <span>Cloze Anki</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => startPractice('dictation', false)}
+              disabled={scopeCards.length === 0}
+              className="px-3 py-2.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 disabled:opacity-45 border border-slate-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Headphones className="w-3.5 h-3.5 text-teal-700" />
+              <span>Nghe chép</span>
             </button>
           </div>
         </div>

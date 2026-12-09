@@ -262,3 +262,136 @@ export async function translateWithDetails(
 
   throw new Error('Không thể hoàn tất dịch thuật. Vui lòng kiểm tra kết nối mạng hoặc thử lại sau.');
 }
+
+export interface GrammarPointItem {
+  pattern: string;
+  jlptLevel: string;
+  usage: string;
+  explanation: string;
+}
+
+export interface GrammarTokenItem {
+  surface: string;
+  baseForm: string;
+  reading: string;
+  conjugation: string;
+  partOfSpeech: string;
+  hanViet?: string;
+  meaning: string;
+}
+
+export interface GrammarAnalysisResult {
+  sentenceSummary: string;
+  naturalTranslation: string;
+  grammarPoints: GrammarPointItem[];
+  tokens: GrammarTokenItem[];
+}
+
+export interface TextbookScanVocabItem {
+  word: string;
+  reading: string;
+  meaning: string;
+  partOfSpeech?: string;
+  hanViet?: string;
+  note?: string;
+  examples: Array<{ jp: string; kana?: string; vi: string }>;
+}
+
+export interface TextbookScanResult {
+  pageSummary: string;
+  items: TextbookScanVocabItem[];
+}
+
+const grammarAnalysisCache = new Map<string, GrammarAnalysisResult>();
+
+export async function analyzeJapaneseGrammarWithAi(
+  text: string
+): Promise<GrammarAnalysisResult> {
+  const trimmed = text.trim();
+  if (!trimmed) {
+    throw new Error('Vui lòng nhập câu tiếng Nhật cần phân tích ngữ pháp.');
+  }
+  if (trimmed.length > 800) {
+    throw new Error('Phân tích ngữ pháp hỗ trợ tối đa 800 ký tự mỗi lần.');
+  }
+
+  if (grammarAnalysisCache.has(trimmed)) {
+    return grammarAnalysisCache.get(trimmed)!;
+  }
+
+  const token = await getSupabaseAccessToken().catch(() => null);
+  if (!token) {
+    throw new Error('Vui lòng đăng nhập tài khoản để sử dụng Phân tích ngữ pháp AI.');
+  }
+
+  const response = await fetch('/api/translate', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      action: 'analyze_grammar',
+      text: trimmed,
+    }),
+  });
+
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để dùng AI.');
+    }
+    throw new Error(
+      data?.error || 'Không thể phân tích ngữ pháp lúc này. Vui lòng thử lại sau.'
+    );
+  }
+
+  if (!data?.analysis) {
+    throw new Error('Dữ liệu phân tích ngữ pháp không hợp lệ.');
+  }
+
+  const result = data.analysis as GrammarAnalysisResult;
+  grammarAnalysisCache.set(trimmed, result);
+  return result;
+}
+
+export async function scanTextbookPageWithAi(params: {
+  imageBase64: string;
+  mimeType: string;
+  hint?: string;
+}): Promise<TextbookScanResult> {
+  const token = await getSupabaseAccessToken().catch(() => null);
+  if (!token) {
+    throw new Error('Vui lòng đăng nhập tài khoản để sử dụng tính năng AI Quét trang sách.');
+  }
+
+  const response = await fetch('/api/translate', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      action: 'scan_textbook',
+      imageBase64: params.imageBase64,
+      mimeType: params.mimeType,
+      hint: params.hint?.trim() || '',
+    }),
+  });
+
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để dùng AI Quét sách.');
+    }
+    throw new Error(
+      data?.error || 'Không thể quét trang sách lúc này. Vui lòng thử ảnh khác rõ nét hơn.'
+    );
+  }
+
+  if (!data?.scanResult || !Array.isArray(data.scanResult.items)) {
+    throw new Error('Không đọc được danh sách từ vựng từ ảnh.');
+  }
+
+  return data.scanResult as TextbookScanResult;
+}

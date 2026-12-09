@@ -49,8 +49,9 @@ async function startServer() {
     next();
   });
 
-  // Scoped JSON payload limits: large payloads only for cloud sync push/merge
+  // Scoped JSON payload limits: large payloads only for cloud sync push/merge and textbook image scan
   const largeSyncJsonParser = express.json({ limit: '6mb' });
+  const translateApiJsonParser = express.json({ limit: '4mb' });
   const mediumApiJsonParser = express.json({ limit: '512kb' });
   const compactApiJsonParser = express.json({ limit: '128kb' });
 
@@ -73,8 +74,8 @@ async function startServer() {
     });
   };
 
-  // Server-side translation & Supabase Auth/Sync/Community/Arena/Notifications routes
-  mountHandler('/api/translate', translateHandler, compactApiJsonParser);
+  // Server-side translation, AI grammar/scanner & Supabase Auth/Sync/Community/Arena/Notifications routes
+  mountHandler('/api/translate', translateHandler, translateApiJsonParser);
   mountHandler('/api/profile', profileHandler, compactApiJsonParser);
   mountHandler('/api/sync/check', syncCheckHandler, compactApiJsonParser);
   mountHandler('/api/sync/merge', syncMergeHandler, largeSyncJsonParser);

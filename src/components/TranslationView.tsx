@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Languages,
   Copy,
@@ -7,17 +7,30 @@ import {
   RefreshCw,
   Trash2,
   AlertCircle,
-  ArrowRight
+  Sparkles,
+  BookmarkPlus,
+  CheckCircle2,
+  Lock,
+  BookOpen,
 } from 'lucide-react';
 import { useKanji } from '../context/KanjiContext';
-import { translateWithDetails, TranslationEngine } from '../utils/translation';
+import { useAuth } from '../context/AuthContext';
+import { useVocab } from '../context/VocabContext';
+import {
+  analyzeJapaneseGrammarWithAi,
+  GrammarAnalysisResult,
+  GrammarTokenItem,
+  translateWithDetails,
+  TranslationEngine,
+} from '../utils/translation';
 import { speakJapanese } from '../utils/speech';
-import { useNavigate } from 'react-router-dom';
 import { formatUserError } from '../utils/errorFormatter';
+import { InteractiveKanjiText } from './vocab/InteractiveKanjiText';
 
 export const TranslationView: React.FC = () => {
   const { inputText, setInputText } = useKanji();
-  const navigate = useNavigate();
+  const { user, openAuthModal } = useAuth();
+  const { folders, cards, addCard, getFolderPath } = useVocab();
 
   const [engine, setEngine] = useState<TranslationEngine>('google');
   const [isTranslating, setIsTranslating] = useState<boolean>(false);
@@ -26,11 +39,58 @@ export const TranslationView: React.FC = () => {
   const [copied, setCopied] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
+  // AI Grammar Analysis state
+  const [isAnalyzingGrammar, setIsAnalyzingGrammar] = useState<boolean>(false);
+  const [grammarAnalysis, setGrammarAnalysis] = useState<GrammarAnalysisResult | null>(null);
+  const [grammarAnalyzedSource, setGrammarAnalyzedSource] = useState<string>('');
+  const [grammarError, setGrammarError] = useState<string | null>(null);
+  const [guestPromptVisible, setGuestPromptVisible] = useState<boolean>(false);
+  const [selectedFolderId, setSelectedFolderId] = useState<string>('');
+  const [savedTokensMap, setSavedTokensMap] = useState<Record<string, 'created' | 'merged'>>({});
+
+  const folderOptions = useMemo(() => {
+    return folders.map((f) => ({
+      id: f.id,
+      label: getFolderPath(f.id)
+        .map((p) => p.name)
+        .join(' › '),
+    }));
+  }, [folders, getFolderPath]);
+
+  useEffect(() => {
+    if (!selectedFolderId && folderOptions.length > 0) {
+      setSelectedFolderId(folderOptions[0].id);
+    } else if (
+      selectedFolderId &&
+      folderOptions.length > 0 &&
+      !folderOptions.some((f) => f.id === selectedFolderId)
+    ) {
+      setSelectedFolderId(folderOptions[0].id);
+    }
+  }, [folderOptions, selectedFolderId]);
+
+  const existingWordsInFolder = useMemo(() => {
+    const set = new Set<string>();
+    if (!selectedFolderId) return set;
+    for (const c of cards) {
+      if (c.folderId === selectedFolderId) {
+        set.add(c.word.trim());
+      }
+    }
+    return set;
+  }, [cards, selectedFolderId]);
+
   const handleTranslate = async (overrideEngine?: TranslationEngine) => {
     if (!inputText.trim()) return;
     const targetEngine = overrideEngine || engine;
+    if (targetEngine === 'gemini' && !user) {
+      setGuestPromptVisible(true);
+      openAuthModal('login');
+      return;
+    }
     setIsTranslating(true);
     setError(null);
+    setGuestPromptVisible(false);
     try {
       const res = await translateWithDetails(inputText, targetEngine);
       setTranslatedText(res.text);
@@ -48,6 +108,77 @@ export const TranslationView: React.FC = () => {
     }
   }, [inputText]);
 
+  useEffect(() => {
+    if (grammarAnalyzedSource && inputText.trim() !== grammarAnalyzedSource) {
+      setSavedTokensMap({});
+    }
+  }, [inputText, grammarAnalyzedSource]);
+
+  const handleAnalyzeGrammar = async () => {
+    const trimmed = inputText.trim();
+    if (!trimmed) return;
+    if (!user) {
+      setGuestPromptVisible(true);
+      openAuthModal('login');
+      return;
+    }
+
+    setGuestPromptVisible(false);
+    setGrammarError(null);
+    setIsAnalyzingGrammar(true);
+    try {
+      const analysis = await analyzeJapaneseGrammarWithAi(trimmed);
+      setGrammarAnalysis(analysis);
+      setGrammarAnalyzedSource(trimmed);
+      setSavedTokensMap({});
+    } catch (err: unknown) {
+      setGrammarError(
+        formatUserError(err, 'Không thể phân tích ngữ pháp lúc này. Vui lòng thử lại sau.')
+      );
+    } finally {
+      setIsAnalyzingGrammar(false);
+    }
+  };
+
+  const handleSaveTokenToVocab = (tok: GrammarTokenItem, idx: number) => {
+    if (!selectedFolderId) return;
+    const wordToSave = (tok.baseForm || tok.surface).trim();
+    if (!wordToSave) return;
+
+    const noteParts: string[] = [];
+    if (tok.conjugation && tok.conjugation !== 'Từ gốc') {
+      noteParts.push(`Thể trong câu: ${tok.surface} (${tok.conjugation})`);
+    }
+
+    const res = addCard(selectedFolderId, {
+      word: wordToSave,
+      reading: tok.reading.trim(),
+      meaning: tok.meaning.trim(),
+      partOfSpeech: tok.partOfSpeech.trim() || undefined,
+      hanViet: tok.hanViet?.trim() || undefined,
+      note: noteParts.join(' · ') || undefined,
+      examples: inputText.trim()
+        ? [
+            {
+              jp: inputText.trim(),
+              vi:
+                grammarAnalysis?.naturalTranslation ||
+                translatedText ||
+                tok.meaning.trim(),
+            },
+          ]
+        : [],
+    });
+
+    if (res.card) {
+      const key = `${idx}-${wordToSave}`;
+      setSavedTokensMap((prev) => ({
+        ...prev,
+        [key]: res.created ? 'created' : 'merged',
+      }));
+    }
+  };
+
   const handleCopy = async () => {
     if (!translatedText) return;
     try {
@@ -64,15 +195,15 @@ export const TranslationView: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-lg sm:text-xl font-bold text-slate-800 flex items-center gap-2">
-              <Languages className="w-5 h-5 text-teal-700" />
-              <span>Dịch câu song ngữ Nhật - Việt</span>
+              <Languages className="w-5 h-5 text-teal-700 shrink-0" />
+              <span>Dịch câu song ngữ &amp; Ngữ pháp AI</span>
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Dịch thuật tự động nhanh chóng và chuẩn xác sử dụng Google Dịch &amp; Gemini AI.
+              Dịch nhanh Google Dịch, dịch ngữ cảnh Gemini AI và mổ xẻ ngữ pháp · chia thể từng từ.
             </p>
           </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-auto">
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
             {/* Translation Engine Picker */}
             <div className="inline-flex p-1 bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold items-center">
               <button
@@ -81,7 +212,7 @@ export const TranslationView: React.FC = () => {
                   setEngine('google');
                   if (inputText.trim()) handleTranslate('google');
                 }}
-                className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   engine === 'google'
                     ? 'bg-teal-700 text-white shadow-2xs font-bold'
                     : 'text-slate-600 hover:text-slate-900'
@@ -92,20 +223,42 @@ export const TranslationView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
+                  if (!user) {
+                    setGuestPromptVisible(true);
+                    openAuthModal('login');
+                    return;
+                  }
                   setEngine('gemini');
                   if (inputText.trim()) handleTranslate('gemini');
                 }}
-                className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
                   engine === 'gemini'
                     ? 'bg-indigo-700 text-white shadow-2xs font-bold'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Gemini AI
+                {!user && <Lock className="w-3 h-3 opacity-70" />}
+                <span>Gemini AI</span>
               </button>
             </div>
           </div>
         </div>
+
+        {guestPromptVisible && !user && (
+          <div className="mt-2 px-3.5 py-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900 flex flex-wrap items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 font-medium">
+              <Lock className="w-3.5 h-3.5 text-indigo-700 shrink-0" />
+              <span>Các tính năng AI (Gemini Dịch ngữ cảnh &amp; Phân tích ngữ pháp) chỉ mở cho thành viên đã đăng nhập.</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => openAuthModal('login')}
+              className="px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white font-bold cursor-pointer whitespace-nowrap shrink-0"
+            >
+              Đăng nhập ngay
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Input / Output Grid */}
@@ -115,7 +268,7 @@ export const TranslationView: React.FC = () => {
           <div className="flex items-center justify-between border-b border-slate-100 pb-2 text-xs">
             <div className="flex items-center gap-2 font-bold text-slate-700">
               <span className="w-2 h-2 rounded-full bg-teal-600" />
-              <span>Câu tiếng Nhật (Source):</span>
+              <span>Câu tiếng Nhật</span>
             </div>
             <div className="flex items-center gap-2">
               {inputText.trim() && (
@@ -133,6 +286,8 @@ export const TranslationView: React.FC = () => {
                 onClick={() => {
                   setInputText('');
                   setTranslatedText('');
+                  setGrammarAnalysis(null);
+                  setGrammarError(null);
                 }}
                 disabled={!inputText}
                 className="text-slate-400 hover:text-rose-600 disabled:opacity-30 cursor-pointer p-1 rounded-lg"
@@ -147,26 +302,53 @@ export const TranslationView: React.FC = () => {
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             maxLength={2000}
-            placeholder="Nhập hoặc dán câu tiếng Nhật vào đây để dịch nghĩa..."
+            placeholder="Nhập hoặc dán câu tiếng Nhật vào đây để dịch nghĩa hoặc phân tích ngữ pháp..."
             rows={6}
             className="w-full p-3.5 bg-slate-50/70 focus:bg-white rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 text-sm font-kanji text-slate-800 resize-y leading-relaxed"
           />
 
-          <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
-            <span>{inputText.length}/{engine === 'gemini' ? 1500 : 2000} ký tự</span>
-            <button
-              type="button"
-              onClick={() => handleTranslate()}
-              disabled={!inputText.trim() || isTranslating}
-              className="px-4 py-2 bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 text-white font-bold rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed flex items-center gap-1.5 shadow-2xs active:scale-95"
-            >
-              {isTranslating ? (
-                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Languages className="w-3.5 h-3.5" />
-              )}
-              <span>{isTranslating ? 'Đang dịch...' : 'Dịch ngay'}</span>
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-1">
+            <span className="tabular-nums">
+              {inputText.length}/{engine === 'gemini' ? 1500 : 2000} ký tự
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleAnalyzeGrammar}
+                disabled={!inputText.trim() || isAnalyzingGrammar}
+                className="px-3.5 py-2 bg-indigo-700 hover:bg-indigo-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed inline-flex items-center gap-1.5 shadow-2xs whitespace-nowrap shrink-0"
+                title={
+                  user
+                    ? 'Mổ xẻ ngữ pháp, thể chia động từ và lưu từ mới'
+                    : 'Đăng nhập để phân tích ngữ pháp bằng AI'
+                }
+              >
+                {isAnalyzingGrammar ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                ) : !user ? (
+                  <Lock className="w-3.5 h-3.5" />
+                ) : (
+                  <Sparkles className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {isAnalyzingGrammar ? 'Đang phân tích...' : 'Phân tích ngữ pháp AI'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleTranslate()}
+                disabled={!inputText.trim() || isTranslating}
+                className="px-4 py-2 bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed flex items-center gap-1.5 shadow-2xs active:scale-95 whitespace-nowrap shrink-0"
+              >
+                {isTranslating ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Languages className="w-3.5 h-3.5" />
+                )}
+                <span>{isTranslating ? 'Đang dịch...' : 'Dịch ngay'}</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -175,11 +357,12 @@ export const TranslationView: React.FC = () => {
           <div className="flex items-center justify-between border-b border-slate-100 pb-2 text-xs">
             <div className="flex items-center gap-2 font-bold text-slate-700">
               <span className="w-2 h-2 rounded-full bg-emerald-600" />
-              <span>Bản dịch Tiếng Việt:</span>
+              <span>Bản dịch Tiếng Việt</span>
               {sourceName && (
-                <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                  {sourceName}
-                </span>
+                <>
+                  <span aria-hidden="true" className="text-slate-300">·</span>
+                  <span className="font-semibold text-emerald-700">{sourceName}</span>
+                </>
               )}
             </div>
 
@@ -187,7 +370,7 @@ export const TranslationView: React.FC = () => {
               <button
                 type="button"
                 onClick={handleCopy}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg cursor-pointer shadow-2xs"
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
               >
                 {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copied ? 'Đã sao chép' : 'Sao chép'}</span>
@@ -202,15 +385,15 @@ export const TranslationView: React.FC = () => {
             </div>
           ) : translatedText ? (
             <div className="p-3.5 bg-emerald-50/20 rounded-2xl border border-emerald-100 text-sm sm:text-base font-semibold text-slate-800 leading-relaxed min-h-[140px] select-text">
-              "{translatedText}"
+              {translatedText}
             </div>
           ) : (
             <div className="flex items-center justify-center py-16 text-xs text-slate-400">
-              Chưa có bản dịch. Hãy bấm "Dịch ngay" để dịch nội dung.
+              Chưa có bản dịch. Hãy bấm &ldquo;Dịch ngay&rdquo; để dịch nội dung.
             </div>
           )}
 
-          <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
+          <div className="flex items-center justify-between text-xs text-slate-400 pt-1 tabular-nums">
             <span>{translatedText ? `${translatedText.length} ký tự` : ''}</span>
           </div>
         </div>
@@ -220,6 +403,224 @@ export const TranslationView: React.FC = () => {
         <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-xs text-rose-700 flex items-center gap-2.5">
           <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
           <span>{error}</span>
+        </div>
+      )}
+
+      {grammarError && (
+        <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-xs text-rose-700 flex items-center gap-2.5">
+          <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
+          <span>{grammarError}</span>
+        </div>
+      )}
+
+      {/* AI Grammar & Token Breakdown Skeleton */}
+      {isAnalyzingGrammar && (
+        <div className="bg-white rounded-xl sm:rounded-2xl border border-indigo-200/80 shadow-xs p-5 space-y-4">
+          <div className="flex items-center gap-2 text-xs font-bold text-indigo-800">
+            <RefreshCw className="w-4 h-4 animate-spin text-indigo-700" />
+            <span>Gemini AI đang phân tích cấu trúc ngữ pháp, chia thể động từ và nghĩa từ vựng...</span>
+          </div>
+          <div className="space-y-2.5 animate-pulse">
+            <div className="h-4 bg-slate-100 rounded w-3/4" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
+              <div className="h-24 bg-slate-100 rounded-xl" />
+              <div className="h-24 bg-slate-100 rounded-xl" />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* AI Grammar & Token Breakdown Panel */}
+      {!isAnalyzingGrammar && grammarAnalysis && (
+        <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 shadow-xs p-5 sm:p-6 space-y-6">
+          {/* Panel Header + Folder Target */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <div className="space-y-1">
+              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-indigo-700 shrink-0" />
+                <span>Mổ xẻ Ngữ pháp &amp; Thể chia AI</span>
+              </h3>
+              {grammarAnalysis.sentenceSummary && (
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  {grammarAnalysis.sentenceSummary}
+                </p>
+              )}
+              {grammarAnalysis.naturalTranslation && (
+                <p className="text-xs text-teal-800 font-semibold">
+                  Dịch sát ngữ cảnh: &ldquo;{grammarAnalysis.naturalTranslation}&rdquo;
+                </p>
+              )}
+            </div>
+
+            {folderOptions.length > 0 && (
+              <div className="flex items-center gap-2 shrink-0">
+                <label className="text-xs font-semibold text-slate-600 whitespace-nowrap">
+                  Lưu từ vào:
+                </label>
+                <select
+                  value={selectedFolderId}
+                  onChange={(e) => setSelectedFolderId(e.target.value)}
+                  className="h-9 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:border-teal-700 max-w-[210px]"
+                >
+                  {folderOptions.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+
+          {/* Section 1: Key Grammar Points */}
+          {grammarAnalysis.grammarPoints.length > 0 && (
+            <div className="space-y-3">
+              <div className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <BookOpen className="w-3.5 h-3.5 text-indigo-700" />
+                <span>Cấu trúc ngữ pháp trong câu ({grammarAnalysis.grammarPoints.length})</span>
+              </div>
+              <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl bg-slate-50/40">
+                {grammarAnalysis.grammarPoints.map((gp, idx) => (
+                  <div key={`${gp.pattern}-${idx}`} className="p-3.5 sm:p-4 space-y-1">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                      <span className="font-kanji text-sm sm:text-base font-bold text-indigo-800">
+                        {gp.pattern}
+                      </span>
+                      <span className="text-xs font-semibold text-slate-500">
+                        · {gp.jlptLevel}
+                      </span>
+                      {gp.usage && (
+                        <span className="text-xs text-slate-600 font-mono">
+                          · {gp.usage}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                      {gp.explanation}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Section 2: Token & Conjugation Cards */}
+          {grammarAnalysis.tokens.length > 0 && (
+            <div className="space-y-3">
+              <div className="text-xs font-bold text-slate-700 tabular-nums">
+                Chi tiết từng từ &amp; Thể chia ({grammarAnalysis.tokens.length} thành phần)
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {grammarAnalysis.tokens.map((tok, idx) => {
+                  const baseWord = (tok.baseForm || tok.surface).trim();
+                  const saveKey = `${idx}-${baseWord}`;
+                  const saveStatus = savedTokensMap[saveKey];
+                  const alreadyInFolder = existingWordsInFolder.has(baseWord);
+
+                  return (
+                    <div
+                      key={`${tok.surface}-${idx}`}
+                      className="p-3.5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 transition-colors flex flex-col justify-between gap-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                            <span className="font-kanji text-base font-bold text-slate-900">
+                              <InteractiveKanjiText
+                                text={tok.surface}
+                                stripCloze={false}
+                                kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
+                              />
+                            </span>
+                            {tok.baseForm && tok.baseForm !== tok.surface && (
+                              <span className="font-kanji text-xs font-semibold text-teal-800">
+                                →{' '}
+                                <InteractiveKanjiText
+                                  text={tok.baseForm}
+                                  stripCloze={false}
+                                  kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-2"
+                                />
+                              </span>
+                            )}
+                            {tok.reading && (
+                              <span className="font-kanji text-xs text-slate-500">
+                                ({tok.reading})
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-x-1.5">
+                            <span className="font-semibold text-slate-700">{tok.partOfSpeech}</span>
+                            {tok.conjugation && tok.conjugation !== 'Từ gốc' && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="text-indigo-700 font-medium">{tok.conjugation}</span>
+                              </>
+                            )}
+                            {tok.hanViet && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="uppercase font-semibold text-teal-700">
+                                  {tok.hanViet}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => speakJapanese(tok.reading || tok.surface)}
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-slate-100 cursor-pointer"
+                            title="Nghe phát âm"
+                          >
+                            <Volume2 className="w-3.5 h-3.5" />
+                          </button>
+
+                          {selectedFolderId && (
+                            <button
+                              type="button"
+                              onClick={() => handleSaveTokenToVocab(tok, idx)}
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 ${
+                                saveStatus
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                  : alreadyInFolder
+                                  ? 'bg-slate-50 hover:bg-teal-50 text-slate-600 hover:text-teal-800 border-slate-200'
+                                  : 'bg-teal-50 hover:bg-teal-100 text-teal-800 border-teal-200'
+                              }`}
+                              title={
+                                alreadyInFolder
+                                  ? 'Từ này đã có trong thư mục — bấm để gộp thêm câu ví dụ hiện tại'
+                                  : 'Lưu từ này kèm câu ví dụ vào Kho từ vựng'
+                              }
+                            >
+                              {saveStatus ? (
+                                <>
+                                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                  <span>{saveStatus === 'created' ? 'Đã lưu' : 'Đã gộp'}</span>
+                                </>
+                              ) : (
+                                <>
+                                  <BookmarkPlus className="w-3 h-3" />
+                                  <span>{alreadyInFolder ? 'Gộp ví dụ' : 'Lưu vào kho'}</span>
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="text-xs sm:text-sm font-medium text-slate-800 leading-snug pt-1 border-t border-slate-100">
+                        {tok.meaning}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

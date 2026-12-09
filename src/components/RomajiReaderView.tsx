@@ -1,96 +1,284 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowRight,
   BookOpen,
-  Languages,
-  Copy,
   Check,
-  Volume2,
+  CheckCircle2,
+  Copy,
+  Eye,
+  EyeOff,
+  Languages,
+  Plus,
+  Square,
   Trash2,
-  ArrowRight
+  Volume2,
 } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useKanji } from '../context/KanjiContext';
+import { useDecks } from '../context/DeckContext';
+import { useVocab } from '../context/VocabContext';
 import { japaneseToFullRomaji, japaneseToRomajiPairs } from '../utils/romajiConverter';
-import { speakJapanese } from '../utils/speech';
-import { useNavigate } from 'react-router-dom';
+import { speakJapanese, stopJapaneseSpeech } from '../utils/speech';
+import {
+  computeSrsReaderStats,
+  READER_SAMPLE_PASSAGES,
+  ReaderFuriganaMode,
+  ReaderToken,
+  tokenizeJapaneseForSrsReader,
+} from '../utils/srsReader';
+
+type ReaderTab = 'srs-reader' | 'romaji';
+const PLAYBACK_RATES = [0.75, 0.85, 1.0, 1.2] as const;
 
 export const RomajiReaderView: React.FC = () => {
-  const { inputText, setInputText } = useKanji();
+  const { inputText, setInputText, openKanjiPracticeModal } = useKanji();
+  const { items: kanjiDeckItems } = useDecks();
+  const { folders: vocabFolders, cards: vocabCards, addCard } = useVocab();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
+  const initialTab: ReaderTab =
+    searchParams.get('tab') === 'romaji' ? 'romaji' : 'srs-reader';
+  const [activeTab, setActiveTab] = useState<ReaderTab>(initialTab);
   const [copied, setCopied] = useState<boolean>(false);
   const [fontSize, setFontSize] = useState<'sm' | 'md' | 'lg'>('md');
 
-  const romajiPairs = useMemo(() => {
-    return japaneseToRomajiPairs(inputText);
-  }, [inputText]);
+  // SRS Reader preferences & interactive state
+  const [furiganaMode, setFuriganaMode] = useState<ReaderFuriganaMode>('smart');
+  const [speechRate, setSpeechRate] = useState<number>(0.85);
+  const [speakingSentenceId, setSpeakingSentenceId] = useState<string | null>(null);
+  const [selectedToken, setSelectedToken] = useState<ReaderToken | null>(null);
+  const [peekTokenId, setPeekTokenId] = useState<string | null>(null);
+  const [targetFolderId, setTargetFolderId] = useState<string>(() => vocabFolders[0]?.id || '');
+  const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
+  const [activeTranslationHint, setActiveTranslationHint] = useState<string | null>(null);
 
-  const fullRomajiText = useMemo(() => {
-    return japaneseToFullRomaji(inputText);
-  }, [inputText]);
+  useEffect(() => {
+    if (!targetFolderId && vocabFolders.length > 0) {
+      setTargetFolderId(vocabFolders[0].id);
+    }
+  }, [targetFolderId, vocabFolders]);
+
+  useEffect(() => {
+    return () => {
+      stopJapaneseSpeech();
+    };
+  }, []);
+
+  const handleTabChange = (nextTab: ReaderTab) => {
+    setActiveTab(nextTab);
+    if (nextTab === 'romaji') {
+      setSearchParams({ tab: 'romaji' }, { replace: true });
+    } else {
+      setSearchParams({}, { replace: true });
+    }
+  };
+
+  // Romaji computed values
+  const romajiPairs = useMemo(() => japaneseToRomajiPairs(inputText), [inputText]);
+  const fullRomajiText = useMemo(() => japaneseToFullRomaji(inputText), [inputText]);
+
+  // SRS Reader computed values
+  const readerSentences = useMemo(
+    () =>
+      tokenizeJapaneseForSrsReader(inputText, {
+        kanjiItems: kanjiDeckItems,
+        vocabCards,
+      }),
+    [inputText, kanjiDeckItems, vocabCards]
+  );
+
+  const readerStats = useMemo(
+    () => computeSrsReaderStats(readerSentences),
+    [readerSentences]
+  );
+
+  // Keep selectedToken synced if user saves it into Vocab folder
+  const syncedSelectedToken = useMemo(() => {
+    if (!selectedToken) return null;
+    for (const sentence of readerSentences) {
+      const found = sentence.tokens.find((t) => t.surface === selectedToken.surface);
+      if (found) return found;
+    }
+    return selectedToken;
+  }, [selectedToken, readerSentences]);
 
   const handleCopyRomaji = async () => {
     if (!fullRomajiText) return;
     try {
       await navigator.clipboard.writeText(fullRomajiText);
       setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
+      window.setTimeout(() => setCopied(false), 1800);
     } catch {}
   };
 
+  const handleSpeakSentence = (sentenceId: string, text: string) => {
+    if (speakingSentenceId === sentenceId) {
+      stopJapaneseSpeech();
+      setSpeakingSentenceId(null);
+      return;
+    }
+    setSpeakingSentenceId(sentenceId);
+    speakJapanese(text, {
+      rate: speechRate,
+      onEnd: () => setSpeakingSentenceId(null),
+      onError: () => setSpeakingSentenceId(null),
+    });
+  };
+
+  const handleSpeakWholePassage = () => {
+    if (!inputText.trim()) return;
+    if (speakingSentenceId === '__all__') {
+      stopJapaneseSpeech();
+      setSpeakingSentenceId(null);
+      return;
+    }
+    setSpeakingSentenceId('__all__');
+    speakJapanese(inputText, {
+      rate: speechRate,
+      onEnd: () => setSpeakingSentenceId(null),
+      onError: () => setSpeakingSentenceId(null),
+    });
+  };
+
+  const handleSaveTokenToVocab = (tok: {
+    surface: string;
+    reading: string;
+    meaning: string;
+    hanViet: string;
+    partOfSpeech?: string;
+  }) => {
+    const destId = targetFolderId || vocabFolders[0]?.id;
+    if (!destId) {
+      setSaveFeedback('Hãy tạo ít nhất một thư mục Từ vựng trước khi lưu.');
+      return;
+    }
+    const res = addCard(destId, {
+      word: tok.surface,
+      reading: tok.reading,
+      meaning: tok.meaning || tok.hanViet || 'Từ mới từ bài đọc',
+      partOfSpeech: tok.partOfSpeech || '',
+      hanViet: tok.hanViet || '',
+      examples: [],
+      cardMode: 'one-way',
+    });
+    if (res.card) {
+      setSaveFeedback(
+        res.created
+          ? `Đã lưu "${tok.surface}" vào kho Từ vựng.`
+          : `Từ "${tok.surface}" đã có trong thư mục này.`
+      );
+      window.setTimeout(() => setSaveFeedback(null), 2600);
+    }
+  };
+
+  const handleSaveAllUnseen = () => {
+    const destId = targetFolderId || vocabFolders[0]?.id;
+    if (!destId || readerStats.uniqueUnseenWords.length === 0) return;
+    let added = 0;
+    for (const item of readerStats.uniqueUnseenWords) {
+      const res = addCard(destId, {
+        word: item.surface,
+        reading: item.reading,
+        meaning: item.meaning || item.hanViet || 'Từ mới từ bài đọc',
+        hanViet: item.hanViet,
+        examples: [],
+        cardMode: 'one-way',
+      });
+      if (res.card && res.created) added += 1;
+    }
+    setSaveFeedback(
+      added > 0
+        ? `Đã lưu ${added} từ/chữ mới vào kho Từ vựng.`
+        : 'Các từ mới trong bài đọc đều đã có sẵn trong thư mục.'
+    );
+    window.setTimeout(() => setSaveFeedback(null), 2800);
+  };
+
+  const readerFontClass =
+    fontSize === 'sm'
+      ? 'text-base leading-[2.35]'
+      : fontSize === 'lg'
+      ? 'text-xl sm:text-2xl leading-[2.55]'
+      : 'text-lg leading-[2.45]';
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
-      {/* Header Banner */}
-      <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 shadow-xs p-5 sm:p-6 space-y-2">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-800 flex items-center gap-2">
-              <Languages className="w-5 h-5 text-indigo-600" />
-              <span>Phiên âm Romaji chuẩn Hepburn</span>
+    <div className="space-y-5 animate-in fade-in duration-200">
+      {/* Header Banner with Mode Switcher */}
+      <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+              <BookOpen className="w-5 h-5 text-teal-700 shrink-0" />
+              <span>
+                {activeTab === 'srs-reader'
+                  ? 'Trình đọc hiểu đồng bộ SRS'
+                  : 'Phiên âm Romaji chuẩn Hepburn'}
+              </span>
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Đọc đoạn văn tiếng Nhật xen kẽ dòng phiên âm Latinh chuẩn Hepburn, phân tách từ ngữ trực quan.
+            <p className="text-xs sm:text-sm text-slate-500">
+              {activeTab === 'srs-reader'
+                ? 'Tự động đối chiếu mức độ thuộc từ kho SRS của bạn, ẩn Furigana từ đã vững và lưu nhanh từ mới.'
+                : 'Đọc đoạn văn tiếng Nhật xen kẽ dòng phiên âm Latinh chuẩn Hepburn, phân tách từ ngữ trực quan.'}
             </p>
           </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            {/* Font size toggle */}
-            <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
+          <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
+            {/* Primary Tab Switcher */}
+            <div className="inline-flex p-1 bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold">
               <button
                 type="button"
-                onClick={() => setFontSize('sm')}
-                className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                  fontSize === 'sm' ? 'bg-white text-indigo-900 shadow-2xs font-bold' : 'text-slate-600'
+                onClick={() => handleTabChange('srs-reader')}
+                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  activeTab === 'srs-reader'
+                    ? 'bg-white text-teal-800 shadow-2xs font-bold'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Nhỏ
+                Đọc hiểu SRS
               </button>
               <button
                 type="button"
-                onClick={() => setFontSize('md')}
-                className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                  fontSize === 'md' ? 'bg-white text-indigo-900 shadow-2xs font-bold' : 'text-slate-600'
+                onClick={() => handleTabChange('romaji')}
+                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  activeTab === 'romaji'
+                    ? 'bg-white text-indigo-900 shadow-2xs font-bold'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Vừa
-              </button>
-              <button
-                type="button"
-                onClick={() => setFontSize('lg')}
-                className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
-                  fontSize === 'lg' ? 'bg-white text-indigo-900 shadow-2xs font-bold' : 'text-slate-600'
-                }`}
-              >
-                Lớn
+                Phiên âm Romaji
               </button>
             </div>
 
-            {fullRomajiText && (
+            {/* Font Size Picker */}
+            <div className="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
+              {(['sm', 'md', 'lg'] as const).map((sz) => (
+                <button
+                  key={sz}
+                  type="button"
+                  onClick={() => setFontSize(sz)}
+                  className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    fontSize === sz
+                      ? 'bg-white text-slate-900 shadow-2xs font-bold'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {sz === 'sm' ? 'Nhỏ' : sz === 'md' ? 'Vừa' : 'Lớn'}
+                </button>
+              ))}
+            </div>
+
+            {activeTab === 'romaji' && fullRomajiText && (
               <button
                 type="button"
                 onClick={handleCopyRomaji}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition-all cursor-pointer shadow-2xs active:scale-95"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
-                {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
                 <span>{copied ? 'Đã sao chép' : 'Sao chép Romaji'}</span>
               </button>
             )}
@@ -98,27 +286,62 @@ export const RomajiReaderView: React.FC = () => {
         </div>
       </div>
 
-      {/* Input Text Box */}
-      <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5 space-y-3">
-        <div className="flex items-center justify-between text-xs border-b border-slate-100 pb-2">
-          <div className="flex items-center gap-2 font-bold text-slate-700">
-            <BookOpen className="w-4 h-4 text-teal-600" />
-            <span>Đoạn văn tiếng Nhật cần đọc:</span>
+      {/* Input Text Box + Sample Passages */}
+      <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs border-b border-slate-100 pb-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-bold text-slate-700">Đoạn văn tiếng Nhật:</span>
+            {activeTab === 'srs-reader' && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {READER_SAMPLE_PASSAGES.map((sample) => (
+                  <button
+                    key={sample.id}
+                    type="button"
+                    onClick={() => {
+                      setInputText(sample.text);
+                      setActiveTranslationHint(sample.translationVi);
+                      setSelectedToken(null);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-[11px] font-semibold text-slate-700 hover:text-teal-800 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+                  >
+                    Mẫu {sample.level} · {sample.title}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
+
           <div className="flex items-center gap-2">
             {inputText.trim() && (
               <button
                 type="button"
-                onClick={() => speakJapanese(inputText)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                onClick={handleSpeakWholePassage}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg cursor-pointer whitespace-nowrap shrink-0 ${
+                  speakingSentenceId === '__all__'
+                    ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                    : 'text-slate-700 bg-slate-100 hover:bg-slate-200'
+                }`}
               >
-                <Volume2 className="w-3.5 h-3.5 text-teal-600" />
-                <span>Phát âm</span>
+                {speakingSentenceId === '__all__' ? (
+                  <>
+                    <Square className="w-3 h-3 fill-current" />
+                    <span>Dừng đọc</span>
+                  </>
+                ) : (
+                  <>
+                    <Volume2 className="w-3.5 h-3.5 text-teal-700" />
+                    <span>Đọc toàn bài</span>
+                  </>
+                )}
               </button>
             )}
             <button
               type="button"
-              onClick={() => setInputText('')}
+              onClick={() => {
+                setInputText('');
+                setActiveTranslationHint(null);
+                setSelectedToken(null);
+              }}
               disabled={!inputText}
               className="text-slate-400 hover:text-rose-600 disabled:opacity-30 cursor-pointer p-1 rounded-lg"
               title="Xóa trắng"
@@ -130,72 +353,518 @@ export const RomajiReaderView: React.FC = () => {
 
         <textarea
           value={inputText}
-          onChange={(e) => setInputText(e.target.value)}
-          placeholder="Dán hoặc nhập đoạn văn tiếng Nhật vào đây để hiển thị phiên âm Romaji..."
+          onChange={(e) => {
+            setInputText(e.target.value);
+            setActiveTranslationHint(null);
+          }}
+          placeholder="Dán bài đọc NHK Easy, đoạn văn JLPT hoặc hội thoại tiếng Nhật vào đây..."
           rows={3}
-          className="w-full p-3.5 bg-slate-50/70 focus:bg-white rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-sm font-kanji text-slate-800 resize-y leading-relaxed"
+          className="w-full p-3.5 bg-slate-50/70 focus:bg-white rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 text-sm font-kanji text-slate-800 resize-y leading-relaxed"
         />
       </div>
 
-      {/* Interleaved Display Pairs */}
-      {inputText.trim() ? (
-        <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 text-xs text-slate-500">
-            <span className="font-bold text-slate-700">
-              Kết quả đọc xen dòng ({romajiPairs.length} câu / dòng):
-            </span>
-            <span>Chuẩn phiên âm Hepburn</span>
-          </div>
-
-          <div className="space-y-3">
-            {romajiPairs.map((pair, idx) => (
-              <div
-                key={idx}
-                className="p-3.5 sm:p-4 bg-gradient-to-r from-indigo-50/40 via-white to-teal-50/30 rounded-2xl border border-indigo-100/90 shadow-2xs space-y-1.5 hover:border-indigo-300 transition-all"
-              >
-                {/* Japanese Sentence */}
-                <div
-                  className={`font-kanji font-bold text-slate-900 flex items-start gap-2.5 ${
-                    fontSize === 'sm' ? 'text-sm' : fontSize === 'lg' ? 'text-lg' : 'text-base'
-                  }`}
-                >
-                  <span className="px-1.5 py-0.5 rounded text-[10px] font-black bg-teal-100 text-teal-900 border border-teal-200 font-sans shrink-0 mt-0.5">
-                    JP
+      {/* TAB 1: SMART SRS READER */}
+      {activeTab === 'srs-reader' && (
+        <>
+          {inputText.trim() ? (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              {/* Left 65% Interactive Reading Stage */}
+              <div className="lg:col-span-8 bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 p-5 sm:p-6 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+                    <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Đã thuộc (ẩn Furigana)</span>
+                    </span>
+                    <span aria-hidden="true" className="text-slate-300">
+                      ·
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-medium text-amber-700">
+                      <span className="border-b-2 border-dashed border-amber-500 px-0.5">Đang ôn</span>
+                    </span>
+                    <span aria-hidden="true" className="text-slate-300">
+                      ·
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-medium text-teal-800">
+                      <span className="border-b-2 border-teal-600 px-0.5">+ Chưa học</span>
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-slate-500">
+                    Chạm vào từ để xem nghĩa hoặc tra chữ Kanji
                   </span>
-                  <span className="select-text leading-relaxed">{pair.japanese}</span>
                 </div>
 
-                {/* Romaji Hepburn Line */}
-                <div
-                  className={`font-mono font-medium text-indigo-900 flex items-start gap-2.5 pl-0.5 ${
-                    fontSize === 'sm' ? 'text-xs' : fontSize === 'lg' ? 'text-base' : 'text-sm'
-                  }`}
-                >
-                  <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-900 border border-indigo-200 font-sans shrink-0 mt-0.5">
-                    ROMAJI
-                  </span>
-                  <span className="select-text leading-relaxed">{pair.romaji}</span>
+                {/* Sentences List */}
+                <div className="space-y-4">
+                  {readerSentences.map((sentence, idx) => {
+                    const isSpeakingThis = speakingSentenceId === sentence.id;
+                    return (
+                      <div
+                        key={sentence.id}
+                        className={`p-4 rounded-xl border transition-colors ${
+                          isSpeakingThis
+                            ? 'bg-teal-50/50 border-teal-300'
+                            : 'bg-slate-50/50 border-slate-200/80 hover:border-slate-300'
+                        }`}
+                      >
+                        <div className="flex items-start gap-3">
+                          <button
+                            type="button"
+                            onClick={() => handleSpeakSentence(sentence.id, sentence.rawText)}
+                            className={`mt-1.5 w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+                              isSpeakingThis
+                                ? 'bg-teal-700 text-white border-teal-700'
+                                : 'bg-white text-slate-600 hover:text-teal-700 border-slate-200 hover:border-teal-300'
+                            }`}
+                            title={isSpeakingThis ? 'Dừng đọc câu này' : `Nghe câu ${idx + 1}`}
+                            aria-label={isSpeakingThis ? 'Dừng đọc' : `Nghe câu ${idx + 1}`}
+                          >
+                            {isSpeakingThis ? (
+                              <Square className="w-3.5 h-3.5 fill-current" />
+                            ) : (
+                              <Volume2 className="w-4 h-4" />
+                            )}
+                          </button>
+
+                          <div className={`font-kanji text-slate-900 flex-1 min-w-0 ${readerFontClass}`}>
+                            {sentence.tokens.map((tok) => {
+                              if (!tok.isKanjiWord) {
+                                return <span key={tok.id}>{tok.surface}</span>;
+                              }
+
+                              const isSelected = syncedSelectedToken?.id === tok.id;
+                              const isPeeking = peekTokenId === tok.id;
+                              const showFurigana =
+                                Boolean(tok.reading) &&
+                                (furiganaMode === 'all' ||
+                                  (furiganaMode === 'smart' &&
+                                    (tok.status !== 'mastered' || isPeeking || isSelected)));
+
+                              const underlineClass =
+                                tok.status === 'mastered'
+                                  ? 'decoration-emerald-400/50 hover:bg-emerald-50'
+                                  : tok.status === 'learning'
+                                  ? 'underline decoration-dashed decoration-amber-500 underline-offset-4 hover:bg-amber-50'
+                                  : 'underline decoration-solid decoration-teal-600 underline-offset-4 hover:bg-teal-50 font-semibold';
+
+                              return (
+                                <button
+                                  key={tok.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedToken(tok);
+                                    setPeekTokenId((prev) => (prev === tok.id ? null : tok.id));
+                                  }}
+                                  className={`inline-block mx-0.5 px-1 rounded transition-colors cursor-pointer align-baseline ${underlineClass} ${
+                                    isSelected ? 'ring-2 ring-teal-600 bg-teal-50/80' : ''
+                                  }`}
+                                  title={`${tok.surface}${tok.reading ? ` (${tok.reading})` : ''}${
+                                    tok.meaning ? ` — ${tok.meaning}` : ''
+                                  }`}
+                                >
+                                  <ruby className="ruby-align-center">
+                                    <span>{tok.surface}</span>
+                                    {showFurigana ? (
+                                      <rt className="text-[0.52em] font-normal text-slate-500 select-none pb-0.5">
+                                        {tok.reading}
+                                      </rt>
+                                    ) : (
+                                      <rt className="text-[0.52em] opacity-0 select-none" aria-hidden="true">
+                                        {tok.reading || ' '}
+                                      </rt>
+                                    )}
+                                  </ruby>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {activeTranslationHint && (
+                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                    <div className="text-xs font-bold text-slate-700">Bản dịch tham khảo</div>
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                      {activeTranslationHint}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Right 35% Control & Inspector Deck */}
+              <div className="lg:col-span-4 space-y-4">
+                {/* Reading Controls & SRS Coverage */}
+                <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 p-4 sm:p-5 space-y-4">
+                  <h3 className="text-sm font-bold text-slate-900">Điều khiển đọc &amp; Thống kê SRS</h3>
+
+                  {/* Furigana Mode */}
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-semibold text-slate-600">
+                      Hiển thị Furigana:
+                    </label>
+                    <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs font-semibold">
+                      <button
+                        type="button"
+                        onClick={() => setFuriganaMode('smart')}
+                        className={`py-1.5 px-2 rounded-lg cursor-pointer transition-colors whitespace-nowrap ${
+                          furiganaMode === 'smart'
+                            ? 'bg-white text-teal-800 shadow-2xs font-bold'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        Thông minh
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFuriganaMode('all')}
+                        className={`py-1.5 px-2 rounded-lg cursor-pointer transition-colors whitespace-nowrap ${
+                          furiganaMode === 'all'
+                            ? 'bg-white text-teal-800 shadow-2xs font-bold'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        Hiện hết
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFuriganaMode('none')}
+                        className={`py-1.5 px-2 rounded-lg cursor-pointer transition-colors whitespace-nowrap ${
+                          furiganaMode === 'none'
+                            ? 'bg-white text-teal-800 shadow-2xs font-bold'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        Ẩn hết
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-slate-500 leading-snug flex items-center gap-1">
+                      {furiganaMode === 'smart' ? (
+                        <>
+                          <EyeOff className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                          <span>Tự ẩn Furigana ở các từ đã thuộc vững; chạm vào để xem lại.</span>
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                          <span>
+                            {furiganaMode === 'all'
+                              ? 'Luôn hiện cách đọc Kana phía trên chữ Hán.'
+                              : 'Ẩn toàn bộ Furigana để tự kiểm tra đọc.'}
+                          </span>
+                        </>
+                      )}
+                    </p>
+                  </div>
+
+                  {/* Playback Speed */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-slate-600">Tốc độ giọng đọc:</span>
+                      <span className="font-mono font-bold text-teal-800 tabular-nums">
+                        {speechRate.toFixed(2)}x
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs font-semibold tabular-nums">
+                      {PLAYBACK_RATES.map((rate) => (
+                        <button
+                          key={rate}
+                          type="button"
+                          onClick={() => setSpeechRate(rate)}
+                          className={`py-1.5 rounded-lg cursor-pointer transition-colors whitespace-nowrap ${
+                            speechRate === rate
+                              ? 'bg-white text-teal-800 shadow-2xs font-bold'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          {rate}x
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* SRS Coverage Summary */}
+                  <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-slate-700">Độ phủ từ vựng trong bài</span>
+                      <span className="font-bold text-teal-800 tabular-nums">
+                        {readerStats.knownCoveragePct}% đã quen
+                      </span>
+                    </div>
+                    <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden flex">
+                      {readerStats.totalTokens > 0 && (
+                        <>
+                          <div
+                            className="bg-emerald-600 h-full transition-all"
+                            style={{
+                              width: `${(readerStats.masteredCount / readerStats.totalTokens) * 100}%`,
+                            }}
+                          />
+                          <div
+                            className="bg-amber-400 h-full transition-all"
+                            style={{
+                              width: `${(readerStats.learningCount / readerStats.totalTokens) * 100}%`,
+                            }}
+                          />
+                        </>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-600 tabular-nums">
+                      <span>
+                        Thuộc: <strong className="text-emerald-700">{readerStats.masteredCount}</strong>
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        Đang ôn: <strong className="text-amber-700">{readerStats.learningCount}</strong>
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        Chưa học: <strong className="text-teal-800">{readerStats.unseenCount}</strong>
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Quick Save Folder Selector & Save All Unseen */}
+                  {vocabFolders.length > 0 && (
+                    <div className="pt-3 border-t border-slate-100 space-y-2">
+                      <label className="block text-xs font-semibold text-slate-600">
+                        Thư mục lưu từ mới:
+                      </label>
+                      <select
+                        value={targetFolderId}
+                        onChange={(e) => setTargetFolderId(e.target.value)}
+                        className="w-full h-9 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:outline-none focus:border-teal-700"
+                      >
+                        {vocabFolders.map((f) => (
+                          <option key={f.id} value={f.id}>
+                            {f.name}
+                          </option>
+                        ))}
+                      </select>
+                      {readerStats.uniqueUnseenWords.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleSaveAllUnseen}
+                          className="w-full py-2 px-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span className="tabular-nums">
+                            Lưu {readerStats.uniqueUnseenWords.length} từ/chữ chưa học vào kho
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {saveFeedback && (
+                    <div className="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium">
+                      {saveFeedback}
+                    </div>
+                  )}
+                </div>
+
+                {/* Selected Token Inspector */}
+                <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 p-4 sm:p-5 space-y-3">
+                  <h3 className="text-sm font-bold text-slate-900">Chi tiết từ đang chọn</h3>
+                  {syncedSelectedToken ? (
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="font-kanji text-2xl font-bold text-slate-900">
+                            {syncedSelectedToken.surface}
+                          </div>
+                          {syncedSelectedToken.reading && (
+                            <div className="text-sm font-kanji text-teal-800 font-semibold">
+                              {syncedSelectedToken.reading}
+                            </div>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            speakJapanese(syncedSelectedToken.surface, { rate: speechRate })
+                          }
+                          className="p-2 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 text-slate-600 hover:text-teal-700 cursor-pointer"
+                          title="Phát âm từ này"
+                        >
+                          <Volume2 className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
+                        {syncedSelectedToken.hanViet && (
+                          <span className="font-bold text-slate-800">
+                            {syncedSelectedToken.hanViet}
+                          </span>
+                        )}
+                        {syncedSelectedToken.partOfSpeech && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>{syncedSelectedToken.partOfSpeech}</span>
+                          </>
+                        )}
+                        <span aria-hidden="true">·</span>
+                        <span
+                          className={
+                            syncedSelectedToken.status === 'mastered'
+                              ? 'text-emerald-700 font-semibold'
+                              : syncedSelectedToken.status === 'learning'
+                              ? 'text-amber-700 font-semibold'
+                              : 'text-teal-800 font-semibold'
+                          }
+                        >
+                          {syncedSelectedToken.status === 'mastered'
+                            ? '✓ Đã thuộc'
+                            : syncedSelectedToken.status === 'learning'
+                            ? '◔ Đang ôn SRS'
+                            : '+ Chưa có trong kho'}
+                        </span>
+                      </div>
+
+                      {syncedSelectedToken.meaning && (
+                        <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                          {syncedSelectedToken.meaning}
+                        </p>
+                      )}
+
+                      {/* Sub-Kanji Inspection Buttons */}
+                      {syncedSelectedToken.kanjiChars.length > 0 && (
+                        <div className="pt-2 border-t border-slate-100 space-y-1.5">
+                          <div className="text-[11px] font-semibold text-slate-500">
+                            Bấm chữ Hán để xem nét vẽ &amp; bộ thủ:
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {syncedSelectedToken.kanjiChars.map((ch) => (
+                              <button
+                                key={ch}
+                                type="button"
+                                onClick={() =>
+                                  openKanjiPracticeModal(ch, syncedSelectedToken.kanjiChars)
+                                }
+                                className="w-9 h-9 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-400 font-kanji text-lg font-bold text-slate-900 hover:text-teal-800 cursor-pointer transition-colors"
+                              >
+                                {ch}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => handleSaveTokenToVocab(syncedSelectedToken)}
+                        className="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>
+                          {syncedSelectedToken.matchedVocabCardId
+                            ? 'Đã có trong Kho Từ vựng'
+                            : 'Lưu từ này vào Kho Từ vựng'}
+                        </span>
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      Chạm vào bất kỳ chữ Hán hoặc từ vựng nào trong bài đọc để xem cách đọc, âm
+                      Hán-Việt, tra thứ tự nét hoặc lưu nhanh vào thư mục ôn tập.
+                    </p>
+                  )}
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 shadow-xs p-12 text-center space-y-3">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-500 font-bold text-xl">
-            あA
-          </div>
-          <h3 className="font-bold text-slate-700 text-base">Chưa có văn bản tiếng Nhật</h3>
-          <p className="text-xs text-slate-500 max-w-md mx-auto">
-            Hãy nhập câu văn vào ô trên hoặc bấm vào nút bên dưới để chuyển sang ô nhập chính.
-          </p>
+            </div>
+          ) : (
+            <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 p-10 text-center space-y-2 text-slate-500">
+              <BookOpen className="w-10 h-10 text-slate-300 mx-auto" />
+              <p className="text-sm font-semibold text-slate-700">
+                Chọn một bài đọc mẫu phía trên hoặc dán đoạn văn tiếng Nhật để bắt đầu.
+              </p>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* TAB 2: INTERLEAVED ROMAJI HEPBURN VIEW */}
+      {activeTab === 'romaji' && (
+        <>
+          {inputText.trim() ? (
+            <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 p-4 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 text-xs text-slate-500">
+                <span className="font-bold text-slate-700 tabular-nums">
+                  Kết quả đọc xen dòng ({romajiPairs.length} câu / dòng):
+                </span>
+                <span>Chuẩn phiên âm Hepburn</span>
+              </div>
+
+              <div className="space-y-3">
+                {romajiPairs.map((pair, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3.5 sm:p-4 bg-gradient-to-r from-indigo-50/40 via-white to-teal-50/30 rounded-2xl border border-indigo-100/90 space-y-1.5 hover:border-indigo-300 transition-colors"
+                  >
+                    <div
+                      className={`font-kanji font-bold text-slate-900 flex items-start gap-2.5 ${
+                        fontSize === 'sm'
+                          ? 'text-sm'
+                          : fontSize === 'lg'
+                          ? 'text-lg'
+                          : 'text-base'
+                      }`}
+                    >
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-black bg-teal-100 text-teal-900 border border-teal-200 font-sans shrink-0 mt-0.5">
+                        JP
+                      </span>
+                      <span className="select-text leading-relaxed">{pair.japanese}</span>
+                    </div>
+
+                    <div
+                      className={`font-mono font-medium text-indigo-900 flex items-start gap-2.5 pl-0.5 ${
+                        fontSize === 'sm'
+                          ? 'text-xs'
+                          : fontSize === 'lg'
+                          ? 'text-base'
+                          : 'text-sm'
+                      }`}
+                    >
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-900 border border-indigo-200 font-sans shrink-0 mt-0.5">
+                        ROMAJI
+                      </span>
+                      <span className="select-text leading-relaxed">{pair.romaji}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 p-10 text-center space-y-2 text-slate-400">
+              <Languages className="w-10 h-10 text-slate-300 mx-auto" />
+              <p className="text-sm font-medium text-slate-500">
+                Chưa có văn bản nào được nhập để chuyển sang Romaji.
+              </p>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Quick Action Bar to Translate or Kanji View */}
+      {inputText.trim() && (
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
-            onClick={() => navigate('/input')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs cursor-pointer"
+            onClick={() => navigate('/translate')}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl cursor-pointer transition-colors"
           >
-            <span>Đến trang Nhập văn bản</span>
-            <ArrowRight className="w-4 h-4" />
+            <span>Dịch &amp; Phân tích ngữ pháp AI</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/kanji')}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl cursor-pointer transition-colors"
+          >
+            <span>Mở Bảng Nét Vẽ Kanji</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
       )}

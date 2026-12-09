@@ -44,7 +44,7 @@ export interface VocabFolder {
   updatedAt: number;
 }
 
-export type VocabPracticeMode = 'flashcard' | 'quiz' | 'fill' | 'cloze';
+export type VocabPracticeMode = 'flashcard' | 'quiz' | 'fill' | 'cloze' | 'dictation';
 
 export interface VocabDeckExportBundle {
   schemaVersion: 1;

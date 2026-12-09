@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Eye,
+  Headphones,
   HelpCircle,
   Layers,
   PenLine,
@@ -35,7 +36,7 @@ import {
   useVocab,
 } from '../../context/VocabContext';
 import { useKanji } from '../../context/KanjiContext';
-import { speakJapanese } from '../../utils/speech';
+import { speakJapanese, stopJapaneseSpeech } from '../../utils/speech';
 import { previewNextIntervals } from '../../utils/srsAlgorithm';
 import {
   recordVocabMistake,
@@ -66,6 +67,7 @@ interface VocabPracticeSessionProps {
 
 type QuizDirection = 'word-to-meaning' | 'meaning-to-word' | 'reading-to-word';
 type ClozeSubMode = 'mixed' | 'word' | 'sentence';
+type DictationScope = 'word' | 'sentence';
 
 interface QuizOption {
   id: string;
@@ -79,7 +81,14 @@ const MODE_LABELS: Array<{ id: VocabPracticeMode; label: string }> = [
   { id: 'quiz', label: 'Quiz' },
   { id: 'fill', label: 'Điền chỗ trống' },
   { id: 'cloze', label: 'Cloze Anki' },
+  { id: 'dictation', label: 'Nghe chép' },
 ];
+
+function normalizeDictationComparison(text: string): string {
+  return normalizeVocabText(text)
+    .replace(/[。、．，.!！?？「」『』（）()・\s]/g, '')
+    .trim();
+}
 
 function getFrontWordSizeClass(word: string): string {
   const len = Array.from(word || '').length;
@@ -153,6 +162,17 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   const [clozeResult, setClozeResult] = useState<'correct' | 'wrong' | null>(null);
   const [sentenceClozeRevealed, setSentenceClozeRevealed] = useState(false);
   const [showClozeReadingHint, setShowClozeReadingHint] = useState(false);
+
+  // Dictation state
+  const [dictationScope, setDictationScope] = useState<DictationScope>('word');
+  const [dictationRate, setDictationRate] = useState<number>(0.85);
+  const [dictationAutoPlay, setDictationAutoPlay] = useState<boolean>(true);
+  const [dictationInput, setDictationInput] = useState('');
+  const [dictationChecked, setDictationChecked] = useState<'correct' | 'wrong' | null>(null);
+  const [showDictationMeaningHint, setShowDictationMeaningHint] = useState(false);
+  const [showDictationFirstCharHint, setShowDictationFirstCharHint] = useState(false);
+  const [isDictationSpeaking, setIsDictationSpeaking] = useState(false);
+
   const [lastGradedBanner, setLastGradedBanner] = useState<{
     cardId: string;
     rating: SrsRating;
@@ -199,6 +219,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   lastGradedBannerRef.current = lastGradedBanner;
 
   const resetCardInteractionState = useCallback(() => {
+    stopJapaneseSpeech();
     setIsFlipped(false);
     setShowReverseHint(false);
     setSelectedOptionId(null);
@@ -211,10 +232,16 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     setClozeResult(null);
     setSentenceClozeRevealed(false);
     setShowClozeReadingHint(false);
+    setDictationInput('');
+    setDictationChecked(null);
+    setShowDictationMeaningHint(false);
+    setShowDictationFirstCharHint(false);
+    setIsDictationSpeaking(false);
     setLastGradedBanner(null);
   }, []);
 
   const handleModeSwitch = (nextMode: VocabPracticeMode) => {
+    stopJapaneseSpeech();
     setMode(nextMode);
     setCurrentIndex(0);
     setIsFinished(false);
@@ -501,11 +528,107 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     recordOutcome(currentCard.id, isCorrect, 'cloze');
   };
 
+  const dictationSentenceExample = useMemo(() => {
+    if (!currentCard || currentCard.examples.length === 0) return null;
+    const found = currentCard.examples.find((ex) => stripAnkiClozeTags(ex.jp).trim().length > 0);
+    return found || null;
+  }, [currentCard]);
+
+  const effectiveDictationScope: DictationScope =
+    dictationScope === 'sentence' && dictationSentenceExample ? 'sentence' : 'word';
+
+  const dictationSpeechText = useMemo(() => {
+    if (!currentCard) return '';
+    if (effectiveDictationScope === 'sentence' && dictationSentenceExample) {
+      return stripAnkiClozeTags(dictationSentenceExample.jp);
+    }
+    return currentCard.reading || currentCard.word;
+  }, [currentCard, effectiveDictationScope, dictationSentenceExample]);
+
+  const dictationExpectedAnswer = useMemo(() => {
+    if (!currentCard) return '';
+    if (effectiveDictationScope === 'sentence' && dictationSentenceExample) {
+      return stripAnkiClozeTags(dictationSentenceExample.jp);
+    }
+    return currentCard.word;
+  }, [currentCard, effectiveDictationScope, dictationSentenceExample]);
+
+  const playDictationAudio = useCallback(
+    (overrideRate?: number) => {
+      if (!dictationSpeechText) return;
+      speakJapanese(dictationSpeechText, {
+        rate: overrideRate ?? dictationRate,
+        onStart: () => setIsDictationSpeaking(true),
+        onEnd: () => setIsDictationSpeaking(false),
+        onError: () => setIsDictationSpeaking(false),
+      });
+    },
+    [dictationSpeechText, dictationRate]
+  );
+
+  useEffect(() => {
+    if (
+      mode !== 'dictation' ||
+      isFinished ||
+      !currentCard ||
+      !dictationAutoPlay ||
+      dictationChecked !== null
+    ) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      playDictationAudio();
+    }, 150);
+    return () => {
+      window.clearTimeout(timer);
+      stopJapaneseSpeech();
+      setIsDictationSpeaking(false);
+    };
+  }, [
+    mode,
+    isFinished,
+    currentCard?.id,
+    effectiveDictationScope,
+    dictationAutoPlay,
+    dictationChecked,
+    playDictationAudio,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      stopJapaneseSpeech();
+    };
+  }, []);
+
+  const handleCheckDictation = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!currentCard || dictationChecked !== null) return;
+    const normInput = normalizeDictationComparison(dictationInput);
+    if (!normInput) return;
+
+    const validTargets = new Set<string>();
+    if (effectiveDictationScope === 'sentence' && dictationSentenceExample) {
+      const cleanSentence = stripAnkiClozeTags(dictationSentenceExample.jp);
+      if (cleanSentence) validTargets.add(normalizeDictationComparison(cleanSentence));
+      if (dictationSentenceExample.kana) {
+        validTargets.add(normalizeDictationComparison(dictationSentenceExample.kana));
+      }
+    } else {
+      if (currentCard.word) validTargets.add(normalizeDictationComparison(currentCard.word));
+      if (currentCard.reading) validTargets.add(normalizeDictationComparison(currentCard.reading));
+    }
+
+    const isCorrect = validTargets.has(normInput);
+    setDictationChecked(isCorrect ? 'correct' : 'wrong');
+    recordOutcome(currentCard.id, isCorrect, 'dictation');
+  };
+
   // Keyboard shortcuts (defer to stacked Kanji modal when open)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (inspectedKanji) return;
       if (e.key === 'Escape') {
+        stopJapaneseSpeech();
         onExit();
         return;
       }
@@ -547,6 +670,14 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
           e.preventDefault();
           setSentenceClozeRevealed(true);
         }
+      } else if (mode === 'dictation' && !isTyping) {
+        if (e.key === 'Enter' && dictationChecked !== null) {
+          e.preventDefault();
+          goNext();
+        } else if (e.key === 'r' || e.key === 'R') {
+          e.preventDefault();
+          playDictationAudio();
+        }
       }
     };
 
@@ -570,6 +701,8 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     resetCardInteractionState,
     effectiveClozeKind,
     sentenceClozeRevealed,
+    dictationChecked,
+    playDictationAudio,
   ]);
 
   const handleRestartMissed = () => {
@@ -2134,6 +2267,282 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                     >
                       Bỏ qua từ này
                     </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* MODE 5: NGHE CHÉP TỪ VỰNG / CÂU VÍ DỤ (DICTATION) */}
+            {mode === 'dictation' && (
+              <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="inline-flex p-1 bg-slate-100 rounded-xl gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDictationScope('word');
+                          resetCardInteractionState();
+                        }}
+                        className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg cursor-pointer whitespace-nowrap ${
+                          effectiveDictationScope === 'word'
+                            ? 'bg-white text-teal-800 shadow-2xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        Nghe từ vựng
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!dictationSentenceExample}
+                        onClick={() => {
+                          setDictationScope('sentence');
+                          resetCardInteractionState();
+                        }}
+                        title={
+                          dictationSentenceExample
+                            ? 'Nghe và chép lại câu ví dụ của thẻ'
+                            : 'Thẻ này chưa có câu ví dụ'
+                        }
+                        className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap ${
+                          effectiveDictationScope === 'sentence'
+                            ? 'bg-white text-teal-800 shadow-2xs cursor-pointer'
+                            : dictationSentenceExample
+                            ? 'text-slate-600 hover:text-slate-900 cursor-pointer'
+                            : 'text-slate-400 opacity-60 cursor-not-allowed'
+                        }`}
+                      >
+                        Nghe câu ví dụ
+                      </button>
+                    </div>
+
+                    <div className="inline-flex p-1 bg-slate-100 rounded-xl gap-1">
+                      {(
+                        [
+                          { rate: 0.75, label: '0.75x' },
+                          { rate: 0.85, label: '0.85x' },
+                          { rate: 1.0, label: '1.0x' },
+                        ] as const
+                      ).map((r) => (
+                        <button
+                          key={r.rate}
+                          type="button"
+                          onClick={() => setDictationRate(r.rate)}
+                          className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg tabular-nums cursor-pointer whitespace-nowrap ${
+                            dictationRate === r.rate
+                              ? 'bg-white text-teal-800 shadow-2xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          {r.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={dictationAutoPlay}
+                      onChange={(e) => setDictationAutoPlay(e.target.checked)}
+                      className="rounded border-slate-300 text-teal-700"
+                    />
+                    <span>Tự động phát âm</span>
+                  </label>
+                </div>
+
+                {/* Audio Prompt Stage */}
+                <div className="p-5 sm:p-6 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-4">
+                  <div className="text-xs text-slate-500">
+                    {effectiveDictationScope === 'sentence'
+                      ? 'Nghe câu tiếng Nhật và chép lại chính xác nội dung bạn nghe được:'
+                      : 'Nghe phát âm và gõ lại từ tiếng Nhật (Kanji hoặc Kana):'}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => playDictationAudio()}
+                      className={`px-5 py-3 rounded-xl text-sm font-bold text-white transition-colors inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shadow-xs ${
+                        isDictationSpeaking
+                          ? 'bg-teal-600 hover:bg-teal-700'
+                          : 'bg-teal-700 hover:bg-teal-800'
+                      }`}
+                    >
+                      <Headphones className="w-4 h-4" />
+                      <span>
+                        {isDictationSpeaking
+                          ? 'Đang phát âm...'
+                          : `Nghe lại (${dictationRate.toFixed(2).replace(/0$/, '')}x)`}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => playDictationAudio(0.7)}
+                      className="px-4 py-3 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    >
+                      <Volume2 className="w-4 h-4 text-teal-700" />
+                      <span>Nghe thật chậm (0.7x)</span>
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setShowDictationMeaningHint((v) => !v)}
+                      className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer"
+                    >
+                      {showDictationMeaningHint ? 'Ẩn gợi ý nghĩa' : 'Gợi ý nghĩa tiếng Việt'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowDictationFirstCharHint((v) => !v)}
+                      className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer"
+                    >
+                      {showDictationFirstCharHint ? 'Ẩn gợi ý ký tự' : 'Gợi ý chữ đầu'}
+                    </button>
+                  </div>
+
+                  {(showDictationMeaningHint || showDictationFirstCharHint) && (
+                    <div className="mx-auto max-w-xl px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1 text-left">
+                      {showDictationMeaningHint && (
+                        <div>
+                          Nghĩa:{' '}
+                          <strong className="text-slate-900">
+                            {effectiveDictationScope === 'sentence' && dictationSentenceExample
+                              ? dictationSentenceExample.vi
+                              : currentCard.meaning}
+                          </strong>
+                          {currentCard.partOfSpeech ? ` · ${currentCard.partOfSpeech}` : ''}
+                        </div>
+                      )}
+                      {showDictationFirstCharHint && (
+                        <div className="tabular-nums">
+                          Gợi ý mở đầu:{' '}
+                          <strong className="font-kanji">
+                            {Array.from(dictationExpectedAnswer).slice(0, effectiveDictationScope === 'sentence' ? 3 : 1).join('')}…
+                          </strong>{' '}
+                          <span className="text-slate-600">
+                            (Độ dài ~{Array.from(dictationExpectedAnswer).length} ký tự
+                            {effectiveDictationScope === 'word' && currentCard.reading
+                              ? ` · Kana ${Array.from(currentCard.reading).length} chữ`
+                              : ''}
+                            )
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <form onSubmit={handleCheckDictation} className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={dictationInput}
+                    disabled={dictationChecked !== null}
+                    onChange={(e) => setDictationInput(e.target.value)}
+                    placeholder={
+                      effectiveDictationScope === 'sentence'
+                        ? 'Gõ lại câu tiếng Nhật bạn nghe được...'
+                        : 'Gõ từ tiếng Nhật (Kanji hoặc Kana)...'
+                    }
+                    className="flex-1 h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm font-kanji font-semibold focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 disabled:bg-slate-100"
+                    autoFocus
+                  />
+                  {dictationChecked === null ? (
+                    <button
+                      type="submit"
+                      disabled={!dictationInput.trim()}
+                      className="px-5 h-11 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 rounded-xl cursor-pointer whitespace-nowrap"
+                    >
+                      Kiểm tra
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={goNext}
+                      className="px-5 h-11 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    >
+                      <span>Tiếp theo (Enter)</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </form>
+
+                {dictationChecked !== null && (
+                  <div className="space-y-2.5">
+                    <div
+                      className={`p-4 rounded-xl border text-xs space-y-2 ${
+                        dictationChecked === 'correct'
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                          : 'bg-rose-50 border-rose-200 text-rose-900'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-2 min-w-0">
+                          {dictationChecked === 'correct' ? (
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                          ) : (
+                            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                          )}
+                          <div className="space-y-1 min-w-0">
+                            <div className="font-bold">
+                              {dictationChecked === 'correct'
+                                ? 'Chính xác! Bạn nghe chuẩn rồi.'
+                                : 'Chưa khớp. Hãy đối chiếu lại đáp án:'}
+                            </div>
+                            <div className="text-sm font-kanji font-bold text-slate-900">
+                              <InteractiveKanjiText
+                                text={dictationExpectedAnswer}
+                                stripCloze={false}
+                                kanjiClassName="hover:text-teal-800 hover:bg-white/70 rounded px-0.5 transition-colors cursor-pointer underline decoration-current/60 underline-offset-2"
+                              />
+                            </div>
+                            {effectiveDictationScope === 'word' ? (
+                              <div className="text-slate-700">
+                                {currentCard.reading && (
+                                  <span className="font-kanji font-semibold text-teal-800 mr-1.5">
+                                    {currentCard.reading}
+                                  </span>
+                                )}
+                                <span>· {currentCard.meaning}</span>
+                              </div>
+                            ) : dictationSentenceExample ? (
+                              <div className="text-slate-700 space-y-0.5">
+                                {dictationSentenceExample.kana && (
+                                  <div className="font-kanji text-teal-800 font-semibold">
+                                    {dictationSentenceExample.kana}
+                                  </div>
+                                )}
+                                <div>{dictationSentenceExample.vi}</div>
+                              </div>
+                            ) : null}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => playDictationAudio()}
+                          className="p-2 rounded-lg bg-white/80 hover:bg-white text-slate-700 cursor-pointer shrink-0"
+                          title="Nghe lại"
+                        >
+                          <Volume2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {renderSrsGradedBanner(currentCard.id)}
+
+                    <KanjiBreakdownStrip
+                      text={
+                        effectiveDictationScope === 'sentence' && dictationSentenceExample
+                          ? stripAnkiClozeTags(dictationSentenceExample.jp)
+                          : currentCard.word
+                      }
+                      compact
+                      label="Phân tích Kanji (bấm để tra cứu):"
+                    />
                   </div>
                 )}
               </div>

@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
+  Camera,
   Check,
   CheckCircle2,
   Copy,
@@ -22,6 +23,7 @@ import {
 } from '../../utils/vocabParser';
 import type { CardStudyMode } from '../../types/deck';
 import { CardStudyModeSelector } from '../CardStudyModeSelector';
+import { TextbookScanPanel } from './TextbookScanPanel';
 
 interface VocabBatchImportModalProps {
   isOpen: boolean;
@@ -30,7 +32,7 @@ interface VocabBatchImportModalProps {
   onClose: () => void;
 }
 
-type ImportTab = 'json' | 'text' | 'kanji';
+type ImportTab = 'json' | 'text' | 'kanji' | 'scan';
 
 const SAMPLE_QUICK_VOCAB_TEXT = `図書館 | としょかん | Thư viện | 週末は図書館で勉強します。 | Cuối tuần tôi học ở thư viện.
 新幹線 | しんかんせん | Tàu cao tốc Shinkansen | 新幹線で京都へ行きます。 | Tôi đi Kyoto bằng tàu Shinkansen.
@@ -238,7 +240,7 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
 
         {/* Mode Tabs */}
         <div className="shrink-0 px-5 pt-3 pb-2 bg-slate-50 border-b border-slate-200">
-          <div className="grid grid-cols-3 p-1 bg-slate-200/70 rounded-xl gap-1">
+          <div className="grid grid-cols-2 sm:grid-cols-4 p-1 bg-slate-200/70 rounded-xl gap-1">
             <button
               type="button"
               onClick={() => {
@@ -284,18 +286,35 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
               <FolderKanban className="w-3.5 h-3.5 shrink-0" />
               <span>Lấy từ Kanji</span>
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('scan');
+                setFeedback(null);
+              }}
+              className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                activeTab === 'scan'
+                  ? 'bg-white text-indigo-800 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Camera className="w-3.5 h-3.5 shrink-0" />
+              <span>Chụp trang sách AI</span>
+            </button>
           </div>
         </div>
 
         {/* Body */}
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-4">
-          <div className="pb-2.5 border-b border-slate-100">
-            <CardStudyModeSelector
-              value={defaultCardMode}
-              onChange={setDefaultCardMode}
-              label="Kiểu thẻ từ nhập vào"
-            />
-          </div>
+          {activeTab !== 'scan' && (
+            <div className="pb-2.5 border-b border-slate-100">
+              <CardStudyModeSelector
+                value={defaultCardMode}
+                onChange={setDefaultCardMode}
+                label="Kiểu thẻ từ nhập vào"
+              />
+            </div>
+          )}
 
           {activeTab === 'json' && (
             <>
@@ -448,8 +467,16 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
             </div>
           )}
 
+          {activeTab === 'scan' && (
+            <TextbookScanPanel
+              isActive={isOpen && activeTab === 'scan'}
+              targetFolderId={folderId}
+              targetFolderName={folderName}
+            />
+          )}
+
           {/* Live Validation & Preview */}
-          {activeTab !== 'kanji' && parsed.errors.length > 0 && (
+          {(activeTab === 'json' || activeTab === 'text') && parsed.errors.length > 0 && (
             <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-1">
               <div className="font-bold flex items-center gap-1.5">
                 <AlertCircle className="w-4 h-4 shrink-0" />
@@ -463,7 +490,7 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
             </div>
           )}
 
-          {activeTab !== 'kanji' && parsed.items.length > 0 && (
+          {(activeTab === 'json' || activeTab === 'text') && parsed.items.length > 0 && (
             <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-700 tabular-nums">
                 <span>
@@ -537,21 +564,23 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
           >
             Đóng
           </button>
-          <button
-            type="button"
-            onClick={handleSubmit}
-            className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <Copy className="w-3.5 h-3.5 hidden" />
-            <ListPlus className="w-3.5 h-3.5" />
-            <span>
-              {activeTab === 'kanji'
-                ? 'Sao chép sang Từ vựng'
-                : parsed.items.length > 0
-                ? `Nhập ${parsed.items.length} từ vựng`
-                : 'Nhập dữ liệu'}
-            </span>
-          </button>
+          {activeTab !== 'scan' && (
+            <button
+              type="button"
+              onClick={handleSubmit}
+              className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Copy className="w-3.5 h-3.5 hidden" />
+              <ListPlus className="w-3.5 h-3.5" />
+              <span>
+                {activeTab === 'kanji'
+                  ? 'Sao chép sang Từ vựng'
+                  : parsed.items.length > 0
+                  ? `Nhập ${parsed.items.length} từ vựng`
+                  : 'Nhập dữ liệu'}
+              </span>
+            </button>
+          )}
         </div>
       </div>
     </div>

@@ -9,10 +9,12 @@ import {
   Search,
   FileText,
   RefreshCw,
-  AlertCircle
+  AlertCircle,
+  Sparkles,
 } from 'lucide-react';
 import { createWorker } from 'tesseract.js';
 import { SINO_VIETNAMESE_MAP } from '../data/kanjiDictionary';
+import { TextbookScanPanel } from './vocab/TextbookScanPanel';
 
 interface KanjiScannerModalProps {
   isOpen: boolean;
@@ -36,6 +38,7 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
   onApplyToSearch,
   onInspectKanji,
 }) => {
+  const [scannerMode, setScannerMode] = useState<'kanji-ocr' | 'textbook-vocab'>('kanji-ocr');
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState<boolean>(false);
   const [scanProgress, setScanProgress] = useState<number>(0);
@@ -234,9 +237,9 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
     }
   };
 
-  // Clipboard paste listener (Ctrl+V)
+  // Clipboard paste listener (Ctrl+V) for Kanji OCR mode
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || scannerMode !== 'kanji-ocr') return;
 
     const handlePaste = (e: ClipboardEvent) => {
       const items = e.clipboardData?.items;
@@ -263,7 +266,7 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
     return () => {
       window.removeEventListener('paste', handlePaste);
     };
-  }, [isOpen, processImage]);
+  }, [isOpen, scannerMode, processImage]);
 
   if (!isOpen) return null;
 
@@ -278,37 +281,73 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
     >
       <div className="bg-white w-full max-w-2xl rounded-xl sm:rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-100 bg-slate-50/70">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-teal-600 text-white rounded-xl shadow-xs">
-              <Camera className="w-5 h-5" />
+        <div className="px-5 sm:px-6 py-4 border-b border-slate-100 bg-slate-50/70 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 bg-teal-600 text-white rounded-xl shadow-xs">
+                <Camera className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base sm:text-lg font-bold text-slate-800">
+                  {scannerMode === 'kanji-ocr'
+                    ? 'Quét ảnh trích xuất Kanji (OCR)'
+                    : 'Chụp trang sách thành Bộ thẻ AI'}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Tải ảnh lên hoặc bấm{' '}
+                  <kbd className="px-1.5 py-0.5 bg-slate-200 text-slate-700 rounded text-[10px] font-mono">
+                    Ctrl+V
+                  </kbd>{' '}
+                  để dán ảnh chụp màn hình
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-1.5">
-                Quét ảnh trích xuất Kanji (OCR)
-                <span className="text-[10px] bg-teal-100 text-teal-800 font-bold px-2 py-0.5 rounded-full uppercase">
-                  Tự động
-                </span>
-              </h3>
-              <p className="text-xs text-slate-500">
-                Tải ảnh lên hoặc bấm <kbd className="px-1.5 py-0.5 bg-slate-200 text-slate-700 rounded text-[10px] font-mono">Ctrl+V</kbd> để dán ảnh chụp màn hình
-              </p>
-            </div>
+
+            <button
+              onClick={onClose}
+              className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+              title="Đóng cửa sổ"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
 
-          <button
-            onClick={onClose}
-            className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
-            title="Đóng cửa sổ"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="grid grid-cols-2 p-1 bg-slate-200/70 rounded-xl gap-1">
+            <button
+              type="button"
+              onClick={() => setScannerMode('kanji-ocr')}
+              className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                scannerMode === 'kanji-ocr'
+                  ? 'bg-white text-teal-800 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Camera className="w-3.5 h-3.5 shrink-0" />
+              <span>Tách Kanji Offline</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setScannerMode('textbook-vocab')}
+              className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                scannerMode === 'textbook-vocab'
+                  ? 'bg-white text-indigo-800 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span>Trang sách ra Bộ thẻ AI</span>
+            </button>
+          </div>
         </div>
 
         {/* Content Body */}
         <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
-          {/* Upload Dropzone */}
-          <div
+          {scannerMode === 'textbook-vocab' ? (
+            <TextbookScanPanel isActive={isOpen && scannerMode === 'textbook-vocab'} />
+          ) : (
+            <>
+              {/* Upload Dropzone */}
+              <div
             onDragOver={(e) => e.preventDefault()}
             onDrop={handleDrop}
             onClick={() => fileInputRef.current?.click()}
@@ -459,6 +498,8 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
                 </button>
               </div>
             </div>
+          )}
+            </>
           )}
         </div>
       </div>

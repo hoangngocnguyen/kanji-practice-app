@@ -254,10 +254,10 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       items: [
         {
           to: '/romaji',
-          label: 'Phiên âm Romaji',
+          label: 'Đọc hiểu & Romaji',
           icon: BookOpen,
           badge: null,
-          desc: 'Đọc câu xen dòng chuẩn Hepburn',
+          desc: 'Đọc đồng bộ SRS, ẩn Furigana & Romaji',
         },
         {
           to: '/translate',
