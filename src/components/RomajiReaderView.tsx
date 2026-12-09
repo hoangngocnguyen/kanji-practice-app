@@ -26,6 +26,8 @@ import {
   ReaderToken,
   tokenizeJapaneseForSrsReader,
 } from '../utils/srsReader';
+import { extractUniqueHanChars, isHanKanjiChar } from '../utils/vocabKanjiUtils';
+import { InteractiveKanjiText } from './vocab/InteractiveKanjiText';
 
 type ReaderTab = 'srs-reader' | 'romaji';
 const PLAYBACK_RATES = [0.75, 0.85, 1.0, 1.2] as const;
@@ -91,6 +93,11 @@ export const RomajiReaderView: React.FC = () => {
   const readerStats = useMemo(
     () => computeSrsReaderStats(readerSentences),
     [readerSentences]
+  );
+
+  const passageKanjiChars = useMemo(
+    () => extractUniqueHanChars(inputText),
+    [inputText]
   );
 
   // Keep selectedToken synced if user saves it into Vocab folder
@@ -197,52 +204,52 @@ export const RomajiReaderView: React.FC = () => {
 
   const readerFontClass =
     fontSize === 'sm'
-      ? 'text-base leading-[2.35]'
+      ? 'text-base leading-[2.05]'
       : fontSize === 'lg'
-      ? 'text-xl sm:text-2xl leading-[2.55]'
-      : 'text-lg leading-[2.45]';
+      ? 'text-xl sm:text-2xl leading-[2.2]'
+      : 'text-lg leading-[2.15]';
 
   return (
-    <div className="space-y-5 animate-in fade-in duration-200">
+    <div className="space-y-4 animate-in fade-in duration-200">
       {/* Header Banner with Mode Switcher */}
-      <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 p-5 sm:p-6 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-teal-700 shrink-0" />
-              <span>
+      <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 px-4 py-3.5 sm:px-5 sm:py-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+              <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 text-teal-700 shrink-0" />
+              <span className="truncate">
                 {activeTab === 'srs-reader'
-                  ? 'Trình đọc hiểu đồng bộ SRS'
+                  ? 'Đọc hiểu tiếng Nhật'
                   : 'Phiên âm Romaji chuẩn Hepburn'}
               </span>
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500">
+            <p className="text-xs text-slate-500 leading-snug">
               {activeTab === 'srs-reader'
-                ? 'Tự động đối chiếu mức độ thuộc từ kho SRS của bạn, ẩn Furigana từ đã vững và lưu nhanh từ mới.'
-                : 'Đọc đoạn văn tiếng Nhật xen kẽ dòng phiên âm Latinh chuẩn Hepburn, phân tách từ ngữ trực quan.'}
+                ? 'Ẩn Furigana theo từ đã thuộc, nghe phát âm từng câu và tra nét Kanji trực tiếp.'
+                : 'Đọc đoạn văn tiếng Nhật xen kẽ dòng phiên âm Latinh chuẩn Hepburn.'}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
             {/* Primary Tab Switcher */}
-            <div className="inline-flex p-1 bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold">
+            <div className="inline-flex p-0.5 bg-slate-100 border border-slate-200 rounded-lg text-xs font-semibold">
               <button
                 type="button"
                 onClick={() => handleTabChange('srs-reader')}
-                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   activeTab === 'srs-reader'
-                    ? 'bg-white text-teal-800 shadow-2xs font-bold'
+                    ? 'bg-teal-700 text-white shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                Đọc hiểu SRS
+                Đọc hiểu
               </button>
               <button
                 type="button"
                 onClick={() => handleTabChange('romaji')}
-                className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   activeTab === 'romaji'
-                    ? 'bg-white text-indigo-900 shadow-2xs font-bold'
+                    ? 'bg-indigo-700 text-white shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -251,13 +258,16 @@ export const RomajiReaderView: React.FC = () => {
             </div>
 
             {/* Font Size Picker */}
-            <div className="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
+            <div
+              className="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[11px] font-semibold"
+              aria-label="Cỡ chữ bài đọc"
+            >
               {(['sm', 'md', 'lg'] as const).map((sz) => (
                 <button
                   key={sz}
                   type="button"
                   onClick={() => setFontSize(sz)}
-                  className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`px-2 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     fontSize === sz
                       ? 'bg-white text-slate-900 shadow-2xs font-bold'
                       : 'text-slate-600 hover:text-slate-900'
@@ -272,14 +282,14 @@ export const RomajiReaderView: React.FC = () => {
               <button
                 type="button"
                 onClick={handleCopyRomaji}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 {copied ? (
                   <Check className="w-3.5 h-3.5 text-emerald-600" />
                 ) : (
                   <Copy className="w-3.5 h-3.5" />
                 )}
-                <span>{copied ? 'Đã sao chép' : 'Sao chép Romaji'}</span>
+                <span>{copied ? 'Đã sao chép' : 'Sao chép'}</span>
               </button>
             )}
           </div>
@@ -390,7 +400,7 @@ export const RomajiReaderView: React.FC = () => {
                     </span>
                   </div>
                   <span className="text-[11px] text-slate-500">
-                    Chạm vào từ để xem nghĩa hoặc tra chữ Kanji
+                    Bấm chữ Kanji để mở bảng luyện nét · Chạm phần chữ đọc để xem nghĩa
                   </span>
                 </div>
 
@@ -448,33 +458,61 @@ export const RomajiReaderView: React.FC = () => {
                                   : 'underline decoration-solid decoration-teal-600 underline-offset-4 hover:bg-teal-50 font-semibold';
 
                               return (
-                                <button
+                                <span
                                   key={tok.id}
-                                  type="button"
                                   onClick={() => {
                                     setSelectedToken(tok);
                                     setPeekTokenId((prev) => (prev === tok.id ? null : tok.id));
                                   }}
-                                  className={`inline-block mx-0.5 px-1 rounded transition-colors cursor-pointer align-baseline ${underlineClass} ${
+                                  className={`inline-block mx-0.5 px-1 rounded leading-[1.15] transition-colors cursor-pointer align-baseline ${underlineClass} ${
                                     isSelected ? 'ring-2 ring-teal-600 bg-teal-50/80' : ''
                                   }`}
                                   title={`${tok.surface}${tok.reading ? ` (${tok.reading})` : ''}${
                                     tok.meaning ? ` — ${tok.meaning}` : ''
                                   }`}
                                 >
-                                  <ruby className="ruby-align-center">
-                                    <span>{tok.surface}</span>
+                                  <ruby className="ruby-align-center leading-[1.15]">
+                                    <span className="leading-[1.15]">
+                                      {Array.from(tok.surface).map((ch, charIdx) =>
+                                        isHanKanjiChar(ch) ? (
+                                          <button
+                                            key={`${tok.id}-${charIdx}-${ch}`}
+                                            type="button"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              setSelectedToken(tok);
+                                              setPeekTokenId(tok.id);
+                                              openKanjiPracticeModal(
+                                                ch,
+                                                passageKanjiChars.length > 0
+                                                  ? passageKanjiChars
+                                                  : tok.kanjiChars
+                                              );
+                                            }}
+                                            title={`Bấm để xem nét vẽ & luyện chữ ${ch}`}
+                                            aria-label={`Luyện nét chữ Kanji ${ch}`}
+                                            className="inline font-kanji text-[length:inherit] leading-[1.15] [font-weight:inherit] hover:text-teal-700 hover:bg-teal-100/70 rounded px-[1px] transition-colors cursor-pointer"
+                                          >
+                                            {ch}
+                                          </button>
+                                        ) : (
+                                          <React.Fragment key={`${tok.id}-${charIdx}`}>
+                                            {ch}
+                                          </React.Fragment>
+                                        )
+                                      )}
+                                    </span>
                                     {showFurigana ? (
-                                      <rt className="text-[0.52em] font-normal text-slate-500 select-none pb-0.5">
+                                      <rt className="text-[0.52em] leading-none font-normal text-slate-500 select-none">
                                         {tok.reading}
                                       </rt>
                                     ) : (
-                                      <rt className="text-[0.52em] opacity-0 select-none" aria-hidden="true">
+                                      <rt className="text-[0.52em] leading-none opacity-0 select-none" aria-hidden="true">
                                         {tok.reading || ' '}
                                       </rt>
                                     )}
                                   </ruby>
-                                </button>
+                                </span>
                               );
                             })}
                           </div>
@@ -815,7 +853,13 @@ export const RomajiReaderView: React.FC = () => {
                       <span className="px-1.5 py-0.5 rounded text-[10px] font-black bg-teal-100 text-teal-900 border border-teal-200 font-sans shrink-0 mt-0.5">
                         JP
                       </span>
-                      <span className="select-text leading-relaxed">{pair.japanese}</span>
+                      <span className="select-text leading-relaxed">
+                        <InteractiveKanjiText
+                          text={pair.japanese}
+                          stripCloze={false}
+                          contextCharsOverride={passageKanjiChars}
+                        />
+                      </span>
                     </div>
 
                     <div
