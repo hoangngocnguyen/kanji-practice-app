@@ -47,6 +47,7 @@ import { FolderTreeExplorer } from './FolderTreeExplorer';
 import { FolderKanjiTable } from './FolderKanjiTable';
 import { UserAvatar } from './UserAvatar';
 import { InteractiveKanjiText } from './vocab/InteractiveKanjiText';
+import { useSelectionSafePointer } from '../utils/selectionInteraction';
 
 interface GuestCard {
   id: string;
@@ -137,6 +138,7 @@ export const PublicShareView: React.FC = () => {
   const [practiceScope, setPracticeScope] = useState<PracticeScope | null>(null);
   const [cardIndex, setCardIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
+  const cardPointer = useSelectionSafePointer();
 
   useEffect(() => {
     let active = true;
@@ -639,8 +641,13 @@ export const PublicShareView: React.FC = () => {
         </div>
 
         <div
-          onClick={() => setIsFlipped((f) => !f)}
-          className="bg-white rounded-2xl border border-slate-200 shadow-sm min-h-[300px] p-6 sm:p-8 flex flex-col justify-between cursor-pointer select-none"
+          onPointerDown={cardPointer.onPointerDown}
+          onPointerCancel={cardPointer.onPointerCancel}
+          onClick={(e) => {
+            if (cardPointer.shouldSuppressClick(e)) return;
+            setIsFlipped((f) => !f);
+          }}
+          className="bg-white rounded-2xl border border-slate-200 shadow-sm min-h-[300px] p-6 sm:p-8 flex flex-col justify-between cursor-pointer select-text selection:bg-teal-100 selection:text-teal-950"
         >
           <div className="flex items-center justify-between text-xs text-slate-500">
             <span className="font-semibold text-teal-800">
@@ -669,7 +676,9 @@ export const PublicShareView: React.FC = () => {
               <div className="font-kanji font-black text-5xl sm:text-6xl text-slate-900">
                 {current.front}
               </div>
-              <p className="text-xs text-slate-400">Nhấn vào thẻ hoặc phím Space để xem đáp án</p>
+              <p className="text-xs text-slate-400 select-none">
+                Nhấn vào thẻ hoặc phím Space để xem đáp án
+              </p>
             </div>
           ) : (
             <div className="py-6 text-center space-y-3">
@@ -694,7 +703,7 @@ export const PublicShareView: React.FC = () => {
             </div>
           )}
 
-          <div className="text-center text-[11px] text-slate-400 flex items-center justify-center gap-1">
+          <div className="text-center text-[11px] text-slate-400 flex items-center justify-center gap-1 select-none">
             <RotateCw className="w-3 h-3" />
             <span>Lật thẻ</span>
           </div>

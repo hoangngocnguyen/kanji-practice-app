@@ -56,6 +56,7 @@ import {
 } from '../../utils/vocabKanjiUtils';
 import { InteractiveKanjiText } from './InteractiveKanjiText';
 import { KanjiBreakdownStrip } from './KanjiBreakdownStrip';
+import { useSelectionSafePointer } from '../../utils/selectionInteraction';
 
 interface VocabPracticeSessionProps {
   title: string;
@@ -143,6 +144,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     cards.some((c) => isVocabCardDue(c))
   );
   const [showReverseHint, setShowReverseHint] = useState(false);
+  const cardPointer = useSelectionSafePointer();
 
   // Quiz state
   const [quizDirection, setQuizDirection] = useState<QuizDirection>('word-to-meaning');
@@ -1010,8 +1012,13 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
 
               {/* Expanded Full-Height Flashcard Container */}
               <div
-                onClick={() => setIsFlipped((f) => !f)}
-                className="flex-1 min-w-0 h-full bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5 lg:p-6 flex flex-col justify-between select-none cursor-pointer transition-transform duration-150 overflow-hidden"
+                onPointerDown={cardPointer.onPointerDown}
+                onPointerCancel={cardPointer.onPointerCancel}
+                onClick={(e) => {
+                  if (cardPointer.shouldSuppressClick(e)) return;
+                  setIsFlipped((f) => !f);
+                }}
+                className="flex-1 min-w-0 h-full bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5 lg:p-6 flex flex-col justify-between select-text selection:bg-teal-100 selection:text-teal-950 cursor-pointer transition-transform duration-150 overflow-hidden"
               >
                 {/* Card Metadata Header */}
                 <div className="flex items-center justify-between text-xs text-slate-500 shrink-0 pb-2 border-b border-slate-100">
@@ -1108,7 +1115,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                           );
                         })()}
 
-                        <p className="text-xs sm:text-sm text-slate-400">
+                        <p className="text-xs sm:text-sm text-slate-400 select-none">
                           Hãy nhớ từ tiếng Nhật · Chạm vào thẻ hoặc nhấn Space để lật
                         </p>
                       </div>
@@ -1121,7 +1128,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                         >
                           {currentCard.word}
                         </div>
-                        <p className="text-xs sm:text-sm text-slate-400">
+                        <p className="text-xs sm:text-sm text-slate-400 select-none">
                           Chạm vào thẻ hoặc nhấn Space để lật
                         </p>
                       </div>
@@ -1249,7 +1256,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                 </div>
 
                 {/* Card Footer Hint */}
-                <div className="flex items-center justify-center text-[11px] text-slate-400 shrink-0 pt-1.5 border-t border-slate-100/80">
+                <div className="flex items-center justify-center text-[11px] text-slate-400 shrink-0 pt-1.5 border-t border-slate-100/80 select-none">
                   {isFlipped ? (
                     <span>Chọn mức đánh giá bên dưới (1 · 2 · 3)</span>
                   ) : (

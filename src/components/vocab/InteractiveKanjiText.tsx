@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { useKanji } from '../../context/KanjiContext';
 import { stripAnkiClozeTags } from '../../utils/vocabParser';
 import { extractUniqueHanChars, isHanKanjiChar } from '../../utils/vocabKanjiUtils';
+import { useSelectionSafePointer } from '../../utils/selectionInteraction';
 
 interface InteractiveKanjiTextProps {
   text: string;
@@ -55,6 +56,7 @@ export const InteractiveKanjiText: React.FC<InteractiveKanjiTextProps> = ({
   highlightClassName = 'text-teal-700 font-black underline decoration-teal-300 underline-offset-2',
 }) => {
   const { openKanjiPracticeModal } = useKanji();
+  const selectionPointer = useSelectionSafePointer();
 
   const cleanedText = useMemo(
     () => (stripCloze ? stripAnkiClozeTags(text || '') : text || ''),
@@ -97,19 +99,30 @@ export const InteractiveKanjiText: React.FC<InteractiveKanjiTextProps> = ({
         const chars = Array.from(seg.value);
         const content = chars.map((ch, charIdx) =>
           isHanKanjiChar(ch) ? (
-            <button
+            <span
               key={`${segIdx}-${charIdx}-${ch}`}
-              type="button"
+              role="button"
+              tabIndex={0}
+              onPointerDown={selectionPointer.onPointerDown}
+              onPointerCancel={selectionPointer.onPointerCancel}
               onClick={(e) => {
                 e.stopPropagation();
+                if (selectionPointer.shouldSuppressClick(e)) return;
                 openKanjiPracticeModal(ch, contextChars.length > 0 ? contextChars : [ch]);
               }}
-              className={`inline font-kanji text-[length:inherit] leading-[inherit] [font-weight:inherit] ${kanjiClassName}`}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  openKanjiPracticeModal(ch, contextChars.length > 0 ? contextChars : [ch]);
+                }
+              }}
+              className={`inline select-text font-kanji text-[length:inherit] leading-[inherit] [font-weight:inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${kanjiClassName}`}
               title={`Tra cứu chữ ${ch}`}
               aria-label={`Tra cứu chữ Kanji ${ch}`}
             >
               {ch}
-            </button>
+            </span>
           ) : (
             <React.Fragment key={`${segIdx}-${charIdx}`}>{ch}</React.Fragment>
           )

@@ -39,6 +39,7 @@ import {
   loadKanjiSentencesStatic,
 } from '../services/kanjiLevelService';
 import { BlindWritingPad } from './BlindWritingPad';
+import { useSelectionSafePointer } from '../utils/selectionInteraction';
 
 type SrsStudyStyle = 'flip' | 'write' | 'listen' | 'cloze';
 
@@ -129,6 +130,8 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
   const [staticSentencesReady, setStaticSentencesReady] = useState(false);
   const cardBodyRef = useRef<HTMLDivElement | null>(null);
   const answerDetailsRef = useRef<HTMLDivElement | null>(null);
+  const cardPointer = useSelectionSafePointer();
+  const kanjiPointer = useSelectionSafePointer();
 
   const hasTwoWayCards = useMemo(() => {
     const allFolderCards = getReviewCardsForFolder(folderId, 'all', false, 'all');
@@ -886,12 +889,15 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
 
               {/* Expanded Flashcard Container: stretches full height & width inside full-screen workspace */}
               <div
-                onClick={() => {
+                onPointerDown={cardPointer.onPointerDown}
+                onPointerCancel={cardPointer.onPointerCancel}
+                onClick={(e) => {
+                  if (cardPointer.shouldSuppressClick(e)) return;
                   if (studyStyle === 'flip' || isFlipped) {
                     setIsFlipped((f) => !f);
                   }
                 }}
-                className={`flex-1 min-w-0 h-full bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5 lg:p-6 flex flex-col justify-between select-none transition-transform duration-150 overflow-hidden ${
+                className={`flex-1 min-w-0 h-full bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5 lg:p-6 flex flex-col justify-between select-text selection:bg-teal-100 selection:text-teal-950 transition-transform duration-150 overflow-hidden ${
                   studyStyle === 'flip' || isFlipped ? 'cursor-pointer' : 'cursor-default'
                 }`}
               >
@@ -1221,7 +1227,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                           </div>
                         )}
 
-                        <p className="text-xs sm:text-sm text-slate-400">
+                        <p className="text-xs sm:text-sm text-slate-400 select-none">
                           {currentCard.cardType === 'kanji'
                             ? 'Hãy nhớ mặt chữ Kanji · Chạm vào thẻ hoặc nhấn Space để lật'
                             : 'Hãy nhớ từ ghép tiếng Nhật · Chạm vào thẻ hoặc nhấn Space để lật'}
@@ -1240,7 +1246,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                             ? currentCard.kanji
                             : currentCard.word}
                         </div>
-                        <p className="text-xs sm:text-sm text-slate-400">
+                        <p className="text-xs sm:text-sm text-slate-400 select-none">
                           Chạm vào thẻ hoặc nhấn Space để lật
                         </p>
                       </div>
@@ -1252,17 +1258,29 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                           {/* Left Column (40%): Fixed & Vertically Centered Kanji + Han-Viet + Stroke Lookup */}
                           <div className="sm:h-full sm:min-h-0 sm:overflow-y-auto sm:border-r sm:border-slate-100 sm:pr-6 flex flex-col">
                             <div className="my-auto flex sm:flex-col items-center justify-center gap-4 sm:gap-3 py-2 text-center w-full">
-                              <button
-                                type="button"
+                              <span
+                                role="button"
+                                tabIndex={0}
+                                onPointerDown={kanjiPointer.onPointerDown}
+                                onPointerCancel={kanjiPointer.onPointerCancel}
                                 onClick={(e) => {
                                   e.stopPropagation();
+                                  if (kanjiPointer.shouldSuppressClick(e)) return;
                                   handleInspectKanjiChar(currentCard.kanji);
                                 }}
-                                className="font-kanji font-black text-7xl sm:text-8xl lg:text-[112px] text-teal-900 hover:text-teal-700 leading-none shrink-0 rounded-2xl px-3 py-1.5 hover:bg-teal-50/70 transition-colors cursor-pointer"
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    handleInspectKanjiChar(currentCard.kanji);
+                                  }
+                                }}
+                                className="inline-block select-text font-kanji font-black text-7xl sm:text-8xl lg:text-[112px] text-teal-900 hover:text-teal-700 leading-none shrink-0 rounded-2xl px-3 py-1.5 hover:bg-teal-50/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
                                 title={`Nhấp để tra cứu chi tiết chữ ${currentCard.kanji}`}
+                                aria-label={`Tra cứu chữ Kanji ${currentCard.kanji}`}
                               >
                                 {currentCard.kanji}
-                              </button>
+                              </span>
                               <div className="flex flex-col items-start sm:items-center gap-2 min-w-0">
                                 <div className="text-base sm:text-lg lg:text-xl font-bold text-slate-900 break-words">
                                   {currentCard.hanViet || 'Chưa có Hán-Việt'}
@@ -1367,26 +1385,38 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                           <div className="sm:h-full sm:min-h-0 sm:overflow-y-auto sm:border-r sm:border-slate-100 sm:pr-6 flex flex-col">
                             <div className="my-auto text-center space-y-2.5 py-2 w-full">
                               <div
-                                className={`font-kanji font-black text-teal-900 leading-tight inline-flex items-baseline justify-center flex-wrap ${getBackCompoundWordSizeClass(
+                                className={`font-kanji font-black text-teal-900 leading-tight text-center select-text ${getBackCompoundWordSizeClass(
                                   currentCard.word || ''
                                 )}`}
                               >
                                 {Array.from(currentCard.word || '').map((ch, idx) =>
                                   isHanChar(ch) ? (
-                                    <button
+                                    <span
                                       key={`${ch}-${idx}`}
-                                      type="button"
+                                      role="button"
+                                      tabIndex={0}
+                                      onPointerDown={kanjiPointer.onPointerDown}
+                                      onPointerCancel={kanjiPointer.onPointerCancel}
                                       onClick={(e) => {
                                         e.stopPropagation();
+                                        if (kanjiPointer.shouldSuppressClick(e)) return;
                                         handleInspectKanjiChar(ch);
                                       }}
-                                      className={`font-kanji font-black leading-tight ${getBackCompoundTextSizeClass(
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                          e.preventDefault();
+                                          e.stopPropagation();
+                                          handleInspectKanjiChar(ch);
+                                        }
+                                      }}
+                                      className={`inline select-text font-kanji font-black leading-tight ${getBackCompoundTextSizeClass(
                                         currentCard.word || ''
-                                      )} hover:text-teal-700 hover:bg-teal-50 rounded-lg px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 decoration-2 underline-offset-4`}
+                                      )} hover:text-teal-700 hover:bg-teal-50 rounded-lg px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 decoration-2 underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500`}
                                       title={`Nhấp để tra cứu chữ ${ch}`}
+                                      aria-label={`Tra cứu chữ Kanji ${ch}`}
                                     >
                                       {ch}
-                                    </button>
+                                    </span>
                                   ) : (
                                     <span key={`${ch}-${idx}`}>{ch}</span>
                                   )
@@ -1506,7 +1536,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                 </div>
 
                 {/* Card Footer Hint */}
-                <div className="flex items-center justify-center text-[11px] text-slate-400 shrink-0 pt-1.5 border-t border-slate-100/80">
+                <div className="flex items-center justify-center text-[11px] text-slate-400 shrink-0 pt-1.5 border-t border-slate-100/80 select-none">
                   {isFlipped ? (
                     autoGradedInfo?.cardId === currentCard.cardId ? (
                       <span>Nhấn Enter/Space sang thẻ tiếp theo · Phím 1, 2, 3 để đổi mức</span>
