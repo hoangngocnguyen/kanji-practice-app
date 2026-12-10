@@ -57,6 +57,9 @@ import {
 import { InteractiveKanjiText } from './InteractiveKanjiText';
 import { KanjiBreakdownStrip } from './KanjiBreakdownStrip';
 import { useSelectionSafePointer } from '../../utils/selectionInteraction';
+import { KanaMode, romajiToKana } from '../../utils/romajiConverter';
+import { useJapaneseIme } from '../../utils/useJapaneseIme';
+import { ImeCandidatePopover } from '../ImeCandidatePopover';
 
 interface VocabPracticeSessionProps {
   title: string;
@@ -170,10 +173,42 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   const [dictationRate, setDictationRate] = useState<number>(0.85);
   const [dictationAutoPlay, setDictationAutoPlay] = useState<boolean>(true);
   const [dictationInput, setDictationInput] = useState('');
+  const [dictationImeMode, setDictationImeMode] = useState<KanaMode>(() => {
+    try {
+      const saved = localStorage.getItem('vocab_dictation_ime_mode');
+      if (saved === 'off' || saved === 'hiragana' || saved === 'katakana' || saved === 'kanji') {
+        return saved;
+      }
+    } catch {}
+    return 'hiragana';
+  });
   const [dictationChecked, setDictationChecked] = useState<'correct' | 'wrong' | null>(null);
   const [showDictationMeaningHint, setShowDictationMeaningHint] = useState(false);
   const [showDictationFirstCharHint, setShowDictationFirstCharHint] = useState(false);
   const [isDictationSpeaking, setIsDictationSpeaking] = useState(false);
+
+  const dictationIme = useJapaneseIme<HTMLInputElement>({
+    value: dictationInput,
+    onChange: setDictationInput,
+    mode: dictationImeMode,
+  });
+
+  const handleDictationImeModeChange = useCallback(
+    (nextMode: KanaMode) => {
+      setDictationImeMode(nextMode);
+      dictationIme.closeIme();
+      try {
+        localStorage.setItem('vocab_dictation_ime_mode', nextMode);
+      } catch {}
+      if (nextMode === 'hiragana' || nextMode === 'katakana') {
+        setDictationInput((prev) => romajiToKana(prev, nextMode, false));
+      }
+      window.setTimeout(() => {
+        dictationIme.inputRef.current?.focus();
+      }, 0);
+    },
+    [dictationIme]
+  );
 
   const [lastGradedBanner, setLastGradedBanner] = useState<{
     cardId: string;
@@ -239,8 +274,9 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     setShowDictationMeaningHint(false);
     setShowDictationFirstCharHint(false);
     setIsDictationSpeaking(false);
+    dictationIme.closeIme();
     setLastGradedBanner(null);
-  }, []);
+  }, [dictationIme.closeIme]);
 
   const handleModeSwitch = (nextMode: VocabPracticeMode) => {
     stopJapaneseSpeech();
@@ -605,7 +641,17 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   const handleCheckDictation = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!currentCard || dictationChecked !== null) return;
-    const normInput = normalizeDictationComparison(dictationInput);
+    dictationIme.closeIme();
+
+    const finalizedInput =
+      dictationImeMode === 'hiragana' || dictationImeMode === 'katakana'
+        ? romajiToKana(dictationInput, dictationImeMode, true)
+        : dictationInput;
+    if (finalizedInput !== dictationInput) {
+      setDictationInput(finalizedInput);
+    }
+
+    const normInput = normalizeDictationComparison(finalizedInput);
     if (!normInput) return;
 
     const validTargets = new Set<string>();
@@ -2443,39 +2489,120 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                   )}
                 </div>
 
-                <form onSubmit={handleCheckDictation} className="flex flex-col sm:flex-row gap-2">
-                  <input
-                    type="text"
-                    value={dictationInput}
-                    disabled={dictationChecked !== null}
-                    onChange={(e) => setDictationInput(e.target.value)}
-                    placeholder={
-                      effectiveDictationScope === 'sentence'
-                        ? 'Gõ lại câu tiếng Nhật bạn nghe được...'
-                        : 'Gõ từ tiếng Nhật (Kanji hoặc Kana)...'
-                    }
-                    className="flex-1 h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm font-kanji font-semibold focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 disabled:bg-slate-100"
-                    autoFocus
-                  />
-                  {dictationChecked === null ? (
-                    <button
-                      type="submit"
-                      disabled={!dictationInput.trim()}
-                      className="px-5 h-11 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 rounded-xl cursor-pointer whitespace-nowrap"
-                    >
-                      Kiểm tra
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={goNext}
-                      className="px-5 h-11 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-                    >
-                      <span>Tiếp theo (Enter)</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </form>
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/80 overflow-x-auto max-w-full">
+                      <span className="text-slate-500 font-medium px-1.5 text-[11px] whitespace-nowrap hidden sm:inline">
+                        Bộ gõ:
+                      </span>
+                      {(
+                        [
+                          { id: 'off', label: 'Tắt', title: 'Dùng bàn phím hệ thống' },
+                          {
+                            id: 'hiragana',
+                            label: 'Hiragana',
+                            title: 'Nhập Romaji tự chuyển Hiragana (nhấn Space/Tab để chọn Kanji)',
+                          },
+                          {
+                            id: 'katakana',
+                            label: 'Katakana',
+                            title: 'Nhập Romaji tự chuyển Katakana',
+                          },
+                          {
+                            id: 'kanji',
+                            label: 'IME Kanji',
+                            title: 'Nhập Romaji rồi nhấn Space/Tab để chọn Kanji',
+                          },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          disabled={dictationChecked !== null}
+                          onClick={() => handleDictationImeModeChange(opt.id)}
+                          title={opt.title}
+                          className={`px-2.5 py-1 text-xs rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 disabled:cursor-default ${
+                            dictationImeMode === opt.id
+                              ? opt.id === 'off'
+                                ? 'bg-white text-slate-800 shadow-2xs font-bold'
+                                : 'bg-teal-700 text-white shadow-2xs font-bold'
+                              : 'text-slate-600 hover:text-slate-900 font-medium'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <span className="text-[11px] text-slate-500">
+                      {dictationImeMode === 'hiragana' &&
+                        'Gõ Romaji tự chuyển Hiragana · Space/Tab để đổi Kanji'}
+                      {dictationImeMode === 'katakana' && 'Gõ Romaji tự chuyển Katakana'}
+                      {dictationImeMode === 'kanji' &&
+                        'Gõ Romaji rồi nhấn Space/Tab để chọn Kanji'}
+                      {dictationImeMode === 'off' && 'Đang dùng bàn phím mặc định của thiết bị'}
+                    </span>
+                  </div>
+
+                  <form onSubmit={handleCheckDictation} className="flex flex-col sm:flex-row gap-2">
+                    <div className="relative flex-1">
+                      <input
+                        ref={dictationIme.inputRef}
+                        type="text"
+                        value={dictationInput}
+                        disabled={dictationChecked !== null}
+                        onChange={dictationIme.handleChange}
+                        onKeyDown={dictationIme.handleKeyDown}
+                        placeholder={
+                          dictationImeMode === 'hiragana'
+                            ? effectiveDictationScope === 'sentence'
+                              ? 'Gõ Romaji tự chuyển Hiragana (Space/Tab chọn Kanji)...'
+                              : 'Gõ Romaji tự chuyển Hiragana (vd: taberu -> たべる)...'
+                            : dictationImeMode === 'katakana'
+                            ? 'Gõ Romaji tự chuyển Katakana (vd: koohii -> コーヒー)...'
+                            : dictationImeMode === 'kanji'
+                            ? 'Gõ Romaji rồi nhấn Space hoặc Tab để chọn Kanji...'
+                            : effectiveDictationScope === 'sentence'
+                            ? 'Gõ lại câu tiếng Nhật bạn nghe được...'
+                            : 'Gõ từ tiếng Nhật (Kanji hoặc Kana)...'
+                        }
+                        className="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm font-kanji font-semibold focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 disabled:bg-slate-100"
+                        autoFocus
+                      />
+
+                      {dictationIme.imeState.isOpen && (
+                        <ImeCandidatePopover
+                          candidates={dictationIme.imeState.candidates}
+                          selectedIndex={dictationIme.imeState.selectedIndex}
+                          onSelectCandidate={dictationIme.commitCandidate}
+                          onClose={dictationIme.closeIme}
+                          reading={dictationIme.imeState.reading}
+                          position={dictationIme.imeState.position}
+                          isLoading={dictationIme.imeState.isLoading}
+                        />
+                      )}
+                    </div>
+
+                    {dictationChecked === null ? (
+                      <button
+                        type="submit"
+                        disabled={!dictationInput.trim()}
+                        className="px-5 h-11 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 rounded-xl cursor-pointer whitespace-nowrap"
+                      >
+                        Kiểm tra
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={goNext}
+                        className="px-5 h-11 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      >
+                        <span>Tiếp theo (Enter)</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </form>
+                </div>
 
                 {dictationChecked !== null && (
                   <div className="space-y-2.5">
