@@ -124,10 +124,30 @@ async function startServer() {
       res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
     });
   } else {
-    // Mount Vite dev server middlewares
+    // Mount Vite dev server middlewares with HMR/WebSocket disabled
     const vite = await createViteServer({
-      server: { middlewareMode: true, hmr: false },
+      server: { middlewareMode: true, hmr: false, ws: false },
       appType: 'spa',
+      plugins: [
+        {
+          name: 'disable-hmr-websocket-in-middleware',
+          transform(code, id) {
+            const cleanId = id.split('?')[0].replace(/\\/g, '/');
+            if (
+              cleanId.endsWith('/vite/dist/client/client.mjs') &&
+              code.includes('transport.connect(createHMRHandler(handleMessage));')
+            ) {
+              return {
+                code: code.replace(
+                  'transport.connect(createHMRHandler(handleMessage));',
+                  '/* HMR disabled: skip WebSocket connection */'
+                ),
+                map: null,
+              };
+            }
+          },
+        },
+      ],
     });
     app.use(vite.middlewares);
   }
