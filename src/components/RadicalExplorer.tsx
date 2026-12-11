@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { getRadicalCanonicalPath } from '../utils/seoSlug';
 import {
   ArrowRight,
   BookOpen,
@@ -378,14 +379,26 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
                   <span>Chữ cùng bộ</span>
                 </h4>
 
-                <button
-                  type="button"
-                  onClick={() => handleJumpRadicalToWorkshop(selectedRadicalModal)}
-                  className="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0"
-                >
-                  <span>Ghép chữ</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <Link
+                    to={getRadicalCanonicalPath(selectedRadicalModal)}
+                    onClick={() => {
+                      setSelectedRadicalModal(null);
+                      if (onClose) onClose();
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1 transition-colors shrink-0"
+                  >
+                    <span>Trang bộ</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => handleJumpRadicalToWorkshop(selectedRadicalModal)}
+                    className="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0"
+                  >
+                    <span>Ghép chữ</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2 overflow-y-auto p-1 scrollbar-thin flex-1 min-h-0">

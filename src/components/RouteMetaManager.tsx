@@ -1,15 +1,34 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import {
+  extractKanjiFromSlug,
+  findRadicalBySlugOrParam,
+  getJlptCanonicalPath,
+  getKanjiCanonicalPath,
+  getRadicalCanonicalPath,
+  normalizeJlptUpper,
+  PUBLIC_ROBOTS,
+  SITE_ORIGIN,
+} from '../utils/seoSlug';
+import {
+  buildJlptPageSeo,
+  buildKanjiPageSeo,
+  buildRadicalDetailSeo,
+  buildRadicalsIndexSeo,
+} from '../utils/seoMetadata';
+import { getKanjiInfo, KANJI_DICTIONARY, SINO_VIETNAMESE_MAP } from '../data/kanjiDictionary';
+import { getKanjiDecomposition } from '../data/radicalsData';
+import { loadKanjiJoyoCatalog } from '../services/kanjiLevelService';
 
-const SITE_ORIGIN = 'https://luyenkanji.vercel.app';
-const PUBLIC_ROBOTS =
-  'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 const PRIVATE_ROBOTS = 'noindex, nofollow';
 
 interface RouteSeoMeta {
   title: string;
   description: string;
   robots?: string;
+  ogImage?: string;
+  canonicalPath?: string;
+  jsonLdSchemas?: Record<string, unknown>[];
 }
 
 const DEFAULT_SEO: RouteSeoMeta = {
@@ -123,10 +142,138 @@ const ROUTE_SEO_MAP: Record<string, RouteSeoMeta> = {
   },
 };
 
-function resolveSeoForPath(pathname: string): RouteSeoMeta {
+function setMetaTag(attrName: 'name' | 'property', attrValue: string, content: string) {
+  let el = document.head.querySelector<HTMLMetaElement>(`meta[${attrName}="${attrValue}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attrName, attrValue);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
+function setCanonicalLink(url: string) {
+  let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!link) {
+    link = document.createElement('link');
+    link.setAttribute('rel', 'canonical');
+    document.head.appendChild(link);
+  }
+  link.setAttribute('href', url);
+}
+
+function syncDynamicJsonLd(schemas?: Record<string, unknown>[]) {
+  const existing = document.head.querySelectorAll('script[data-dynamic-seo-ld="true"]');
+  existing.forEach((node) => node.remove());
+  if (!schemas || schemas.length === 0) return;
+
+  for (const schema of schemas) {
+    const script = document.createElement('script');
+    script.type = 'application/ld+json';
+    script.setAttribute('data-dynamic-seo-ld', 'true');
+    script.textContent = JSON.stringify(schema);
+    document.head.appendChild(script);
+  }
+}
+
+async function resolveSeoForPathAsync(pathname: string): Promise<RouteSeoMeta> {
   if (ROUTE_SEO_MAP[pathname]) {
     return ROUTE_SEO_MAP[pathname];
   }
+
+  // Programmatic SEO: /kanji/:slug
+  if (pathname.startsWith('/kanji/')) {
+    const rawSlug = pathname.slice('/kanji/'.length);
+    const kanji = extractKanjiFromSlug(rawSlug);
+    if (kanji) {
+      const catalog = await loadKanjiJoyoCatalog().catch(() => []);
+      const entry = catalog.find((e) => e.c === kanji);
+      const dict = KANJI_DICTIONARY[kanji] || getKanjiInfo(kanji);
+      const hanViet =
+        entry?.hv || dict?.hanViet || SINO_VIETNAMESE_MAP[kanji] || 'CHƯA RÕ';
+      const decomp = getKanjiDecomposition(kanji, hanViet);
+      const radicalsSummary =
+        decomp.components.length > 0
+          ? decomp.components
+              .map((c) => (c.hanViet ? `${c.radical} (${c.hanViet})` : c.radical))
+              .join(', ')
+          : decomp.primaryRadical;
+
+      const computed = buildKanjiPageSeo({
+        kanji,
+        hanViet,
+        meanings: dict?.meanings?.length ? dict.meanings : entry?.vi || [],
+        on: dict?.on?.length ? dict.on : entry?.on || [],
+        kun: dict?.kun?.length ? dict.kun : entry?.kun || [],
+        strokeCount: entry?.st || dict?.strokeCount || 1,
+        jlpt: (entry?.lv || (dict?.jlpt as any) || 'N5'),
+        radicalsSummary,
+      });
+
+      return {
+        title: computed.title,
+        description: computed.description,
+        robots: computed.robots,
+        ogImage: computed.ogImageUrl,
+        canonicalPath: getKanjiCanonicalPath(kanji),
+        jsonLdSchemas: computed.jsonLdSchemas,
+      };
+    }
+  }
+
+  // Programmatic SEO: /jlpt/:level
+  if (pathname.startsWith('/jlpt/')) {
+    const rawLevel = pathname.slice('/jlpt/'.length).split('/')[0];
+    const upper = normalizeJlptUpper(rawLevel);
+    if (upper) {
+      const catalog = await loadKanjiJoyoCatalog().catch(() => []);
+      const count = catalog.filter((e) => e.lv === upper).length;
+      const computed = buildJlptPageSeo(upper, count);
+      return {
+        title: computed.title,
+        description: computed.description,
+        robots: computed.robots,
+        ogImage: computed.ogImageUrl,
+        canonicalPath: getJlptCanonicalPath(upper),
+        jsonLdSchemas: computed.jsonLdSchemas,
+      };
+    }
+  }
+
+  // Programmatic SEO: /bo-thu and /bo-thu/:slug
+  if (pathname === '/bo-thu') {
+    const computed = buildRadicalsIndexSeo();
+    return {
+      title: computed.title,
+      description: computed.description,
+      robots: computed.robots,
+      ogImage: computed.ogImageUrl,
+      canonicalPath: '/bo-thu',
+      jsonLdSchemas: computed.jsonLdSchemas,
+    };
+  }
+
+  if (pathname.startsWith('/bo-thu/')) {
+    const rawSlug = pathname.slice('/bo-thu/'.length).split('/')[0];
+    const rad = findRadicalBySlugOrParam(rawSlug);
+    if (rad) {
+      const catalog = await loadKanjiJoyoCatalog().catch(() => []);
+      const relatedCount = Math.max(
+        rad.examples.length,
+        catalog.filter((e) => rad.examples.includes(e.c)).length
+      );
+      const computed = buildRadicalDetailSeo(rad, relatedCount);
+      return {
+        title: computed.title,
+        description: computed.description,
+        robots: computed.robots,
+        ogImage: computed.ogImageUrl,
+        canonicalPath: getRadicalCanonicalPath(rad),
+        jsonLdSchemas: computed.jsonLdSchemas,
+      };
+    }
+  }
+
   if (pathname.startsWith('/decks/')) {
     return {
       title: 'Chi Tiết Bộ Thẻ Flashcard SRS | Luyện Kanji Pro',
@@ -166,48 +313,45 @@ function resolveSeoForPath(pathname: string): RouteSeoMeta {
   return DEFAULT_SEO;
 }
 
-function setMetaTag(attrName: 'name' | 'property', attrValue: string, content: string) {
-  let el = document.head.querySelector<HTMLMetaElement>(
-    `meta[${attrName}="${attrValue}"]`
-  );
-  if (!el) {
-    el = document.createElement('meta');
-    el.setAttribute(attrName, attrValue);
-    document.head.appendChild(el);
-  }
-  el.setAttribute('content', content);
-}
-
-function setCanonicalLink(url: string) {
-  let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-  if (!link) {
-    link = document.createElement('link');
-    link.setAttribute('rel', 'canonical');
-    document.head.appendChild(link);
-  }
-  link.setAttribute('href', url);
-}
-
 export function RouteMetaManager() {
   const { pathname } = useLocation();
 
   useEffect(() => {
-    const seo = resolveSeoForPath(pathname);
-    const normalizedPath = pathname === '/' ? '' : pathname;
-    const canonicalUrl = `${SITE_ORIGIN}${normalizedPath}`;
+    let active = true;
 
-    document.title = seo.title;
-    setMetaTag('name', 'description', seo.description);
-    setMetaTag('name', 'robots', seo.robots || PUBLIC_ROBOTS);
-    setCanonicalLink(canonicalUrl);
+    resolveSeoForPathAsync(pathname).then((seo) => {
+      if (!active) return;
 
-    setMetaTag('property', 'og:title', seo.title);
-    setMetaTag('property', 'og:description', seo.description);
-    setMetaTag('property', 'og:url', canonicalUrl);
+      const resolvedPath =
+        seo.canonicalPath !== undefined
+          ? seo.canonicalPath
+          : pathname === '/'
+            ? ''
+            : pathname;
+      const canonicalUrl = `${SITE_ORIGIN}${resolvedPath === '/' ? '' : resolvedPath}`;
+      const ogImage = seo.ogImage || `${SITE_ORIGIN}/og-image.png`;
 
-    setMetaTag('name', 'twitter:title', seo.title);
-    setMetaTag('name', 'twitter:description', seo.description);
-    setMetaTag('name', 'twitter:url', canonicalUrl);
+      document.title = seo.title;
+      setMetaTag('name', 'description', seo.description);
+      setMetaTag('name', 'robots', seo.robots || PUBLIC_ROBOTS);
+      setCanonicalLink(canonicalUrl);
+
+      setMetaTag('property', 'og:title', seo.title);
+      setMetaTag('property', 'og:description', seo.description);
+      setMetaTag('property', 'og:url', canonicalUrl);
+      setMetaTag('property', 'og:image', ogImage);
+
+      setMetaTag('name', 'twitter:title', seo.title);
+      setMetaTag('name', 'twitter:description', seo.description);
+      setMetaTag('name', 'twitter:url', canonicalUrl);
+      setMetaTag('name', 'twitter:image', ogImage);
+
+      syncDynamicJsonLd(seo.jsonLdSchemas);
+    });
+
+    return () => {
+      active = false;
+    };
   }, [pathname]);
 
   return null;

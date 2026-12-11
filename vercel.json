@@ -1,5 +1,12 @@
 {
   "framework": "vite",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "functions": {
+    "api/og.ts": {
+      "includeFiles": "{api/_assets/fonts/**,public/data/**}"
+    }
+  },
   "crons": [
     {
       "path": "/api/notifications?action=cron_daily_reminders",

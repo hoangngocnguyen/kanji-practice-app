@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
 
 interface FooterProps {
@@ -7,7 +8,38 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({ onOpenLicenseModal }) => {
   return (
-    <footer className="mt-8 border-t border-slate-200/80 py-4 text-slate-500 w-full">
+    <footer className="mt-8 border-t border-slate-200/80 py-4 text-slate-500 w-full space-y-2.5">
+      <nav
+        aria-label="Danh mục chữ Kanji và bộ thủ"
+        className="flex items-center justify-center lg:justify-start flex-wrap gap-x-2.5 gap-y-1 text-xs font-medium text-slate-500 pb-2 border-b border-slate-200/60"
+      >
+        <span className="font-semibold text-slate-600">Từ điển Kanji:</span>
+        {(['n5', 'n4', 'n3', 'n2', 'n1'] as const).map((lvl, idx) => (
+          <React.Fragment key={lvl}>
+            {idx > 0 && (
+              <span className="text-slate-300" aria-hidden="true">
+                ·
+              </span>
+            )}
+            <Link
+              to={`/jlpt/${lvl}`}
+              className="hover:text-teal-700 font-semibold transition-colors whitespace-nowrap"
+            >
+              JLPT {lvl.toUpperCase()}
+            </Link>
+          </React.Fragment>
+        ))}
+        <span className="text-slate-300" aria-hidden="true">
+          ·
+        </span>
+        <Link
+          to="/bo-thu"
+          className="hover:text-teal-700 font-semibold transition-colors whitespace-nowrap"
+        >
+          214 Bộ thủ Khang Hy
+        </Link>
+      </nav>
+
       <div className="w-full flex flex-col lg:flex-row items-center justify-between gap-2.5 text-xs sm:text-[13px]">
         <p className="text-center lg:text-left leading-relaxed">
           © {new Date().getFullYear()}{' '}

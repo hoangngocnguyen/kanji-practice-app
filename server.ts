@@ -14,6 +14,7 @@ import arenaHandler from './api/arena.js';
 import authCallbackHandler from './api/auth/callback.js';
 import postsHandler from './api/posts.js';
 import mnemonicsHandler from './api/mnemonics.js';
+import ogHandler from './api/og.js';
 import { formatSafeServerError } from './api/_lib/errorFormatter.js';
 import { applySecurityHeaders, enforceRateLimit } from './api/_lib/security.js';
 
@@ -86,6 +87,7 @@ async function startServer() {
   mountHandler('/api/arena', arenaHandler, mediumApiJsonParser);
   mountHandler('/api/posts', postsHandler, compactApiJsonParser);
   mountHandler('/api/mnemonics', mnemonicsHandler, compactApiJsonParser);
+  mountHandler('/api/og', ogHandler, compactApiJsonParser);
   mountHandler('/api/auth/callback', authCallbackHandler, compactApiJsonParser);
   mountHandler('/api/auth/callback/', authCallbackHandler, compactApiJsonParser);
   mountHandler('/auth/callback', authCallbackHandler, compactApiJsonParser);
@@ -112,7 +114,12 @@ async function startServer() {
   });
 
   if (process.env.NODE_ENV === 'production') {
-    app.use(express.static(path.resolve(__dirname, 'dist')));
+    app.use(
+      express.static(path.resolve(__dirname, 'dist'), {
+        extensions: ['html'],
+        redirect: false,
+      })
+    );
     app.get('*', (_req, res) => {
       res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
     });

@@ -1,0 +1,252 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, Navigate, useParams } from 'react-router-dom';
+import { BookOpen, ChevronRight, Layers3, PenTool, Search, X } from 'lucide-react';
+import {
+  getJlptCanonicalPath,
+  getKanjiCanonicalPath,
+  JLPT_LEVEL_LOWER_LIST,
+  normalizeJlptUpper,
+} from '../utils/seoSlug';
+import { buildJlptPageSeo, JLPT_SEO_DESCRIPTIONS } from '../utils/seoMetadata';
+import { KanjiCatalogEntry, loadKanjiJoyoCatalog } from '../services/kanjiLevelService';
+import { getJlptBadgeClass } from '../utils/colorUtils';
+
+export const JlptLevelPage: React.FC = () => {
+  const { level } = useParams<{ level: string }>();
+  const upperLevel = useMemo(() => normalizeJlptUpper(level), [level]);
+
+  const [catalog, setCatalog] = useState<KanjiCatalogEntry[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [strokeFilter, setStrokeFilter] = useState<'all' | '1-6' | '7-12' | '13+'>('all');
+
+  useEffect(() => {
+    let active = true;
+    setIsLoading(true);
+    loadKanjiJoyoCatalog()
+      .then((rows) => {
+        if (active) setCatalog(rows);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const levelEntries = useMemo(() => {
+    if (!upperLevel) return [];
+    return catalog.filter((entry) => entry.lv === upperLevel);
+  }, [catalog, upperLevel]);
+
+  const filteredEntries = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return levelEntries.filter((entry) => {
+      if (strokeFilter === '1-6' && entry.st > 6) return false;
+      if (strokeFilter === '7-12' && (entry.st < 7 || entry.st > 12)) return false;
+      if (strokeFilter === '13+' && entry.st < 13) return false;
+      if (!q) return true;
+      return (
+        entry.c.includes(q) ||
+        entry.hv.toLowerCase().includes(q) ||
+        entry.vi.some((v) => v.toLowerCase().includes(q)) ||
+        entry.on.some((o) => o.toLowerCase().includes(q)) ||
+        entry.kun.some((k) => k.toLowerCase().includes(q))
+      );
+    });
+  }, [levelEntries, searchQuery, strokeFilter]);
+
+  if (!upperLevel) {
+    return <Navigate to="/levels" replace />;
+  }
+
+  if (level !== upperLevel.toLowerCase()) {
+    return <Navigate to={getJlptCanonicalPath(upperLevel)} replace />;
+  }
+
+  const levelInfo = JLPT_SEO_DESCRIPTIONS[upperLevel];
+  const seo = buildJlptPageSeo(upperLevel, levelEntries.length || levelInfo.count);
+
+  return (
+    <div className="max-w-7xl mx-auto w-full space-y-5 pb-10 animate-in fade-in duration-150">
+      {/* Breadcrumb */}
+      <nav
+        aria-label="Điều hướng phân cấp"
+        className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-500"
+      >
+        <Link to="/" className="hover:text-teal-700 transition-colors">
+          Trang chủ
+        </Link>
+        <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+        <Link to="/levels" className="hover:text-teal-700 transition-colors">
+          2.136 Jōyō Kanji
+        </Link>
+        <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+        <span className="text-slate-900 font-bold">{levelInfo.label}</span>
+      </nav>
+
+      {/* Hero Banner */}
+      <header className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2">
+              <span
+                className={`px-2.5 py-0.5 text-xs rounded-lg border font-bold ${getJlptBadgeClass(
+                  upperLevel
+                )}`}
+              >
+                {levelInfo.label}
+              </span>
+              <span className="text-xs font-mono font-bold text-slate-500 tabular-nums">
+                {levelEntries.length || levelInfo.count} chữ Kanji
+              </span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+              {seo.h1}
+            </h1>
+            <p className="text-sm text-slate-600 max-w-3xl leading-relaxed">
+              {levelInfo.summary}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              to={`/levels?level=${upperLevel}`}
+              className="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs"
+            >
+              <PenTool className="w-4 h-4" />
+              <span>Luyện Quiz &amp; In {upperLevel}</span>
+            </Link>
+            <Link
+              to="/bo-thu"
+              className="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 transition-colors"
+            >
+              <Layers3 className="w-4 h-4 text-teal-700" />
+              <span>214 Bộ thủ</span>
+            </Link>
+          </div>
+        </div>
+
+        {/* JLPT Level Switcher */}
+        <nav
+          aria-label="Chuyển cấp độ JLPT"
+          className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100"
+        >
+          {JLPT_LEVEL_LOWER_LIST.map((lvl) => {
+            const up = lvl.toUpperCase() as keyof typeof JLPT_SEO_DESCRIPTIONS;
+            const active = up === upperLevel;
+            return (
+              <Link
+                key={lvl}
+                to={`/jlpt/${lvl}`}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+                  active
+                    ? 'bg-teal-700 text-white border-teal-800 shadow-2xs'
+                    : 'bg-slate-50 hover:bg-teal-50 text-slate-700 hover:text-teal-900 border-slate-200'
+                }`}
+              >
+                {up} ({JLPT_SEO_DESCRIPTIONS[up].count})
+              </Link>
+            );
+          })}
+        </nav>
+      </header>
+
+      {/* Filter Bar */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-2.5">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={`Tìm chữ Kanji ${upperLevel}, Hán-Việt, On/Kun hoặc nghĩa...`}
+            className="w-full pl-9 pr-9 h-10 text-xs sm:text-sm bg-slate-50 focus:bg-white rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 font-medium"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="p-1 text-slate-400 hover:text-slate-700 absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
+              aria-label="Xóa tìm kiếm"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+
+        <select
+          value={strokeFilter}
+          onChange={(e) => setStrokeFilter(e.target.value as any)}
+          aria-label="Lọc theo số nét"
+          className="h-10 px-3 text-xs font-semibold bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:border-teal-700 cursor-pointer"
+        >
+          <option value="all">Mọi số nét</option>
+          <option value="1-6">1 – 6 nét</option>
+          <option value="7-12">7 – 12 nét</option>
+          <option value="13+">13+ nét</option>
+        </select>
+
+        <span className="text-xs font-mono font-bold text-slate-500 tabular-nums shrink-0 self-end sm:self-center">
+          {filteredEntries.length} chữ
+        </span>
+      </div>
+
+      {/* Kanji Cards Grid */}
+      {isLoading ? (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+          {Array.from({ length: 18 }).map((_, i) => (
+            <div
+              key={i}
+              className="h-32 rounded-2xl bg-white border border-slate-200 animate-pulse"
+            />
+          ))}
+        </div>
+      ) : filteredEntries.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">
+          Không tìm thấy chữ Kanji phù hợp với bộ lọc hiện tại.
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3">
+          {filteredEntries.map((entry) => (
+            <Link
+              key={entry.c}
+              to={getKanjiCanonicalPath(entry.c)}
+              className="bg-white hover:bg-teal-50/50 border border-slate-200 hover:border-teal-400 rounded-2xl p-3.5 flex flex-col justify-between gap-2 transition-all group shadow-2xs"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <span className="font-kanji font-black text-3xl sm:text-4xl text-slate-900 group-hover:text-teal-800 leading-none">
+                  {entry.c}
+                </span>
+                <span className="text-[10px] font-mono font-semibold text-slate-400 tabular-nums">
+                  {entry.st}n
+                </span>
+              </div>
+
+              <div className="space-y-0.5 min-w-0">
+                <div className="text-xs font-extrabold text-teal-800 uppercase truncate">
+                  {entry.hv}
+                </div>
+                <p className="text-[11px] text-slate-600 line-clamp-2 leading-snug">
+                  {entry.vi.join(', ')}
+                </p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {/* SEO Helpful Note */}
+      <section className="bg-white rounded-2xl border border-slate-200/80 p-5 text-xs sm:text-sm text-slate-600 leading-relaxed flex items-start gap-3">
+        <BookOpen className="w-5 h-5 text-teal-700 shrink-0 mt-0.5" />
+        <p>
+          Bấm vào từng chữ Kanji trong danh sách {levelInfo.label} để xem thứ tự nét viết
+          chi tiết, phân tích bộ thủ, âm On/Kun, bảng từ ghép thực tế và luyện viết tay
+          chấm điểm miễn phí.
+        </p>
+      </section>
+    </div>
+  );
+};

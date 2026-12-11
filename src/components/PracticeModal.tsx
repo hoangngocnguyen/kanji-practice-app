@@ -23,8 +23,11 @@ import {
   Undo2,
   SkipForward,
   Grid3X3,
-  EyeOff
+  EyeOff,
+  ExternalLink
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { getKanjiCanonicalPath } from '../utils/seoSlug';
 import { KanjiItem, KanjiDetail } from '../types/kanji';
 import { StrokeAnimation, MAZII_STROKE_COLORS } from './StrokeAnimation';
 import {
@@ -769,6 +772,16 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                   </span>
                 </div>
               )}
+
+              <Link
+                to={getKanjiCanonicalPath(item.kanji)}
+                onClick={onClose}
+                className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold text-teal-800 hover:text-teal-950 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition-colors shrink-0"
+                title={`Mở trang chi tiết chữ ${item.kanji}`}
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Trang chữ</span>
+              </Link>
 
               <button
                 type="button"

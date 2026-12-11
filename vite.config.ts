@@ -61,7 +61,7 @@ export default defineConfig(() => {
         injectManifest: {
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,json}'],
-          globIgnores: ['**/assets/aistudio/**'],
+          globIgnores: ['**/assets/aistudio/**', 'kanji/**', 'jlpt/**', 'bo-thu/**', 'bo-thu.html'],
         },
         devOptions: {
           enabled: true,

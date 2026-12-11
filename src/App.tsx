@@ -34,6 +34,9 @@ import { StreakInvitePage } from './pages/StreakInvitePage';
 import { ArenaPage } from './pages/ArenaPage';
 import { VocabDecksPage } from './pages/VocabDecksPage';
 import { VocabDetailPage } from './pages/VocabDetailPage';
+import { KanjiDetailPage } from './pages/KanjiDetailPage';
+import { JlptLevelPage } from './pages/JlptLevelPage';
+import { RadicalDetailPage } from './pages/RadicalDetailPage';
 import { AuthModal } from './components/auth/AuthModal';
 import { AuthGuardModal } from './components/auth/AuthGuardModal';
 import { SyncConflictModal } from './components/auth/SyncConflictModal';
@@ -168,6 +171,10 @@ function AppLayout() {
               <Route path="/" element={<HomeView />} />
               <Route path="/input" element={<InputSection />} />
               <Route path="/kanji" element={<KanjiStrokesView />} />
+              <Route path="/kanji/:slug" element={<KanjiDetailPage />} />
+              <Route path="/jlpt/:level" element={<JlptLevelPage />} />
+              <Route path="/bo-thu" element={<RadicalDetailPage />} />
+              <Route path="/bo-thu/:slug" element={<RadicalDetailPage />} />
               <Route path="/levels" element={<KanjiByLevelPage />} />
               <Route path="/search" element={<KanjiSearchPage />} />
               <Route path="/decks" element={<DecksView />} />

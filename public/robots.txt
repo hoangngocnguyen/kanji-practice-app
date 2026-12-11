@@ -1,21 +1,34 @@
 # robots.txt cho Luyện Kanji Pro (https://luyenkanji.vercel.app)
 User-agent: *
 Allow: /
+Allow: /api/og
+Allow: /kanji/
+Allow: /jlpt/
+Allow: /bo-thu
 Disallow: /api/
 Disallow: /profile
 Disallow: /invite/
 
 User-agent: Googlebot
 Allow: /
+Allow: /api/og
+Allow: /kanji/
+Allow: /jlpt/
+Allow: /bo-thu
 Disallow: /api/
 Disallow: /profile
 Disallow: /invite/
 
 User-agent: Google-Extended
 Allow: /
+Allow: /api/og
 Disallow: /api/
 Disallow: /profile
 Disallow: /invite/
+
+User-agent: facebookexternalhit
+Allow: /
+Allow: /api/og
 
 # XML Sitemap Official Location
 Sitemap: https://luyenkanji.vercel.app/sitemap.xml
