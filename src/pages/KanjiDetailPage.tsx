@@ -5,11 +5,9 @@ import {
   BookOpen,
   ChevronRight,
   Compass,
-  FolderPlus,
   HelpCircle,
   Layers3,
   MessageSquareQuote,
-  PenTool,
   Volume2,
 } from 'lucide-react';
 import { KanjiDetail, KanjiExample } from '../types/kanji';
@@ -48,14 +46,11 @@ import { speakJapanese } from '../utils/speech';
 import { KanjiInlinePracticeBox } from '../components/KanjiInlinePracticeBox';
 import { MnemonicStoryCard } from '../components/MnemonicStoryCard';
 import { KanjiRadicalTree } from '../components/KanjiRadicalTree';
-import { AddKanjiToDeckModal } from '../components/AddKanjiToDeckModal';
 import { PracticeDecoderPanel } from '../components/PracticeDecoderPanel';
-import { useKanji } from '../context/KanjiContext';
 
 export const KanjiDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
-  const { setInputText } = useKanji();
 
   const kanji = useMemo(() => extractKanjiFromSlug(slug), [slug]);
 
@@ -74,7 +69,6 @@ export const KanjiDetailPage: React.FC = () => {
   const [staticCompounds, setStaticCompounds] = useState<KanjiExample[]>([]);
   const [supplementCompounds, setSupplementCompounds] = useState<KanjiExample[]>([]);
   const [sentences, setSentences] = useState<KanjiExampleSentence[]>([]);
-  const [isAddDeckOpen, setIsAddDeckOpen] = useState<boolean>(false);
 
   useEffect(() => {
     if (!kanji) return;
@@ -303,18 +297,6 @@ export const KanjiDetailPage: React.FC = () => {
   const hex = codePoint.toString(16).toLowerCase().padStart(5, '0');
   const svgUrl = `https://cdn.jsdelivr.net/gh/kanjivg/kanjivg/kanji/${hex}.svg`;
 
-  const deckEntryDetail: KanjiDetail = {
-    kanji,
-    hanViet: resolvedHanViet,
-    meanings: resolvedMeanings,
-    on: resolvedOn,
-    kun: resolvedKun,
-    jlpt: resolvedJlpt,
-    radical: primaryRadicalObj?.character || detail?.radical,
-    strokeCount: resolvedStrokeCount,
-    examples: mergedCompounds,
-  };
-
   const faqItems = [
     {
       q: `Chữ ${kanji} (${resolvedHanViet}) có nghĩa là gì?`,
@@ -336,168 +318,127 @@ export const KanjiDetailPage: React.FC = () => {
 
   return (
     <article className="max-w-7xl mx-auto w-full space-y-6 pb-10 animate-in fade-in duration-150">
-      {/* Breadcrumb Navigation */}
-      <nav
-        aria-label="Điều hướng phân cấp"
-        className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-500"
-      >
-        <Link to="/" className="hover:text-teal-700 transition-colors">
-          Trang chủ
-        </Link>
-        <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-        <Link
-          to={getJlptCanonicalPath(resolvedJlpt)}
-          className="hover:text-teal-700 transition-colors"
+      {/* Full-Width Editorial Header */}
+      <header className="space-y-3">
+        <nav
+          aria-label="Điều hướng phân cấp"
+          className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-500"
         >
-          JLPT {resolvedJlpt}
-        </Link>
-        <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-        <span className="text-slate-900 font-bold">
-          Chữ {kanji} ({resolvedHanViet})
-        </span>
-      </nav>
+          <Link to="/" className="hover:text-teal-700 transition-colors">
+            Trang chủ
+          </Link>
+          <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+          <Link
+            to={getJlptCanonicalPath(resolvedJlpt)}
+            className="hover:text-teal-700 transition-colors"
+          >
+            JLPT {resolvedJlpt}
+          </Link>
+          <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+          <span className="text-slate-900 font-bold">
+            Chữ {kanji} ({resolvedHanViet})
+          </span>
+        </nav>
 
-      {/* Main 12-Col Hero + Inline Practice Box */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Title + Character Card + Summary Metrics */}
-        <div className="lg:col-span-6 space-y-5">
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 sm:p-6 space-y-5">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <Link
-                  to={getJlptCanonicalPath(resolvedJlpt)}
-                  className={`px-2.5 py-0.5 rounded-lg border font-bold transition-opacity hover:opacity-85 ${getJlptBadgeClass(
-                    resolvedJlpt
-                  )}`}
-                >
-                  JLPT {resolvedJlpt}
-                </Link>
-                <span className="text-slate-300" aria-hidden="true">
-                  ·
-                </span>
-                <span className="font-mono font-semibold text-slate-500">
-                  {resolvedStrokeCount} nét
-                </span>
-                <span className="text-slate-300" aria-hidden="true">
-                  ·
-                </span>
-                <span className="font-mono text-slate-400">U+{hex.toUpperCase()}</span>
-              </div>
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <Link
+              to={getJlptCanonicalPath(resolvedJlpt)}
+              className={`px-2.5 py-0.5 rounded-lg border font-bold transition-opacity hover:opacity-85 ${getJlptBadgeClass(
+                resolvedJlpt
+              )}`}
+            >
+              JLPT {resolvedJlpt}
+            </Link>
+            <span className="text-slate-300" aria-hidden="true">
+              ·
+            </span>
+            <span className="font-mono font-semibold text-slate-600 tabular-nums">
+              {resolvedStrokeCount} nét
+            </span>
+            <span className="text-slate-300" aria-hidden="true">
+              ·
+            </span>
+            <span className="font-mono text-slate-400">U+{hex.toUpperCase()}</span>
+          </div>
 
-              <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-snug">
-                {seoSummary?.h1 || `Cách viết và ý nghĩa chữ ${kanji} (${resolvedHanViet})`}
-              </h1>
-            </div>
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-snug text-balance">
+            {seoSummary?.h1 || `Cách viết và ý nghĩa chữ ${kanji} (${resolvedHanViet})`}
+          </h1>
+        </div>
+      </header>
 
-            {/* Big Specimen + Quick Actions */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+      {/* Main 5:7 Equal-Height Hero + Inline Practice Workspace */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        {/* Left (5/12): Clean Specimen & Lexical Summary Card */}
+        <div className="lg:col-span-5 flex">
+          <div className="w-full bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 sm:p-6 flex flex-col gap-4">
+            {/* Upper Specimen (with top-right audio icon) + Han-Viet & Meaning */}
+            <div className="flex items-center gap-4">
               <button
                 type="button"
                 onClick={() => speakJapanese(kanji)}
-                className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white border-2 border-teal-200 hover:border-teal-500 shadow-xs flex items-center justify-center shrink-0 cursor-pointer group transition-colors"
+                className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-teal-50/40 hover:bg-teal-50 border border-teal-200/90 hover:border-teal-500 flex items-center justify-center shrink-0 cursor-pointer group transition-colors"
                 title={`Nghe phát âm chữ ${kanji}`}
+                aria-label={`Nghe phát âm chữ ${kanji}`}
               >
+                <span
+                  className="absolute top-1.5 right-1.5 w-6 h-6 rounded-lg bg-white/95 border border-teal-200/80 text-teal-700 group-hover:text-teal-800 group-hover:border-teal-400 flex items-center justify-center shadow-2xs transition-colors"
+                  aria-hidden="true"
+                >
+                  <Volume2 className="w-3.5 h-3.5" />
+                </span>
                 <span className="font-kanji font-black text-6xl sm:text-7xl text-teal-800 group-hover:scale-105 transition-transform leading-none">
                   {kanji}
                 </span>
               </button>
 
-              <div className="flex-1 min-w-0 space-y-2.5">
-                <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-                    Âm Hán-Việt &amp; Nghĩa chính
-                  </span>
-                  <div className="text-lg font-black text-teal-900 uppercase">
-                    {resolvedHanViet}
-                  </div>
-                  <p className="text-sm font-semibold text-slate-800 leading-snug mt-0.5">
-                    {resolvedMeanings.join(', ')}
-                  </p>
+              <div className="flex-1 min-w-0 space-y-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                  Âm Hán-Việt &amp; Nghĩa chính
+                </span>
+                <div className="text-2xl font-black text-teal-900 uppercase tracking-tight leading-tight">
+                  {resolvedHanViet}
                 </div>
-
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => speakJapanese(kanji)}
-                    className="px-3 py-1.5 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-xs font-bold text-slate-800 flex items-center gap-1.5 cursor-pointer transition-colors"
-                  >
-                    <Volume2 className="w-3.5 h-3.5 text-teal-700" />
-                    <span>Nghe đọc</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setIsAddDeckOpen(true)}
-                    className="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
-                  >
-                    <FolderPlus className="w-3.5 h-3.5" />
-                    <span>Lưu Flashcard SRS</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setInputText(kanji);
-                      navigate('/kanji');
-                    }}
-                    className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
-                  >
-                    <PenTool className="w-3.5 h-3.5 text-slate-600" />
-                    <span>Bảng luyện viết</span>
-                  </button>
-                </div>
+                <p className="text-sm font-semibold text-slate-700 leading-snug">
+                  {resolvedMeanings.join(', ')}
+                </p>
               </div>
             </div>
 
-            {/* Structured Summary Table (<dl>) */}
-            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-              <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200/80">
-                <dt className="text-[11px] font-bold uppercase tracking-wider text-blue-900">
-                  Âm Onyomi (Âm Hán)
-                </dt>
-                <dd className="font-kanji font-bold text-slate-900 text-base mt-1">
-                  {resolvedOn.length > 0 ? resolvedOn.join('、 ') : 'Không có'}
-                </dd>
+            {/* Onyomi & Kunyomi right below the top block */}
+            <dl className="border-t border-slate-100 pt-4 divide-y divide-slate-100 text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4">
+                <div>
+                  <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Âm Onyomi (Âm Hán)
+                  </dt>
+                  <dd className="font-kanji font-bold text-slate-900 text-base mt-1 leading-snug">
+                    {resolvedOn.length > 0 ? resolvedOn.join('、 ') : 'Không có'}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Âm Kunyomi (Thuần Nhật)
+                  </dt>
+                  <dd className="font-kanji font-bold text-slate-900 text-base mt-1 leading-snug">
+                    {resolvedKun.length > 0 ? resolvedKun.join('、 ') : 'Không có'}
+                  </dd>
+                </div>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
-                <dt className="text-[11px] font-bold uppercase tracking-wider text-emerald-900">
-                  Âm Kunyomi (Thuần Nhật)
-                </dt>
-                <dd className="font-kanji font-bold text-slate-900 text-base mt-1">
-                  {resolvedKun.length > 0 ? resolvedKun.join('、 ') : 'Không có'}
-                </dd>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  Cấp độ &amp; Số nét
-                </dt>
-                <dd className="font-bold text-slate-800 mt-1 flex items-center gap-2">
-                  <Link
-                    to={getJlptCanonicalPath(resolvedJlpt)}
-                    className="text-teal-700 hover:underline"
-                  >
-                    JLPT {resolvedJlpt}
-                  </Link>
-                  <span className="text-slate-300" aria-hidden="true">
-                    ·
-                  </span>
-                  <span className="tabular-nums">{resolvedStrokeCount} nét</span>
-                </dd>
-              </div>
-
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <div className="pt-4">
+                <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   Bộ thủ chính
                 </dt>
-                <dd className="font-bold text-slate-800 mt-1">
+                <dd className="font-bold text-slate-800 mt-1 flex flex-wrap items-center justify-between gap-2">
                   {primaryRadicalObj ? (
                     <Link
                       to={getRadicalCanonicalPath(primaryRadicalObj)}
-                      className="text-teal-700 hover:underline inline-flex items-center gap-1"
+                      className="text-teal-700 hover:text-teal-900 hover:underline inline-flex items-center gap-1.5"
                     >
-                      <span className="font-kanji font-black">
+                      <span className="font-kanji font-black text-base">
                         {primaryRadicalObj.character}
                       </span>
                       <span>
@@ -507,14 +448,62 @@ export const KanjiDetailPage: React.FC = () => {
                   ) : (
                     <span>{decomposition?.primaryRadical || 'Cơ bản'}</span>
                   )}
+                  <span className="text-xs font-medium text-slate-400">
+                    {decomposition?.components.length
+                      ? `${decomposition.components.length} thành phần cấu tạo`
+                      : `${resolvedStrokeCount} nét cơ bản`}
+                  </span>
                 </dd>
               </div>
             </dl>
+
+            {/* Quick Compound Preview */}
+            {mergedCompounds.length > 0 && (
+              <div className="border-t border-slate-100 pt-4 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Từ ghép tiêu biểu
+                  </span>
+                  <span className="text-[11px] font-semibold text-slate-400 tabular-nums">
+                    {mergedCompounds.length} từ bên dưới
+                  </span>
+                </div>
+                <ul className="divide-y divide-slate-100 text-xs">
+                  {mergedCompounds.slice(0, 3).map((ex, idx) => (
+                    <li
+                      key={`${ex.word}-${idx}`}
+                      className="py-1.5 flex items-center justify-between gap-2"
+                    >
+                      <div className="flex items-baseline gap-2 min-w-0">
+                        <span className="font-kanji font-bold text-sm text-slate-900 shrink-0">
+                          {ex.word}
+                        </span>
+                        {ex.reading && (
+                          <span className="font-kanji text-teal-800 font-medium shrink-0">
+                            {ex.reading}
+                          </span>
+                        )}
+                        <span className="text-slate-600 truncate">{ex.meaning}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => speakJapanese(ex.word)}
+                        className="p-1 rounded-md text-slate-400 hover:text-teal-700 hover:bg-teal-50 transition-colors shrink-0 cursor-pointer"
+                        title={`Nghe phát âm ${ex.word}`}
+                        aria-label={`Nghe phát âm ${ex.word}`}
+                      >
+                        <Volume2 className="w-3.5 h-3.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Right: Embedded Interactive Canvas + Animation Box */}
-        <div className="lg:col-span-6">
+        {/* Right (7/12): Embedded Interactive Canvas + Animation Box */}
+        <div className="lg:col-span-7 flex">
           <KanjiInlinePracticeBox
             kanji={kanji}
             hex={hex}
@@ -802,13 +791,6 @@ export const KanjiDetailPage: React.FC = () => {
           </div>
         )}
       </section>
-
-      <AddKanjiToDeckModal
-        isOpen={isAddDeckOpen}
-        entries={[deckEntryDetail]}
-        suggestedDeckName={`JLPT ${resolvedJlpt} · Chữ ${kanji}`}
-        onClose={() => setIsAddDeckOpen(false)}
-      />
     </article>
   );
 };

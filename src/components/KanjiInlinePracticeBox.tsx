@@ -326,11 +326,11 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
   );
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5 space-y-3.5">
+    <div className="w-full h-full bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 flex flex-col justify-between gap-4">
       {/* Top Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-        <h2 className="text-sm sm:text-base font-extrabold text-slate-900">
-          Luyện viết &amp; Thứ tự nét chữ {kanji}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-slate-100">
+        <h2 className="text-base font-extrabold text-slate-900 whitespace-nowrap">
+          Luyện viết chữ {kanji}
         </h2>
 
         <div className="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs">
@@ -362,7 +362,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
       </div>
 
       {activeTab === 'animation' ? (
-        <div className="py-1">
+        <div className="flex-1 flex items-center justify-center py-2">
           <StrokeAnimation
             svgUrl={svgUrl}
             kanji={kanji}
@@ -374,7 +374,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
           />
         </div>
       ) : (
-        <div className="space-y-3.5">
+        <div className="flex-1 flex flex-col justify-between gap-4">
           {/* 3 Submodes */}
           <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs">
             <button
@@ -415,9 +415,9 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center flex-1">
             {/* Writing Stage */}
-            <div className="sm:col-span-6 flex flex-col items-center">
+            <div className="sm:col-span-6 flex flex-col items-center justify-center">
               <div
                 className={`relative w-full aspect-square max-w-[260px] bg-white rounded-2xl border-2 shadow-inner overflow-hidden select-none transition-colors duration-150 ${
                   isWrongFlash
@@ -575,11 +575,11 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
               </div>
             </div>
 
-            {/* Right Controls */}
-            <div className="sm:col-span-6 space-y-2.5">
+            {/* Right Live Status & Mode Calibration */}
+            <div className="sm:col-span-6 flex flex-col justify-center space-y-3">
               {practiceSubMode !== 'free' ? (
                 <>
-                  <div className="flex items-center justify-between border-b border-slate-200/80 pb-1.5 text-xs tabular-nums">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2 text-xs tabular-nums">
                     <div className="font-bold text-slate-800">
                       {isPracticeFinished ? (
                         <span className="text-emerald-700">
@@ -608,12 +608,12 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                   </div>
 
                   <div
-                    className={`min-h-[48px] rounded-xl border px-3 py-2 flex items-center justify-between gap-2 text-xs ${
+                    className={`min-h-[68px] rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs ${
                       lastEvaluation && !isPracticeFinished
                         ? lastEvaluation.isPass
                           ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
                           : 'bg-rose-50 border-rose-200 text-rose-900'
-                        : 'bg-slate-50 border-slate-200/80 text-slate-600'
+                        : 'bg-slate-50/80 border-slate-200/80 text-slate-600'
                     }`}
                   >
                     {lastEvaluation && !isPracticeFinished ? (
@@ -633,7 +633,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                         </span>
                       </>
                     ) : (
-                      <div className="leading-snug">
+                      <div className="leading-relaxed">
                         {practiceSubMode === 'blind'
                           ? 'Hình mẫu đang ẩn. Kéo nét trong ô ly hoặc bật gợi ý khi cần.'
                           : 'Đặt bút từ chấm #1 và kéo dọc theo bóng mờ để hệ thống chấm điểm từng nét.'}
@@ -642,180 +642,175 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                   </div>
 
                   {/* Strictness */}
-                  <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/80 text-xs">
-                    {(
-                      [
-                        { id: 'easy', label: 'Dễ' },
-                        { id: 'normal', label: 'Chuẩn' },
-                        { id: 'strict', label: 'Khắt khe' },
-                      ] as const
-                    ).map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setPracticeStrictness(opt.id)}
-                        className={`py-1 px-2 rounded-lg font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                          practiceStrictness === opt.id
-                            ? 'bg-white text-teal-800 shadow-2xs ring-1 ring-slate-200 font-bold'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Toggles */}
-                  <div className="flex flex-wrap gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setShowGhostGuide((v) => !v)}
-                      className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1 cursor-pointer ${
-                        showGhostGuide
-                          ? 'bg-teal-50 border-teal-300 text-teal-800'
-                          : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
-                      }`}
-                    >
-                      <Ghost className="w-3.5 h-3.5" />
-                      <span>Bóng mờ</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isPracticeFinished || practiceStrokes.length === 0}
-                      onClick={() => setShowHintStroke((v) => !v)}
-                      className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-45 ${
-                        showHintStroke
-                          ? 'bg-amber-50 border-amber-300 text-amber-800'
-                          : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
-                      }`}
-                    >
-                      <Lightbulb className="w-3.5 h-3.5" />
-                      <span>Gợi ý</span>
-                    </button>
-                    {practiceSubMode === 'guided' && (
-                      <button
-                        type="button"
-                        disabled={isPracticeFinished}
-                        onClick={() => setShowStartMarker((v) => !v)}
-                        className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-45 ${
-                          showStartMarker
-                            ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                            : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
-                        }`}
-                      >
-                        <Target className="w-3.5 h-3.5" />
-                        <span>Đầu nét</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setShowGrid((v) => !v)}
-                      className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1 cursor-pointer ${
-                        showGrid
-                          ? 'bg-slate-100 border-slate-300 text-slate-900'
-                          : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
-                      }`}
-                    >
-                      <Grid3X3 className="w-3.5 h-3.5" />
-                      <span>Ô ly</span>
-                    </button>
-                  </div>
-
-                  {/* Flow Buttons */}
-                  <div className="flex items-center gap-1.5 pt-1 border-t border-slate-200/70">
-                    <button
-                      type="button"
-                      onClick={undoLastStroke}
-                      disabled={completedStrokeIndices.length === 0}
-                      className="flex-1 py-1.5 px-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40"
-                    >
-                      <Undo2 className="w-3.5 h-3.5" />
-                      <span>Hoàn tác</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={skipCurrentStroke}
-                      disabled={isPracticeFinished || practiceStrokes.length === 0}
-                      className="flex-1 py-1.5 px-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40"
-                    >
-                      <SkipForward className="w-3.5 h-3.5" />
-                      <span>Bỏ qua</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={resetPracticeTest}
-                      className="flex-1 py-1.5 px-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 rounded-xl text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span>Viết lại</span>
-                    </button>
+                  <div className="space-y-1.5">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                      Độ khắt khe chấm nét
+                    </span>
+                    <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/80 text-xs">
+                      {(
+                        [
+                          { id: 'easy', label: 'Dễ' },
+                          { id: 'normal', label: 'Chuẩn' },
+                          { id: 'strict', label: 'Khắt khe' },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setPracticeStrictness(opt.id)}
+                          className={`py-1.5 px-2 rounded-lg font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                            practiceStrictness === opt.id
+                              ? 'bg-white text-teal-800 shadow-2xs ring-1 ring-slate-200 font-bold'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </>
               ) : (
-                <div className="space-y-3">
-                  <span className="text-xs font-semibold text-slate-700 block">
-                    Màu mực viết tự do
-                  </span>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {[
-                      { color: '#0f766e', label: 'Xanh ngọc' },
-                      { color: '#2563eb', label: 'Xanh dương' },
-                      { color: '#dc2626', label: 'Đỏ chu sa' },
-                      { color: '#16a34a', label: 'Xanh lá' },
-                      { color: '#0f172a', label: 'Đen mực tàu' },
-                    ].map(({ color, label }) => (
-                      <button
-                        key={color}
-                        type="button"
-                        onClick={() => setPenColor(color)}
-                        style={{ backgroundColor: color }}
-                        className={`w-7 h-7 rounded-full border-2 cursor-pointer transition-transform ${
-                          penColor === color
-                            ? 'scale-110 border-white ring-2 ring-teal-600'
-                            : 'border-transparent hover:scale-105'
-                        }`}
-                        title={label}
-                        aria-label={label}
-                      />
-                    ))}
+                <div className="space-y-3.5">
+                  <div className="min-h-[68px] rounded-xl border border-slate-200/80 bg-slate-50/80 px-3.5 py-2.5 flex items-center text-xs text-slate-600 leading-relaxed">
+                    Chế độ viết tự do giúp luyện tay tự nhiên mà không giới hạn thứ tự hay chấm điểm nét.
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowGhostGuide((v) => !v)}
-                      className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
-                        showGhostGuide
-                          ? 'bg-teal-50 border-teal-300 text-teal-800'
-                          : 'bg-white border-slate-200 text-slate-700'
-                      }`}
-                    >
-                      <Ghost className="w-3.5 h-3.5" />
-                      <span>Bóng mờ</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowGrid((v) => !v)}
-                      className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
-                        showGrid
-                          ? 'bg-slate-100 border-slate-300 text-slate-900'
-                          : 'bg-white border-slate-200 text-slate-700'
-                      }`}
-                    >
-                      <Grid3X3 className="w-3.5 h-3.5" />
-                      <span>Ô ly</span>
-                    </button>
+
+                  <div className="space-y-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                      Màu mực viết tự do
+                    </span>
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      {[
+                        { color: '#0f766e', bgClass: 'bg-[#0f766e]', label: 'Xanh ngọc' },
+                        { color: '#2563eb', bgClass: 'bg-[#2563eb]', label: 'Xanh dương' },
+                        { color: '#dc2626', bgClass: 'bg-[#dc2626]', label: 'Đỏ chu sa' },
+                        { color: '#16a34a', bgClass: 'bg-[#16a34a]', label: 'Xanh lá' },
+                        { color: '#0f172a', bgClass: 'bg-[#0f172a]', label: 'Đen mực tàu' },
+                      ].map(({ color, bgClass, label }) => (
+                        <button
+                          key={color}
+                          type="button"
+                          onClick={() => setPenColor(color)}
+                          className={`w-7 h-7 rounded-full border-2 cursor-pointer transition-transform ${bgClass} ${
+                            penColor === color
+                              ? 'scale-110 border-white ring-2 ring-teal-600'
+                              : 'border-transparent hover:scale-105'
+                          }`}
+                          title={label}
+                          aria-label={label}
+                        />
+                      ))}
+                    </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={clearCanvas}
-                    className="w-full py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    <span>Xóa bảng viết</span>
-                  </button>
                 </div>
               )}
             </div>
+          </div>
+
+          {/* Unified Full-Width Bottom Control Bar */}
+          <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+            {/* Display Toggles */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setShowGhostGuide((v) => !v)}
+                className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
+                  showGhostGuide
+                    ? 'bg-teal-50 border-teal-300 text-teal-800'
+                    : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
+                }`}
+              >
+                <Ghost className="w-3.5 h-3.5 shrink-0" />
+                <span>Bóng mờ</span>
+              </button>
+
+              {practiceSubMode !== 'free' && (
+                <button
+                  type="button"
+                  disabled={isPracticeFinished || practiceStrokes.length === 0}
+                  onClick={() => setShowHintStroke((v) => !v)}
+                  className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors disabled:opacity-45 ${
+                    showHintStroke
+                      ? 'bg-amber-50 border-amber-300 text-amber-800'
+                      : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
+                  }`}
+                >
+                  <Lightbulb className="w-3.5 h-3.5 shrink-0" />
+                  <span>Gợi ý</span>
+                </button>
+              )}
+
+              {practiceSubMode === 'guided' && (
+                <button
+                  type="button"
+                  disabled={isPracticeFinished}
+                  onClick={() => setShowStartMarker((v) => !v)}
+                  className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors disabled:opacity-45 ${
+                    showStartMarker
+                      ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                      : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
+                  }`}
+                >
+                  <Target className="w-3.5 h-3.5 shrink-0" />
+                  <span>Đầu nét</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setShowGrid((v) => !v)}
+                className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
+                  showGrid
+                    ? 'bg-slate-100 border-slate-300 text-slate-900'
+                    : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
+                }`}
+              >
+                <Grid3X3 className="w-3.5 h-3.5 shrink-0" />
+                <span>Ô ly</span>
+              </button>
+            </div>
+
+            {/* Flow Actions */}
+            {practiceSubMode !== 'free' ? (
+              <div className="w-full sm:w-auto grid grid-cols-3 sm:flex items-center gap-1.5 sm:ml-auto">
+                <button
+                  type="button"
+                  onClick={undoLastStroke}
+                  disabled={completedStrokeIndices.length === 0}
+                  className="py-1.5 px-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors disabled:opacity-40"
+                >
+                  <Undo2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>Hoàn tác</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={skipCurrentStroke}
+                  disabled={isPracticeFinished || practiceStrokes.length === 0}
+                  className="py-1.5 px-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors disabled:opacity-40"
+                >
+                  <SkipForward className="w-3.5 h-3.5 shrink-0" />
+                  <span>Bỏ qua</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={resetPracticeTest}
+                  className="py-1.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                  <span>Viết lại</span>
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={clearCanvas}
+                className="w-full sm:w-auto sm:ml-auto py-1.5 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+              >
+                <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                <span>Xóa bảng viết</span>
+              </button>
+            )}
           </div>
         </div>
       )}
