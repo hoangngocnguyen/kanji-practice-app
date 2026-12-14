@@ -37,6 +37,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/sync/(check|merge|pull|push)",
+      "destination": "/api/sync?action=$1"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api/$1"
     },

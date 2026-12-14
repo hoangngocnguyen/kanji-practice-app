@@ -3,11 +3,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   PenTool,
   BookOpen,
-  Swords,
+  // [DISABLED] Swords,
   Flame,
   GraduationCap,
   Search,
-  Languages,
+  // [DISABLED] Languages,
   ArrowRight,
   Plus,
   Trash2,
@@ -246,6 +246,7 @@ export const HomeView: React.FC = () => {
       color: 'from-cyan-600 to-teal-700',
       bgLight: 'bg-cyan-50 text-cyan-800 border-cyan-200',
     },
+    /* [DISABLED]
     {
       title: 'Đấu trường Kanji 1v1',
       desc: 'Thách đấu tốc độ phản xạ Hán-Việt, âm On/Kun với người học khác trên toàn quốc.',
@@ -255,6 +256,7 @@ export const HomeView: React.FC = () => {
       color: 'from-amber-500 to-orange-600',
       bgLight: 'bg-amber-50 text-amber-800 border-amber-200',
     },
+    */
     {
       title: 'Streak Bạn bè & Bảng xếp hạng',
       desc: 'Duy trì chuỗi lửa học tập mỗi ngày cùng bạn bè, bảo vệ streak bằng Băng cứu hộ.',
@@ -278,7 +280,7 @@ export const HomeView: React.FC = () => {
       desc: 'Thi chuẩn ca thực tế (3 ca N5–N3, 2 ca N2–N1), đủ 5 Mondai Nghe hiểu, tải offline & chữa bài.',
       icon: ClipboardCheck,
       path: '/luyen-thi',
-      badge: 'Offline + AI',
+      badge: 'Thi thử Offline',
       color: 'from-teal-600 to-cyan-700',
       bgLight: 'bg-teal-50 text-teal-800 border-teal-200',
     },
@@ -287,7 +289,7 @@ export const HomeView: React.FC = () => {
       desc: 'Nhận diện chữ Hán qua nét vẽ tay trực tiếp hoặc quét ảnh chụp màn hình bằng Tesseract.',
       icon: Search,
       path: '/search',
-      badge: 'Nhận diện AI',
+      badge: 'Nhận diện chữ',
       color: 'from-violet-500 to-purple-600',
       bgLight: 'bg-violet-50 text-violet-800 border-violet-200',
     },
@@ -509,6 +511,7 @@ export const HomeView: React.FC = () => {
               <span>Kho từ vựng &amp; Cloze</span>
             </Link>
 
+            {/* [DISABLED]
             <Link
               to="/arena"
               className="w-full sm:w-auto justify-center px-5 py-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer"
@@ -516,6 +519,7 @@ export const HomeView: React.FC = () => {
               <Swords className="w-4 h-4 text-amber-700" />
               <span>Đấu trường Kanji</span>
             </Link>
+            */}
           </div>
         </div>
       </div>

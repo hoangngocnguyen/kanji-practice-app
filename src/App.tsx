@@ -31,7 +31,7 @@ import { KanjiByLevelPage } from './pages/KanjiByLevelPage';
 import { KanjiSearchPage } from './pages/KanjiSearchPage';
 import { StreakLeaderboardPage } from './pages/StreakLeaderboardPage';
 import { StreakInvitePage } from './pages/StreakInvitePage';
-import { ArenaPage } from './pages/ArenaPage';
+// [DISABLED] import { ArenaPage } from './pages/ArenaPage';
 import { VocabDecksPage } from './pages/VocabDecksPage';
 import { VocabDetailPage } from './pages/VocabDetailPage';
 import { KanjiDetailPage } from './pages/KanjiDetailPage';
@@ -46,7 +46,7 @@ import { SyncConflictModal } from './components/auth/SyncConflictModal';
 import { ReviewSyncModal } from './components/auth/ReviewSyncModal';
 import { CloudInspectorModal } from './components/auth/CloudInspectorModal';
 import { RomajiReaderView } from './components/RomajiReaderView';
-import { TranslationView } from './components/TranslationView';
+// [DISABLED] import { TranslationView } from './components/TranslationView';
 import { RomajiConverterView } from './components/RomajiConverterView';
 import { RadicalExplorer } from './components/RadicalExplorer';
 import { PronunciationPage } from './components/pronunciation/PronunciationPage';
@@ -187,7 +187,7 @@ function AppLayout() {
               <Route path="/luyen-thi" element={<JlptExamLibraryPage />} />
               <Route path="/luyen-thi/admin" element={<JlptAdminPage />} />
               <Route path="/luyen-thi/:examId" element={<JlptExamRunnerPage />} />
-              <Route path="/arena" element={<ArenaPage />} />
+              {/* [DISABLED] <Route path="/arena" element={<ArenaPage />} /> */}
               <Route path="/leaderboard" element={<StreakLeaderboardPage />} />
               <Route path="/invite/streak/:code" element={<StreakInvitePage />} />
               <Route path="/share/:slug" element={<PublicShareView />} />
@@ -195,7 +195,7 @@ function AppLayout() {
               <Route path="/shares" element={<SharedDecksPage />} />
               <Route path="/u/:userId" element={<PublicProfilePage />} />
               <Route path="/romaji" element={<RomajiReaderView />} />
-              <Route path="/translate" element={<TranslationView />} />
+              {/* [DISABLED] <Route path="/translate" element={<TranslationView />} /> */}
               <Route path="/converter" element={<RomajiConverterView />} />
               <Route
                 path="/radicals"

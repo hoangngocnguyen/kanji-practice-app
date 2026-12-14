@@ -37,7 +37,7 @@ type GuideTabKey =
   | 'input'
   | 'strokes'
   | 'romaji'
-  | 'translate'
+  // [DISABLED] | 'translate'
   | 'converter'
   | 'radicals'
   | 'extension'
@@ -74,11 +74,13 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
       label: 'Phiên âm Romaji',
       icon: <BookOpen className="w-4 h-4 shrink-0" />,
     },
+    /* [DISABLED]
     {
       id: 'translate',
       label: 'Dịch câu song ngữ',
       icon: <Languages className="w-4 h-4 shrink-0" />,
     },
+    */
     {
       id: 'converter',
       label: 'Chuyển Romaji ⇄ Kana',
@@ -466,7 +468,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
             </div>
           )}
 
-          {/* TAB: DỊCH CÂU SONG NGỮ */}
+          {/* [DISABLED] TAB: DỊCH CÂU SONG NGỮ
           {activeTab === 'translate' && (
             <div className="space-y-4 animate-in fade-in duration-100">
               <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 flex-wrap">
@@ -508,6 +510,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
               </div>
             </div>
           )}
+          */}
 
           {/* TAB: CHUYỂN ĐỔI ROMAJI ⇄ KANA */}
           {activeTab === 'converter' && (

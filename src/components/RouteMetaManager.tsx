@@ -34,7 +34,7 @@ interface RouteSeoMeta {
 const DEFAULT_SEO: RouteSeoMeta = {
   title: 'Luyện Kanji Pro – Luyện Viết Kanji & Sửa Lỗi Từng Nét',
   description:
-    'Luyện viết Kanji chấm điểm, sửa lỗi từng nét; học 2.136 Jōyō Kanji N5–N1, phân tích bộ thủ, Flashcard SRS, Đấu trường và Streak cùng bạn bè.',
+    'Luyện viết Kanji chấm điểm, sửa lỗi từng nét; học 2.136 Jōyō Kanji N5–N1, phân tích bộ thủ, Flashcard SRS, Luyện thi JLPT và Streak cùng bạn bè.',
 };
 
 const ROUTE_SEO_MAP: Record<string, RouteSeoMeta> = {
@@ -79,11 +79,13 @@ const ROUTE_SEO_MAP: Record<string, RouteSeoMeta> = {
     description: 'Trình tạo đề thi thử JLPT chuẩn cấu trúc N5–N1 cho Quản trị viên.',
     robots: PRIVATE_ROBOTS,
   },
+  /* [DISABLED]
   '/arena': {
     title: 'Đấu Trường Kanji Trực Tuyến 1v1 & Nhóm | Luyện Kanji Pro',
     description:
       'Tạo bộ đề tùy chỉnh và thi đấu Kanji 1v1 hoặc phòng nhóm trực tuyến qua mã mời 6 ký tự với bảng xếp hạng thời gian thực hấp dẫn.',
   },
+  */
   '/shares': {
     title: 'Thư Viện Bộ Thẻ Kanji Cộng Đồng | Luyện Kanji Pro',
     description:
@@ -114,11 +116,13 @@ const ROUTE_SEO_MAP: Record<string, RouteSeoMeta> = {
     description:
       'Chuyển đổi và hiển thị văn bản tiếng Nhật song song với phiên âm Romaji chuẩn Hepburn giúp luyện đọc câu và nắm cách phát âm nhanh.',
   },
+  /* [DISABLED]
   '/translate': {
     title: 'Dịch Thuật Song Ngữ Nhật Việt | Luyện Kanji Pro',
     description:
       'Dịch đoạn văn và câu tiếng Nhật sang tiếng Việt mượt mà theo ngữ cảnh thực tế, hỗ trợ bóc tách trực tiếp từ vựng và Kanji trong câu.',
   },
+  */
   '/converter': {
     title: 'Chuyển Đổi Romaji, Hiragana & Katakana | Luyện Kanji Pro',
     description:
@@ -142,7 +146,7 @@ const ROUTE_SEO_MAP: Record<string, RouteSeoMeta> = {
   '/guide': {
     title: 'Hướng Dẫn Học & Luyện Viết Kanji | Luyện Kanji Pro',
     description:
-      'Cẩm nang hướng dẫn chi tiết cách sử dụng lộ trình JLPT, Flashcard SRS, Đấu trường Kanji, quét OCR và mẹo luyện nét viết hiệu quả.',
+      'Cẩm nang hướng dẫn chi tiết cách sử dụng lộ trình JLPT, Flashcard SRS, quét OCR và mẹo luyện nét viết hiệu quả.',
   },
   '/profile': {
     title: 'Hồ Sơ Học Tập & Đồng Bộ Tài Khoản | Luyện Kanji Pro',

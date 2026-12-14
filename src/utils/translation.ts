@@ -141,6 +141,7 @@ export async function translateWithDetails(
     }
   } catch {}
 
+  /* [DISABLED FOR VERCEL HOBBY <= 12 FUNCTIONS] Server route moved to api/_disabled/translate.ts
   // 4. TẦNG 2: Gọi Serverless API (/api/translate)
   try {
     const token =
@@ -200,6 +201,7 @@ export async function translateWithDetails(
     }
     console.warn('Không thể gọi API /api/translate, chuyển sang gọi trực tiếp client-side:', apiErr);
   }
+  */
 
   // 5. TẦNG 3: Gọi trực tiếp Google Translate GTX từ trình duyệt (Nhanh ~150ms, không phụ thuộc server)
   try {

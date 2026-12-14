@@ -2,22 +2,24 @@ import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import translateHandler from './api/translate.js';
+// [DISABLED FOR VERCEL HOBBY <= 12 FUNCTIONS] Moved to api/_disabled/ — uncomment when hosting outside Vercel
+// import translateHandler from './api/translate.js';
 import profileHandler from './api/profile.js';
-import syncCheckHandler from './api/sync/check.js';
-import syncMergeHandler from './api/sync/merge.js';
-import syncPushHandler from './api/sync/push.js';
-import syncPullHandler from './api/sync/pull.js';
+import syncHandler from './api/sync.js';
+// import syncCheckHandler from './api/_sync/check.js';
+// import syncMergeHandler from './api/_sync/merge.js';
+// import syncPushHandler from './api/_sync/push.js';
+// import syncPullHandler from './api/_sync/pull.js';
 import communityHandler from './api/community.js';
 import notificationsHandler from './api/notifications.js';
-import arenaHandler from './api/arena.js';
+// import arenaHandler from './api/arena.js';
 import authCallbackHandler from './api/auth/callback.js';
 import postsHandler from './api/posts.js';
 import mnemonicsHandler from './api/mnemonics.js';
 import ogHandler from './api/og.js';
 import jlptExamsHandler from './api/jlpt-exams.js';
 import jlptMediaHandler from './api/jlpt-media.js';
-import jlptAiHandler from './api/jlpt-ai.js';
+// import jlptAiHandler from './api/jlpt-ai.js';
 import { formatSafeServerError } from './api/_lib/errorFormatter.js';
 import { applySecurityHeaders, enforceRateLimit } from './api/_lib/security.js';
 
@@ -79,21 +81,23 @@ async function startServer() {
     });
   };
 
-  // Server-side translation, AI grammar/scanner & Supabase Auth/Sync/Community/Arena/Notifications routes
-  mountHandler('/api/translate', translateHandler, translateApiJsonParser);
+  // Server-side Supabase Auth/Sync/Community/Notifications/JLPT routes
+  // [DISABLED FOR VERCEL HOBBY <= 12 FUNCTIONS]
+  // mountHandler('/api/translate', translateHandler, translateApiJsonParser);
   mountHandler('/api/profile', profileHandler, compactApiJsonParser);
-  mountHandler('/api/sync/check', syncCheckHandler, compactApiJsonParser);
-  mountHandler('/api/sync/merge', syncMergeHandler, largeSyncJsonParser);
-  mountHandler('/api/sync/push', syncPushHandler, largeSyncJsonParser);
-  mountHandler('/api/sync/pull', syncPullHandler, compactApiJsonParser);
+  mountHandler('/api/sync', syncHandler, largeSyncJsonParser);
+  mountHandler('/api/sync/check', syncHandler, compactApiJsonParser);
+  mountHandler('/api/sync/merge', syncHandler, largeSyncJsonParser);
+  mountHandler('/api/sync/push', syncHandler, largeSyncJsonParser);
+  mountHandler('/api/sync/pull', syncHandler, compactApiJsonParser);
   mountHandler('/api/community', communityHandler, mediumApiJsonParser);
   mountHandler('/api/notifications', notificationsHandler, compactApiJsonParser);
-  mountHandler('/api/arena', arenaHandler, mediumApiJsonParser);
+  // mountHandler('/api/arena', arenaHandler, mediumApiJsonParser);
   mountHandler('/api/posts', postsHandler, compactApiJsonParser);
   mountHandler('/api/mnemonics', mnemonicsHandler, compactApiJsonParser);
   mountHandler('/api/jlpt-exams', jlptExamsHandler, largeSyncJsonParser);
   mountHandler('/api/jlpt-media', jlptMediaHandler, jlptMediaJsonParser);
-  mountHandler('/api/jlpt-ai', jlptAiHandler, translateApiJsonParser);
+  // mountHandler('/api/jlpt-ai', jlptAiHandler, translateApiJsonParser);
   mountHandler('/api/og', ogHandler, compactApiJsonParser);
   mountHandler('/api/auth/callback', authCallbackHandler, compactApiJsonParser);
   mountHandler('/api/auth/callback/', authCallbackHandler, compactApiJsonParser);

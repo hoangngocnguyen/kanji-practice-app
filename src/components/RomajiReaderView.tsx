@@ -894,6 +894,7 @@ export const RomajiReaderView: React.FC = () => {
       {/* Quick Action Bar to Translate or Kanji View */}
       {inputText.trim() && (
         <div className="flex flex-wrap items-center justify-end gap-2">
+          {/* [DISABLED]
           <button
             type="button"
             onClick={() => navigate('/translate')}
@@ -902,6 +903,7 @@ export const RomajiReaderView: React.FC = () => {
             <span>Dịch &amp; Phân tích ngữ pháp AI</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
+          */}
           <button
             type="button"
             onClick={() => navigate('/kanji')}

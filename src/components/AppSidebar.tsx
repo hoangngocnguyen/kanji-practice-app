@@ -3,7 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import {
   PenTool,
   BookOpen,
-  Languages,
+  // [DISABLED] Languages,
   FileText,
   Layers3,
   History,
@@ -20,7 +20,7 @@ import {
   Search,
   ChevronDown,
   Trophy,
-  Swords,
+  // [DISABLED] Swords,
   Home,
   BookMarked,
   ClipboardCheck,
@@ -232,6 +232,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           badge: 'N5–N1',
           desc: 'Thi thử theo ca, nghe hiểu & giải thích chi tiết',
         },
+        /* [DISABLED]
         {
           to: '/arena',
           matchPrefix: ['/arena'],
@@ -240,6 +241,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           badge: null,
           desc: 'Thi đấu 1v1 & phòng nhóm real-time',
         },
+        */
         {
           to: '/leaderboard',
           label: 'Bảng xếp hạng',
@@ -268,6 +270,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           badge: null,
           desc: 'Đọc đồng bộ SRS, ẩn Furigana & Romaji',
         },
+        /* [DISABLED]
         {
           to: '/translate',
           label: 'Dịch câu song ngữ',
@@ -275,6 +278,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           badge: null,
           desc: 'Google & Gemini AI Dịch',
         },
+        */
         {
           to: '/converter',
           label: 'Chuyển đổi Romaji',

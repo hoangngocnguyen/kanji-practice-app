@@ -10,7 +10,7 @@ const ALLOWED_ACTION_PREFIXES = [
   '/decks',
   '/vocab',
   '/shares',
-  '/arena',
+  // [DISABLED] '/arena',
   '/kanji',
   '/levels',
 ];

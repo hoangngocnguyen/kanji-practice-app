@@ -409,7 +409,8 @@ export async function apiCheckSyncStatus(payload: {
     isUntouchedStarter: boolean;
   };
 }): Promise<SyncCheckResponse> {
-  return authorizedFetch('/api/sync/check', {
+  // Unified endpoint for Vercel Hobby function cap (legacy: '/api/sync/check')
+  return authorizedFetch('/api/sync?action=check', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
@@ -1076,7 +1077,8 @@ export async function apiMergeSync(payload: {
   vocabFolders: VocabFolder[];
   vocabCards: VocabCard[];
 }> {
-  return authorizedFetch('/api/sync/merge', {
+  // Unified endpoint for Vercel Hobby function cap (legacy: '/api/sync/merge')
+  return authorizedFetch('/api/sync?action=merge', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
@@ -1097,14 +1099,16 @@ export async function apiForcePushSync(payload: {
   vocabDeckCount: number;
   vocabCardCount: number;
 }> {
-  return authorizedFetch('/api/sync/push', {
+  // Unified endpoint for Vercel Hobby function cap (legacy: '/api/sync/push')
+  return authorizedFetch('/api/sync?action=push', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
 }
 
 export async function apiForcePullSync(): Promise<CloudSnapshot> {
-  return authorizedFetch(`/api/sync/pull?_t=${Date.now()}`, {
+  // Unified endpoint for Vercel Hobby function cap (legacy: '/api/sync/pull')
+  return authorizedFetch(`/api/sync?action=pull&_t=${Date.now()}`, {
     method: 'GET',
   });
 }

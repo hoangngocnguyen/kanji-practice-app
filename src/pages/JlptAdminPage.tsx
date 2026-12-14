@@ -6,8 +6,8 @@ import {
   Save,
   Trash2,
   Upload,
-  Wand2,
-  Volume2,
+  // [DISABLED] Wand2,
+  // [DISABLED] Volume2,
   Copy,
   Check,
   Image as ImageIcon,
@@ -92,10 +92,10 @@ export const JlptAdminPage: React.FC = () => {
   const [importText, setImportText] = useState('');
   const [copiedPrompt, setCopiedPrompt] = useState(false);
 
-  // AI Draft states
+  // Media upload / AI Draft states
   const [aiBusy, setAiBusy] = useState<string | null>(null);
-  const [aiTopicHint, setAiTopicHint] = useState('');
-  const [aiDraftCount, setAiDraftCount] = useState(3);
+  // [DISABLED] const [aiTopicHint, setAiTopicHint] = useState('');
+  // [DISABLED] const [aiDraftCount, setAiDraftCount] = useState(3);
 
   const isAdmin =
     serverIsAdmin ||
@@ -395,6 +395,7 @@ export const JlptAdminPage: React.FC = () => {
     }
   };
 
+  /* [DISABLED FOR VERCEL HOBBY <= 12 FUNCTIONS] Server route moved to api/_disabled/jlpt-ai.ts
   const handleAiGenerateQuestions = async () => {
     if (!editingExam || !activeMondai) return;
     const token = await getSupabaseAccessToken();
@@ -532,6 +533,7 @@ export const JlptAdminPage: React.FC = () => {
       setAiBusy(null);
     }
   };
+  */
 
   if (!user) {
     return (
@@ -1312,7 +1314,7 @@ export const JlptAdminPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* AI Question Generator Strip */}
+                {/* [DISABLED] AI Question Generator Strip
                 <div className="p-3.5 rounded-2xl border border-teal-200 bg-teal-50/50 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                   <input
                     type="text"
@@ -1342,6 +1344,7 @@ export const JlptAdminPage: React.FC = () => {
                     <span>{aiBusy === 'questions' ? 'Đang tạo...' : 'AI Tạo câu hỏi'}</span>
                   </button>
                 </div>
+                */}
 
                 {/* Questions Tabs inside Active Mondai */}
                 {questionsInActiveMondai.length > 0 && (
@@ -1478,6 +1481,7 @@ export const JlptAdminPage: React.FC = () => {
                               />
                             </label>
 
+                            {/* [DISABLED]
                             <button
                               type="button"
                               disabled={aiBusy !== null}
@@ -1487,6 +1491,7 @@ export const JlptAdminPage: React.FC = () => {
                               <Volume2 className="w-3.5 h-3.5" />
                               <span>{aiBusy === 'audio' ? 'Đang tạo audio...' : 'AI Tạo giọng đọc'}</span>
                             </button>
+                            */}
                           </div>
                         </div>
 
@@ -1689,6 +1694,7 @@ export const JlptAdminPage: React.FC = () => {
                         <span className="text-xs font-bold text-slate-700">
                           Phân tích bẫy &amp; Giải thích tiếng Việt
                         </span>
+                        {/* [DISABLED]
                         <button
                           type="button"
                           disabled={aiBusy !== null}
@@ -1700,6 +1706,7 @@ export const JlptAdminPage: React.FC = () => {
                             {aiBusy === 'explain' ? 'Đang viết...' : 'AI Viết giải thích'}
                           </span>
                         </button>
+                        */}
                       </div>
 
                       <input

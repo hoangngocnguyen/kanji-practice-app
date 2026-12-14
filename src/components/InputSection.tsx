@@ -458,6 +458,7 @@ export const InputSection: React.FC = () => {
               <span>Xem Romaji</span>
             </button>
 
+            {/* [DISABLED]
             <button
               type="button"
               onClick={() => navigate('/translate')}
@@ -466,6 +467,7 @@ export const InputSection: React.FC = () => {
             >
               <span>Dịch nghĩa</span>
             </button>
+            */}
 
             <button
               type="button"

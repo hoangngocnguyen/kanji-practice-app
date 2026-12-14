@@ -10,11 +10,11 @@ import {
   FileText,
   RefreshCw,
   AlertCircle,
-  Sparkles,
+  // [DISABLED] Sparkles,
 } from 'lucide-react';
 import { createWorker } from 'tesseract.js';
 import { SINO_VIETNAMESE_MAP } from '../data/kanjiDictionary';
-import { TextbookScanPanel } from './vocab/TextbookScanPanel';
+// [DISABLED] import { TextbookScanPanel } from './vocab/TextbookScanPanel';
 
 interface KanjiScannerModalProps {
   isOpen: boolean;
@@ -38,7 +38,8 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
   onApplyToSearch,
   onInspectKanji,
 }) => {
-  const [scannerMode, setScannerMode] = useState<'kanji-ocr' | 'textbook-vocab'>('kanji-ocr');
+  // [DISABLED] const [scannerMode, setScannerMode] = useState<'kanji-ocr' | 'textbook-vocab'>('kanji-ocr');
+  const scannerMode = 'kanji-ocr' as const;
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState<boolean>(false);
   const [scanProgress, setScanProgress] = useState<number>(0);
@@ -289,9 +290,7 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
               </div>
               <div>
                 <h3 className="text-base sm:text-lg font-bold text-slate-800">
-                  {scannerMode === 'kanji-ocr'
-                    ? 'Quét ảnh trích xuất Kanji (OCR)'
-                    : 'Chụp trang sách thành Bộ thẻ AI'}
+                  Quét ảnh trích xuất Kanji (OCR)
                 </h3>
                 <p className="text-xs text-slate-500">
                   Tải ảnh lên hoặc bấm{' '}
@@ -312,6 +311,7 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
             </button>
           </div>
 
+          {/* [DISABLED] Chuyển chế độ AI Quét trang sách
           <div className="grid grid-cols-2 p-1 bg-slate-200/70 rounded-xl gap-1">
             <button
               type="button"
@@ -338,14 +338,13 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
               <span>Trang sách ra Bộ thẻ AI</span>
             </button>
           </div>
+          */}
         </div>
 
         {/* Content Body */}
         <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
-          {scannerMode === 'textbook-vocab' ? (
-            <TextbookScanPanel isActive={isOpen && scannerMode === 'textbook-vocab'} />
-          ) : (
-            <>
+          {/* [DISABLED] scannerMode === 'textbook-vocab' && <TextbookScanPanel isActive={isOpen} /> */}
+          <>
               {/* Upload Dropzone */}
               <div
             onDragOver={(e) => e.preventDefault()}
@@ -499,8 +498,7 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
               </div>
             </div>
           )}
-            </>
-          )}
+          </>
         </div>
       </div>
     </div>
