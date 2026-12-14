@@ -69,6 +69,16 @@ const ROUTE_SEO_MAP: Record<string, RouteSeoMeta> = {
     description:
       'Lưu trữ từ vựng tiếng Nhật theo chủ đề kèm câu ví dụ, nhập JSON nhanh và ôn luyện 4 chế độ: Flashcard SRS, Quiz, Điền chỗ trống và Cloze kiểu Anki.',
   },
+  '/luyen-thi': {
+    title: 'Luyện Thi Thử JLPT N5–N1 Chuẩn Cấu Trúc & Offline | Luyện Kanji Pro',
+    description:
+      'Kho đề thi thử JLPT từ N5 đến N1 chuẩn quy chế ca thi, chấm điểm liệt và đầy đủ Nghe hiểu 4–5 Mondai. Hỗ trợ tải đề về máy thi offline và xem giải thích chi tiết.',
+  },
+  '/luyen-thi/admin': {
+    title: 'Quản Trị & Tạo Đề Thi JLPT | Luyện Kanji Pro',
+    description: 'Trình tạo đề thi thử JLPT chuẩn cấu trúc N5–N1 cho Quản trị viên.',
+    robots: PRIVATE_ROBOTS,
+  },
   '/arena': {
     title: 'Đấu Trường Kanji Trực Tuyến 1v1 & Nhóm | Luyện Kanji Pro',
     description:
@@ -286,6 +296,13 @@ async function resolveSeoForPathAsync(pathname: string): Promise<RouteSeoMeta> {
       title: 'Chi Tiết Bộ Từ Vựng Chủ Đề & Ôn Cloze | Luyện Kanji Pro',
       description:
         'Quản lý từ vựng, câu ví dụ, nhập xuất JSON/CSV và ôn tập Flashcard, Quiz, Điền vào chỗ trống, Cloze kiểu Anki.',
+    };
+  }
+  if (pathname.startsWith('/luyen-thi/')) {
+    return {
+      title: 'Phòng Thi Thử JLPT & Chữa Bài Chi Tiết | Luyện Kanji Pro',
+      description:
+        'Làm bài thi thử JLPT chuẩn ca thi hoặc luyện từng kỹ năng, xem kết quả điểm liệt, script nghe và giải thích chi tiết.',
     };
   }
   if (pathname.startsWith('/share/')) {

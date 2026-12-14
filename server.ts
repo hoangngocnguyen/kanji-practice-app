@@ -15,6 +15,9 @@ import authCallbackHandler from './api/auth/callback.js';
 import postsHandler from './api/posts.js';
 import mnemonicsHandler from './api/mnemonics.js';
 import ogHandler from './api/og.js';
+import jlptExamsHandler from './api/jlpt-exams.js';
+import jlptMediaHandler from './api/jlpt-media.js';
+import jlptAiHandler from './api/jlpt-ai.js';
 import { formatSafeServerError } from './api/_lib/errorFormatter.js';
 import { applySecurityHeaders, enforceRateLimit } from './api/_lib/security.js';
 
@@ -50,7 +53,8 @@ async function startServer() {
     next();
   });
 
-  // Scoped JSON payload limits: large payloads only for cloud sync push/merge and textbook image scan
+  // Scoped JSON payload limits: large payloads only for cloud sync push/merge, JLPT media, and textbook image scan
+  const jlptMediaJsonParser = express.json({ limit: '15mb' });
   const largeSyncJsonParser = express.json({ limit: '6mb' });
   const translateApiJsonParser = express.json({ limit: '4mb' });
   const mediumApiJsonParser = express.json({ limit: '512kb' });
@@ -87,6 +91,9 @@ async function startServer() {
   mountHandler('/api/arena', arenaHandler, mediumApiJsonParser);
   mountHandler('/api/posts', postsHandler, compactApiJsonParser);
   mountHandler('/api/mnemonics', mnemonicsHandler, compactApiJsonParser);
+  mountHandler('/api/jlpt-exams', jlptExamsHandler, largeSyncJsonParser);
+  mountHandler('/api/jlpt-media', jlptMediaHandler, jlptMediaJsonParser);
+  mountHandler('/api/jlpt-ai', jlptAiHandler, translateApiJsonParser);
   mountHandler('/api/og', ogHandler, compactApiJsonParser);
   mountHandler('/api/auth/callback', authCallbackHandler, compactApiJsonParser);
   mountHandler('/api/auth/callback/', authCallbackHandler, compactApiJsonParser);
@@ -138,10 +145,13 @@ async function startServer() {
               code.includes('transport.connect(createHMRHandler(handleMessage));')
             ) {
               return {
-                code: code.replace(
-                  'transport.connect(createHMRHandler(handleMessage));',
-                  '/* HMR disabled: skip WebSocket connection */'
-                ),
+                code: code
+                  .replace('let isConnected = !invokeableTransport.connect;', 'let isConnected = true;')
+                  .replace('wsTransport.send(data);', '/* HMR disabled: skip WebSocket send */')
+                  .replace(
+                    'transport.connect(createHMRHandler(handleMessage));',
+                    '/* HMR disabled: skip WebSocket connection */'
+                  ),
                 map: null,
               };
             }

@@ -64,8 +64,7 @@ export default defineConfig(() => {
           globIgnores: ['**/assets/aistudio/**', 'kanji/**', 'jlpt/**', 'bo-thu/**', 'bo-thu.html'],
         },
         devOptions: {
-          enabled: true,
-          type: 'module',
+          enabled: false,
         },
       }),
     ],

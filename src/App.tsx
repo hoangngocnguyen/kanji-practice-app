@@ -37,6 +37,9 @@ import { VocabDetailPage } from './pages/VocabDetailPage';
 import { KanjiDetailPage } from './pages/KanjiDetailPage';
 import { JlptLevelPage } from './pages/JlptLevelPage';
 import { RadicalDetailPage } from './pages/RadicalDetailPage';
+import { JlptExamLibraryPage } from './pages/JlptExamLibraryPage';
+import { JlptExamRunnerPage } from './pages/JlptExamRunnerPage';
+import { JlptAdminPage } from './pages/JlptAdminPage';
 import { AuthModal } from './components/auth/AuthModal';
 import { AuthGuardModal } from './components/auth/AuthGuardModal';
 import { SyncConflictModal } from './components/auth/SyncConflictModal';
@@ -181,6 +184,9 @@ function AppLayout() {
               <Route path="/decks/:folderId" element={<DeckDetailView />} />
               <Route path="/vocab" element={<VocabDecksPage />} />
               <Route path="/vocab/:folderId" element={<VocabDetailPage />} />
+              <Route path="/luyen-thi" element={<JlptExamLibraryPage />} />
+              <Route path="/luyen-thi/admin" element={<JlptAdminPage />} />
+              <Route path="/luyen-thi/:examId" element={<JlptExamRunnerPage />} />
               <Route path="/arena" element={<ArenaPage />} />
               <Route path="/leaderboard" element={<StreakLeaderboardPage />} />
               <Route path="/invite/streak/:code" element={<StreakInvitePage />} />

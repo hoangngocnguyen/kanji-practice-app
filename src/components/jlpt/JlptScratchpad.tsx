@@ -1,0 +1,128 @@
+import React, { useRef, useState } from 'react';
+import { Eraser, PenLine, FileText } from 'lucide-react';
+
+interface JlptScratchpadProps {
+  value: string;
+  onChange: (nextText: string) => void;
+}
+
+export const JlptScratchpad: React.FC<JlptScratchpadProps> = ({ value, onChange }) => {
+  const [mode, setMode] = useState<'text' | 'draw'>('text');
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const isDrawingRef = useRef(false);
+
+  const getPointerPos = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return { x: 0, y: 0 };
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * canvas.width,
+      y: ((e.clientY - rect.top) / rect.height) * canvas.height,
+    };
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    canvas.setPointerCapture(e.pointerId);
+    const { x, y } = getPointerPos(e);
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    isDrawingRef.current = true;
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!isDrawingRef.current) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const { x, y } = getPointerPos(e);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!isDrawingRef.current) return;
+    isDrawingRef.current = false;
+    canvasRef.current?.releasePointerCapture?.(e.pointerId);
+  };
+
+  const clearCanvas = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    ctx?.clearRect(0, 0, canvas.width, canvas.height);
+  };
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+          <FileText className="w-4 h-4 text-teal-700" />
+          <span>Giấy nháp (Không in đề · Ghi ý chính khi nghe)</span>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setMode('text')}
+              className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer whitespace-nowrap ${
+                mode === 'text' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
+              }`}
+            >
+              Gõ ghi chú
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('draw')}
+              className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer whitespace-nowrap flex items-center gap-1 ${
+                mode === 'draw' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
+              }`}
+            >
+              <PenLine className="w-3 h-3" />
+              <span>Viết tay</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => (mode === 'text' ? onChange('') : clearCanvas())}
+            className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-600 flex items-center gap-1 cursor-pointer whitespace-nowrap"
+          >
+            <Eraser className="w-3.5 h-3.5" />
+            <span>Xóa nháp</span>
+          </button>
+        </div>
+      </div>
+
+      {mode === 'text' ? (
+        <textarea
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          rows={4}
+          placeholder="Ghi nhanh từ khóa (1, 2, 3, 4 · việc đã làm · lý do · đối tượng...) trong lúc nghe băng..."
+          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
+        />
+      ) : (
+        <canvas
+          ref={canvasRef}
+          width={640}
+          height={200}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          className="w-full h-44 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 touch-none cursor-crosshair"
+        />
+      )}
+    </div>
+  );
+};

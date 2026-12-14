@@ -1,0 +1,309 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Volume2, Play, Pause, RotateCcw, Lock, Clock } from 'lucide-react';
+import { JlptExamRunMode, JlptQuestion } from '../../types/jlptExam';
+import { resolveOfflineMediaUrl } from '../../services/jlptOfflineDb';
+
+interface JlptAudioPlayerProps {
+  question: JlptQuestion;
+  runMode: JlptExamRunMode;
+  playCount: number;
+  onIncrementPlayCount: (questionId: string) => void;
+  /** Optional external pre-read countdown completion notification */
+  onPreReadDone?: () => void;
+}
+
+function formatAudioSeconds(sec: number): string {
+  if (!Number.isFinite(sec) || sec < 0) return '00:00';
+  const total = Math.floor(sec);
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+export const JlptAudioPlayer: React.FC<JlptAudioPlayerProps> = ({
+  question,
+  runMode,
+  playCount,
+  onIncrementPlayCount,
+  onPreReadDone,
+}) => {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [resolvedSrc, setResolvedSrc] = useState<string>('');
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentSec, setCurrentSec] = useState(0);
+  const [durationSec, setDurationSec] = useState(0);
+  const [playbackRate, setPlaybackRate] = useState<number>(1);
+  const [preReadLeft, setPreReadLeft] = useState<number>(question.preReadSeconds || 0);
+  const [hasCountedThisPlayback, setHasCountedThisPlayback] = useState(false);
+  const [ttsSpeaking, setTtsSpeaking] = useState(false);
+
+  const isRealExamLocked = runMode === 'real_exam' && playCount >= 1 && !isPlaying && !ttsSpeaking;
+  const hasNativeAudio = Boolean(question.audioUrl && resolvedSrc);
+
+  // Resolve offline IndexedDB media blob if available
+  useEffect(() => {
+    let active = true;
+    let objectUrlToRevoke: string | null = null;
+
+    setIsPlaying(false);
+    setTtsSpeaking(false);
+    setHasCountedThisPlayback(false);
+    setCurrentSec(question.audioStartSec || 0);
+    setDurationSec(0);
+    setPreReadLeft(question.preReadSeconds || 0);
+
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+
+    if (!question.audioUrl) {
+      setResolvedSrc('');
+      return;
+    }
+
+    resolveOfflineMediaUrl(question.audioUrl).then((res) => {
+      if (!active) {
+        if (res.isObjectUrl && res.src) URL.revokeObjectURL(res.src);
+        return;
+      }
+      if (res.isObjectUrl) objectUrlToRevoke = res.src;
+      setResolvedSrc(res.src);
+    });
+
+    return () => {
+      active = false;
+      if (objectUrlToRevoke) URL.revokeObjectURL(objectUrlToRevoke);
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [question.id, question.audioUrl, question.audioStartSec, question.preReadSeconds]);
+
+  // Pre-read countdown timer for Mondai 2
+  useEffect(() => {
+    if (!preReadLeft || preReadLeft <= 0) return;
+    const timer = window.setInterval(() => {
+      setPreReadLeft((prev) => {
+        if (prev <= 1) {
+          onPreReadDone?.();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [preReadLeft, onPreReadDone]);
+
+  // Keep playbackRate synced
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.playbackRate = runMode === 'real_exam' ? 1 : playbackRate;
+    }
+  }, [playbackRate, runMode]);
+
+  const handleTogglePlay = () => {
+    if (isRealExamLocked) return;
+
+    if (hasNativeAudio && audioRef.current) {
+      const el = audioRef.current;
+      if (isPlaying) {
+        if (runMode === 'practice') {
+          el.pause();
+          setIsPlaying(false);
+        }
+        return;
+      }
+
+      const startAt = question.audioStartSec || 0;
+      if (el.currentTime < startAt || (question.audioEndSec && el.currentTime >= question.audioEndSec)) {
+        el.currentTime = startAt;
+      }
+      if (!hasCountedThisPlayback) {
+        onIncrementPlayCount(question.id);
+        setHasCountedThisPlayback(true);
+      }
+      el.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+      return;
+    }
+
+    // Fallback Web Speech Synthesis if question only has script (e.g. built-in N3 sample)
+    if (question.script && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      if (ttsSpeaking) {
+        if (runMode === 'practice') {
+          window.speechSynthesis.cancel();
+          setTtsSpeaking(false);
+        }
+        return;
+      }
+
+      window.speechSynthesis.cancel();
+      const lines = question.script
+        .split('\n')
+        .map((l) => l.replace(/^(?:男|女|質問|状況)[:：]\s*/, '').trim())
+        .filter(Boolean);
+      const utterance = new SpeechSynthesisUtterance(lines.join('。'));
+      utterance.lang = 'ja-JP';
+      utterance.rate = runMode === 'real_exam' ? 1 : playbackRate;
+      utterance.onend = () => setTtsSpeaking(false);
+      utterance.onerror = () => setTtsSpeaking(false);
+
+      if (!hasCountedThisPlayback) {
+        onIncrementPlayCount(question.id);
+        setHasCountedThisPlayback(true);
+      }
+      setTtsSpeaking(true);
+      window.speechSynthesis.speak(utterance);
+    }
+  };
+
+  const handleReplay = () => {
+    if (runMode === 'real_exam') return;
+    if (hasNativeAudio && audioRef.current) {
+      audioRef.current.currentTime = question.audioStartSec || 0;
+      audioRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
+    } else if (question.script) {
+      window.speechSynthesis.cancel();
+      setTtsSpeaking(false);
+      window.setTimeout(() => handleTogglePlay(), 60);
+    }
+  };
+
+  const sliceStart = question.audioStartSec || 0;
+  const sliceEnd = question.audioEndSec && question.audioEndSec > sliceStart ? question.audioEndSec : durationSec;
+  const effectiveDuration = Math.max(0, sliceEnd - sliceStart);
+  const relativePos = Math.max(0, Math.min(effectiveDuration, currentSec - sliceStart));
+  const progressPct = effectiveDuration > 0 ? Math.round((relativePos / effectiveDuration) * 100) : 0;
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
+      {preReadLeft > 0 && (
+        <div className="flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold">
+          <div className="flex items-center gap-2">
+            <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+            <span>Thời gian đọc trước 4 đáp án ngắn</span>
+          </div>
+          <span className="tabular-nums font-bold">Còn {preReadLeft}s</span>
+        </div>
+      )}
+
+      {hasNativeAudio && (
+        <audio
+          ref={audioRef}
+          src={resolvedSrc}
+          preload="auto"
+          onLoadedMetadata={(e) => {
+            const el = e.currentTarget;
+            setDurationSec(el.duration || 0);
+            if (question.audioStartSec) {
+              el.currentTime = question.audioStartSec;
+            }
+          }}
+          onTimeUpdate={(e) => {
+            const el = e.currentTarget;
+            setCurrentSec(el.currentTime);
+            if (question.audioEndSec && el.currentTime >= question.audioEndSec) {
+              el.pause();
+              setIsPlaying(false);
+            }
+          }}
+          onEnded={() => setIsPlaying(false)}
+        />
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={handleTogglePlay}
+            disabled={isRealExamLocked || (!hasNativeAudio && !question.script)}
+            className={`min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer ${
+              isRealExamLocked
+                ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                : isPlaying || ttsSpeaking
+                ? 'bg-teal-800 text-white'
+                : 'bg-teal-700 hover:bg-teal-800 text-white shadow-xs'
+            }`}
+          >
+            {isRealExamLocked ? (
+              <Lock className="w-4 h-4 shrink-0" />
+            ) : isPlaying || ttsSpeaking ? (
+              <Pause className="w-4 h-4 shrink-0" />
+            ) : (
+              <Play className="w-4 h-4 shrink-0" />
+            )}
+            <span>
+              {isRealExamLocked
+                ? 'Đã phát 1/1 lượt'
+                : isPlaying || ttsSpeaking
+                ? runMode === 'real_exam'
+                  ? 'Đang phát băng...'
+                  : 'Tạm dừng'
+                : 'Phát âm thanh'}
+            </span>
+          </button>
+
+          {runMode === 'practice' && (hasNativeAudio || question.script) && (
+            <button
+              type="button"
+              onClick={handleReplay}
+              className="min-h-[42px] px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              title="Nghe lại từ đầu"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Nghe lại</span>
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-3 text-xs text-slate-500">
+          {runMode === 'practice' && (
+            <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-0.5">
+              {[0.85, 1, 1.2].map((rate) => (
+                <button
+                  key={rate}
+                  type="button"
+                  onClick={() => setPlaybackRate(rate)}
+                  className={`px-2 py-1 rounded-md text-[11px] font-semibold tabular-nums cursor-pointer ${
+                    playbackRate === rate
+                      ? 'bg-teal-700 text-white'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {rate}x
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="flex items-center gap-1.5 tabular-nums font-medium">
+            <Volume2 className="w-4 h-4 text-teal-700" />
+            {hasNativeAudio ? (
+              <span>
+                {formatAudioSeconds(relativePos)} / {formatAudioSeconds(effectiveDuration)}
+              </span>
+            ) : question.script ? (
+              <span>Giọng đọc từ Script (chưa gắn MP3)</span>
+            ) : (
+              <span>Chưa có tệp âm thanh</span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {hasNativeAudio && (
+        <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+          <div
+            className="h-full bg-teal-700 transition-all duration-150"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+      )}
+
+      {runMode === 'real_exam' && (
+        <p className="text-[11px] text-slate-500">
+          Chế độ Thi thật: mỗi câu Nghe hiểu chỉ được phát đúng 1 lượt và không cho phép tua lại.
+        </p>
+      )}
+    </div>
+  );
+};

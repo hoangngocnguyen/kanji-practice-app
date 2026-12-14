@@ -23,6 +23,7 @@ import {
   Swords,
   Home,
   BookMarked,
+  ClipboardCheck,
   LucideIcon,
 } from 'lucide-react';
 import { useKanji } from '../context/KanjiContext';
@@ -222,6 +223,14 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           icon: GraduationCap,
           badge: '2.136',
           desc: 'JLPT N5–N1, 2.136 Jōyō, Quiz & Ví dụ',
+        },
+        {
+          to: '/luyen-thi',
+          matchPrefix: ['/luyen-thi'],
+          label: 'Luyện thi JLPT',
+          icon: ClipboardCheck,
+          badge: 'N5–N1',
+          desc: 'Thi thử theo ca, nghe hiểu & giải thích chi tiết',
         },
         {
           to: '/arena',

@@ -28,6 +28,7 @@ import {
   Target,
   AlertTriangle,
   Chrome,
+  ClipboardCheck,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useDecks } from '../context/DeckContext';
@@ -273,6 +274,15 @@ export const HomeView: React.FC = () => {
       bgLight: 'bg-blue-50 text-blue-800 border-blue-200',
     },
     {
+      title: 'Luyện thi thử JLPT N5–N1',
+      desc: 'Thi chuẩn ca thực tế (3 ca N5–N3, 2 ca N2–N1), đủ 5 Mondai Nghe hiểu, tải offline & chữa bài.',
+      icon: ClipboardCheck,
+      path: '/luyen-thi',
+      badge: 'Offline + AI',
+      color: 'from-teal-600 to-cyan-700',
+      bgLight: 'bg-teal-50 text-teal-800 border-teal-200',
+    },
+    {
       title: 'Tra cứu, Vẽ tay & OCR',
       desc: 'Nhận diện chữ Hán qua nét vẽ tay trực tiếp hoặc quét ảnh chụp màn hình bằng Tesseract.',
       icon: Search,
@@ -327,6 +337,13 @@ export const HomeView: React.FC = () => {
             >
               <BookMarked className="w-4 h-4 text-teal-700" />
               <span>Kho Từ vựng</span>
+            </Link>
+            <Link
+              to="/luyen-thi"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-700 hover:text-teal-800 text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
+            >
+              <ClipboardCheck className="w-4 h-4 text-teal-700" />
+              <span>Luyện thi JLPT</span>
             </Link>
             <Link
               to="/leaderboard"
