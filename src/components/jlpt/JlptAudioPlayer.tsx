@@ -10,6 +10,8 @@ interface JlptAudioPlayerProps {
   onIncrementPlayCount: (questionId: string) => void;
   /** Optional external pre-read countdown completion notification */
   onPreReadDone?: () => void;
+  /** Compact single-row mode for viewport-locked exam workspace */
+  compact?: boolean;
 }
 
 function formatAudioSeconds(sec: number): string {
@@ -26,6 +28,7 @@ export const JlptAudioPlayer: React.FC<JlptAudioPlayerProps> = ({
   playCount,
   onIncrementPlayCount,
   onPreReadDone,
+  compact = false,
 }) => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [resolvedSrc, setResolvedSrc] = useState<string>('');
@@ -175,14 +178,24 @@ export const JlptAudioPlayer: React.FC<JlptAudioPlayerProps> = ({
   const progressPct = effectiveDuration > 0 ? Math.round((relativePos / effectiveDuration) * 100) : 0;
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
+    <div
+      className={
+        compact
+          ? 'rounded-xl border border-slate-200 bg-slate-50/90 px-3 py-2 space-y-1.5'
+          : 'rounded-2xl border border-slate-200 bg-slate-50/80 p-4 space-y-3'
+      }
+    >
       {preReadLeft > 0 && (
-        <div className="flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold">
-          <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-amber-600 shrink-0" />
-            <span>Thời gian đọc trước 4 đáp án ngắn</span>
+        <div
+          className={`flex items-center justify-between gap-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold ${
+            compact ? 'px-2.5 py-1' : 'px-3.5 py-2'
+          }`}
+        >
+          <div className="flex items-center gap-1.5">
+            <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+            <span>Đọc trước đáp án</span>
           </div>
-          <span className="tabular-nums font-bold">Còn {preReadLeft}s</span>
+          <span className="tabular-nums font-bold">{preReadLeft}s</span>
         </div>
       )}
 
@@ -210,13 +223,15 @@ export const JlptAudioPlayer: React.FC<JlptAudioPlayerProps> = ({
         />
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={handleTogglePlay}
             disabled={isRealExamLocked || (!hasNativeAudio && !question.script)}
-            className={`min-h-[42px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer ${
+            className={`${
+              compact ? 'min-h-[36px] px-3 py-1.5 rounded-lg' : 'min-h-[42px] px-4 py-2 rounded-xl'
+            } text-xs font-bold flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
               isRealExamLocked
                 ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
                 : isPlaying || ttsSpeaking
@@ -225,20 +240,20 @@ export const JlptAudioPlayer: React.FC<JlptAudioPlayerProps> = ({
             }`}
           >
             {isRealExamLocked ? (
-              <Lock className="w-4 h-4 shrink-0" />
+              <Lock className="w-3.5 h-3.5 shrink-0" />
             ) : isPlaying || ttsSpeaking ? (
-              <Pause className="w-4 h-4 shrink-0" />
+              <Pause className="w-3.5 h-3.5 shrink-0" />
             ) : (
-              <Play className="w-4 h-4 shrink-0" />
+              <Play className="w-3.5 h-3.5 shrink-0" />
             )}
             <span>
               {isRealExamLocked
-                ? 'Đã phát 1/1 lượt'
+                ? 'Đã phát 1/1'
                 : isPlaying || ttsSpeaking
                 ? runMode === 'real_exam'
-                  ? 'Đang phát băng...'
+                  ? 'Đang phát...'
                   : 'Tạm dừng'
-                : 'Phát âm thanh'}
+                : 'Nghe'}
             </span>
           </button>
 
@@ -246,24 +261,35 @@ export const JlptAudioPlayer: React.FC<JlptAudioPlayerProps> = ({
             <button
               type="button"
               onClick={handleReplay}
-              className="min-h-[42px] px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className={`${
+                compact ? 'min-h-[36px] px-2.5 py-1.5 rounded-lg' : 'min-h-[42px] px-3 py-2 rounded-xl'
+              } bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap`}
               title="Nghe lại từ đầu"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Nghe lại</span>
+              <span className={compact ? 'hidden sm:inline' : ''}>Nghe lại</span>
             </button>
           )}
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-slate-500">
+        {compact && hasNativeAudio && (
+          <div className="flex-1 min-w-[48px] h-1.5 bg-slate-200 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-teal-700 transition-all duration-150"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+        )}
+
+        <div className="flex items-center gap-2 text-xs text-slate-500 shrink-0">
           {runMode === 'practice' && (
-            <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg p-0.5">
+            <div className="flex items-center gap-0.5 bg-white border border-slate-200 rounded-lg p-0.5">
               {[0.85, 1, 1.2].map((rate) => (
                 <button
                   key={rate}
                   type="button"
                   onClick={() => setPlaybackRate(rate)}
-                  className={`px-2 py-1 rounded-md text-[11px] font-semibold tabular-nums cursor-pointer ${
+                  className={`px-1.5 py-0.5 rounded text-[11px] font-semibold tabular-nums cursor-pointer ${
                     playbackRate === rate
                       ? 'bg-teal-700 text-white'
                       : 'text-slate-600 hover:bg-slate-100'
@@ -275,22 +301,22 @@ export const JlptAudioPlayer: React.FC<JlptAudioPlayerProps> = ({
             </div>
           )}
 
-          <div className="flex items-center gap-1.5 tabular-nums font-medium">
-            <Volume2 className="w-4 h-4 text-teal-700" />
+          <div className="flex items-center gap-1 tabular-nums font-medium">
+            <Volume2 className="w-3.5 h-3.5 text-teal-700 shrink-0" />
             {hasNativeAudio ? (
               <span>
                 {formatAudioSeconds(relativePos)} / {formatAudioSeconds(effectiveDuration)}
               </span>
             ) : question.script ? (
-              <span>Giọng đọc từ Script (chưa gắn MP3)</span>
+              <span>Audio mẫu</span>
             ) : (
-              <span>Chưa có tệp âm thanh</span>
+              <span>Chưa có audio</span>
             )}
           </div>
         </div>
       </div>
 
-      {hasNativeAudio && (
+      {!compact && hasNativeAudio && (
         <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
           <div
             className="h-full bg-teal-700 transition-all duration-150"
@@ -299,9 +325,9 @@ export const JlptAudioPlayer: React.FC<JlptAudioPlayerProps> = ({
         </div>
       )}
 
-      {runMode === 'real_exam' && (
+      {!compact && runMode === 'real_exam' && (
         <p className="text-[11px] text-slate-500">
-          Chế độ Thi thật: mỗi câu Nghe hiểu chỉ được phát đúng 1 lượt và không cho phép tua lại.
+          Thi thật: chỉ phát 1 lượt, không tua lại.
         </p>
       )}
     </div>

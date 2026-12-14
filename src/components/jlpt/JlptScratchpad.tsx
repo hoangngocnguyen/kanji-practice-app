@@ -1,12 +1,13 @@
 import React, { useRef, useState } from 'react';
-import { Eraser, PenLine, FileText } from 'lucide-react';
+import { Eraser, PenLine, FileText, X } from 'lucide-react';
 
 interface JlptScratchpadProps {
   value: string;
   onChange: (nextText: string) => void;
+  onClose?: () => void;
 }
 
-export const JlptScratchpad: React.FC<JlptScratchpadProps> = ({ value, onChange }) => {
+export const JlptScratchpad: React.FC<JlptScratchpadProps> = ({ value, onChange, onClose }) => {
   const [mode, setMode] = useState<'text' | 'draw'>('text');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawingRef = useRef(false);
@@ -62,11 +63,11 @@ export const JlptScratchpad: React.FC<JlptScratchpadProps> = ({ value, onChange 
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+    <div className="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 space-y-2.5 shadow-lg">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+        <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
           <FileText className="w-4 h-4 text-teal-700" />
-          <span>Giấy nháp (Không in đề · Ghi ý chính khi nghe)</span>
+          <span>Giấy nháp</span>
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -78,7 +79,7 @@ export const JlptScratchpad: React.FC<JlptScratchpadProps> = ({ value, onChange 
                 mode === 'text' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
               }`}
             >
-              Gõ ghi chú
+              Gõ chữ
             </button>
             <button
               type="button"
@@ -88,7 +89,7 @@ export const JlptScratchpad: React.FC<JlptScratchpadProps> = ({ value, onChange 
               }`}
             >
               <PenLine className="w-3 h-3" />
-              <span>Viết tay</span>
+              <span>Vẽ tay</span>
             </button>
           </div>
 
@@ -98,8 +99,19 @@ export const JlptScratchpad: React.FC<JlptScratchpadProps> = ({ value, onChange 
             className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-600 flex items-center gap-1 cursor-pointer whitespace-nowrap"
           >
             <Eraser className="w-3.5 h-3.5" />
-            <span>Xóa nháp</span>
+            <span>Xóa</span>
           </button>
+
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-7 h-7 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-500 flex items-center justify-center cursor-pointer"
+              aria-label="Đóng giấy nháp"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -108,8 +120,8 @@ export const JlptScratchpad: React.FC<JlptScratchpadProps> = ({ value, onChange 
           value={value}
           onChange={(e) => onChange(e.target.value)}
           rows={4}
-          placeholder="Ghi nhanh từ khóa (1, 2, 3, 4 · việc đã làm · lý do · đối tượng...) trong lúc nghe băng..."
-          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
+          placeholder="Ghi chú nhanh trong lúc nghe..."
+          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
         />
       ) : (
         <canvas
@@ -120,7 +132,7 @@ export const JlptScratchpad: React.FC<JlptScratchpadProps> = ({ value, onChange 
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          className="w-full h-44 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 touch-none cursor-crosshair"
+          className="w-full h-40 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 touch-none cursor-crosshair"
         />
       )}
     </div>

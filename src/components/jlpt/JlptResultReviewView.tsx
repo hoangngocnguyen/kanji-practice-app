@@ -189,7 +189,7 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
                   />
                 </div>
                 <div className="text-[11px] text-slate-500 tabular-nums">
-                  Ngưỡng đỗ tổng: ≥ {scoring.totalPassScore}/180 · Điểm liệt phần này: ≥ {sec.cutoffScore}đ
+                  Đạt ≥ {sec.cutoffScore}/{sec.maxScore}đ
                 </div>
               </div>
             );
@@ -200,7 +200,7 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
         {scoring.mondaiBreakdown.length > 0 && (
           <div className="space-y-2.5 pt-2">
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Thống kê độ chính xác theo từng Mondai
+              Kết quả theo Mondai
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {scoring.mondaiBreakdown.map((m) => (
@@ -423,7 +423,7 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
                         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-1">
                           <div className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                             <Volume2 className="w-3.5 h-3.5 text-teal-700" />
-                            <span>Script lời thoại Nghe hiểu</span>
+                            <span>Script</span>
                           </div>
                           <div className="text-sm text-slate-800 whitespace-pre-line leading-relaxed">
                             <JlptRichText text={q.script} showFurigana={showFurigana} />
@@ -435,7 +435,7 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
                         <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 space-y-1">
                           <div className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
                             <AlertTriangle className="w-3.5 h-3.5 text-amber-700" />
-                            <span>Phân tích bẫy đặc trưng</span>
+                            <span>Lưu ý</span>
                           </div>
                           <p className="text-xs sm:text-sm text-amber-950 leading-relaxed">
                             <JlptRichText text={q.trapNote} showFurigana={showFurigana} />
@@ -447,7 +447,7 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
                         <div className="rounded-xl border border-teal-200 bg-teal-50/70 p-3.5 space-y-1">
                           <div className="text-xs font-bold text-teal-900 flex items-center gap-1.5">
                             <Lightbulb className="w-3.5 h-3.5 text-teal-700" />
-                            <span>Giải thích chi tiết</span>
+                            <span>Giải thích</span>
                           </div>
                           <div className="text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line">
                             <JlptRichText text={q.explanation} showFurigana={showFurigana} />

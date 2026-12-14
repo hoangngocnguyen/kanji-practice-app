@@ -180,7 +180,8 @@ const SAMPLE_QUESTIONS: JlptQuestion[] = [
     mondaiCode: '問題5',
     orderInExam: 6,
     scoringCategory: 'vocab',
-    prompt: 'Từ mục tiêu: [[{油断|ゆだん}]] — Chọn câu sử dụng đúng nghĩa và tự nhiên nhất.',
+    prompt: '[[{油断|ゆだん}]]',
+    promptSub: 'Chọn câu dùng từ đúng nhất.',
     options: [
       'かんたんな {問題|もんだい}だと {思|おも}って {油断|ゆだん}したら、まちがえて しまった。',
       'この {車|くるま}は {油断|ゆだん}が {切|き}れたので、ガソリンを {入|い}れましょう。',
@@ -231,7 +232,7 @@ const SAMPLE_QUESTIONS: JlptQuestion[] = [
     orderInExam: 9,
     scoringCategory: 'grammar',
     prompt: 'この {町|まち}は、＿＿　＿＿　★　＿＿ すばらしい ところだ。',
-    promptSub: 'Sắp xếp 4 mảnh ghép vào chỗ trống và chọn mảnh ở vị trí dấu sao ★.',
+    promptSub: 'Chọn từ điền vào vị trí ★.',
     options: ['もちろん', 'きれいだし、', '{交通|こうつう}も べんりで', '{景色|けしき}が'],
     correctIndex: 0,
     weight: 1.3,
@@ -324,7 +325,6 @@ const SAMPLE_QUESTIONS: JlptQuestion[] = [
     orderInExam: 13,
     scoringCategory: 'listening',
     prompt: '{女|おんな}の{学生|がくせい}と {男|おとこ}の{学生|がくせい}が {話|はな}しています。{男|おとこ}の{学生|がくせい}は [[これから まず]] {何|なに}を しますか。',
-    promptSub: 'Nghe hội thoại và quan sát tranh 4 phương án hành động.',
     imageUrl: N3_L1_Q1_IMAGE,
     options: [
       '1. {資料|しりょう}を コピーする',
@@ -380,7 +380,6 @@ const SAMPLE_QUESTIONS: JlptQuestion[] = [
     scoringCategory: 'listening',
     preReadSeconds: 15,
     prompt: '{男|おとこ}の{人|ひと}は [[どうして]] {引|ひ}っ{越|こ}しを することに しましたか。',
-    promptSub: 'Đọc trước 4 đáp án ngắn trước khi nghe câu chốt lý do.',
     options: [
       '{会社|かいしゃ}の {近|ちか}くに {住|す}みたいから',
       '{部屋|へや}の {家賃|やちん}が {高|たか}くなったから',
@@ -408,7 +407,6 @@ const SAMPLE_QUESTIONS: JlptQuestion[] = [
     orderInExam: 16,
     scoringCategory: 'listening',
     prompt: '{女|おんな}の{人|ひと}は [[{何|なに}について]] {話|はな}していますか。',
-    promptSub: 'Mondai 3 ẩn chữ khi thi thật. Dùng Giấy nháp ghi ý chính đoạn hội thoại ~45 giây.',
     options: [
       'プラスチックごみを {減|へ}らす {工夫|くふう}',
       '{新|あたら}しい スーパーの {開店|かいてん} {予定|よてい}',
@@ -433,7 +431,6 @@ const SAMPLE_QUESTIONS: JlptQuestion[] = [
     orderInExam: 17,
     scoringCategory: 'listening',
     prompt: '{電車|でんしゃ}の{中|なか}で {席|せき}を ゆずりたいです。{何|なん}と{言|い}いますか。',
-    promptSub: 'Quan sát tranh & mũi tên chỉ người nói. Chọn 1 trong 3 câu nói tự nhiên, đúng vai vế kính ngữ.',
     imageUrl: N3_L4_Q1_IMAGE,
     speakerArrow: {
       x: 34,
@@ -463,7 +460,6 @@ const SAMPLE_QUESTIONS: JlptQuestion[] = [
     orderInExam: 18,
     scoringCategory: 'listening',
     prompt: '{自分|じぶん}の {席|せき}に ほかの {人|ひと}が {座|すわ}っています。{何|なん}と{言|い}いますか。',
-    promptSub: 'Quan sát tranh & mũi tên chỉ người nói. Chọn 1 trong 3 câu nói đúng phép lịch sự.',
     imageUrl: N3_L4_Q2_IMAGE,
     speakerArrow: {
       x: 70,
@@ -491,7 +487,6 @@ const SAMPLE_QUESTIONS: JlptQuestion[] = [
     orderInExam: 19,
     scoringCategory: 'listening',
     prompt: '{女|おんな}：ねえ、{田中|たなか}さん、さっき {部長|ぶちょう}に {資料作|しりょうづく}りを {手伝わ|てつだわ}されたよ。',
-    promptSub: 'Mondai 5 ẩn chữ hoàn toàn khi thi thật. Chọn câu đáp lại tự nhiên trong 3 phương án.',
     options: [
       '1. えっ、また？ たいへんだったね。',
       '2. {部長|ぶちょう}が {手伝|てつだ}ってくれて よかったね。',
@@ -514,7 +509,6 @@ const SAMPLE_QUESTIONS: JlptQuestion[] = [
     orderInExam: 20,
     scoringCategory: 'listening',
     prompt: '{男|おとこ}：{今晩|こんばん}、みんなで {飲|の}みに{行|い}くんだけど、{一緒|いっしょ}に どう？',
-    promptSub: 'Mondai 5 ẩn chữ hoàn toàn khi thi thật. Chọn cách từ chối khéo / đáp lại tự nhiên (3 chọn).',
     options: [
       '1. せっかくだけど、{今日|きょう}は ちょっと {用事|ようじ}が あって……。',
       '2. はい、お{誘|さそ}い いただき たいへんです。',

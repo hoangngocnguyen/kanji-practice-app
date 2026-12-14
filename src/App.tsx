@@ -139,6 +139,36 @@ function AppLayout() {
   // Mobile drawer state
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
 
+  const { pathname } = useLocation();
+  const [isExamFullscreen, setIsExamFullscreen] = useState<boolean>(false);
+
+  useEffect(() => {
+    const handleFullscreenEvent = (e: Event) => {
+      const custom = e as CustomEvent<boolean>;
+      setIsExamFullscreen(Boolean(custom.detail));
+    };
+    window.addEventListener('jlpt-exam-fullscreen-change', handleFullscreenEvent);
+    return () => window.removeEventListener('jlpt-exam-fullscreen-change', handleFullscreenEvent);
+  }, []);
+
+  // Safety guard: leave fullscreen chrome lock if route leaves /luyen-thi/:examId
+  const examChromeHidden =
+    isExamFullscreen &&
+    pathname.startsWith('/luyen-thi/') &&
+    pathname !== '/luyen-thi/admin';
+
+  useEffect(() => {
+    if (!examChromeHidden) return;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+  }, [examChromeHidden]);
+
   // Floating scroll-to-top button
   const [showScrollTop, setShowScrollTop] = useState<boolean>(false);
   useEffect(() => {
@@ -150,26 +180,48 @@ function AppLayout() {
   }, []);
 
   return (
-    <div className="min-h-screen flex w-full bg-slate-50/70 text-slate-800 antialiased selection:bg-teal-700 selection:text-white relative">
+    <div
+      className={
+        examChromeHidden
+          ? 'h-[100dvh] w-full overflow-hidden bg-slate-50 text-slate-800 antialiased selection:bg-teal-700 selection:text-white relative'
+          : 'min-h-screen flex w-full bg-slate-50/70 text-slate-800 antialiased selection:bg-teal-700 selection:text-white relative'
+      }
+    >
       <ScrollToTop />
       <RouteMetaManager />
       <TopProgressBar />
       {/* Sidebar with NavLinks */}
-      <AppSidebar
-        isCollapsed={isSidebarCollapsed}
-        onToggleCollapse={handleToggleSidebar}
-        isMobileOpen={isMobileMenuOpen}
-        onCloseMobile={() => setIsMobileMenuOpen(false)}
-      />
+      {!examChromeHidden && (
+        <AppSidebar
+          isCollapsed={isSidebarCollapsed}
+          onToggleCollapse={handleToggleSidebar}
+          isMobileOpen={isMobileMenuOpen}
+          onCloseMobile={() => setIsMobileMenuOpen(false)}
+        />
+      )}
 
       {/* Main Viewport */}
-      <div className="flex-1 flex flex-col min-w-0 w-full min-h-screen">
-        <OfflineIndicator />
-        <Header onOpenMobileMenu={() => setIsMobileMenuOpen(true)} />
+      <div
+        className={
+          examChromeHidden
+            ? 'h-[100dvh] w-full flex flex-col overflow-hidden'
+            : 'flex-1 flex flex-col min-w-0 w-full min-h-screen'
+        }
+      >
+        {!examChromeHidden && <OfflineIndicator />}
+        {!examChromeHidden && (
+          <Header onOpenMobileMenu={() => setIsMobileMenuOpen(true)} />
+        )}
 
-        <main className="flex-1 flex flex-col w-full px-4 sm:px-6 lg:px-8 pt-5 sm:pt-6 pb-0">
-          <div className="flex-1 space-y-6">
-            <StreakReminderBanner />
+        <main
+          className={
+            examChromeHidden
+              ? 'flex-1 flex flex-col w-full h-full overflow-hidden p-0'
+              : 'flex-1 flex flex-col w-full px-4 sm:px-6 lg:px-8 pt-5 sm:pt-6 pb-0'
+          }
+        >
+          <div className={examChromeHidden ? 'flex-1 h-full overflow-hidden' : 'flex-1 space-y-6'}>
+            {!examChromeHidden && <StreakReminderBanner />}
             <Routes>
               <Route path="/" element={<HomeView />} />
               <Route path="/input" element={<InputSection />} />
@@ -218,7 +270,9 @@ function AppLayout() {
           </div>
 
           {/* Footer & License Attribution */}
-          <Footer onOpenLicenseModal={() => setIsLicenseOpen(true)} />
+          {!examChromeHidden && (
+            <Footer onOpenLicenseModal={() => setIsLicenseOpen(true)} />
+          )}
         </main>
       </div>
 
@@ -283,7 +337,7 @@ function AppLayout() {
       <NotificationBannerToast />
 
       {/* Floating Scroll to Top */}
-      {showScrollTop && (
+      {!examChromeHidden && showScrollTop && (
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}

@@ -14,6 +14,9 @@ import {
   Save,
   SlidersHorizontal,
   Download,
+  LayoutGrid,
+  FileText,
+  X,
 } from 'lucide-react';
 import { JLPT_LEVEL_SPECS, getScoringCategoryLabelVi } from '../data/jlptExamTemplates';
 import {
@@ -60,7 +63,6 @@ export const JlptExamRunnerPage: React.FC = () => {
   const navigate = useNavigate();
 
   const [exam, setExam] = useState<JlptExamPackage | null>(null);
-  const [dataSource, setDataSource] = useState<'server' | 'offline' | 'builtin'>('builtin');
   const [isOfflineReady, setIsOfflineReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -80,9 +82,33 @@ export const JlptExamRunnerPage: React.FC = () => {
   // Active question index within current session/practice question list
   const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
   const [instantRevealedIds, setInstantRevealedIds] = useState<Record<string, boolean>>({});
+  const [isNavigatorOpen, setIsNavigatorOpen] = useState(false);
+  const [isScratchpadOpen, setIsScratchpadOpen] = useState(false);
+  const [isExplanationOpen, setIsExplanationOpen] = useState(false);
+  const [pendingConfirmAction, setPendingConfirmAction] = useState<
+    | { type: 'advance_session'; nextSessionIndex: number; nextSessionTitle: string }
+    | { type: 'submit_real' }
+    | { type: 'submit_practice' }
+    | { type: 'save_and_exit' }
+    | null
+  >(null);
   const startedTimestampRef = useRef<number>(Date.now());
 
   const attemptIdParam = searchParams.get('attemptId');
+
+  // Sync fullscreen exam mode with AppLayout shell
+  useEffect(() => {
+    const active = phase === 'running';
+    window.dispatchEvent(new CustomEvent('jlpt-exam-fullscreen-change', { detail: active }));
+    return () => {
+      window.dispatchEvent(new CustomEvent('jlpt-exam-fullscreen-change', { detail: false }));
+    };
+  }, [phase]);
+
+  // Reset per-question overlays on question switch
+  useEffect(() => {
+    setIsExplanationOpen(false);
+  }, [currentQuestionIdx]);
 
   useEffect(() => {
     if (!examId) return;
@@ -99,7 +125,6 @@ export const JlptExamRunnerPage: React.FC = () => {
       .then(([detailRes, existingDraft, offlinePkg, attemptList]) => {
         if (!active) return;
         setExam(detailRes.exam);
-        setDataSource(detailRes.source);
         setIsOfflineReady(Boolean(offlinePkg));
 
         if (attemptIdParam) {
@@ -286,17 +311,40 @@ export const JlptExamRunnerPage: React.FC = () => {
     [exam]
   );
 
+  const executeAdvanceSession = useCallback(
+    (nextSessionIndex: number) => {
+      setDraft((prev) => {
+        if (!prev) return prev;
+        const nextDraft: JlptDraftState = {
+          ...prev,
+          lockedSessionIndices: Array.from(
+            new Set([...prev.lockedSessionIndices, prev.currentSessionIndex])
+          ),
+          currentSessionIndex: nextSessionIndex,
+          updatedAt: new Date().toISOString(),
+        };
+        void saveJlptDraft(nextDraft);
+        return nextDraft;
+      });
+      setCurrentQuestionIdx(0);
+      setIsNavigatorOpen(false);
+      setIsScratchpadOpen(false);
+      setIsExplanationOpen(false);
+      setPendingConfirmAction(null);
+    },
+    []
+  );
+
   const handleAdvanceOrSubmitSession = useCallback(
     (confirmPrompt = true) => {
       if (!exam || !draft) return;
 
       if (draft.runMode === 'practice') {
-        if (
-          confirmPrompt &&
-          !window.confirm('Bạn muốn nộp bài và xem bảng điểm + giải thích ngay bây giờ?')
-        ) {
+        if (confirmPrompt) {
+          setPendingConfirmAction({ type: 'submit_practice' });
           return;
         }
+        setPendingConfirmAction(null);
         void submitExamFinal(draft);
         return;
       }
@@ -306,43 +354,29 @@ export const JlptExamRunnerPage: React.FC = () => {
       const isLastSession = currentPos === -1 || currentPos >= sessionIndices.length - 1;
 
       if (isLastSession) {
-        if (
-          confirmPrompt &&
-          !window.confirm(
-            'Đây là Ca thi cuối cùng. Nộp bài để chấm điểm chuẩn JLPT và mở đáp án chi tiết?'
-          )
-        ) {
+        if (confirmPrompt) {
+          setPendingConfirmAction({ type: 'submit_real' });
           return;
         }
+        setPendingConfirmAction(null);
         void submitExamFinal(draft);
         return;
       }
 
       const nextSessionIndex = sessionIndices[currentPos + 1];
       const nextSession = exam.sessions.find((s) => s.index === nextSessionIndex);
-      if (
-        confirmPrompt &&
-        !window.confirm(
-          `Chốt Ca ${draft.currentSessionIndex} và chuyển sang "${nextSession?.titleVi}"? (Sau khi chuyển ca, không thể quay lại sửa Ca trước theo đúng quy chế JLPT).`
-        )
-      ) {
+      if (confirmPrompt) {
+        setPendingConfirmAction({
+          type: 'advance_session',
+          nextSessionIndex,
+          nextSessionTitle: nextSession?.titleVi || `Ca ${nextSessionIndex}`,
+        });
         return;
       }
 
-      setDraft((prev) =>
-        prev
-          ? {
-              ...prev,
-              lockedSessionIndices: Array.from(
-                new Set([...prev.lockedSessionIndices, prev.currentSessionIndex])
-              ),
-              currentSessionIndex: nextSessionIndex,
-            }
-          : prev
-      );
-      setCurrentQuestionIdx(0);
+      executeAdvanceSession(nextSessionIndex);
     },
-    [exam, draft, submitExamFinal]
+    [exam, draft, submitExamFinal, executeAdvanceSession]
   );
 
   // Per-second countdown in Real Exam mode
@@ -427,10 +461,56 @@ export const JlptExamRunnerPage: React.FC = () => {
     }
   };
 
+  // Keyboard shortcuts during active fullscreen exam (ArrowLeft/Right + 1..4)
+  useEffect(() => {
+    if (phase !== 'running') return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === 'textarea' || tag === 'input' || tag === 'select' || target?.isContentEditable) {
+        if (e.key === 'Escape') {
+          setIsScratchpadOpen(false);
+        }
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        setIsNavigatorOpen(false);
+        setIsScratchpadOpen(false);
+        setIsExplanationOpen(false);
+        setPendingConfirmAction(null);
+        return;
+      }
+
+      if (isNavigatorOpen || isExplanationOpen || pendingConfirmAction) return;
+
+      if (e.key === 'ArrowLeft') {
+        setCurrentQuestionIdx((i) => Math.max(0, i - 1));
+      } else if (e.key === 'ArrowRight') {
+        setCurrentQuestionIdx((i) => Math.min(activeQuestions.length - 1, i + 1));
+      } else if (['1', '2', '3', '4'].includes(e.key) && currentQuestion) {
+        const idx = Number(e.key) - 1;
+        if (idx < currentQuestion.options.length) {
+          handleSelectOption(currentQuestion.id, idx);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    phase,
+    isNavigatorOpen,
+    isExplanationOpen,
+    pendingConfirmAction,
+    activeQuestions.length,
+    currentQuestion,
+  ]);
+
   if (loading) {
     return (
       <div className="max-w-4xl mx-auto bg-white rounded-3xl border border-slate-200 p-12 text-center text-sm text-slate-500">
-        Đang chuẩn bị phòng thi JLPT...
+        Đang tải đề thi...
       </div>
     );
   }
@@ -495,7 +575,7 @@ export const JlptExamRunnerPage: React.FC = () => {
               className="px-3.5 py-2 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-xs font-semibold text-teal-800 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Download className="w-4 h-4" />
-              <span>{isDownloadingOffline ? 'Đang tải về máy...' : 'Tải gói đề về máy (Offline)'}</span>
+              <span>{isDownloadingOffline ? 'Đang tải...' : 'Tải offline'}</span>
             </button>
           )}
         </div>
@@ -503,7 +583,7 @@ export const JlptExamRunnerPage: React.FC = () => {
         <section className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6">
           <div className="space-y-2 border-b border-slate-100 pb-5">
             <div className="text-xs font-bold text-teal-700">
-              {exam.level} · {exam.sessions.length} ca thi · {exam.totalMinutes} phút · {exam.questions.length} câu hỏi · Nguồn: {dataSource === 'offline' ? 'Đã lưu Offline' : dataSource === 'builtin' ? 'Đề mẫu chuẩn' : 'Máy chủ'}
+              {exam.level} · {exam.sessions.length} ca · {exam.totalMinutes} phút · {exam.questions.length} câu
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">{exam.title}</h1>
             {exam.subtitle && <p className="text-sm text-slate-600">{exam.subtitle}</p>}
@@ -514,12 +594,12 @@ export const JlptExamRunnerPage: React.FC = () => {
             <div className="rounded-2xl border border-teal-300 bg-teal-50/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-0.5">
                 <div className="text-sm font-bold text-teal-900">
-                  Bạn có bài làm đang dở trên thiết bị này
+                  Bài làm đang dở
                 </div>
                 <div className="text-xs text-teal-800 tabular-nums">
                   {draft.runMode === 'real_exam'
-                    ? `Đang ở Ca ${draft.currentSessionIndex} · Đã trả lời ${Object.keys(draft.answers).length}/${exam.questions.length} câu`
-                    : `Chế độ luyện tập · Đã trả lời ${Object.keys(draft.answers).length} câu`}
+                    ? `Ca ${draft.currentSessionIndex} · Đã làm ${Object.keys(draft.answers).length}/${exam.questions.length} câu`
+                    : `Luyện tập · Đã làm ${Object.keys(draft.answers).length} câu`}
                 </div>
               </div>
               <button
@@ -528,7 +608,7 @@ export const JlptExamRunnerPage: React.FC = () => {
                 className="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
               >
                 <Play className="w-4 h-4" />
-                <span>Tiếp tục bài làm dở</span>
+                <span>Làm tiếp</span>
               </button>
             </div>
           )}
@@ -538,7 +618,7 @@ export const JlptExamRunnerPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setSelectedRunMode('real_exam')}
-              className={`text-left p-5 rounded-2xl border transition-all cursor-pointer space-y-2.5 ${
+              className={`text-left p-5 rounded-2xl border transition-all cursor-pointer space-y-2 ${
                 selectedRunMode === 'real_exam'
                   ? 'border-teal-600 bg-teal-50/50 ring-2 ring-teal-600/15'
                   : 'border-slate-200 bg-white hover:border-slate-300'
@@ -546,19 +626,19 @@ export const JlptExamRunnerPage: React.FC = () => {
             >
               <div className="flex items-center justify-between">
                 <span className="text-base font-extrabold text-slate-900">
-                  Thi thật chuẩn theo Ca ({exam.sessions.length} ca)
+                  Thi thật ({exam.sessions.length} ca)
                 </span>
                 <Lock className="w-4 h-4 text-teal-700 shrink-0" />
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Đếm ngược đúng từng Ca thi ({exam.sessions.map((s) => `${s.durationMinutes}p`).join(' + ')}). Khóa Ca trước khi chuyển Ca, băng Nghe hiểu chỉ phát 1 lượt và ẩn đề ở Mondai 3 / Ứng đáp nhanh.
+                Tính giờ từng ca ({exam.sessions.map((s) => `${s.durationMinutes}p`).join(' + ')}), khóa ca đã nộp, nghe 1 lượt.
               </p>
             </button>
 
             <button
               type="button"
               onClick={() => setSelectedRunMode('practice')}
-              className={`text-left p-5 rounded-2xl border transition-all cursor-pointer space-y-2.5 ${
+              className={`text-left p-5 rounded-2xl border transition-all cursor-pointer space-y-2 ${
                 selectedRunMode === 'practice'
                   ? 'border-teal-600 bg-teal-50/50 ring-2 ring-teal-600/15'
                   : 'border-slate-200 bg-white hover:border-slate-300'
@@ -566,12 +646,12 @@ export const JlptExamRunnerPage: React.FC = () => {
             >
               <div className="flex items-center justify-between">
                 <span className="text-base font-extrabold text-slate-900">
-                  Luyện tập linh hoạt theo Kỹ năng / Mondai
+                  Luyện theo kỹ năng
                 </span>
                 <SlidersHorizontal className="w-4 h-4 text-teal-700 shrink-0" />
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Chọn riêng Từ vựng, Ngữ pháp, Đọc hiểu hoặc từng Mondai Nghe hiểu; tự do tua lại audio và xem đáp án ngay từng câu.
+                Chọn kỹ năng hoặc Mondai, tua lại audio và xem đáp án ngay.
               </p>
             </button>
           </div>
@@ -579,27 +659,26 @@ export const JlptExamRunnerPage: React.FC = () => {
           {selectedRunMode === 'real_exam' ? (
             <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
               <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Cấu trúc Ca thi &amp; Đầu điểm chấm chính thức JLPT {exam.level}
+                Cấu trúc thi JLPT {exam.level}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {exam.sessions.map((s) => (
                   <div key={s.index} className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-1">
                     <div className="text-xs font-bold text-teal-800">{s.titleVi}</div>
                     <div className="text-xs text-slate-500 tabular-nums">{s.durationMinutes} phút</div>
-                    <div className="text-[11px] text-slate-500 leading-relaxed">{s.description}</div>
                   </div>
                 ))}
               </div>
-              <div className="text-xs text-slate-600">
-                Quy chuẩn chấm điểm {exam.level}:{' '}
-                {spec.scoringSections.map((sc) => `${sc.titleVi} (${sc.maxScore}đ · liệt <${sc.cutoffScore}đ)`).join(' · ')}. Tổng đỗ ≥ {exam.passScore}/180đ.
+              <div className="text-xs text-slate-600 tabular-nums">
+                Đỗ ≥ {exam.passScore}/180đ ·{' '}
+                {spec.scoringSections.map((sc) => `${sc.titleVi} ≥ ${sc.cutoffScore}/${sc.maxScore}`).join(' · ')}
               </div>
             </div>
           ) : (
             <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700">Chọn kỹ năng luyện</label>
+                  <label className="text-xs font-bold text-slate-700">Kỹ năng</label>
                   <select
                     value={practiceCategory}
                     onChange={(e) => {
@@ -608,7 +687,7 @@ export const JlptExamRunnerPage: React.FC = () => {
                     }}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm"
                   >
-                    <option value="all">Tất cả kỹ năng ({exam.questions.length} câu)</option>
+                    <option value="all">Tất cả ({exam.questions.length} câu)</option>
                     <option value="vocab">Từ vựng</option>
                     <option value="grammar">Ngữ pháp</option>
                     <option value="reading">Đọc hiểu</option>
@@ -617,13 +696,13 @@ export const JlptExamRunnerPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700">Lọc riêng Mondai</label>
+                  <label className="text-xs font-bold text-slate-700">Mondai</label>
                   <select
                     value={practiceMondaiId}
                     onChange={(e) => setPracticeMondaiId(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm"
                   >
-                    <option value="all">Mọi Mondai trong kỹ năng đã chọn</option>
+                    <option value="all">Tất cả Mondai</option>
                     {exam.mondaiList
                       .filter(
                         (m) =>
@@ -647,7 +726,7 @@ export const JlptExamRunnerPage: React.FC = () => {
                     onChange={(e) => setInstantCheck(e.target.checked)}
                     className="rounded border-slate-300 text-teal-700 focus:ring-teal-600"
                   />
-                  <span>Kiểm tra đáp án &amp; giải thích ngay sau khi chọn</span>
+                  <span>Xem đáp án ngay</span>
                 </label>
 
                 <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
@@ -657,7 +736,7 @@ export const JlptExamRunnerPage: React.FC = () => {
                     onChange={(e) => setPracticeFurigana(e.target.checked)}
                     className="rounded border-slate-300 text-teal-700 focus:ring-teal-600"
                   />
-                  <span>Hiển thị Furigana (nếu câu có sẵn)</span>
+                  <span>Hiện Furigana</span>
                 </label>
               </div>
             </div>
@@ -673,8 +752,8 @@ export const JlptExamRunnerPage: React.FC = () => {
               <Play className="w-4 h-4" />
               <span>
                 {selectedRunMode === 'real_exam'
-                  ? `Bắt đầu Ca 1 (${exam.sessions[0]?.durationMinutes || 30} phút)`
-                  : `Bắt đầu luyện (${filteredPracticeCount} câu)`}
+                  ? `Vào Ca 1 (${exam.sessions[0]?.durationMinutes || 30}p)`
+                  : `Bắt đầu (${filteredPracticeCount} câu)`}
               </span>
             </button>
           </div>
@@ -709,186 +788,224 @@ export const JlptExamRunnerPage: React.FC = () => {
       ? draft.practiceFilter?.showFurigana ?? true
       : true;
 
+  const hasScratchpadNote = Boolean(
+    currentQuestion && draft?.scratchpadNotes[currentQuestion.id]?.trim()
+  );
+
+  const isCorrectInstant =
+    Boolean(isInstantRevealed) &&
+    currentQuestion !== null &&
+    draft?.answers[currentQuestion.id] === currentQuestion.correctIndex;
+
+  const sessionPos = draft
+    ? exam.sessions.findIndex((s) => s.index === draft.currentSessionIndex)
+    : -1;
+  const currentSessionNum =
+    sessionPos >= 0 ? sessionPos + 1 : draft?.currentSessionIndex || 1;
+
   return (
-    <div className="max-w-7xl mx-auto space-y-4 pb-12">
-      {/* Top Exam Control Strip */}
-      <header className="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-2xs">
-        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-          <span className="font-extrabold text-sm text-teal-800 shrink-0">{exam.level}</span>
-          <span className="text-slate-300">·</span>
-          <h1 className="text-sm font-bold text-slate-900 truncate max-w-md">{exam.title}</h1>
+    <div className="fixed inset-0 z-30 h-[100dvh] w-full flex flex-col bg-slate-50 overflow-hidden">
+      {/* 1. COMPACT FIXED TOP BAR (~52px) */}
+      <header className="shrink-0 h-[52px] bg-white border-b border-slate-200 px-3 sm:px-5 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <span className="font-extrabold text-xs sm:text-sm text-teal-800 shrink-0">
+            {exam.level}
+          </span>
+
+          {draft?.runMode === 'real_exam' && (
+            <>
+              <span className="text-slate-300 shrink-0">·</span>
+              <span className="text-xs font-bold text-slate-700 tabular-nums whitespace-nowrap shrink-0">
+                Ca {currentSessionNum}/{exam.sessions.length}
+              </span>
+            </>
+          )}
+
+          <span className="text-slate-300 hidden md:inline shrink-0">·</span>
+          <h1 className="hidden md:block text-xs sm:text-sm font-bold text-slate-900 truncate max-w-[260px] lg:max-w-sm">
+            {exam.title}
+          </h1>
         </div>
 
-        {/* Session Stepper in Real Exam Mode */}
-        {draft?.runMode === 'real_exam' && (
-          <div className="flex items-center gap-1.5 overflow-x-auto">
-            {exam.sessions.map((s) => {
-              const isCurrent = s.index === draft.currentSessionIndex;
-              const isLocked = draft.lockedSessionIndices.includes(s.index);
-              return (
-                <div
-                  key={s.index}
-                  className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 border ${
-                    isCurrent
-                      ? 'bg-teal-700 text-white border-teal-700'
-                      : isLocked
-                      ? 'bg-slate-100 text-slate-400 border-slate-200'
-                      : 'bg-white text-slate-600 border-slate-200'
-                  }`}
-                >
-                  {isLocked && <Lock className="w-3 h-3" />}
-                  <span>Ca {s.index}</span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-center justify-between lg:justify-end gap-2.5 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {draft?.runMode === 'real_exam' && (
             <div
-              className={`px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-black tabular-nums flex items-center gap-1.5 ${
+              className={`px-2.5 py-1.5 rounded-lg border text-xs font-black tabular-nums flex items-center gap-1.5 ${
                 remainingSec <= 300
                   ? 'bg-rose-50 border-rose-200 text-rose-700'
                   : 'bg-slate-50 border-slate-200 text-slate-900'
               }`}
             >
-              <Clock className="w-4 h-4 text-teal-700" />
+              <Clock className="w-3.5 h-3.5 text-teal-700 shrink-0" />
               <span>{formatCountdown(remainingSec)}</span>
             </div>
           )}
 
           <button
             type="button"
-            onClick={() => navigate('/luyen-thi')}
-            className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-600 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            onClick={() => setIsNavigatorOpen(true)}
+            className="min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap tabular-nums"
           >
-            <Save className="w-3.5 h-3.5" />
-            <span>Lưu nháp &amp; Thoát</span>
+            <LayoutGrid className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+            <span className="hidden sm:inline">Bảng câu</span>
+            <span>
+              {answeredInActiveCount}/{activeQuestions.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setPendingConfirmAction({ type: 'save_and_exit' })}
+            className="min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            title="Lưu & Thoát"
+          >
+            <Save className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden sm:inline">Lưu &amp; Thoát</span>
           </button>
 
           <button
             type="button"
             onClick={() => handleAdvanceOrSubmitSession(true)}
-            className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap shadow-xs"
+            className="min-h-[36px] px-3 sm:px-4 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold cursor-pointer whitespace-nowrap shadow-xs"
           >
             {draft?.runMode === 'real_exam' &&
             draft.currentSessionIndex < (exam.sessions[exam.sessions.length - 1]?.index || 1)
-              ? `Nộp Ca ${draft.currentSessionIndex} & Sang Ca sau`
-              : 'Nộp bài & Chấm điểm'}
+              ? `Nộp Ca ${draft.currentSessionIndex}`
+              : 'Nộp bài'}
           </button>
         </div>
       </header>
 
-      {/* Main 65% / 35% Workspace */}
-      {!currentQuestion ? (
-        <div className="bg-white rounded-3xl border border-slate-200 p-10 text-center space-y-3">
-          <p className="text-sm text-slate-600">
-            Ca thi này chưa có câu hỏi nào. Bạn có thể chuyển sang Ca tiếp theo hoặc nộp bài.
-          </p>
-          <button
-            type="button"
-            onClick={() => handleAdvanceOrSubmitSession(false)}
-            className="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-bold cursor-pointer"
-          >
-            Chuyển tiếp
-          </button>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* LEFT STAGE (~68%) */}
-          <div className="lg:col-span-8 space-y-4">
-            <div className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 space-y-5 shadow-2xs">
-              {/* Question Header */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="font-extrabold text-teal-800 tabular-nums">
-                    Câu {currentQuestionIdx + 1}/{activeQuestions.length}
-                  </span>
-                  <span className="text-slate-300">·</span>
-                  <span className="font-bold text-slate-800">
-                    {currentQuestion.mondaiCode} — {currentMondaiDef?.titleVi || ''}
-                  </span>
-                  {activeSession && (
-                    <>
-                      <span className="text-slate-300">·</span>
-                      <span className="text-slate-500">{activeSession.titleVi}</span>
-                    </>
-                  )}
-                </div>
+      {/* 2. FLEX-1 VIEWPORT-LOCKED QUESTION STAGE (NO OUTER SCROLL) */}
+      <div className="flex-1 min-h-0 w-full max-w-6xl mx-auto px-2.5 sm:px-6 py-2 sm:py-3.5 flex flex-col overflow-hidden">
+        {!currentQuestion ? (
+          <div className="flex-1 bg-white rounded-2xl border border-slate-200 p-8 flex flex-col items-center justify-center text-center space-y-3">
+            <p className="text-sm text-slate-600">Ca thi chưa có câu hỏi.</p>
+            <button
+              type="button"
+              onClick={() => handleAdvanceOrSubmitSession(false)}
+              className="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-bold cursor-pointer"
+            >
+              Chuyển tiếp
+            </button>
+          </div>
+        ) : (
+          <div className="flex-1 min-h-0 bg-white rounded-2xl border border-slate-200 flex flex-col overflow-hidden shadow-2xs">
+            {/* Question Header Strip */}
+            <div className="shrink-0 px-3 sm:px-5 py-2 border-b border-slate-100 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2 text-xs min-w-0">
+                <span className="font-extrabold text-teal-800 tabular-nums shrink-0">
+                  Câu {currentQuestionIdx + 1}/{activeQuestions.length}
+                </span>
+                <span className="text-slate-300 shrink-0">·</span>
+                <span className="font-semibold text-slate-700 truncate">
+                  {currentQuestion.mondaiCode}
+                  {currentMondaiDef?.titleVi ? ` — ${currentMondaiDef.titleVi}` : ''}
+                </span>
+                {activeSession && (
+                  <>
+                    <span className="text-slate-300 hidden md:inline shrink-0">·</span>
+                    <span className="text-slate-500 hidden md:inline truncate">
+                      {activeSession.titleVi}
+                    </span>
+                  </>
+                )}
+              </div>
 
-                <div className="flex items-center gap-2">
-                  {draft?.runMode === 'practice' && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDraft((prev) =>
-                          prev
-                            ? {
-                                ...prev,
-                                practiceFilter: {
-                                  ...prev.practiceFilter,
-                                  showFurigana: !(prev.practiceFilter?.showFurigana ?? true),
-                                },
-                              }
-                            : prev
-                        )
-                      }
-                      className={`px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer whitespace-nowrap ${
-                        showFurigana
-                          ? 'bg-teal-50 border-teal-300 text-teal-800'
-                          : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                      }`}
-                    >
-                      Furigana: {showFurigana ? 'Bật' : 'Tắt'}
-                    </button>
-                  )}
-
+              <div className="flex items-center gap-1.5 shrink-0">
+                {draft?.runMode === 'practice' && (
                   <button
                     type="button"
-                    onClick={() => handleToggleFlag(currentQuestion.id)}
-                    className={`px-3 py-1.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                      draft?.flaggedQuestionIds.includes(currentQuestion.id)
-                        ? 'bg-amber-50 border-amber-300 text-amber-800'
+                    onClick={() =>
+                      setDraft((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              practiceFilter: {
+                                ...prev.practiceFilter,
+                                showFurigana: !(prev.practiceFilter?.showFurigana ?? true),
+                              },
+                            }
+                          : prev
+                      )
+                    }
+                    className={`min-h-[32px] px-2 sm:px-2.5 py-1 rounded-lg border text-[11px] sm:text-xs font-semibold cursor-pointer whitespace-nowrap ${
+                      showFurigana
+                        ? 'bg-teal-50 border-teal-300 text-teal-800'
                         : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
                     }`}
                   >
-                    <Flag className="w-3.5 h-3.5" />
-                    <span>
-                      {draft?.flaggedQuestionIds.includes(currentQuestion.id)
-                        ? 'Đã gắn cờ'
-                        : 'Đánh dấu xem lại'}
-                    </span>
+                    <span className="sm:hidden">Ruby</span>
+                    <span className="hidden sm:inline">Furigana: {showFurigana ? 'Bật' : 'Tắt'}</span>
                   </button>
-                </div>
-              </div>
+                )}
 
-              {/* Audio Player for Listening Questions */}
+                {currentQuestion.scoringCategory === 'listening' && (
+                  <button
+                    type="button"
+                    onClick={() => setIsScratchpadOpen((v) => !v)}
+                    className={`min-h-[32px] px-2 sm:px-2.5 py-1 rounded-lg border text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+                      isScratchpadOpen || hasScratchpadNote
+                        ? 'bg-teal-50 border-teal-300 text-teal-800'
+                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <FileText className="w-3.5 h-3.5 shrink-0" />
+                    <span>Nháp</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => handleToggleFlag(currentQuestion.id)}
+                  className={`min-h-[32px] px-2 sm:px-2.5 py-1 rounded-lg border text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+                    draft?.flaggedQuestionIds.includes(currentQuestion.id)
+                      ? 'bg-amber-50 border-amber-300 text-amber-800'
+                      : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <Flag className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden sm:inline">
+                    {draft?.flaggedQuestionIds.includes(currentQuestion.id)
+                      ? 'Đã gắn cờ'
+                      : 'Gắn cờ'}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* Inner Stage: Fits inside remaining height */}
+            <div className="flex-1 min-h-0 flex flex-col p-3 sm:p-5 gap-2.5 sm:gap-3.5 overflow-hidden">
               {currentQuestion.scoringCategory === 'listening' && (
-                <JlptAudioPlayer
-                  question={currentQuestion}
-                  runMode={draft?.runMode || 'real_exam'}
-                  playCount={draft?.audioPlayCounts[currentQuestion.id] || 0}
-                  onIncrementPlayCount={handleIncrementAudioCount}
-                />
+                <div className="shrink-0">
+                  <JlptAudioPlayer
+                    question={currentQuestion}
+                    runMode={draft?.runMode || 'real_exam'}
+                    playCount={draft?.audioPlayCounts[currentQuestion.id] || 0}
+                    onIncrementPlayCount={handleIncrementAudioCount}
+                    compact
+                  />
+                </div>
               )}
 
-              {/* Split-pane Reading OR Standard Question Stage */}
               <div
                 className={
-                  isSplitReading ? 'grid grid-cols-1 md:grid-cols-2 gap-5 items-start' : 'space-y-5'
+                  isSplitReading
+                    ? 'flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 gap-2.5 sm:gap-5 overflow-hidden'
+                    : 'flex-1 min-h-0 flex flex-col justify-between gap-2 sm:gap-3 overflow-hidden'
                 }
               >
+                {/* READING PASSAGE PANE (Only this area scrolls internally) */}
                 {isSplitReading && (
-                  <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 max-h-[540px] overflow-y-auto space-y-2">
-                    <div className="text-xs font-bold text-teal-800 flex items-center gap-1.5">
-                      <BookOpen className="w-4 h-4" />
+                  <div className="lg:col-span-6 h-[35%] min-h-[100px] lg:h-full rounded-xl border border-slate-200 bg-slate-50/80 p-3 sm:p-4 overflow-y-auto overscroll-contain space-y-1.5 shrink-0 lg:shrink">
+                    <div className="text-xs font-bold text-teal-800 flex items-center gap-1.5 sticky top-0 bg-slate-50/95 pb-1">
+                      <BookOpen className="w-3.5 h-3.5 shrink-0" />
                       <JlptRichText
                         text={currentQuestion.passageTitle || 'Đoạn văn Đọc hiểu'}
                         showFurigana={showFurigana}
                       />
                     </div>
-                    <div className="text-sm text-slate-800 whitespace-pre-line leading-loose">
+                    <div className="text-[13px] sm:text-sm text-slate-800 whitespace-pre-line leading-relaxed sm:leading-loose">
                       <JlptRichText
                         text={currentQuestion.passageText}
                         showFurigana={showFurigana}
@@ -897,44 +1014,54 @@ export const JlptExamRunnerPage: React.FC = () => {
                   </div>
                 )}
 
-                <div className="space-y-4">
-                  {/* Illustration + Speaker Arrow (Mondai 1 Q1 / Mondai 4) */}
-                  {currentQuestion.imageUrl && (
-                    <JlptSpeakerImage
-                      imageUrl={currentQuestion.imageUrl}
-                      speakerArrow={currentQuestion.speakerArrow}
-                    />
-                  )}
+                {/* QUESTION STEM + OPTIONS COLUMN */}
+                <div
+                  className={
+                    isSplitReading
+                      ? 'lg:col-span-6 flex-1 min-h-0 lg:h-full flex flex-col justify-between gap-2 sm:gap-3 overflow-y-auto overscroll-contain'
+                      : 'flex-1 min-h-0 flex flex-col justify-between gap-2 sm:gap-3 overflow-y-auto overscroll-contain'
+                  }
+                >
+                  {/* Illustration + Stem */}
+                  <div className="shrink-0 space-y-1.5 sm:space-y-2">
+                    {currentQuestion.imageUrl && (
+                      <JlptSpeakerImage
+                        imageUrl={currentQuestion.imageUrl}
+                        speakerArrow={currentQuestion.speakerArrow}
+                        maxHeightClass="max-h-[16dvh] sm:max-h-[25dvh]"
+                        enableZoom
+                      />
+                    )}
 
-                  {/* Question Stem or Hidden-Stem Listening Notice */}
-                  {isHideStemListening ? (
-                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 space-y-2 text-center">
-                      <div className="inline-flex items-center gap-2 text-xs font-bold text-slate-700">
-                        <EyeOff className="w-4 h-4 text-teal-700" />
-                        <span>
-                          Dạng {currentQuestion.mondaiCode} ẩn chữ khi thi thật
+                    {isHideStemListening ? (
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 flex items-center justify-between gap-2">
+                        <div className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                          <EyeOff className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                          <span>{currentQuestion.mondaiCode} — Nghe chọn đáp án</span>
+                        </div>
+                        <span className="text-[11px] text-slate-500">
+                          Chọn 1 – {currentQuestion.options.length}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-500">
-                        Nghe audio, ghi chú nhanh vào Giấy nháp bên dưới và chọn 1 / 2 / 3{currentQuestion.options.length === 4 ? ' / 4' : ''}.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="space-y-1.5">
-                      <div className="text-base sm:text-lg font-bold text-slate-900 whitespace-pre-line leading-relaxed">
-                        <JlptRichText
-                          text={currentQuestion.prompt}
-                          showFurigana={showFurigana}
-                        />
+                    ) : (
+                      <div className="space-y-0.5">
+                        <div className="text-sm sm:text-lg font-bold text-slate-900 whitespace-pre-line leading-snug sm:leading-relaxed">
+                          <JlptRichText
+                            text={currentQuestion.prompt}
+                            showFurigana={showFurigana}
+                          />
+                        </div>
+                        {currentQuestion.promptSub && (
+                          <p className="text-[11px] sm:text-xs text-slate-500">
+                            {currentQuestion.promptSub}
+                          </p>
+                        )}
                       </div>
-                      {currentQuestion.promptSub && (
-                        <p className="text-xs text-slate-500">{currentQuestion.promptSub}</p>
-                      )}
-                    </div>
-                  )}
+                    )}
+                  </div>
 
-                  {/* Answer Choices (Hidden labels during hidden-stem real exam, crisp 1..3/4 cards otherwise) */}
-                  <div className="space-y-2.5">
+                  {/* All 3/4 Options Always Visible in Single Frame */}
+                  <div className="flex-1 min-h-0 flex flex-col justify-center gap-1.5 sm:gap-2.5">
                     {currentQuestion.options.map((optText, idx) => {
                       const isSelected = draft?.answers[currentQuestion.id] === idx;
                       const isCorrectOpt = idx === currentQuestion.correctIndex;
@@ -948,7 +1075,8 @@ export const JlptExamRunnerPage: React.FC = () => {
                           btnStyle = 'border-rose-400 bg-rose-50 text-rose-900';
                         }
                       } else if (isSelected) {
-                        btnStyle = 'border-teal-700 bg-teal-50 text-teal-950 font-bold ring-2 ring-teal-700/15';
+                        btnStyle =
+                          'border-teal-700 bg-teal-50 text-teal-950 font-bold ring-1 ring-teal-700/20';
                       }
 
                       return (
@@ -956,11 +1084,11 @@ export const JlptExamRunnerPage: React.FC = () => {
                           key={idx}
                           type="button"
                           onClick={() => handleSelectOption(currentQuestion.id, idx)}
-                          className={`w-full text-left px-4 py-3.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${btnStyle}`}
+                          className={`w-full min-h-[42px] sm:min-h-[48px] text-left px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl border transition-colors cursor-pointer flex items-center justify-between gap-2.5 ${btnStyle}`}
                         >
-                          <div className="flex items-start gap-3">
+                          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                             <span
-                              className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-extrabold tabular-nums shrink-0 ${
+                              className={`w-6 h-6 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center text-xs font-extrabold tabular-nums shrink-0 ${
                                 isSelected
                                   ? 'bg-teal-700 text-white'
                                   : 'bg-slate-100 text-slate-700'
@@ -968,121 +1096,139 @@ export const JlptExamRunnerPage: React.FC = () => {
                             >
                               {idx + 1}
                             </span>
-                            <span className="text-sm sm:text-base leading-relaxed pt-0.5">
+                            <span className="text-[13px] sm:text-[15px] leading-snug">
                               {isHideStemListening ? (
-                                `Lựa chọn ${idx + 1} (Nghe trên băng)`
+                                `Đáp án ${idx + 1}`
                               ) : (
                                 <JlptRichText text={optText} showFurigana={showFurigana} />
                               )}
                             </span>
                           </div>
-                          {isSelected && <CheckCircle2 className="w-4 h-4 text-teal-700 shrink-0" />}
+                          {isSelected && (
+                            <CheckCircle2 className="w-4 h-4 text-teal-700 shrink-0" />
+                          )}
                         </button>
                       );
                     })}
                   </div>
 
-                  {/* Instant Check Explanation Panel (Practice Mode only) */}
+                  {/* Compact Instant Check Bar (Practice Mode only — never expands page height) */}
                   {isInstantRevealed && (
-                    <div className="rounded-2xl border border-teal-200 bg-teal-50/70 p-4 space-y-2 text-xs sm:text-sm">
-                      <div className="font-bold text-teal-900">
-                        Đáp án đúng: Lựa chọn {currentQuestion.correctIndex + 1}
-                      </div>
-                      {currentQuestion.trapNote && (
-                        <p className="text-amber-900">
-                          <strong>Bẫy cần chú ý:</strong>{' '}
-                          <JlptRichText
-                            text={currentQuestion.trapNote}
-                            showFurigana={showFurigana}
-                          />
-                        </p>
-                      )}
-                      {currentQuestion.explanation && (
-                        <div className="text-slate-800 whitespace-pre-line">
-                          <JlptRichText
-                            text={currentQuestion.explanation}
-                            showFurigana={showFurigana}
-                          />
-                        </div>
-                      )}
-                      {currentQuestion.script && (
-                        <div className="text-slate-700 whitespace-pre-line pt-1 border-t border-teal-200/70">
-                          <strong>Script:</strong> {'\n'}
-                          <JlptRichText
-                            text={currentQuestion.script}
-                            showFurigana={showFurigana}
-                          />
-                        </div>
+                    <div
+                      className={`shrink-0 rounded-xl border px-3 py-2 flex items-center justify-between gap-2 text-xs ${
+                        isCorrectInstant
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                          : 'border-rose-200 bg-rose-50 text-rose-900'
+                      }`}
+                    >
+                      <span className="font-bold truncate">
+                        {isCorrectInstant
+                          ? 'Chính xác'
+                          : `Chưa đúng · Đáp án đúng: ${currentQuestion.correctIndex + 1}`}
+                      </span>
+                      {(currentQuestion.explanation ||
+                        currentQuestion.trapNote ||
+                        currentQuestion.script) && (
+                        <button
+                          type="button"
+                          onClick={() => setIsExplanationOpen(true)}
+                          className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-800 font-semibold hover:bg-slate-50 cursor-pointer whitespace-nowrap shrink-0"
+                        >
+                          Xem giải thích
+                        </button>
                       )}
                     </div>
                   )}
                 </div>
               </div>
-
-              {/* Scratchpad for Hidden-Stem or Listening */}
-              {currentQuestion.scoringCategory === 'listening' && (
-                <JlptScratchpad
-                  value={draft?.scratchpadNotes[currentQuestion.id] || ''}
-                  onChange={(txt) =>
-                    setDraft((prev) =>
-                      prev
-                        ? {
-                            ...prev,
-                            scratchpadNotes: {
-                              ...prev.scratchpadNotes,
-                              [currentQuestion.id]: txt,
-                            },
-                          }
-                        : prev
-                    )
-                  }
-                />
-              )}
-
-              {/* Bottom Prev / Next Controls */}
-              <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  disabled={currentQuestionIdx <= 0}
-                  onClick={() => setCurrentQuestionIdx((i) => Math.max(0, i - 1))}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 disabled:opacity-40 text-xs sm:text-sm font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                  <span>Câu trước</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={currentQuestionIdx >= activeQuestions.length - 1}
-                  onClick={() =>
-                    setCurrentQuestionIdx((i) => Math.min(activeQuestions.length - 1, i + 1))
-                  }
-                  className="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-40 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                >
-                  <span>Câu tiếp theo</span>
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
             </div>
           </div>
+        )}
+      </div>
 
-          {/* RIGHT NAVIGATOR RAIL (~32%) */}
-          <aside className="lg:col-span-4 space-y-4">
-            <div className="bg-white rounded-3xl border border-slate-200 p-5 space-y-4 shadow-2xs lg:sticky lg:top-6">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <div>
-                  <h2 className="text-sm font-bold text-slate-900">Bảng câu hỏi</h2>
-                  <p className="text-xs text-slate-500">
-                    {draft?.runMode === 'real_exam'
-                      ? activeSession?.titleVi
-                      : 'Danh sách câu luyện tập'}
-                  </p>
-                </div>
-                <span className="text-xs font-extrabold text-teal-800 tabular-nums">
+      {/* 3. FIXED BOTTOM NAVIGATION BAR (~54px) */}
+      <footer className="shrink-0 h-[54px] bg-white border-t border-slate-200 px-3 sm:px-6 flex items-center justify-between gap-3">
+        <button
+          type="button"
+          disabled={currentQuestionIdx <= 0}
+          onClick={() => setCurrentQuestionIdx((i) => Math.max(0, i - 1))}
+          className="min-h-[40px] px-3.5 sm:px-4 rounded-xl border border-slate-200 hover:bg-slate-50 disabled:opacity-40 text-xs sm:text-sm font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+        >
+          <ChevronLeft className="w-4 h-4" />
+          <span>Câu trước</span>
+        </button>
+
+        <span className="text-xs font-bold text-slate-600 tabular-nums">
+          {activeQuestions.length > 0
+            ? `${currentQuestionIdx + 1} / ${activeQuestions.length}`
+            : '0 / 0'}
+        </span>
+
+        <button
+          type="button"
+          disabled={currentQuestionIdx >= activeQuestions.length - 1}
+          onClick={() =>
+            setCurrentQuestionIdx((i) => Math.min(activeQuestions.length - 1, i + 1))
+          }
+          className="min-h-[40px] px-3.5 sm:px-4 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-40 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+        >
+          <span>Câu tiếp theo</span>
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </footer>
+
+      {/* FLOATING SCRATCHPAD OVERLAY */}
+      {isScratchpadOpen && currentQuestion?.scoringCategory === 'listening' && (
+        <div className="fixed z-40 bottom-[62px] left-2.5 right-2.5 sm:left-auto sm:right-6 sm:w-[400px]">
+          <JlptScratchpad
+            value={draft?.scratchpadNotes[currentQuestion.id] || ''}
+            onChange={(txt) =>
+              setDraft((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      scratchpadNotes: {
+                        ...prev.scratchpadNotes,
+                        [currentQuestion.id]: txt,
+                      },
+                    }
+                  : prev
+              )
+            }
+            onClose={() => setIsScratchpadOpen(false)}
+          />
+        </div>
+      )}
+
+      {/* QUESTION NAVIGATOR SLIDE-OVER DRAWER */}
+      {isNavigatorOpen && (
+        <div
+          onClick={() => setIsNavigatorOpen(false)}
+          className="fixed inset-0 z-40 bg-slate-900/35 backdrop-blur-[1px] flex justify-end"
+        >
+          <aside
+            onClick={(e) => e.stopPropagation()}
+            className="h-full w-full max-w-xs sm:max-w-sm bg-white border-l border-slate-200 shadow-2xl flex flex-col"
+          >
+            <div className="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">Bảng câu hỏi</h2>
+                <p className="text-xs text-slate-500 tabular-nums">
+                  {draft?.runMode === 'real_exam' ? activeSession?.titleVi : 'Luyện tập'} ·{' '}
                   {answeredInActiveCount}/{activeQuestions.length} đã chọn
-                </span>
+                </p>
               </div>
+              <button
+                type="button"
+                onClick={() => setIsNavigatorOpen(false)}
+                className="w-8 h-8 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 flex items-center justify-center cursor-pointer"
+                aria-label="Đóng bảng câu hỏi"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
+            <div className="flex-1 overflow-y-auto p-4">
               <div className="grid grid-cols-5 gap-2">
                 {activeQuestions.map((q, idx) => {
                   const isCurrent = idx === currentQuestionIdx;
@@ -1093,8 +1239,11 @@ export const JlptExamRunnerPage: React.FC = () => {
                     <button
                       key={q.id}
                       type="button"
-                      onClick={() => setCurrentQuestionIdx(idx)}
-                      className={`relative h-10 rounded-xl border text-xs font-bold tabular-nums transition-all cursor-pointer ${
+                      onClick={() => {
+                        setCurrentQuestionIdx(idx);
+                        setIsNavigatorOpen(false);
+                      }}
+                      className={`relative h-10 rounded-xl border text-xs font-bold tabular-nums transition-colors cursor-pointer ${
                         isCurrent
                           ? 'bg-teal-700 text-white border-teal-700 ring-2 ring-teal-700/20'
                           : isAnswered
@@ -1110,31 +1259,134 @@ export const JlptExamRunnerPage: React.FC = () => {
                   );
                 })}
               </div>
+            </div>
 
-              <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-3 h-3 rounded bg-teal-700 inline-block" /> Đang làm
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-3 h-3 rounded bg-teal-50 border border-teal-300 inline-block" /> Đã chọn
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" /> Gắn cờ
-                </span>
-              </div>
+            <div className="px-4 py-3 border-t border-slate-100 flex flex-wrap items-center gap-4 text-xs text-slate-500">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded bg-teal-700 inline-block" /> Đang làm
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded bg-teal-50 border border-teal-300 inline-block" />{' '}
+                Đã chọn
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" /> Gắn cờ
+              </span>
+            </div>
+          </aside>
+        </div>
+      )}
 
-              {currentMondaiDef?.characteristicNote && (
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Lưu ý dạng bài {currentMondaiDef.code}
-                  </div>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    {currentMondaiDef.characteristicNote}
-                  </p>
+      {/* PRACTICE EXPLANATION MODAL */}
+      {isExplanationOpen && isInstantRevealed && currentQuestion && (
+        <div
+          onClick={() => setIsExplanationOpen(false)}
+          className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-lg max-h-[80dvh] bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
+          >
+            <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+              <span className="text-sm font-bold text-slate-900">
+                Giải thích · Đáp án {currentQuestion.correctIndex + 1}
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsExplanationOpen(false)}
+                className="w-8 h-8 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 flex items-center justify-center cursor-pointer"
+                aria-label="Đóng giải thích"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs sm:text-sm">
+              {currentQuestion.trapNote && (
+                <p className="text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-3">
+                  <strong>Lưu ý:</strong>{' '}
+                  <JlptRichText text={currentQuestion.trapNote} showFurigana={showFurigana} />
+                </p>
+              )}
+              {currentQuestion.explanation && (
+                <div className="text-slate-800 whitespace-pre-line leading-relaxed">
+                  <JlptRichText text={currentQuestion.explanation} showFurigana={showFurigana} />
+                </div>
+              )}
+              {currentQuestion.script && (
+                <div className="text-slate-700 whitespace-pre-line pt-2 border-t border-slate-100 leading-relaxed">
+                  <strong>Script:</strong>
+                  {'\n'}
+                  <JlptRichText text={currentQuestion.script} showFurigana={showFurigana} />
                 </div>
               )}
             </div>
-          </aside>
+          </div>
+        </div>
+      )}
+      {/* IN-APP SESSION ADVANCE / SUBMIT CONFIRMATION MODAL */}
+      {pendingConfirmAction && (
+        <div
+          onClick={() => setPendingConfirmAction(null)}
+          className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[1px] flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm bg-white rounded-2xl border border-slate-200 p-5 shadow-2xl space-y-4"
+          >
+            <div className="space-y-1.5">
+              <h3 className="text-base font-extrabold text-slate-900">
+                {pendingConfirmAction.type === 'advance_session'
+                  ? `Chuyển sang Ca ${pendingConfirmAction.nextSessionIndex}?`
+                  : pendingConfirmAction.type === 'save_and_exit'
+                  ? 'Lưu bài và thoát?'
+                  : 'Xác nhận nộp bài?'}
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                {pendingConfirmAction.type === 'advance_session'
+                  ? `Đã chọn ${answeredInActiveCount}/${activeQuestions.length} câu ở Ca ${currentSessionNum}. Sau khi chuyển sang ${pendingConfirmAction.nextSessionTitle}, không thể quay lại Ca ${currentSessionNum}.`
+                  : pendingConfirmAction.type === 'save_and_exit'
+                  ? 'Tiến độ hiện tại sẽ được lưu lại để bạn tiếp tục làm bất cứ lúc nào.'
+                  : `Đã chọn ${answeredInActiveCount}/${activeQuestions.length} câu. Hệ thống sẽ chấm điểm và mở đáp án chi tiết ngay.`}
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setPendingConfirmAction(null)}
+                className="min-h-[40px] px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer whitespace-nowrap"
+              >
+                Làm tiếp
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (pendingConfirmAction.type === 'advance_session') {
+                    executeAdvanceSession(pendingConfirmAction.nextSessionIndex);
+                  } else if (pendingConfirmAction.type === 'save_and_exit') {
+                    if (draft) {
+                      await saveJlptDraft({
+                        ...draft,
+                        updatedAt: new Date().toISOString(),
+                      });
+                    }
+                    setPendingConfirmAction(null);
+                    navigate('/luyen-thi');
+                  } else if (draft) {
+                    setPendingConfirmAction(null);
+                    void submitExamFinal(draft);
+                  }
+                }}
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap shadow-xs"
+              >
+                {pendingConfirmAction.type === 'advance_session'
+                  ? `Chuyển Ca ${pendingConfirmAction.nextSessionIndex}`
+                  : pendingConfirmAction.type === 'save_and_exit'
+                  ? 'Lưu & Thoát'
+                  : 'Nộp bài'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
