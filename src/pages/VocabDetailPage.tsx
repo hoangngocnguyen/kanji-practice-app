@@ -13,12 +13,8 @@ import {
   Folder,
   FolderInput,
   FolderPlus,
-  Headphones,
-  HelpCircle,
-  Layers,
   Link2,
   MoreVertical,
-  PenLine,
   Play,
   Plus,
   Search,
@@ -42,6 +38,10 @@ import { InteractiveKanjiText } from '../components/vocab/InteractiveKanjiText';
 import { VocabBatchImportModal } from '../components/vocab/VocabBatchImportModal';
 import { VocabCardDetailModal } from '../components/vocab/VocabCardDetailModal';
 import { VocabPracticeSession } from '../components/vocab/VocabPracticeSession';
+import {
+  VocabPracticeLaunchConfig,
+  VocabPracticeSetupModal,
+} from '../components/vocab/VocabPracticeSetupModal';
 import { VocabShareModal } from '../components/vocab/VocabShareModal';
 import { CardStudyModeSelector } from '../components/CardStudyModeSelector';
 
@@ -143,10 +143,17 @@ export const VocabDetailPage: React.FC = () => {
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
+  const [practiceSetup, setPracticeSetup] = useState<{
+    title: string;
+    cards: VocabCard[];
+  } | null>(null);
+
   const [practiceSession, setPracticeSession] = useState<{
     title: string;
     cards: VocabCard[];
-    mode: VocabPracticeMode;
+    modes: VocabPracticeMode[];
+    shuffleCards: boolean;
+    shuffleModes: boolean;
   } | null>(null);
 
   const notify = useCallback(
@@ -271,7 +278,7 @@ export const VocabDetailPage: React.FC = () => {
   });
   filterPrefsRef.current = { includeSubfolders, filterTab, searchQuery };
 
-  const startPractice = (mode: VocabPracticeMode, onlyDue = false) => {
+  const resolveFreshPool = (cb: (pool: VocabCard[], folderTitle: string) => void) => {
     const prePool = filteredCards.length > 0 ? filteredCards : scopeCards;
     if (prePool.length === 0) {
       notify('Chưa có từ vựng nào trong bộ này để ôn tập.', 'error');
@@ -322,27 +329,64 @@ export const VocabDetailPage: React.FC = () => {
         notify('Chưa có từ vựng nào trong bộ này để ôn tập.', 'error');
         return;
       }
-      const dueSubset = pool.filter((c) => isVocabCardDue(c, currentNow));
-      const chosen = onlyDue && dueSubset.length > 0 ? dueSubset : pool;
-      setPracticeSession({
-        title: freshFolder.name || fallbackTitle,
-        cards: chosen,
-        mode,
+      cb(pool, freshFolder.name || fallbackTitle);
+    });
+  };
+
+  const openPracticeSetup = () => {
+    resolveFreshPool((pool, folderTitle) => {
+      setPracticeSetup({
+        title: folderTitle,
+        cards: pool,
       });
     });
   };
 
-  // Optional ?mode=quiz|fill|cloze|flashcard trigger
+  const startPractice = (mode: VocabPracticeMode, onlyDue = false) => {
+    resolveFreshPool((pool, folderTitle) => {
+      const currentNow = Date.now();
+      const dueSubset = pool.filter((c) => isVocabCardDue(c, currentNow));
+      const chosen = onlyDue && dueSubset.length > 0 ? dueSubset : pool;
+      setPracticeSession({
+        title: folderTitle,
+        cards: chosen,
+        modes: [mode],
+        shuffleCards: false,
+        shuffleModes: false,
+      });
+    });
+  };
+
+  const handleLaunchPractice = (config: VocabPracticeLaunchConfig) => {
+    if (!practiceSetup) return;
+    const dueSubset = practiceSetup.cards.filter((c) => isVocabCardDue(c));
+    const chosen =
+      config.onlyDue && dueSubset.length > 0 ? dueSubset : practiceSetup.cards;
+    setPracticeSession({
+      title: practiceSetup.title,
+      cards: chosen,
+      modes: config.modes,
+      shuffleCards: config.shuffleCards,
+      shuffleModes: config.shuffleModes,
+    });
+    setPracticeSetup(null);
+  };
+
+  // Optional ?mode=quiz|cloze|dictation|flashcard (legacy fill -> cloze)
   useEffect(() => {
-    const modeParam = searchParams.get('mode') as VocabPracticeMode | null;
-    if (
-      folder &&
-      modeParam &&
-      ['flashcard', 'quiz', 'fill', 'cloze', 'dictation'].includes(modeParam) &&
-      scopeCards.length > 0
-    ) {
+    const rawModeParam = searchParams.get('mode');
+    const normalizedMode: VocabPracticeMode | null =
+      rawModeParam === 'fill'
+        ? 'cloze'
+        : rawModeParam === 'flashcard' ||
+          rawModeParam === 'quiz' ||
+          rawModeParam === 'cloze' ||
+          rawModeParam === 'dictation'
+        ? rawModeParam
+        : null;
+    if (folder && normalizedMode && scopeCards.length > 0) {
       setSearchParams({}, { replace: true });
-      startPractice(modeParam, modeParam === 'flashcard');
+      startPractice(normalizedMode, normalizedMode === 'flashcard');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [folder?.id]);
@@ -591,60 +635,20 @@ export const VocabDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Primary Practice Launchers */}
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {/* Single Primary Practice Launcher -> Opens Setup Modal */}
+          <div className="flex items-center shrink-0">
             <button
               type="button"
-              onClick={() => startPractice('flashcard', dueCards.length > 0)}
+              onClick={openPracticeSetup}
               disabled={scopeCards.length === 0}
-              className="px-4 py-2.5 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-45 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-2xs"
+              className="px-4 py-2.5 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-45 rounded-xl transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 shadow-2xs"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
-              <span>
+              <span className="tabular-nums">
                 {dueCards.length > 0
                   ? `Ôn tập ngay (${dueCards.length})`
-                  : `Luyện toàn bộ (${scopeCards.length})`}
+                  : `Luyện tập (${scopeCards.length})`}
               </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => startPractice('quiz', false)}
-              disabled={scopeCards.length === 0}
-              className="px-3 py-2.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 disabled:opacity-45 border border-slate-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <HelpCircle className="w-3.5 h-3.5 text-teal-700" />
-              <span>Quiz</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => startPractice('fill', false)}
-              disabled={scopeCards.length === 0}
-              className="px-3 py-2.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 disabled:opacity-45 border border-slate-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <PenLine className="w-3.5 h-3.5 text-teal-700" />
-              <span>Điền chỗ trống</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => startPractice('cloze', false)}
-              disabled={scopeCards.length === 0}
-              className="px-3 py-2.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 disabled:opacity-45 border border-teal-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <Layers className="w-3.5 h-3.5 text-teal-700" />
-              <span>Cloze Anki</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => startPractice('dictation', false)}
-              disabled={scopeCards.length === 0}
-              className="px-3 py-2.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 disabled:opacity-45 border border-slate-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <Headphones className="w-3.5 h-3.5 text-teal-700" />
-              <span>Nghe chép</span>
             </button>
           </div>
         </div>
@@ -1725,13 +1729,27 @@ export const VocabDetailPage: React.FC = () => {
         onNotice={(msg) => notify(msg, 'success')}
       />
 
+      {/* Practice Setup Modal */}
+      {practiceSetup && (
+        <VocabPracticeSetupModal
+          isOpen
+          title={practiceSetup.title}
+          cards={practiceSetup.cards}
+          defaultOnlyDue
+          onClose={() => setPracticeSetup(null)}
+          onStart={handleLaunchPractice}
+        />
+      )}
+
       {/* Practice Session */}
       {practiceSession && (
         <VocabPracticeSession
           title={practiceSession.title}
           cards={practiceSession.cards}
           allPoolCards={cards}
-          initialMode={practiceSession.mode}
+          modes={practiceSession.modes}
+          shuffleCards={practiceSession.shuffleCards}
+          shuffleModes={practiceSession.shuffleModes}
           onExit={() => setPracticeSession(null)}
         />
       )}

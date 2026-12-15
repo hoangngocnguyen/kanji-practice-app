@@ -26,7 +26,7 @@ import { useDecks } from '../context/DeckContext';
 import { useKanji } from '../context/KanjiContext';
 import { useVocab } from '../context/VocabContext';
 import { ReviewFilterMode, StudyFolder } from '../types/deck';
-import { VocabCard } from '../types/vocab';
+import { VocabCard, VocabPracticeMode } from '../types/vocab';
 import { doesKanjiItemMatchQuery } from '../utils/folderTree';
 import { cleanMeaningsList } from '../utils/kanjiApi';
 import {
@@ -40,6 +40,7 @@ import { SharedDecksManager } from './SharedDecksManager';
 import { DailyReviewHub } from './DailyReviewHub';
 import { FlashcardSrsSession } from './FlashcardSrsSession';
 import { VocabPracticeSession } from './vocab/VocabPracticeSession';
+import { VocabPracticeSetupModal } from './vocab/VocabPracticeSetupModal';
 import { DrillCompoundSeed, InteractiveDrillsModal } from './InteractiveDrillsModal';
 
 export const DecksView: React.FC = () => {
@@ -75,9 +76,16 @@ export const DecksView: React.FC = () => {
     mode: ReviewFilterMode;
     onlyDue: boolean;
   } | null>(null);
+  const [vocabPracticeSetup, setVocabPracticeSetup] = useState<{
+    title: string;
+    cards: VocabCard[];
+  } | null>(null);
   const [vocabPracticeSession, setVocabPracticeSession] = useState<{
     title: string;
     cards: VocabCard[];
+    modes: VocabPracticeMode[];
+    shuffleCards: boolean;
+    shuffleModes: boolean;
   } | null>(null);
   const [isDrillsModalOpen, setIsDrillsModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -1021,13 +1029,13 @@ export const DecksView: React.FC = () => {
         }
         onStartInteractiveDrills={() => setIsDrillsModalOpen(true)}
         onStartVocabReview={(dueVocab) =>
-          setVocabPracticeSession({
+          setVocabPracticeSetup({
             title: 'Ôn tập Từ vựng đến hạn',
             cards: dueVocab,
           })
         }
         onStartVocabMistakeReview={(mistakeVocab) =>
-          setVocabPracticeSession({
+          setVocabPracticeSetup({
             title: 'Ôn Từ vựng hay sai',
             cards: mistakeVocab,
           })
@@ -1349,11 +1357,34 @@ export const DecksView: React.FC = () => {
         />
       )}
 
+      {vocabPracticeSetup && (
+        <VocabPracticeSetupModal
+          isOpen
+          title={vocabPracticeSetup.title}
+          cards={vocabPracticeSetup.cards}
+          defaultOnlyDue={false}
+          onClose={() => setVocabPracticeSetup(null)}
+          onStart={(config) => {
+            setVocabPracticeSession({
+              title: vocabPracticeSetup.title,
+              cards: vocabPracticeSetup.cards,
+              modes: config.modes,
+              shuffleCards: config.shuffleCards,
+              shuffleModes: config.shuffleModes,
+            });
+            setVocabPracticeSetup(null);
+          }}
+        />
+      )}
+
       {vocabPracticeSession && (
         <VocabPracticeSession
           title={vocabPracticeSession.title}
           cards={vocabPracticeSession.cards}
           allPoolCards={vocabCards}
+          modes={vocabPracticeSession.modes}
+          shuffleCards={vocabPracticeSession.shuffleCards}
+          shuffleModes={vocabPracticeSession.shuffleModes}
           onExit={() => setVocabPracticeSession(null)}
         />
       )}

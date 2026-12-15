@@ -10,10 +10,10 @@ import {
   Eye,
   Headphones,
   HelpCircle,
-  Layers,
-  PenLine,
   RotateCcw,
   RotateCw,
+  Shuffle,
+  SlidersHorizontal,
   ThumbsUp,
   Volume2,
   X,
@@ -65,7 +65,10 @@ interface VocabPracticeSessionProps {
   title: string;
   cards: VocabCard[];
   allPoolCards: VocabCard[];
-  initialMode?: VocabPracticeMode;
+  initialMode?: VocabPracticeMode | 'fill';
+  modes?: VocabPracticeMode[];
+  shuffleCards?: boolean;
+  shuffleModes?: boolean;
   onExit: () => void;
 }
 
@@ -77,16 +80,125 @@ interface QuizOption {
   id: string;
   label: string;
   subLabel?: string;
+  revealedSubLabel?: string;
   isCorrect: boolean;
 }
 
-const MODE_LABELS: Array<{ id: VocabPracticeMode; label: string }> = [
-  { id: 'flashcard', label: 'Flashcard' },
-  { id: 'quiz', label: 'Quiz' },
-  { id: 'fill', label: 'Điền chỗ trống' },
-  { id: 'cloze', label: 'Cloze Anki' },
-  { id: 'dictation', label: 'Nghe chép' },
-];
+interface MixedQueueItem {
+  card: VocabCard;
+  mode: VocabPracticeMode;
+  direction: CardReviewDirection;
+  srsState: SrsState;
+}
+
+interface VocabPracticePrefs {
+  directionFilter: 'all' | CardReviewDirection;
+  quizDirection: QuizDirection;
+  clozeSubMode: ClozeSubMode;
+  acceptKanaInCloze: boolean;
+  dictationScope: DictationScope;
+  dictationRate: number;
+  dictationAutoPlay: boolean;
+  imeMode: KanaMode;
+}
+
+const PREFS_STORAGE_KEY = 'luyenkanji_vocab_practice_prefs_v1';
+const LEGACY_IME_STORAGE_KEY = 'vocab_dictation_ime_mode';
+
+const MODE_META: Record<VocabPracticeMode, { label: string; shortDesc: string }> = {
+  flashcard: { label: 'Flashcard', shortDesc: 'Lật thẻ ghi nhớ SRS' },
+  quiz: { label: 'Quiz', shortDesc: 'Trắc nghiệm 4 đáp án' },
+  cloze: { label: 'Điền từ / Cloze', shortDesc: 'Đoán chữ & điền trong câu' },
+  dictation: { label: 'Nghe chép', shortDesc: 'Nghe phát âm & gõ lại' },
+};
+
+const ALL_MODES: VocabPracticeMode[] = ['flashcard', 'quiz', 'cloze', 'dictation'];
+
+const IME_LABELS: Record<KanaMode, string> = {
+  off: 'Tắt',
+  hiragana: 'Hiragana',
+  katakana: 'Katakana',
+  kanji: 'IME Kanji',
+};
+
+function loadPracticePrefs(): VocabPracticePrefs {
+  let legacyIme: KanaMode = 'hiragana';
+  try {
+    const savedLegacy = localStorage.getItem(LEGACY_IME_STORAGE_KEY);
+    if (
+      savedLegacy === 'off' ||
+      savedLegacy === 'hiragana' ||
+      savedLegacy === 'katakana' ||
+      savedLegacy === 'kanji'
+    ) {
+      legacyIme = savedLegacy;
+    }
+  } catch {}
+
+  const defaults: VocabPracticePrefs = {
+    directionFilter: 'all',
+    quizDirection: 'word-to-meaning',
+    clozeSubMode: 'mixed',
+    acceptKanaInCloze: true,
+    dictationScope: 'word',
+    dictationRate: 0.85,
+    dictationAutoPlay: true,
+    imeMode: legacyIme,
+  };
+
+  try {
+    const raw = localStorage.getItem(PREFS_STORAGE_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw) as Partial<VocabPracticePrefs>;
+    return {
+      directionFilter:
+        parsed.directionFilter === 'forward' || parsed.directionFilter === 'reverse'
+          ? parsed.directionFilter
+          : 'all',
+      quizDirection:
+        parsed.quizDirection === 'meaning-to-word' || parsed.quizDirection === 'reading-to-word'
+          ? parsed.quizDirection
+          : 'word-to-meaning',
+      clozeSubMode:
+        parsed.clozeSubMode === 'word' || parsed.clozeSubMode === 'sentence'
+          ? parsed.clozeSubMode
+          : 'mixed',
+      acceptKanaInCloze:
+        typeof parsed.acceptKanaInCloze === 'boolean' ? parsed.acceptKanaInCloze : true,
+      dictationScope: parsed.dictationScope === 'sentence' ? 'sentence' : 'word',
+      dictationRate:
+        parsed.dictationRate === 0.7 ||
+        parsed.dictationRate === 0.85 ||
+        parsed.dictationRate === 1
+          ? parsed.dictationRate
+          : 0.85,
+      dictationAutoPlay:
+        typeof parsed.dictationAutoPlay === 'boolean' ? parsed.dictationAutoPlay : true,
+      imeMode:
+        parsed.imeMode === 'off' ||
+        parsed.imeMode === 'hiragana' ||
+        parsed.imeMode === 'katakana' ||
+        parsed.imeMode === 'kanji'
+          ? parsed.imeMode
+          : legacyIme,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+function normalizePracticeMode(initialMode?: VocabPracticeMode | 'fill'): VocabPracticeMode {
+  if (initialMode === 'fill') return 'cloze';
+  if (
+    initialMode === 'quiz' ||
+    initialMode === 'cloze' ||
+    initialMode === 'dictation' ||
+    initialMode === 'flashcard'
+  ) {
+    return initialMode;
+  }
+  return 'flashcard';
+}
 
 function normalizeDictationComparison(text: string): string {
   return normalizeVocabText(text)
@@ -119,21 +231,104 @@ function shuffleList<T>(items: T[]): T[] {
   return arr;
 }
 
+function canCardRunMode(
+  card: VocabCard,
+  candidateMode: VocabPracticeMode,
+  poolSize: number
+): boolean {
+  if (candidateMode === 'quiz') return poolSize >= 2;
+  if (candidateMode === 'cloze') {
+    return Array.from(card.word.trim()).length >= 2 || card.examples.length > 0;
+  }
+  return true;
+}
+
+function buildMixedQueue(
+  cards: VocabCard[],
+  enabledModes: VocabPracticeMode[],
+  shuffleModes: boolean,
+  directionFilter: 'all' | CardReviewDirection,
+  poolSize: number
+): MixedQueueItem[] {
+  if (cards.length === 0) return [];
+  const modes = enabledModes.length > 0 ? enabledModes : ['flashcard' as VocabPracticeMode];
+
+  // Build balanced mode sequence across all cards
+  const rawAssignments: VocabPracticeMode[] = [];
+  if (shuffleModes && modes.length > 1) {
+    while (rawAssignments.length < cards.length) {
+      rawAssignments.push(...shuffleList(modes));
+    }
+  } else {
+    for (let i = 0; i < cards.length; i += 1) {
+      rawAssignments.push(modes[i % modes.length]);
+    }
+  }
+
+  return cards.map((card, idx) => {
+    let chosenMode = rawAssignments[idx] || modes[0];
+    if (!canCardRunMode(card, chosenMode, poolSize)) {
+      const fallback = modes.find((m) => canCardRunMode(card, m, poolSize));
+      if (fallback) chosenMode = fallback;
+    }
+
+    let direction: CardReviewDirection = 'forward';
+    if (chosenMode === 'flashcard' && isVocabCardTwoWay(card)) {
+      if (directionFilter === 'reverse') {
+        direction = 'reverse';
+      } else if (directionFilter === 'all') {
+        direction = idx % 2 === 1 ? 'reverse' : 'forward';
+      }
+    }
+
+    const srsState =
+      direction === 'reverse' && card.reverseSrsState
+        ? card.reverseSrsState
+        : card.srsState;
+
+    return {
+      card,
+      mode: chosenMode,
+      direction,
+      srsState,
+    };
+  });
+}
+
 export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   title,
   cards,
   allPoolCards,
   initialMode = 'flashcard',
+  modes: initialModesProp,
+  shuffleCards = false,
+  shuffleModes: initialShuffleModes = false,
   onExit,
 }) => {
   const { submitCardReview, srsConfig } = useVocab();
   const { inspectedKanji, enrichedDetails, openKanjiPracticeModal } = useKanji();
 
-  const [mode, setMode] = useState<VocabPracticeMode>(initialMode);
-  const [sessionCards, setSessionCards] = useState<VocabCard[]>(() => [...cards]);
+  const initialPrefs = useMemo(() => loadPracticePrefs(), []);
+
+  const [configuredModes, setConfiguredModes] = useState<VocabPracticeMode[]>(() => {
+    if (initialModesProp && initialModesProp.length > 0) {
+      return initialModesProp;
+    }
+    return [normalizePracticeMode(initialMode)];
+  });
+  const [shuffleModesEnabled, setShuffleModesEnabled] = useState<boolean>(
+    initialShuffleModes
+  );
+  const [sessionCards, setSessionCards] = useState<VocabCard[]>(() =>
+    shuffleCards ? shuffleList(cards) : [...cards]
+  );
   const [currentIndex, setCurrentIndex] = useState(0);
   const [sessionRunId, setSessionRunId] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
+
+  // Settings popover
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const settingsContainerRef = useRef<HTMLDivElement>(null);
 
   // Track missed/hard cards in session for instant retry
   const [correctCount, setCorrectCount] = useState(0);
@@ -142,7 +337,9 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
 
   // Flashcard state
   const [isFlipped, setIsFlipped] = useState(false);
-  const [directionFilter, setDirectionFilter] = useState<'all' | CardReviewDirection>('all');
+  const [directionFilter, setDirectionFilter] = useState<'all' | CardReviewDirection>(
+    initialPrefs.directionFilter
+  );
   const [preferDueTurns, setPreferDueTurns] = useState<boolean>(() =>
     cards.some((c) => isVocabCardDue(c))
   );
@@ -150,65 +347,62 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   const cardPointer = useSelectionSafePointer();
 
   // Quiz state
-  const [quizDirection, setQuizDirection] = useState<QuizDirection>('word-to-meaning');
+  const [quizDirection, setQuizDirection] = useState<QuizDirection>(initialPrefs.quizDirection);
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
 
-  // Fill-in-the-blank state
-  const [fillInput, setFillInput] = useState('');
-  const [fillChecked, setFillChecked] = useState<'correct' | 'wrong' | null>(null);
-  const [showFillKanaHint, setShowFillKanaHint] = useState(false);
-  const [showFillFirstCharHint, setShowFillFirstCharHint] = useState(false);
-  const [acceptKanaInFill, setAcceptKanaInFill] = useState(true);
-
-  // Cloze Anki state
-  const [clozeSubMode, setClozeSubMode] = useState<ClozeSubMode>('mixed');
+  // Unified Cloze / Fill state
+  const [clozeSubMode, setClozeSubMode] = useState<ClozeSubMode>(() =>
+    initialMode === 'fill' ? 'sentence' : initialPrefs.clozeSubMode
+  );
+  const [acceptKanaInCloze, setAcceptKanaInCloze] = useState<boolean>(
+    initialPrefs.acceptKanaInCloze
+  );
   const [clozeInput, setClozeInput] = useState('');
   const [clozePickedChar, setClozePickedChar] = useState<string | null>(null);
   const [clozeResult, setClozeResult] = useState<'correct' | 'wrong' | null>(null);
   const [sentenceClozeRevealed, setSentenceClozeRevealed] = useState(false);
-  const [showClozeReadingHint, setShowClozeReadingHint] = useState(false);
+  const [showClozeHint, setShowClozeHint] = useState(false);
 
   // Dictation state
-  const [dictationScope, setDictationScope] = useState<DictationScope>('word');
-  const [dictationRate, setDictationRate] = useState<number>(0.85);
-  const [dictationAutoPlay, setDictationAutoPlay] = useState<boolean>(true);
+  const [dictationScope, setDictationScope] = useState<DictationScope>(initialPrefs.dictationScope);
+  const [dictationRate, setDictationRate] = useState<number>(initialPrefs.dictationRate);
+  const [dictationAutoPlay, setDictationAutoPlay] = useState<boolean>(
+    initialPrefs.dictationAutoPlay
+  );
   const [dictationInput, setDictationInput] = useState('');
-  const [dictationImeMode, setDictationImeMode] = useState<KanaMode>(() => {
-    try {
-      const saved = localStorage.getItem('vocab_dictation_ime_mode');
-      if (saved === 'off' || saved === 'hiragana' || saved === 'katakana' || saved === 'kanji') {
-        return saved;
-      }
-    } catch {}
-    return 'hiragana';
-  });
   const [dictationChecked, setDictationChecked] = useState<'correct' | 'wrong' | null>(null);
-  const [showDictationMeaningHint, setShowDictationMeaningHint] = useState(false);
-  const [showDictationFirstCharHint, setShowDictationFirstCharHint] = useState(false);
+  const [showDictationHint, setShowDictationHint] = useState(false);
   const [isDictationSpeaking, setIsDictationSpeaking] = useState(false);
 
-  const dictationIme = useJapaneseIme<HTMLInputElement>({
-    value: dictationInput,
-    onChange: setDictationInput,
-    mode: dictationImeMode,
-  });
+  // Shared IME mode for Cloze & Dictation typing inputs
+  const [imeMode, setImeMode] = useState<KanaMode>(initialPrefs.imeMode);
 
-  const handleDictationImeModeChange = useCallback(
-    (nextMode: KanaMode) => {
-      setDictationImeMode(nextMode);
-      dictationIme.closeIme();
-      try {
-        localStorage.setItem('vocab_dictation_ime_mode', nextMode);
-      } catch {}
-      if (nextMode === 'hiragana' || nextMode === 'katakana') {
-        setDictationInput((prev) => romajiToKana(prev, nextMode, false));
-      }
-      window.setTimeout(() => {
-        dictationIme.inputRef.current?.focus();
-      }, 0);
-    },
-    [dictationIme]
-  );
+  // Persist user preferences
+  useEffect(() => {
+    try {
+      const payload: VocabPracticePrefs = {
+        directionFilter,
+        quizDirection,
+        clozeSubMode,
+        acceptKanaInCloze,
+        dictationScope,
+        dictationRate,
+        dictationAutoPlay,
+        imeMode,
+      };
+      localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(payload));
+      localStorage.setItem(LEGACY_IME_STORAGE_KEY, imeMode);
+    } catch {}
+  }, [
+    directionFilter,
+    quizDirection,
+    clozeSubMode,
+    acceptKanaInCloze,
+    dictationScope,
+    dictationRate,
+    dictationAutoPlay,
+    imeMode,
+  ]);
 
   const [lastGradedBanner, setLastGradedBanner] = useState<{
     cardId: string;
@@ -222,7 +416,19 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     [cards]
   );
 
+  const dueCardCount = useMemo(
+    () => cards.filter((c) => isVocabCardDue(c)).length,
+    [cards]
+  );
+
+  const distractorPool = allPoolCards.length >= sessionCards.length ? allPoolCards : sessionCards;
+  const isSingleFlashcardSession =
+    configuredModes.length === 1 && configuredModes[0] === 'flashcard';
+  const isMixedSession = configuredModes.length > 1;
+  const configuredModesKey = configuredModes.join(',');
+
   const flashcardQueue = useMemo<VocabReviewItem[]>(() => {
+    if (!isSingleFlashcardSession) return [];
     if (preferDueTurns) {
       const dueQueue = expandVocabCardsToReviewItems(sessionCards, {
         onlyDue: true,
@@ -234,20 +440,84 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
       onlyDue: false,
       directionFilter,
     });
-  }, [sessionCards, preferDueTurns, directionFilter]);
+  }, [isSingleFlashcardSession, sessionCards, preferDueTurns, directionFilter]);
 
-  const currentReviewItem =
-    mode === 'flashcard' ? flashcardQueue[currentIndex] || null : null;
-  const currentCard =
-    mode === 'flashcard'
-      ? currentReviewItem?.card || null
-      : sessionCards[currentIndex] || null;
-  const currentDirection: CardReviewDirection =
-    mode === 'flashcard' ? currentReviewItem?.direction || 'forward' : 'forward';
-  const activeStageLength =
-    mode === 'flashcard' ? flashcardQueue.length : sessionCards.length;
+  const mixedQueue = useMemo<MixedQueueItem[]>(() => {
+    if (isSingleFlashcardSession) return [];
+    return buildMixedQueue(
+      sessionCards,
+      configuredModes,
+      shuffleModesEnabled,
+      directionFilter,
+      distractorPool.length
+    );
+  }, [
+    isSingleFlashcardSession,
+    sessionCards,
+    configuredModesKey,
+    shuffleModesEnabled,
+    directionFilter,
+    distractorPool.length,
+    sessionRunId,
+  ]);
 
-  const distractorPool = allPoolCards.length >= sessionCards.length ? allPoolCards : sessionCards;
+  const currentReviewItem = isSingleFlashcardSession
+    ? flashcardQueue[currentIndex] || null
+    : null;
+  const currentMixedItem = !isSingleFlashcardSession
+    ? mixedQueue[currentIndex] || null
+    : null;
+
+  const activeMode: VocabPracticeMode = isSingleFlashcardSession
+    ? 'flashcard'
+    : currentMixedItem?.mode || configuredModes[0] || 'flashcard';
+
+  const currentCard: VocabCard | null = isSingleFlashcardSession
+    ? currentReviewItem?.card || null
+    : currentMixedItem?.card || null;
+
+  const currentDirection: CardReviewDirection = isSingleFlashcardSession
+    ? currentReviewItem?.direction || 'forward'
+    : currentMixedItem?.direction || 'forward';
+
+  const activeStageLength = isSingleFlashcardSession
+    ? flashcardQueue.length
+    : mixedQueue.length;
+
+  const activeInputValue = activeMode === 'dictation' ? dictationInput : clozeInput;
+  const activeInputSetter = activeMode === 'dictation' ? setDictationInput : setClozeInput;
+
+  const typingIme = useJapaneseIme<HTMLInputElement>({
+    value: activeInputValue,
+    onChange: activeInputSetter,
+    mode: imeMode,
+  });
+
+  const handleImeModeChange = useCallback(
+    (nextMode: KanaMode) => {
+      setImeMode(nextMode);
+      typingIme.closeIme();
+      if (nextMode === 'hiragana' || nextMode === 'katakana') {
+        if (activeMode === 'dictation') {
+          setDictationInput((prev) => romajiToKana(prev, nextMode, false));
+        } else if (activeMode === 'cloze') {
+          setClozeInput((prev) => romajiToKana(prev, nextMode, false));
+        }
+      }
+      window.setTimeout(() => {
+        typingIme.inputRef.current?.focus();
+      }, 0);
+    },
+    [typingIme, activeMode]
+  );
+
+  const cycleImeMode = useCallback(() => {
+    const order: KanaMode[] = ['hiragana', 'kanji', 'katakana', 'off'];
+    const idx = order.indexOf(imeMode);
+    const next = order[(idx + 1) % order.length];
+    handleImeModeChange(next);
+  }, [imeMode, handleImeModeChange]);
+
   const currentCardRef = useRef<VocabCard | null>(currentCard);
   currentCardRef.current = currentCard;
   const distractorPoolRef = useRef<VocabCard[]>(distractorPool);
@@ -255,34 +525,50 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   const lastGradedBannerRef = useRef(lastGradedBanner);
   lastGradedBannerRef.current = lastGradedBanner;
 
+  // Close settings popover on click outside
+  useEffect(() => {
+    if (!isSettingsOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (
+        settingsContainerRef.current &&
+        !settingsContainerRef.current.contains(e.target as Node)
+      ) {
+        setIsSettingsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    return () => document.removeEventListener('mousedown', handlePointerDown);
+  }, [isSettingsOpen]);
+
   const resetCardInteractionState = useCallback(() => {
     stopJapaneseSpeech();
     setIsFlipped(false);
     setShowReverseHint(false);
     setSelectedOptionId(null);
-    setFillInput('');
-    setFillChecked(null);
-    setShowFillKanaHint(false);
-    setShowFillFirstCharHint(false);
     setClozeInput('');
     setClozePickedChar(null);
     setClozeResult(null);
     setSentenceClozeRevealed(false);
-    setShowClozeReadingHint(false);
+    setShowClozeHint(false);
     setDictationInput('');
     setDictationChecked(null);
-    setShowDictationMeaningHint(false);
-    setShowDictationFirstCharHint(false);
+    setShowDictationHint(false);
     setIsDictationSpeaking(false);
-    dictationIme.closeIme();
+    typingIme.closeIme();
     setLastGradedBanner(null);
-  }, [dictationIme.closeIme]);
+  }, [typingIme.closeIme]);
 
-  const handleModeSwitch = (nextMode: VocabPracticeMode) => {
+  const switchModesFromSummary = (nextModes: VocabPracticeMode[], useShuffleModes = false) => {
     stopJapaneseSpeech();
-    setMode(nextMode);
+    setConfiguredModes(nextModes);
+    setShuffleModesEnabled(useShuffleModes);
+    setSessionCards(shuffleCards ? shuffleList(cards) : [...cards]);
     setCurrentIndex(0);
+    setCorrectCount(0);
+    setAttemptedCount(0);
+    setMissedCardIds([]);
     setIsFinished(false);
+    setIsSettingsOpen(false);
     setSessionRunId((r) => r + 1);
     resetCardInteractionState();
   };
@@ -403,22 +689,23 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     (rating: SrsRating) => {
       if (!currentCard) return;
       const direction: CardReviewDirection =
-        currentReviewItem?.direction || 'forward';
+        currentReviewItem?.direction || currentMixedItem?.direction || 'forward';
       const baselineSrsState =
-        currentReviewItem?.srsState ?? currentCard.srsState;
+        currentReviewItem?.srsState ?? currentMixedItem?.srsState ?? currentCard.srsState;
       recordOutcome(currentCard.id, rating !== 'hard', 'srs', rating, {
         direction,
         baselineSrsState,
       });
       goNext();
     },
-    [currentCard, currentReviewItem, recordOutcome, goNext]
+    [currentCard, currentReviewItem, currentMixedItem, recordOutcome, goNext]
   );
 
-  // Build Quiz options once per card/index/direction so submitting an answer never reshuffles ABCD
+  // Build Quiz options once per card/index/direction so submitting an answer never reshuffles ABCD.
+  // Never expose reading under options when quizDirection === 'reading-to-word' before answering!
   const quizOptions = useMemo<QuizOption[]>(() => {
     const targetCard = currentCardRef.current;
-    if (!targetCard || mode !== 'quiz') return [];
+    if (!targetCard || activeMode !== 'quiz') return [];
 
     const pool = distractorPoolRef.current;
     const randomizedOthers = shuffleList(pool.filter((c) => c.id !== targetCard.id));
@@ -454,6 +741,15 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
           isCorrect,
         };
       }
+      if (quizDirection === 'reading-to-word') {
+        return {
+          id: card.id,
+          label: card.word,
+          subLabel: undefined,
+          revealedSubLabel: card.reading || undefined,
+          isCorrect,
+        };
+      }
       return {
         id: card.id,
         label: card.word,
@@ -466,7 +762,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
       toOption(targetCard, true),
       ...pickedDistractors.map((d) => toOption(d, false)),
     ]);
-  }, [currentCard?.id, currentIndex, mode, quizDirection, sessionRunId]);
+  }, [currentCard?.id, currentIndex, activeMode, quizDirection, sessionRunId]);
 
   const handlePickQuizOption = useCallback(
     (opt: QuizOption) => {
@@ -477,10 +773,9 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     [currentCard, selectedOptionId, recordOutcome]
   );
 
-  // Active example sentence & cloze segment for Fill & Sentence Cloze
+  // Active example sentence & cloze segment for Sentence Cloze
   const activeExample = useMemo(() => {
     if (!currentCard || currentCard.examples.length === 0) return null;
-    // Prefer an example that produces a clean cloze segment
     for (const ex of currentCard.examples) {
       const seg = buildSentenceCloze(ex.jp, currentCard.word, currentCard.reading);
       if (seg) return { ex, seg };
@@ -491,54 +786,50 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   // Word cloze challenge (frozen per card/index/run so answering never reshuffles choices)
   const wordCloze = useMemo(() => {
     const targetCard = currentCardRef.current;
-    if (!targetCard || mode !== 'cloze') return null;
+    if (!targetCard || activeMode !== 'cloze') return null;
     return buildWordClozeChallenge(targetCard, distractorPoolRef.current, currentIndex);
-  }, [currentCard?.id, currentIndex, mode, sessionRunId]);
+  }, [currentCard?.id, currentIndex, activeMode, sessionRunId]);
 
   const effectiveClozeKind: 'word' | 'sentence' = useMemo(() => {
     if (clozeSubMode === 'word') {
-      return wordCloze ? 'word' : activeExample?.seg ? 'sentence' : 'word';
+      return wordCloze ? 'word' : 'sentence';
     }
     if (clozeSubMode === 'sentence') {
-      return activeExample?.seg ? 'sentence' : wordCloze ? 'word' : 'sentence';
+      return activeExample ? 'sentence' : wordCloze ? 'word' : 'sentence';
     }
-    // Mixed: alternate cleanly when both exist
-    if (wordCloze && activeExample?.seg) {
+    if (wordCloze && (activeExample?.seg || activeExample)) {
       return currentIndex % 2 === 0 ? 'word' : 'sentence';
     }
     return wordCloze ? 'word' : 'sentence';
   }, [clozeSubMode, wordCloze, activeExample, currentIndex]);
 
-  const handleCheckFill = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!currentCard || fillChecked !== null) return;
-    const userNorm = normalizeVocabText(fillInput);
-    if (!userNorm) return;
-
-    const validTargets = new Set<string>([normalizeVocabText(currentCard.word)]);
-    if (activeExample?.seg?.answer) {
-      validTargets.add(normalizeVocabText(activeExample.seg.answer));
+  const finalizeTypingText = (raw: string): string => {
+    if (imeMode === 'hiragana' || imeMode === 'katakana') {
+      return romajiToKana(raw, imeMode, true);
     }
-    if (acceptKanaInFill && currentCard.reading) {
-      validTargets.add(normalizeVocabText(currentCard.reading));
-    }
-
-    const isCorrect = validTargets.has(userNorm);
-    setFillChecked(isCorrect ? 'correct' : 'wrong');
-    recordOutcome(currentCard.id, isCorrect, 'fill');
+    return raw;
   };
 
   const handleWordClozeAnswer = (answerStr: string, fromChip = false) => {
     if (!currentCard || !wordCloze || clozeResult !== null) return;
-    const clean = answerStr.trim();
-    if (!clean) return;
+    typingIme.closeIme();
+    const finalized = fromChip ? answerStr.trim() : finalizeTypingText(answerStr).trim();
+    if (!fromChip && finalized !== clozeInput) {
+      setClozeInput(finalized);
+    }
+    if (!finalized) return;
 
-    if (fromChip) setClozePickedChar(clean);
-    const normInput = normalizeVocabText(clean);
-    const isCorrect =
-      normInput === normalizeVocabText(wordCloze.missingAnswer) ||
-      normInput === normalizeVocabText(currentCard.word);
+    if (fromChip) setClozePickedChar(finalized);
+    const normInput = normalizeVocabText(finalized);
+    const valid = new Set<string>([
+      normalizeVocabText(wordCloze.missingAnswer),
+      normalizeVocabText(currentCard.word),
+    ]);
+    if (acceptKanaInCloze && currentCard.reading) {
+      valid.add(normalizeVocabText(currentCard.reading));
+    }
 
+    const isCorrect = valid.has(normInput);
     setClozeResult(isCorrect ? 'correct' : 'wrong');
     recordOutcome(currentCard.id, isCorrect, 'cloze');
     if (currentCard.reading || currentCard.word) {
@@ -548,15 +839,20 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
 
   const handleSentenceClozeCheck = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!currentCard || !activeExample?.seg || clozeResult !== null) return;
-    const normInput = normalizeVocabText(clozeInput);
+    if (!currentCard || clozeResult !== null) return;
+    typingIme.closeIme();
+    const finalized = finalizeTypingText(clozeInput);
+    if (finalized !== clozeInput) {
+      setClozeInput(finalized);
+    }
+    const normInput = normalizeVocabText(finalized);
     if (!normInput) return;
 
-    const valid = new Set<string>([
-      normalizeVocabText(activeExample.seg.answer),
-      normalizeVocabText(currentCard.word),
-    ]);
-    if (currentCard.reading) {
+    const valid = new Set<string>([normalizeVocabText(currentCard.word)]);
+    if (activeExample?.seg?.answer) {
+      valid.add(normalizeVocabText(activeExample.seg.answer));
+    }
+    if (acceptKanaInCloze && currentCard.reading) {
       valid.add(normalizeVocabText(currentCard.reading));
     }
 
@@ -606,7 +902,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
 
   useEffect(() => {
     if (
-      mode !== 'dictation' ||
+      activeMode !== 'dictation' ||
       isFinished ||
       !currentCard ||
       !dictationAutoPlay ||
@@ -623,9 +919,10 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
       setIsDictationSpeaking(false);
     };
   }, [
-    mode,
+    activeMode,
     isFinished,
     currentCard?.id,
+    currentIndex,
     effectiveDictationScope,
     dictationAutoPlay,
     dictationChecked,
@@ -641,12 +938,9 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   const handleCheckDictation = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!currentCard || dictationChecked !== null) return;
-    dictationIme.closeIme();
+    typingIme.closeIme();
 
-    const finalizedInput =
-      dictationImeMode === 'hiragana' || dictationImeMode === 'katakana'
-        ? romajiToKana(dictationInput, dictationImeMode, true)
-        : dictationInput;
+    const finalizedInput = finalizeTypingText(dictationInput);
     if (finalizedInput !== dictationInput) {
       setDictationInput(finalizedInput);
     }
@@ -671,21 +965,25 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     recordOutcome(currentCard.id, isCorrect, 'dictation');
   };
 
-  // Keyboard shortcuts (defer to stacked Kanji modal when open)
+  // Keyboard shortcuts (defer to stacked Kanji modal or open settings popover)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (inspectedKanji) return;
       if (e.key === 'Escape') {
+        if (isSettingsOpen) {
+          setIsSettingsOpen(false);
+          return;
+        }
         stopJapaneseSpeech();
         onExit();
         return;
       }
-      if (isFinished || !currentCard) return;
+      if (isSettingsOpen || isFinished || !currentCard) return;
 
       const activeTag = (document.activeElement as HTMLElement | null)?.tagName;
       const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA';
 
-      if (mode === 'flashcard' && !isTyping) {
+      if (activeMode === 'flashcard' && !isTyping) {
         if (e.code === 'Space') {
           e.preventDefault();
           setIsFlipped((v) => !v);
@@ -705,7 +1003,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
         } else if (isFlipped && e.key === '3') {
           handleFlashcardRate('easy');
         }
-      } else if (mode === 'quiz' && !isTyping) {
+      } else if (activeMode === 'quiz' && !isTyping) {
         const idx = Number(e.key) - 1;
         if (idx >= 0 && idx < quizOptions.length && selectedOptionId === null) {
           handlePickQuizOption(quizOptions[idx]);
@@ -713,12 +1011,19 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
           e.preventDefault();
           goNext();
         }
-      } else if (mode === 'cloze' && effectiveClozeKind === 'sentence' && !isTyping) {
-        if (e.code === 'Space' && !sentenceClozeRevealed) {
+      } else if (activeMode === 'cloze' && !isTyping) {
+        if (
+          effectiveClozeKind === 'sentence' &&
+          e.code === 'Space' &&
+          !sentenceClozeRevealed
+        ) {
           e.preventDefault();
           setSentenceClozeRevealed(true);
+        } else if (e.key === 'Enter' && clozeResult !== null) {
+          e.preventDefault();
+          goNext();
         }
-      } else if (mode === 'dictation' && !isTyping) {
+      } else if (activeMode === 'dictation' && !isTyping) {
         if (e.key === 'Enter' && dictationChecked !== null) {
           e.preventDefault();
           goNext();
@@ -733,12 +1038,13 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     inspectedKanji,
+    isSettingsOpen,
     onExit,
     isFinished,
     currentCard,
     currentIndex,
     activeStageLength,
-    mode,
+    activeMode,
     isFlipped,
     handleFlashcardRate,
     quizOptions,
@@ -749,6 +1055,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     resetCardInteractionState,
     effectiveClozeKind,
     sentenceClozeRevealed,
+    clozeResult,
     dictationChecked,
     playDictationAudio,
   ]);
@@ -758,7 +1065,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     const subset = cards.filter((c) => missedSet.has(c.id));
     if (subset.length === 0) return;
     setPreferDueTurns(false);
-    setSessionCards(subset);
+    setSessionCards(shuffleCards ? shuffleList(subset) : subset);
     setCurrentIndex(0);
     setSessionRunId((r) => r + 1);
     setCorrectCount(0);
@@ -770,7 +1077,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
 
   const handleRestartAll = () => {
     setPreferDueTurns(false);
-    setSessionCards([...cards]);
+    setSessionCards(shuffleCards ? shuffleList(cards) : [...cards]);
     setCurrentIndex(0);
     setSessionRunId((r) => r + 1);
     setCorrectCount(0);
@@ -806,8 +1113,9 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     ? Math.round(((currentIndex + 1) / activeStageLength) * 100)
     : 100;
   const missedCards = cards.filter((c) => missedCardIds.includes(c.id));
-  const isFullStageFlashcard = mode === 'flashcard' && !isFinished && Boolean(currentCard);
-  const activeSrsState = currentReviewItem?.srsState ?? currentCard?.srsState;
+  const isFullStageFlashcard = activeMode === 'flashcard' && !isFinished && Boolean(currentCard);
+  const activeSrsState =
+    currentReviewItem?.srsState ?? currentMixedItem?.srsState ?? currentCard?.srsState;
   const srsIntervals = activeSrsState
     ? previewNextIntervals(activeSrsState, srsConfig)
     : null;
@@ -873,73 +1181,385 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
     );
   };
 
+  const renderImeStatusToggle = (disabled: boolean) => (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={cycleImeMode}
+      title="Nhấn để chuyển nhanh bộ gõ tiếng Nhật (hoặc chỉnh chi tiết trong Tùy chọn)"
+      className="text-xs font-medium text-slate-500 hover:text-teal-800 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-default whitespace-nowrap"
+    >
+      Bộ gõ: <span className="font-semibold text-teal-800">{IME_LABELS[imeMode]}</span>
+    </button>
+  );
+
+  const renderImeSectionInPopover = () => (
+    <div className="space-y-1.5">
+      <div className="text-xs font-semibold text-slate-700">Bộ gõ tiếng Nhật</div>
+      <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl">
+        {(
+          [
+            { id: 'off', label: 'Tắt' },
+            { id: 'hiragana', label: 'Hiragana' },
+            { id: 'katakana', label: 'Katakana' },
+            { id: 'kanji', label: 'IME Kanji' },
+          ] as const
+        ).map((opt) => (
+          <button
+            key={opt.id}
+            type="button"
+            onClick={() => handleImeModeChange(opt.id)}
+            className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+              imeMode === opt.id
+                ? 'bg-white text-teal-800 shadow-2xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+      <p className="text-[11px] text-slate-500 leading-snug">
+        {imeMode === 'hiragana' && 'Tự chuyển Romaji sang Hiragana · nhấn Space/Tab để chọn Kanji.'}
+        {imeMode === 'katakana' && 'Tự chuyển Romaji sang Katakana khi gõ.'}
+        {imeMode === 'kanji' && 'Gõ Romaji rồi nhấn Space/Tab để mở bảng chọn Kanji.'}
+        {imeMode === 'off' && 'Dùng trực tiếp bộ gõ mặc định trên thiết bị của bạn.'}
+      </p>
+    </div>
+  );
+
+  const sentenceClozeHasExplicitSeg = Boolean(activeExample?.seg);
+  const dictationRateLabel = dictationRate === 0.7 ? '0.7x' : dictationRate === 1 ? '1.0x' : '0.85x';
+
   return (
     <div className="fixed inset-0 z-50 w-screen h-[100dvh] bg-slate-50 flex flex-col overflow-hidden">
-      {/* Top Bar */}
-      <header className="shrink-0 bg-white border-b border-slate-200 px-3.5 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      {/* Focused Header: Exit + Title/Progress + Single Settings Button */}
+      <header className="relative shrink-0 bg-white border-b border-slate-200 px-3.5 sm:px-6 py-2.5 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={onExit}
             aria-label="Thoát phiên ôn tập"
-            className="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer shrink-0"
+            className="w-10 h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
           <div className="min-w-0">
             <h2 className="text-sm font-bold text-slate-900 truncate">{title}</h2>
-            <div className="text-xs text-slate-500 tabular-nums">
-              {mode === 'flashcard' ? 'Lượt' : 'Thẻ'}{' '}
-              <strong>{Math.min(currentIndex + 1, activeStageLength)}</strong> /{' '}
-              {activeStageLength} · Đúng <strong>{correctCount}</strong>/{attemptedCount}
+            <div className="text-xs text-slate-500 tabular-nums truncate">
+              <span className="font-semibold text-teal-800">
+                {isMixedSession
+                  ? `Xáo trộn (${MODE_META[activeMode].label})`
+                  : MODE_META[activeMode].label}
+              </span>
+              <span aria-hidden="true"> · </span>
+              <span>
+                {isSingleFlashcardSession ? 'Lượt' : 'Câu'}{' '}
+                <strong className="text-slate-800">
+                  {Math.min(currentIndex + 1, activeStageLength)}
+                </strong>
+                /{activeStageLength}
+              </span>
+              <span aria-hidden="true"> · </span>
+              <span>
+                Đúng <strong className="text-slate-800">{correctCount}</strong>/{attemptedCount}
+              </span>
             </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 max-w-full">
-          {mode === 'flashcard' && hasTwoWayCards && (
-            <div className="flex items-center gap-0.5 p-1 bg-slate-100 rounded-xl overflow-x-auto max-w-full">
-              {(
-                [
-                  { id: 'all', label: '2 chiều' },
-                  { id: 'forward', label: 'Thuận A→B' },
-                  { id: 'reverse', label: 'Đảo B→A' },
-                ] as const
-              ).map((dir) => (
-                <button
-                  key={dir.id}
-                  type="button"
-                  onClick={() => handleDirectionFilterChange(dir.id)}
-                  className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                    directionFilter === dir.id
-                      ? 'bg-white text-teal-800 shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {dir.label}
-                </button>
-              ))}
-            </div>
-          )}
+        {/* Single Settings Popover Trigger */}
+        {!isFinished && (
+          <div ref={settingsContainerRef} className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsSettingsOpen((v) => !v)}
+              aria-expanded={isSettingsOpen}
+              aria-haspopup="dialog"
+              className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                isSettingsOpen
+                  ? 'bg-teal-50 border-teal-300 text-teal-800'
+                  : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+              <span>Tùy chọn</span>
+            </button>
 
-          {/* Mode Switcher */}
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl overflow-x-auto max-w-full">
-            {MODE_LABELS.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => handleModeSwitch(m.id)}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                  mode === m.id
-                    ? 'bg-white text-teal-800 shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
+            {isSettingsOpen && (
+              <div
+                role="dialog"
+                aria-label={`Tùy chọn chế độ ${MODE_META[activeMode].label}`}
+                className="absolute right-0 top-full mt-2 w-[min(340px,calc(100vw-24px))] bg-white rounded-2xl border border-slate-200 shadow-xl p-4 space-y-4 z-50"
               >
-                {m.label}
-              </button>
-            ))}
+                <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
+                  <div>
+                    <div className="text-xs font-bold text-slate-900">
+                      Tùy chọn · {MODE_META[activeMode].label}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {isMixedSession
+                        ? `Đang xáo trộn ${configuredModes.length} hình thức`
+                        : MODE_META[activeMode].shortDesc}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsSettingsOpen(false)}
+                    aria-label="Đóng tùy chọn"
+                    className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {activeMode === 'flashcard' && (
+                  <div className="space-y-4">
+                    {hasTwoWayCards && (
+                      <div className="space-y-1.5">
+                        <div className="text-xs font-semibold text-slate-700">Chiều học thẻ</div>
+                        <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl">
+                          {(
+                            [
+                              { id: 'all', label: '2 chiều' },
+                              { id: 'forward', label: 'Thuận A→B' },
+                              { id: 'reverse', label: 'Đảo B→A' },
+                            ] as const
+                          ).map((dir) => (
+                            <button
+                              key={dir.id}
+                              type="button"
+                              onClick={() => handleDirectionFilterChange(dir.id)}
+                              className={`px-2 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                                directionFilter === dir.id
+                                  ? 'bg-white text-teal-800 shadow-2xs'
+                                  : 'text-slate-600 hover:text-slate-900'
+                              }`}
+                            >
+                              {dir.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {isSingleFlashcardSession && (
+                      <div className="space-y-1.5">
+                        <div className="text-xs font-semibold text-slate-700">Phạm vi thẻ ôn</div>
+                        <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl">
+                          <button
+                            type="button"
+                            disabled={dueCardCount === 0}
+                            onClick={() => {
+                              setPreferDueTurns(true);
+                              setCurrentIndex(0);
+                              resetCardInteractionState();
+                            }}
+                            className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed ${
+                              preferDueTurns && dueCardCount > 0
+                                ? 'bg-white text-teal-800 shadow-2xs'
+                                : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                          >
+                            Đến hạn ({dueCardCount})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPreferDueTurns(false);
+                              setCurrentIndex(0);
+                              resetCardInteractionState();
+                            }}
+                            className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                              !preferDueTurns || dueCardCount === 0
+                                ? 'bg-white text-teal-800 shadow-2xs'
+                                : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                          >
+                            Tất cả ({sessionCards.length})
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {!hasTwoWayCards && !isSingleFlashcardSession && (
+                      <p className="text-xs text-slate-500">
+                        Lật thẻ để xem nghĩa, ví dụ và tự chấm mức nhớ SRS (1 · 2 · 3).
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {activeMode === 'quiz' && (
+                  <div className="space-y-1.5">
+                    <div className="text-xs font-semibold text-slate-700">Kiểu câu hỏi trắc nghiệm</div>
+                    <div className="space-y-1 p-1 bg-slate-100 rounded-xl">
+                      {(
+                        [
+                          { id: 'word-to-meaning', label: 'Từ vựng → Nghĩa tiếng Việt' },
+                          { id: 'meaning-to-word', label: 'Nghĩa tiếng Việt → Từ vựng' },
+                          { id: 'reading-to-word', label: 'Âm đọc / Nghe → Chọn chữ Kanji' },
+                        ] as const
+                      ).map((d) => (
+                        <button
+                          key={d.id}
+                          type="button"
+                          onClick={() => {
+                            setQuizDirection(d.id);
+                            setSelectedOptionId(null);
+                          }}
+                          className={`w-full text-left px-3 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                            quizDirection === d.id
+                              ? 'bg-white text-teal-800 shadow-2xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          {d.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {activeMode === 'cloze' && (
+                  <div className="space-y-4">
+                    <div className="space-y-1.5">
+                      <div className="text-xs font-semibold text-slate-700">Kiểu bài tập Cloze</div>
+                      <div className="space-y-1 p-1 bg-slate-100 rounded-xl">
+                        {(
+                          [
+                            { id: 'mixed', label: 'Kết hợp Từ & Câu (khuyên dùng)' },
+                            { id: 'word', label: 'Đoán chữ còn thiếu trong từ' },
+                            { id: 'sentence', label: 'Điền từ vào câu ví dụ' },
+                          ] as const
+                        ).map((sub) => (
+                          <button
+                            key={sub.id}
+                            type="button"
+                            onClick={() => {
+                              setClozeSubMode(sub.id);
+                              resetCardInteractionState();
+                            }}
+                            className={`w-full text-left px-3 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                              clozeSubMode === sub.id
+                                ? 'bg-white text-teal-800 shadow-2xs'
+                                : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                          >
+                            {sub.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={acceptKanaInCloze}
+                        onChange={(e) => setAcceptKanaInCloze(e.target.checked)}
+                        className="mt-0.5 rounded border-slate-300 text-teal-700"
+                      />
+                      <span>
+                        <strong className="block font-semibold text-slate-800">Chấp nhận gõ Kana</strong>
+                        <span className="text-[11px] text-slate-500">
+                          Gõ đúng cách đọc Hiragana/Katakana vẫn được tính chính xác.
+                        </span>
+                      </span>
+                    </label>
+
+                    {renderImeSectionInPopover()}
+                  </div>
+                )}
+
+                {activeMode === 'dictation' && (
+                  <div className="space-y-4">
+                    <div className="space-y-1.5">
+                      <div className="text-xs font-semibold text-slate-700">Nội dung nghe</div>
+                      <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDictationScope('word');
+                            resetCardInteractionState();
+                          }}
+                          className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                            dictationScope === 'word'
+                              ? 'bg-white text-teal-800 shadow-2xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          Từ vựng
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!dictationSentenceExample}
+                          onClick={() => {
+                            setDictationScope('sentence');
+                            resetCardInteractionState();
+                          }}
+                          title={
+                            dictationSentenceExample
+                              ? 'Nghe và chép câu ví dụ'
+                              : 'Thẻ hiện tại chưa có câu ví dụ'
+                          }
+                          className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
+                            dictationScope === 'sentence' && dictationSentenceExample
+                              ? 'bg-white text-teal-800 shadow-2xs cursor-pointer'
+                              : dictationSentenceExample
+                              ? 'text-slate-600 hover:text-slate-900 cursor-pointer'
+                              : 'text-slate-400 opacity-55 cursor-not-allowed'
+                          }`}
+                        >
+                          Câu ví dụ
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="text-xs font-semibold text-slate-700">Tốc độ phát âm</div>
+                      <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl">
+                        {(
+                          [
+                            { rate: 0.7, label: '0.7x Chậm' },
+                            { rate: 0.85, label: '0.85x Vừa' },
+                            { rate: 1.0, label: '1.0x Chuẩn' },
+                          ] as const
+                        ).map((r) => (
+                          <button
+                            key={r.rate}
+                            type="button"
+                            onClick={() => setDictationRate(r.rate)}
+                            className={`px-2 py-1.5 text-xs font-semibold rounded-lg tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
+                              dictationRate === r.rate
+                                ? 'bg-white text-teal-800 shadow-2xs'
+                                : 'text-slate-600 hover:text-slate-900'
+                            }`}
+                          >
+                            {r.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={dictationAutoPlay}
+                        onChange={(e) => setDictationAutoPlay(e.target.checked)}
+                        className="rounded border-slate-300 text-teal-700"
+                      />
+                      <span className="font-semibold text-slate-800">
+                        Tự động phát âm khi sang câu mới
+                      </span>
+                    </label>
+
+                    {renderImeSectionInPopover()}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
-        </div>
+        )}
       </header>
 
       {/* Progress Bar */}
@@ -968,7 +1588,14 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                 Hoàn thành phiên ôn tập!
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 tabular-nums">
-                Đã ôn <strong>{activeStageLength}</strong> {mode === 'flashcard' ? 'lượt' : 'từ'} · Độ chính xác{' '}
+                Hình thức{' '}
+                <strong>
+                  {isMixedSession
+                    ? `Xáo trộn (${configuredModes.length} kiểu)`
+                    : MODE_META[configuredModes[0]].label}
+                </strong>{' '}
+                · Đã ôn <strong>{activeStageLength}</strong>{' '}
+                {isSingleFlashcardSession ? 'lượt' : 'câu'} · Độ chính xác{' '}
                 <strong className="text-teal-700">{accuracyPct}%</strong> ({correctCount}/
                 {attemptedCount})
               </p>
@@ -1012,12 +1639,12 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
               {missedCards.length > 0 && (
                 <button
                   type="button"
                   onClick={handleRestartMissed}
-                  className="px-4 py-2.5 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl inline-flex items-center gap-1.5 cursor-pointer min-h-[42px]"
+                  className="px-4 py-2.5 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl inline-flex items-center gap-1.5 cursor-pointer min-h-[42px] whitespace-nowrap"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Ôn lại {missedCards.length} từ hay nhầm</span>
@@ -1026,7 +1653,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
               <button
                 type="button"
                 onClick={handleRestartAll}
-                className="px-4 py-2.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl inline-flex items-center gap-1.5 cursor-pointer min-h-[42px]"
+                className="px-4 py-2.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl inline-flex items-center gap-1.5 cursor-pointer min-h-[42px] whitespace-nowrap"
               >
                 <RotateCw className="w-3.5 h-3.5" />
                 <span>Học lại từ đầu</span>
@@ -1034,17 +1661,47 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
               <button
                 type="button"
                 onClick={onExit}
-                className="px-4 py-2.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl cursor-pointer min-h-[42px]"
+                className="px-4 py-2.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl cursor-pointer min-h-[42px] whitespace-nowrap"
               >
                 Về danh sách
               </button>
             </div>
+
+            {/* Quick follow-up mode switch */}
+            <div className="pt-4 border-t border-slate-100 text-center space-y-2.5">
+              <div className="text-xs font-medium text-slate-500">
+                Luyện tiếp bộ từ này với hình thức khác:
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {!isMixedSession && (
+                  <button
+                    type="button"
+                    onClick={() => switchModesFromSummary([...ALL_MODES], true)}
+                    className="px-3.5 py-2 text-xs font-semibold text-teal-800 bg-teal-50/70 hover:bg-teal-100 border border-teal-200 rounded-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-h-[40px]"
+                  >
+                    <Shuffle className="w-3.5 h-3.5" />
+                    <span>Xáo trộn cả 4 hình thức</span>
+                  </button>
+                )}
+                {ALL_MODES.filter((m) => isMixedSession || m !== configuredModes[0]).map(
+                  (nextM) => (
+                    <button
+                      key={nextM}
+                      type="button"
+                      onClick={() => switchModesFromSummary([nextM], false)}
+                      className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors cursor-pointer whitespace-nowrap min-h-[40px]"
+                    >
+                      {MODE_META[nextM].label}
+                    </button>
+                  )
+                )}
+              </div>
+            </div>
           </div>
-        ) : currentCard && mode === 'flashcard' ? (
+        ) : currentCard && activeMode === 'flashcard' ? (
           <div className="flex-1 min-h-0 flex flex-col justify-between gap-2.5 sm:gap-3">
             {/* Card Row + Desktop Left/Right Arrows */}
             <div className="flex-1 min-h-0 w-full flex items-stretch justify-center gap-2 sm:gap-3 lg:gap-4">
-              {/* Desktop Left Arrow */}
               <button
                 type="button"
                 onClick={goPrev}
@@ -1056,7 +1713,6 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                 <ChevronLeft className="w-5 h-5" />
               </button>
 
-              {/* Expanded Full-Height Flashcard Container */}
               <div
                 onPointerDown={cardPointer.onPointerDown}
                 onPointerCancel={cardPointer.onPointerCancel}
@@ -1182,7 +1838,6 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                   ) : (
                     <div className="w-full sm:h-full sm:min-h-0 animate-in fade-in duration-150">
                       <div className="w-full sm:h-full sm:min-h-0 grid grid-cols-1 sm:grid-cols-[2fr_3fr] gap-4 sm:gap-0 items-stretch">
-                        {/* Left Column (40%): Vertically Centered Word + Reading + Han-Viet + Kanji Breakdown + Note */}
                         <div className="sm:h-full sm:min-h-0 sm:overflow-y-auto sm:border-r sm:border-slate-100 sm:pr-6 flex flex-col">
                           <div className="my-auto text-center space-y-2.5 py-2 w-full">
                             <div
@@ -1230,7 +1885,6 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                           </div>
                         </div>
 
-                        {/* Right Column (60%): Meaning + Practical Example Sentences */}
                         <div className="sm:h-full sm:min-h-0 sm:overflow-y-auto overscroll-contain sm:pl-6 sm:pr-2 flex flex-col">
                           <div className="sm:my-auto py-1 sm:py-3 space-y-3 sm:space-y-3.5 w-full max-w-3xl mx-auto">
                             <div className="p-3.5 sm:p-4 rounded-xl bg-teal-50/60 border border-teal-100 text-center sm:text-left">
@@ -1314,7 +1968,6 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                 </div>
               </div>
 
-              {/* Desktop Right Arrow */}
               <button
                 type="button"
                 onClick={() => {
@@ -1405,7 +2058,6 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                   </button>
                 </div>
 
-                {/* Mobile Prev/Next strip when flipped */}
                 <div className="flex sm:hidden items-center justify-between gap-2">
                   <button
                     type="button"
@@ -1436,41 +2088,22 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
           </div>
         ) : currentCard ? (
           <div className="w-full max-w-3xl space-y-4 my-auto">
-
             {/* MODE 2: QUIZ TRẮC NGHIỆM */}
-            {mode === 'quiz' && (
+            {activeMode === 'quiz' && (
               <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="inline-flex p-1 bg-slate-100 rounded-xl gap-1">
-                    {(
-                      [
-                        { id: 'word-to-meaning', label: 'Từ → Nghĩa' },
-                        { id: 'meaning-to-word', label: 'Nghĩa → Từ' },
-                        { id: 'reading-to-word', label: 'Âm đọc / Nghe → Từ' },
-                      ] as const
-                    ).map((d) => (
-                      <button
-                        key={d.id}
-                        type="button"
-                        onClick={() => {
-                          setQuizDirection(d.id);
-                          setSelectedOptionId(null);
-                        }}
-                        className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg cursor-pointer whitespace-nowrap ${
-                          quizDirection === d.id
-                            ? 'bg-white text-teal-800 shadow-2xs'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                      >
-                        {d.label}
-                      </button>
-                    ))}
-                  </div>
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                  <span className="text-xs font-semibold text-slate-500">
+                    {quizDirection === 'word-to-meaning'
+                      ? 'Chọn nghĩa tiếng Việt đúng cho từ'
+                      : quizDirection === 'meaning-to-word'
+                      ? 'Chọn từ tiếng Nhật đúng với nghĩa'
+                      : 'Nghe / xem âm đọc và chọn chữ đúng'}
+                  </span>
 
                   <button
                     type="button"
                     onClick={() => speakJapanese(currentCard.reading || currentCard.word)}
-                    className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-teal-50 border border-slate-200 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-teal-50 border border-slate-200 rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <Volume2 className="w-3.5 h-3.5 text-teal-700" />
                     <span>Nghe</span>
@@ -1482,7 +2115,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                     <p>Cần tối thiểu 2 từ vựng để tạo câu hỏi trắc nghiệm Quiz.</p>
                     <button
                       type="button"
-                      onClick={() => handleModeSwitch('flashcard')}
+                      onClick={() => switchModesFromSummary(['flashcard'], false)}
                       className="px-3.5 py-2 font-bold text-teal-800 bg-teal-50 border border-teal-200 rounded-xl cursor-pointer"
                     >
                       Chuyển sang Flashcard
@@ -1491,13 +2124,6 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                 ) : (
                   <>
                     <div className="text-center py-3 space-y-1.5">
-                      <div className="text-xs text-slate-500">
-                        {quizDirection === 'word-to-meaning'
-                          ? 'Chọn nghĩa tiếng Việt đúng cho từ:'
-                          : quizDirection === 'meaning-to-word'
-                          ? 'Chọn từ tiếng Nhật đúng với nghĩa:'
-                          : 'Nghe / xem cách đọc và chọn từ đúng:'}
-                      </div>
                       <div
                         className={
                           quizDirection === 'meaning-to-word'
@@ -1520,6 +2146,9 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                       {quizOptions.map((opt, idx) => {
                         const isPicked = selectedOptionId === opt.id;
                         const isRevealed = selectedOptionId !== null;
+                        const displayedSubLabel =
+                          opt.subLabel ?? (isRevealed ? opt.revealedSubLabel : undefined);
+
                         let cardClass =
                           'bg-slate-50/70 hover:bg-teal-50/60 border-slate-200 text-slate-800';
                         if (isRevealed) {
@@ -1548,9 +2177,9 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                 <div className="text-sm font-bold truncate font-kanji">
                                   {opt.label}
                                 </div>
-                                {opt.subLabel && (
+                                {displayedSubLabel && (
                                   <div className="text-[11px] opacity-75 truncate">
-                                    {opt.subLabel}
+                                    {displayedSubLabel}
                                   </div>
                                 )}
                               </div>
@@ -1643,276 +2272,35 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
               </div>
             )}
 
-            {/* MODE 3: ĐIỀN VÀO CHỖ TRỐNG */}
-            {mode === 'fill' && (
+            {/* MODE 3: ĐIỀN TỪ & CLOZE HỢP NHẤT */}
+            {activeMode === 'cloze' && (
               <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-2 font-bold text-slate-700">
-                    <PenLine className="w-4 h-4 text-teal-700" />
-                    <span>Điền từ thích hợp vào chỗ trống</span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <label className="inline-flex items-center gap-1.5 text-slate-600 cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        checked={acceptKanaInFill}
-                        onChange={(e) => setAcceptKanaInFill(e.target.checked)}
-                        className="rounded border-slate-300 text-teal-700"
-                      />
-                      <span>Chấp nhận gõ Kana</span>
-                    </label>
-                    {currentCard.reading && (
-                      <button
-                        type="button"
-                        onClick={() => setShowFillKanaHint((v) => !v)}
-                        className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer"
-                      >
-                        {showFillKanaHint ? 'Ẩn Kana' : 'Gợi ý Kana'}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setShowFillFirstCharHint((v) => !v)}
-                      className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer"
-                    >
-                      Gợi ý chữ đầu
-                    </button>
-                  </div>
-                </div>
-
-                {activeExample && activeExample.seg ? (
-                  (() => {
-                    const sentenceKanjiContext = extractUniqueHanChars(activeExample.ex.jp);
-                    const isFillRevealed = fillChecked !== null;
-                    return (
-                      <div className="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="font-kanji text-xl sm:text-2xl font-bold text-slate-900 leading-relaxed min-w-0 flex-1">
-                            <InteractiveKanjiText
-                              text={activeExample.seg.before}
-                              stripCloze={false}
-                              interactive={isFillRevealed}
-                              contextCharsOverride={sentenceKanjiContext}
-                              kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
-                            />
-                            <span
-                              className={`inline-flex items-center justify-center min-w-[72px] px-2.5 py-0.5 mx-1 rounded-lg border-2 border-dashed ${
-                                fillChecked === 'correct'
-                                  ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
-                                  : fillChecked === 'wrong'
-                                  ? 'border-rose-400 bg-rose-50 text-rose-800'
-                                  : 'border-teal-400 bg-white text-teal-700'
-                              }`}
-                            >
-                              {isFillRevealed ? (
-                                <InteractiveKanjiText
-                                  text={activeExample.seg.answer}
-                                  stripCloze={false}
-                                  contextCharsOverride={sentenceKanjiContext}
-                                  kanjiClassName="hover:text-teal-800 hover:bg-white/70 rounded px-0.5 transition-colors cursor-pointer underline decoration-current/60 underline-offset-4"
-                                />
-                              ) : (
-                                fillInput.trim() || '______'
-                              )}
-                            </span>
-                            <InteractiveKanjiText
-                              text={activeExample.seg.after}
-                              stripCloze={false}
-                              interactive={isFillRevealed}
-                              contextCharsOverride={sentenceKanjiContext}
-                              kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
-                            />
-                          </div>
-                          {isFillRevealed && (
-                            <button
-                              type="button"
-                              onClick={() => speakJapanese(stripAnkiClozeTags(activeExample.ex.jp))}
-                              className="p-2 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 text-slate-600 hover:text-teal-700 cursor-pointer shrink-0 transition-colors"
-                              title="Nghe câu ví dụ"
-                              aria-label="Nghe câu ví dụ"
-                            >
-                              <Volume2 className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-
-                        <p className="text-xs sm:text-sm text-slate-700">{activeExample.ex.vi}</p>
-                        <p className="text-xs text-slate-500">
-                          Nghĩa từ mục tiêu: <strong className="text-slate-800">{currentCard.meaning}</strong>
-                          {currentCard.partOfSpeech ? ` · ${currentCard.partOfSpeech}` : ''}
-                        </p>
-                      </div>
-                    );
-                  })()
-                ) : (
-                  <div className="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                    <div className="text-xs text-amber-700 font-medium">
-                      Từ này chưa có câu ví dụ khớp tự động — hãy nhớ và gõ từ theo nghĩa tiếng Việt:
-                    </div>
-                    <div className="text-lg sm:text-xl font-extrabold text-slate-900">
-                      {currentCard.meaning}
-                    </div>
-                    {currentCard.partOfSpeech && (
-                      <div className="text-xs text-slate-500">{currentCard.partOfSpeech}</div>
-                    )}
-                  </div>
-                )}
-
-                {(showFillKanaHint || showFillFirstCharHint) && (
-                  <div className="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex flex-wrap gap-3">
-                    {showFillKanaHint && currentCard.reading && (
-                      <span>
-                        Âm đọc: <strong className="font-kanji">{currentCard.reading}</strong>
-                      </span>
-                    )}
-                    {showFillFirstCharHint && (
-                      <span>
-                        Chữ đầu:{' '}
-                        <strong className="font-kanji">
-                          {Array.from(activeExample?.seg?.answer || currentCard.word)[0]}…
-                        </strong>
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                <form onSubmit={handleCheckFill} className="flex flex-col sm:flex-row gap-2">
-                  <input
-                    type="text"
-                    value={fillInput}
-                    disabled={fillChecked !== null}
-                    onChange={(e) => setFillInput(e.target.value)}
-                    placeholder="Nhập từ tiếng Nhật (Kanji hoặc Kana)..."
-                    className="flex-1 h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm font-kanji font-semibold focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 disabled:bg-slate-100"
-                    autoFocus
-                  />
-                  {fillChecked === null ? (
-                    <button
-                      type="submit"
-                      disabled={!fillInput.trim()}
-                      className="px-5 h-11 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 rounded-xl cursor-pointer whitespace-nowrap"
-                    >
-                      Kiểm tra
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={goNext}
-                      className="px-5 h-11 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-                    >
-                      <span>Tiếp theo</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </form>
-
-                {fillChecked !== null && (
-                  <div className="space-y-2.5">
-                    <div
-                      className={`p-3.5 rounded-xl border text-xs flex items-center justify-between gap-3 ${
-                        fillChecked === 'correct'
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                          : 'bg-rose-50 border-rose-200 text-rose-900'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        {fillChecked === 'correct' ? (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                        ) : (
-                          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                        )}
-                        <div className="min-w-0">
-                          <span className="font-bold mr-1.5">
-                            {fillChecked === 'correct' ? 'Chính xác!' : 'Chưa đúng.'}
-                          </span>
-                          <span>
-                            Đáp án:{' '}
-                            <strong className="font-kanji">
-                              <InteractiveKanjiText
-                                text={activeExample?.seg?.answer || currentCard.word}
-                                stripCloze={false}
-                                kanjiClassName="hover:text-teal-800 hover:bg-white/70 rounded px-0.5 transition-colors cursor-pointer underline decoration-current/60 underline-offset-2"
-                              />
-                            </strong>
-                            {currentCard.reading ? ` (${currentCard.reading})` : ''}
-                          </span>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          speakJapanese(
-                            activeExample
-                              ? stripAnkiClozeTags(activeExample.ex.jp)
-                              : currentCard.reading || currentCard.word
-                          )
-                        }
-                        className="p-1.5 rounded-lg bg-white/80 hover:bg-white text-slate-700 cursor-pointer shrink-0"
-                        title="Nghe phát âm"
-                      >
-                        <Volume2 className="w-4 h-4" />
-                      </button>
-                    </div>
-
-                    {renderSrsGradedBanner(currentCard.id)}
-
-                    <KanjiBreakdownStrip
-                      text={currentCard.word}
-                      compact
-                      label="Phân tích Kanji (bấm để tra cứu):"
-                    />
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* MODE 4: CLOZE KIỂU ANKI (ĐOÁN CHỮ TRONG TỪ & TRONG CÂU) */}
-            {mode === 'cloze' && (
-              <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="inline-flex p-1 bg-slate-100 rounded-xl gap-1">
-                    {(
-                      [
-                        { id: 'mixed', label: 'Kết hợp Từ & Câu' },
-                        { id: 'word', label: 'Cloze trong từ' },
-                        { id: 'sentence', label: 'Cloze trong câu' },
-                      ] as const
-                    ).map((sub) => (
-                      <button
-                        key={sub.id}
-                        type="button"
-                        onClick={() => {
-                          setClozeSubMode(sub.id);
-                          resetCardInteractionState();
-                        }}
-                        className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg cursor-pointer whitespace-nowrap ${
-                          clozeSubMode === sub.id
-                            ? 'bg-white text-teal-800 shadow-2xs'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                      >
-                        {sub.label}
-                      </button>
-                    ))}
-                  </div>
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                  <span className="text-xs font-semibold text-slate-500">
+                    {effectiveClozeKind === 'word' && wordCloze
+                      ? 'Đoán chữ còn thiếu trong từ'
+                      : sentenceClozeHasExplicitSeg
+                      ? 'Điền từ thích hợp vào chỗ trống'
+                      : 'Nhớ và gõ từ theo nghĩa tiếng Việt'}
+                  </span>
 
                   <button
                     type="button"
-                    onClick={() => setShowClozeReadingHint((v) => !v)}
-                    className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+                    onClick={() => setShowClozeHint((v) => !v)}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-xl border inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                      showClozeHint
+                        ? 'bg-amber-50 border-amber-300 text-amber-900'
+                        : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                    }`}
                   >
                     <HelpCircle className="w-3.5 h-3.5 text-teal-700" />
-                    <span>{showClozeReadingHint ? 'Ẩn âm đọc' : 'Hiện âm đọc'}</span>
+                    <span>{showClozeHint ? 'Ẩn gợi ý' : 'Gợi ý'}</span>
                   </button>
                 </div>
 
                 {effectiveClozeKind === 'word' && wordCloze ? (
                   <div className="space-y-5">
                     <div className="text-center space-y-2 py-2">
-                      <div className="text-xs text-slate-500">
-                        Đoán chữ còn thiếu trong từ vựng sau:
-                      </div>
-
                       <div className="flex items-center justify-center flex-wrap gap-2 py-2">
                         {(() => {
                           const wordKanjiContext = extractUniqueHanChars(currentCard.word);
@@ -1991,7 +2379,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                         <p className="text-base sm:text-lg font-bold text-slate-900">
                           {currentCard.meaning}
                         </p>
-                        {(clozeResult !== null || showClozeReadingHint) && (
+                        {(clozeResult !== null || showClozeHint) && (
                           <div className="flex items-center justify-center flex-wrap gap-2 text-xs text-slate-500">
                             {clozeResult !== null && (
                               <button
@@ -2006,21 +2394,18 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                 <Volume2 className="w-3.5 h-3.5" />
                               </button>
                             )}
-                            {clozeResult !== null &&
-                              (currentCard.hanViet ||
-                                suggestWordHanViet(currentCard.word, enrichedDetails)) && (
-                                <span className="font-bold uppercase text-slate-600">
-                                  {currentCard.hanViet ||
-                                    suggestWordHanViet(currentCard.word, enrichedDetails)}
-                                </span>
-                              )}
-                            {(showClozeReadingHint || clozeResult !== null) &&
-                              currentCard.reading && (
-                                <span className="font-kanji font-semibold text-teal-700">
-                                  {clozeResult !== null ? '· ' : ''}
-                                  {currentCard.reading}
-                                </span>
-                              )}
+                            {(currentCard.hanViet ||
+                              suggestWordHanViet(currentCard.word, enrichedDetails)) && (
+                              <span className="font-bold uppercase text-slate-600">
+                                {currentCard.hanViet ||
+                                  suggestWordHanViet(currentCard.word, enrichedDetails)}
+                              </span>
+                            )}
+                            {currentCard.reading && (
+                              <span className="font-kanji font-semibold text-teal-700">
+                                · {currentCard.reading}
+                              </span>
+                            )}
                           </div>
                         )}
                       </div>
@@ -2065,8 +2450,8 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
 
                     {/* Quick Character Chip Selection */}
                     <div className="space-y-2">
-                      <div className="text-xs font-semibold text-slate-500 text-center">
-                        Chọn nhanh chữ còn thiếu hoặc gõ trực tiếp bên dưới:
+                      <div className="text-xs font-medium text-slate-500 text-center">
+                        Chọn nhanh chữ còn thiếu hoặc gõ bên dưới:
                       </div>
                       <div className="flex flex-wrap items-center justify-center gap-2">
                         {wordCloze.choices.map((ch) => {
@@ -2098,126 +2483,190 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                       </div>
                     </div>
 
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        handleWordClozeAnswer(clozeInput, false);
-                      }}
-                      className="flex flex-col sm:flex-row gap-2"
-                    >
-                      <input
-                        type="text"
-                        value={clozeInput}
-                        disabled={clozeResult !== null}
-                        onChange={(e) => setClozeInput(e.target.value)}
-                        placeholder={`Gõ chữ còn thiếu (${wordCloze.missingAnswer}) hoặc cả từ...`}
-                        className="flex-1 h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm font-kanji font-semibold focus:outline-none focus:border-teal-700 disabled:bg-slate-100"
-                      />
-                      {clozeResult === null ? (
-                        <button
-                          type="submit"
-                          disabled={!clozeInput.trim()}
-                          className="px-5 h-11 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 rounded-xl cursor-pointer whitespace-nowrap"
-                        >
-                          Kiểm tra
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={goNext}
-                          className="px-5 h-11 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-                        >
-                          <span>Từ tiếp theo</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </form>
-                  </div>
-                ) : activeExample && activeExample.seg ? (
-                  /* SENTENCE CLOZE (Anki {{c1::...}} style) */
-                  <div className="space-y-5">
-                    {(() => {
-                      const sentenceKanjiContext = extractUniqueHanChars(activeExample.ex.jp);
-                      return (
-                        <div className="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="text-xs font-bold text-teal-800 flex items-center gap-1.5">
-                              <Layers className="w-3.5 h-3.5" />
-                              <span>Cloze trong ngữ cảnh câu</span>
-                            </div>
-                            {sentenceClozeRevealed && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  speakJapanese(stripAnkiClozeTags(activeExample.ex.jp))
-                                }
-                                className="px-2.5 py-1 rounded-lg bg-white hover:bg-teal-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:text-teal-700 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                                title="Nghe câu ví dụ"
-                              >
-                                <Volume2 className="w-3.5 h-3.5" />
-                                <span>Nghe câu</span>
-                              </button>
-                            )}
-                          </div>
-                          <div className="font-kanji text-xl sm:text-2xl font-bold text-slate-900 leading-relaxed">
-                            <InteractiveKanjiText
-                              text={activeExample.seg.before}
-                              stripCloze={false}
-                              interactive={sentenceClozeRevealed}
-                              contextCharsOverride={sentenceKanjiContext}
-                              kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
-                            />
-                            <span
-                              className={`inline-flex items-center px-2.5 py-0.5 mx-1 rounded-lg border-2 ${
-                                sentenceClozeRevealed
-                                  ? clozeResult === 'wrong'
-                                    ? 'border-rose-400 bg-rose-50 text-rose-800'
-                                    : 'border-emerald-500 bg-emerald-50 text-emerald-800'
-                                  : 'border-dashed border-teal-500 bg-white text-teal-700'
-                              }`}
-                            >
-                              {sentenceClozeRevealed ? (
-                                <InteractiveKanjiText
-                                  text={activeExample.seg.answer}
-                                  stripCloze={false}
-                                  contextCharsOverride={sentenceKanjiContext}
-                                  kanjiClassName="hover:text-teal-800 hover:bg-white/70 rounded px-0.5 transition-colors cursor-pointer underline decoration-current/60 underline-offset-4"
-                                />
-                              ) : activeExample.seg.hint ? (
-                                `[ ${activeExample.seg.hint} ]`
-                              ) : (
-                                '[ ... ]'
-                              )}
-                            </span>
-                            <InteractiveKanjiText
-                              text={activeExample.seg.after}
-                              stripCloze={false}
-                              interactive={sentenceClozeRevealed}
-                              contextCharsOverride={sentenceKanjiContext}
-                              kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
-                            />
-                          </div>
-
-                          <p className="text-xs sm:text-sm text-slate-700">{activeExample.ex.vi}</p>
-                          {showClozeReadingHint && currentCard.reading && (
-                            <p className="text-xs font-kanji text-teal-700 font-semibold">
-                              Gợi ý âm đọc: {currentCard.reading}
-                            </p>
-                          )}
-                        </div>
-                      );
-                    })()}
-
-                    {!sentenceClozeRevealed ? (
-                      <div className="space-y-3">
-                        <form onSubmit={handleSentenceClozeCheck} className="flex flex-col sm:flex-row gap-2">
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-end">
+                        {renderImeStatusToggle(clozeResult !== null)}
+                      </div>
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          handleWordClozeAnswer(clozeInput, false);
+                        }}
+                        className="flex flex-col sm:flex-row gap-2"
+                      >
+                        <div className="relative flex-1">
                           <input
+                            ref={typingIme.inputRef}
                             type="text"
                             value={clozeInput}
-                            onChange={(e) => setClozeInput(e.target.value)}
-                            placeholder="Gõ phần bị che hoặc bấm Hiện đáp án kiểu Anki..."
-                            className="flex-1 h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm font-kanji font-semibold focus:outline-none focus:border-teal-700"
+                            disabled={clozeResult !== null}
+                            onChange={typingIme.handleChange}
+                            onKeyDown={typingIme.handleKeyDown}
+                            placeholder="Gõ chữ còn thiếu hoặc cả từ..."
+                            className="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm font-kanji font-semibold focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 disabled:bg-slate-100"
                           />
+                          {typingIme.imeState.isOpen && (
+                            <ImeCandidatePopover
+                              candidates={typingIme.imeState.candidates}
+                              selectedIndex={typingIme.imeState.selectedIndex}
+                              onSelectCandidate={typingIme.commitCandidate}
+                              onClose={typingIme.closeIme}
+                              reading={typingIme.imeState.reading}
+                              position={typingIme.imeState.position}
+                              isLoading={typingIme.imeState.isLoading}
+                            />
+                          )}
+                        </div>
+                        {clozeResult === null ? (
+                          <button
+                            type="submit"
+                            disabled={!clozeInput.trim()}
+                            className="px-5 h-11 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 rounded-xl cursor-pointer whitespace-nowrap"
+                          >
+                            Kiểm tra
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={goNext}
+                            className="px-5 h-11 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                          >
+                            <span>Tiếp theo (Enter)</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </form>
+                    </div>
+                  </div>
+                ) : (
+                  /* SENTENCE / MEANING CLOZE */
+                  <div className="space-y-5">
+                    {activeExample && activeExample.seg ? (
+                      (() => {
+                        const sentenceKanjiContext = extractUniqueHanChars(activeExample.ex.jp);
+                        return (
+                          <div className="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="font-kanji text-xl sm:text-2xl font-bold text-slate-900 leading-relaxed min-w-0 flex-1">
+                                <InteractiveKanjiText
+                                  text={activeExample.seg.before}
+                                  stripCloze={false}
+                                  interactive={sentenceClozeRevealed}
+                                  contextCharsOverride={sentenceKanjiContext}
+                                  kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
+                                />
+                                <span
+                                  className={`inline-flex items-center px-2.5 py-0.5 mx-1 rounded-lg border-2 ${
+                                    sentenceClozeRevealed
+                                      ? clozeResult === 'wrong'
+                                        ? 'border-rose-400 bg-rose-50 text-rose-800'
+                                        : 'border-emerald-500 bg-emerald-50 text-emerald-800'
+                                      : 'border-dashed border-teal-500 bg-white text-teal-700'
+                                  }`}
+                                >
+                                  {sentenceClozeRevealed ? (
+                                    <InteractiveKanjiText
+                                      text={activeExample.seg.answer}
+                                      stripCloze={false}
+                                      contextCharsOverride={sentenceKanjiContext}
+                                      kanjiClassName="hover:text-teal-800 hover:bg-white/70 rounded px-0.5 transition-colors cursor-pointer underline decoration-current/60 underline-offset-4"
+                                    />
+                                  ) : clozeInput.trim() ? (
+                                    clozeInput.trim()
+                                  ) : activeExample.seg.hint ? (
+                                    `[ ${activeExample.seg.hint} ]`
+                                  ) : (
+                                    '______'
+                                  )}
+                                </span>
+                                <InteractiveKanjiText
+                                  text={activeExample.seg.after}
+                                  stripCloze={false}
+                                  interactive={sentenceClozeRevealed}
+                                  contextCharsOverride={sentenceKanjiContext}
+                                  kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
+                                />
+                              </div>
+
+                              {sentenceClozeRevealed && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    speakJapanese(stripAnkiClozeTags(activeExample.ex.jp))
+                                  }
+                                  className="p-2 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 text-slate-600 hover:text-teal-700 cursor-pointer shrink-0 transition-colors"
+                                  title="Nghe câu ví dụ"
+                                  aria-label="Nghe câu ví dụ"
+                                >
+                                  <Volume2 className="w-4 h-4" />
+                                </button>
+                              )}
+                            </div>
+
+                            <p className="text-xs sm:text-sm text-slate-700">{activeExample.ex.vi}</p>
+                            <p className="text-xs text-slate-500">
+                              Từ mục tiêu: <strong className="text-slate-800">{currentCard.meaning}</strong>
+                              {currentCard.partOfSpeech ? ` · ${currentCard.partOfSpeech}` : ''}
+                            </p>
+                          </div>
+                        );
+                      })()
+                    ) : (
+                      <div className="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                        <div className="text-lg sm:text-xl font-extrabold text-slate-900">
+                          {currentCard.meaning}
+                        </div>
+                        {currentCard.partOfSpeech && (
+                          <div className="text-xs text-slate-500">{currentCard.partOfSpeech}</div>
+                        )}
+                      </div>
+                    )}
+
+                    {showClozeHint && (
+                      <div className="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex flex-wrap gap-x-4 gap-y-1">
+                        {currentCard.reading && (
+                          <span>
+                            Âm đọc: <strong className="font-kanji">{currentCard.reading}</strong>
+                          </span>
+                        )}
+                        <span>
+                          Chữ đầu:{' '}
+                          <strong className="font-kanji">
+                            {Array.from(activeExample?.seg?.answer || currentCard.word)[0]}…
+                          </strong>
+                        </span>
+                      </div>
+                    )}
+
+                    {!sentenceClozeRevealed ? (
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-end">
+                          {renderImeStatusToggle(false)}
+                        </div>
+                        <form onSubmit={handleSentenceClozeCheck} className="flex flex-col sm:flex-row gap-2">
+                          <div className="relative flex-1">
+                            <input
+                              ref={typingIme.inputRef}
+                              type="text"
+                              value={clozeInput}
+                              onChange={typingIme.handleChange}
+                              onKeyDown={typingIme.handleKeyDown}
+                              placeholder="Gõ từ cần điền (Kanji hoặc Kana)..."
+                              className="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm font-kanji font-semibold focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
+                              autoFocus
+                            />
+                            {typingIme.imeState.isOpen && (
+                              <ImeCandidatePopover
+                                candidates={typingIme.imeState.candidates}
+                                selectedIndex={typingIme.imeState.selectedIndex}
+                                onSelectCandidate={typingIme.commitCandidate}
+                                onClose={typingIme.closeIme}
+                                reading={typingIme.imeState.reading}
+                                position={typingIme.imeState.position}
+                                isLoading={typingIme.imeState.isLoading}
+                              />
+                            )}
+                          </div>
                           <button
                             type="submit"
                             disabled={!clozeInput.trim()}
@@ -2231,12 +2680,60 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                             className="px-4 h-11 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                           >
                             <Eye className="w-3.5 h-3.5" />
-                            <span>Hiện đáp án (Space)</span>
+                            <span>Hiện đáp án</span>
                           </button>
                         </form>
                       </div>
                     ) : (
                       <div className="space-y-3 pt-1">
+                        {clozeResult !== null && (
+                          <div
+                            className={`p-3.5 rounded-xl border text-xs flex items-center justify-between gap-3 ${
+                              clozeResult === 'correct'
+                                ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                                : 'bg-rose-50 border-rose-200 text-rose-900'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              {clozeResult === 'correct' ? (
+                                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                              ) : (
+                                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                              )}
+                              <div className="min-w-0">
+                                <span className="font-bold mr-1.5">
+                                  {clozeResult === 'correct' ? 'Chính xác!' : 'Chưa đúng.'}
+                                </span>
+                                <span>
+                                  Đáp án:{' '}
+                                  <strong className="font-kanji">
+                                    <InteractiveKanjiText
+                                      text={activeExample?.seg?.answer || currentCard.word}
+                                      stripCloze={false}
+                                      kanjiClassName="hover:text-teal-800 hover:bg-white/70 rounded px-0.5 transition-colors cursor-pointer underline decoration-current/60 underline-offset-2"
+                                    />
+                                  </strong>
+                                  {currentCard.reading ? ` (${currentCard.reading})` : ''}
+                                </span>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                speakJapanese(
+                                  activeExample
+                                    ? stripAnkiClozeTags(activeExample.ex.jp)
+                                    : currentCard.reading || currentCard.word
+                                )
+                              }
+                              className="p-1.5 rounded-lg bg-white/80 hover:bg-white text-slate-700 cursor-pointer shrink-0"
+                              title="Nghe phát âm"
+                            >
+                              <Volume2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        )}
+
                         <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
                           <div className="flex items-center justify-between gap-3">
                             <div className="flex flex-wrap items-baseline gap-x-1.5">
@@ -2256,7 +2753,13 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                             </div>
                             <button
                               type="button"
-                              onClick={() => speakJapanese(stripAnkiClozeTags(activeExample.ex.jp))}
+                              onClick={() =>
+                                speakJapanese(
+                                  activeExample
+                                    ? stripAnkiClozeTags(activeExample.ex.jp)
+                                    : currentCard.reading || currentCard.word
+                                )
+                              }
                               className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-teal-700 cursor-pointer shrink-0"
                             >
                               <Volume2 className="w-4 h-4" />
@@ -2274,7 +2777,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                 onClick={goNext}
                                 className="px-5 py-2.5 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
                               >
-                                <span>Tiếp theo</span>
+                                <span>Tiếp theo (Enter)</span>
                                 <ArrowRight className="w-3.5 h-3.5" />
                               </button>
                             </div>
@@ -2283,9 +2786,21 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                           <div className="grid grid-cols-3 gap-2.5">
                             {(
                               [
-                                { rating: 'hard' as SrsRating, label: 'Khó (Quên)', cls: 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-200' },
-                                { rating: 'good' as SrsRating, label: 'Nhớ tốt', cls: 'bg-teal-50 hover:bg-teal-100 text-teal-800 border-teal-200' },
-                                { rating: 'easy' as SrsRating, label: 'Quá dễ', cls: 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200' },
+                                {
+                                  rating: 'hard' as SrsRating,
+                                  label: 'Khó (Quên)',
+                                  cls: 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-200',
+                                },
+                                {
+                                  rating: 'good' as SrsRating,
+                                  label: 'Nhớ tốt',
+                                  cls: 'bg-teal-50 hover:bg-teal-100 text-teal-800 border-teal-200',
+                                },
+                                {
+                                  rating: 'easy' as SrsRating,
+                                  label: 'Quá dễ',
+                                  cls: 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200',
+                                },
                               ] as const
                             ).map((b) => (
                               <button
@@ -2305,112 +2820,41 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                       </div>
                     )}
                   </div>
-                ) : (
-                  <div className="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-2 text-xs text-slate-600">
-                    <BookOpen className="w-6 h-6 text-teal-600 mx-auto" />
-                    <p>
-                      Từ <strong className="font-kanji text-sm">{currentCard.word}</strong> chỉ có
-                      1 ký tự và chưa có câu ví dụ cho Cloze. Hãy thêm câu ví dụ hoặc chuyển sang
-                      Flashcard!
-                    </p>
-                    <button
-                      type="button"
-                      onClick={goNext}
-                      className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl cursor-pointer"
-                    >
-                      Bỏ qua từ này
-                    </button>
-                  </div>
                 )}
               </div>
             )}
 
-            {/* MODE 5: NGHE CHÉP TỪ VỰNG / CÂU VÍ DỤ (DICTATION) */}
-            {mode === 'dictation' && (
+            {/* MODE 4: NGHE CHÉP TỪ VỰNG / CÂU VÍ DỤ (DICTATION) */}
+            {activeMode === 'dictation' && (
               <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="inline-flex p-1 bg-slate-100 rounded-xl gap-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDictationScope('word');
-                          resetCardInteractionState();
-                        }}
-                        className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg cursor-pointer whitespace-nowrap ${
-                          effectiveDictationScope === 'word'
-                            ? 'bg-white text-teal-800 shadow-2xs'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                      >
-                        Nghe từ vựng
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!dictationSentenceExample}
-                        onClick={() => {
-                          setDictationScope('sentence');
-                          resetCardInteractionState();
-                        }}
-                        title={
-                          dictationSentenceExample
-                            ? 'Nghe và chép lại câu ví dụ của thẻ'
-                            : 'Thẻ này chưa có câu ví dụ'
-                        }
-                        className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap ${
-                          effectiveDictationScope === 'sentence'
-                            ? 'bg-white text-teal-800 shadow-2xs cursor-pointer'
-                            : dictationSentenceExample
-                            ? 'text-slate-600 hover:text-slate-900 cursor-pointer'
-                            : 'text-slate-400 opacity-60 cursor-not-allowed'
-                        }`}
-                      >
-                        Nghe câu ví dụ
-                      </button>
-                    </div>
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                  <span className="text-xs font-semibold text-slate-500 tabular-nums">
+                    {effectiveDictationScope === 'sentence' ? 'Nghe chép câu ví dụ' : 'Nghe chép từ vựng'}
+                    <span aria-hidden="true"> · </span>
+                    <span>{dictationRateLabel}</span>
+                  </span>
 
-                    <div className="inline-flex p-1 bg-slate-100 rounded-xl gap-1">
-                      {(
-                        [
-                          { rate: 0.75, label: '0.75x' },
-                          { rate: 0.85, label: '0.85x' },
-                          { rate: 1.0, label: '1.0x' },
-                        ] as const
-                      ).map((r) => (
-                        <button
-                          key={r.rate}
-                          type="button"
-                          onClick={() => setDictationRate(r.rate)}
-                          className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg tabular-nums cursor-pointer whitespace-nowrap ${
-                            dictationRate === r.rate
-                              ? 'bg-white text-teal-800 shadow-2xs'
-                              : 'text-slate-600 hover:text-slate-900'
-                          }`}
-                        >
-                          {r.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={dictationAutoPlay}
-                      onChange={(e) => setDictationAutoPlay(e.target.checked)}
-                      className="rounded border-slate-300 text-teal-700"
-                    />
-                    <span>Tự động phát âm</span>
-                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowDictationHint((v) => !v)}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-xl border inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                      showDictationHint
+                        ? 'bg-amber-50 border-amber-300 text-amber-900'
+                        : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                    }`}
+                  >
+                    <HelpCircle className="w-3.5 h-3.5 text-teal-700" />
+                    <span>{showDictationHint ? 'Ẩn gợi ý' : 'Gợi ý'}</span>
+                  </button>
                 </div>
 
                 {/* Audio Prompt Stage */}
                 <div className="p-5 sm:p-6 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-4">
-                  <div className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500">
                     {effectiveDictationScope === 'sentence'
                       ? 'Nghe câu tiếng Nhật và chép lại chính xác nội dung bạn nghe được:'
                       : 'Nghe phát âm và gõ lại từ tiếng Nhật (Kanji hoặc Kana):'}
-                  </div>
+                  </p>
 
                   <div className="flex flex-wrap items-center justify-center gap-2.5">
                     <button
@@ -2424,144 +2868,78 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                     >
                       <Headphones className="w-4 h-4" />
                       <span>
-                        {isDictationSpeaking
-                          ? 'Đang phát âm...'
-                          : `Nghe lại (${dictationRate.toFixed(2).replace(/0$/, '')}x)`}
+                        {isDictationSpeaking ? 'Đang phát âm...' : `Nghe lại (${dictationRateLabel})`}
                       </span>
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => playDictationAudio(0.7)}
-                      className="px-4 py-3 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                    >
-                      <Volume2 className="w-4 h-4 text-teal-700" />
-                      <span>Nghe thật chậm (0.7x)</span>
-                    </button>
+                    {dictationRate > 0.72 && (
+                      <button
+                        type="button"
+                        onClick={() => playDictationAudio(0.7)}
+                        className="px-4 py-3 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      >
+                        <Volume2 className="w-4 h-4 text-teal-700" />
+                        <span>Nghe chậm (0.7x)</span>
+                      </button>
+                    )}
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setShowDictationMeaningHint((v) => !v)}
-                      className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer"
-                    >
-                      {showDictationMeaningHint ? 'Ẩn gợi ý nghĩa' : 'Gợi ý nghĩa tiếng Việt'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowDictationFirstCharHint((v) => !v)}
-                      className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer"
-                    >
-                      {showDictationFirstCharHint ? 'Ẩn gợi ý ký tự' : 'Gợi ý chữ đầu'}
-                    </button>
-                  </div>
-
-                  {(showDictationMeaningHint || showDictationFirstCharHint) && (
+                  {showDictationHint && (
                     <div className="mx-auto max-w-xl px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1 text-left">
-                      {showDictationMeaningHint && (
-                        <div>
-                          Nghĩa:{' '}
-                          <strong className="text-slate-900">
-                            {effectiveDictationScope === 'sentence' && dictationSentenceExample
-                              ? dictationSentenceExample.vi
-                              : currentCard.meaning}
-                          </strong>
-                          {currentCard.partOfSpeech ? ` · ${currentCard.partOfSpeech}` : ''}
-                        </div>
-                      )}
-                      {showDictationFirstCharHint && (
-                        <div className="tabular-nums">
-                          Gợi ý mở đầu:{' '}
-                          <strong className="font-kanji">
-                            {Array.from(dictationExpectedAnswer).slice(0, effectiveDictationScope === 'sentence' ? 3 : 1).join('')}…
-                          </strong>{' '}
-                          <span className="text-slate-600">
-                            (Độ dài ~{Array.from(dictationExpectedAnswer).length} ký tự
-                            {effectiveDictationScope === 'word' && currentCard.reading
-                              ? ` · Kana ${Array.from(currentCard.reading).length} chữ`
-                              : ''}
-                            )
-                          </span>
-                        </div>
-                      )}
+                      <div>
+                        Nghĩa:{' '}
+                        <strong className="text-slate-900">
+                          {effectiveDictationScope === 'sentence' && dictationSentenceExample
+                            ? dictationSentenceExample.vi
+                            : currentCard.meaning}
+                        </strong>
+                        {currentCard.partOfSpeech ? ` · ${currentCard.partOfSpeech}` : ''}
+                      </div>
+                      <div className="tabular-nums">
+                        Mở đầu:{' '}
+                        <strong className="font-kanji">
+                          {Array.from(dictationExpectedAnswer)
+                            .slice(0, effectiveDictationScope === 'sentence' ? 3 : 1)
+                            .join('')}
+                          …
+                        </strong>{' '}
+                        <span className="text-slate-600">
+                          (~{Array.from(dictationExpectedAnswer).length} ký tự
+                          {effectiveDictationScope === 'word' && currentCard.reading
+                            ? ` · Kana ${Array.from(currentCard.reading).length} chữ`
+                            : ''}
+                          )
+                        </span>
+                      </div>
                     </div>
                   )}
                 </div>
 
-                <div className="space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/80 overflow-x-auto max-w-full">
-                      <span className="text-slate-500 font-medium px-1.5 text-[11px] whitespace-nowrap hidden sm:inline">
-                        Bộ gõ:
-                      </span>
-                      {(
-                        [
-                          { id: 'off', label: 'Tắt', title: 'Dùng bàn phím hệ thống' },
-                          {
-                            id: 'hiragana',
-                            label: 'Hiragana',
-                            title: 'Nhập Romaji tự chuyển Hiragana (nhấn Space/Tab để chọn Kanji)',
-                          },
-                          {
-                            id: 'katakana',
-                            label: 'Katakana',
-                            title: 'Nhập Romaji tự chuyển Katakana',
-                          },
-                          {
-                            id: 'kanji',
-                            label: 'IME Kanji',
-                            title: 'Nhập Romaji rồi nhấn Space/Tab để chọn Kanji',
-                          },
-                        ] as const
-                      ).map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          disabled={dictationChecked !== null}
-                          onClick={() => handleDictationImeModeChange(opt.id)}
-                          title={opt.title}
-                          className={`px-2.5 py-1 text-xs rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60 disabled:cursor-default ${
-                            dictationImeMode === opt.id
-                              ? opt.id === 'off'
-                                ? 'bg-white text-slate-800 shadow-2xs font-bold'
-                                : 'bg-teal-700 text-white shadow-2xs font-bold'
-                              : 'text-slate-600 hover:text-slate-900 font-medium'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    <span className="text-[11px] text-slate-500">
-                      {dictationImeMode === 'hiragana' &&
-                        'Gõ Romaji tự chuyển Hiragana · Space/Tab để đổi Kanji'}
-                      {dictationImeMode === 'katakana' && 'Gõ Romaji tự chuyển Katakana'}
-                      {dictationImeMode === 'kanji' &&
-                        'Gõ Romaji rồi nhấn Space/Tab để chọn Kanji'}
-                      {dictationImeMode === 'off' && 'Đang dùng bàn phím mặc định của thiết bị'}
+                {/* Single Clean Input Row + Subtle IME Indicator */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="text-[11px] text-slate-400">
+                      Nhấn <kbd className="font-mono font-semibold text-slate-500">R</kbd> để nghe lại
                     </span>
+                    {renderImeStatusToggle(dictationChecked !== null)}
                   </div>
 
                   <form onSubmit={handleCheckDictation} className="flex flex-col sm:flex-row gap-2">
                     <div className="relative flex-1">
                       <input
-                        ref={dictationIme.inputRef}
+                        ref={typingIme.inputRef}
                         type="text"
                         value={dictationInput}
                         disabled={dictationChecked !== null}
-                        onChange={dictationIme.handleChange}
-                        onKeyDown={dictationIme.handleKeyDown}
+                        onChange={typingIme.handleChange}
+                        onKeyDown={typingIme.handleKeyDown}
                         placeholder={
-                          dictationImeMode === 'hiragana'
-                            ? effectiveDictationScope === 'sentence'
-                              ? 'Gõ Romaji tự chuyển Hiragana (Space/Tab chọn Kanji)...'
-                              : 'Gõ Romaji tự chuyển Hiragana (vd: taberu -> たべる)...'
-                            : dictationImeMode === 'katakana'
-                            ? 'Gõ Romaji tự chuyển Katakana (vd: koohii -> コーヒー)...'
-                            : dictationImeMode === 'kanji'
-                            ? 'Gõ Romaji rồi nhấn Space hoặc Tab để chọn Kanji...'
+                          imeMode === 'hiragana'
+                            ? 'Gõ Romaji tự chuyển Hiragana (Space/Tab chọn Kanji)...'
+                            : imeMode === 'katakana'
+                            ? 'Gõ Romaji tự chuyển Katakana...'
+                            : imeMode === 'kanji'
+                            ? 'Gõ Romaji rồi nhấn Space/Tab để chọn Kanji...'
                             : effectiveDictationScope === 'sentence'
                             ? 'Gõ lại câu tiếng Nhật bạn nghe được...'
                             : 'Gõ từ tiếng Nhật (Kanji hoặc Kana)...'
@@ -2570,15 +2948,15 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                         autoFocus
                       />
 
-                      {dictationIme.imeState.isOpen && (
+                      {typingIme.imeState.isOpen && (
                         <ImeCandidatePopover
-                          candidates={dictationIme.imeState.candidates}
-                          selectedIndex={dictationIme.imeState.selectedIndex}
-                          onSelectCandidate={dictationIme.commitCandidate}
-                          onClose={dictationIme.closeIme}
-                          reading={dictationIme.imeState.reading}
-                          position={dictationIme.imeState.position}
-                          isLoading={dictationIme.imeState.isLoading}
+                          candidates={typingIme.imeState.candidates}
+                          selectedIndex={typingIme.imeState.selectedIndex}
+                          onSelectCandidate={typingIme.commitCandidate}
+                          onClose={typingIme.closeIme}
+                          reading={typingIme.imeState.reading}
+                          position={typingIme.imeState.position}
+                          isLoading={typingIme.imeState.isLoading}
                         />
                       )}
                     </div>

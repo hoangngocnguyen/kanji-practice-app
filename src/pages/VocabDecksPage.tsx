@@ -16,12 +16,10 @@ import {
   FolderInput,
   FolderOpen,
   FolderPlus,
-  HelpCircle,
   Layers,
   Link2,
   MoreVertical,
   Pencil,
-  PenLine,
   Play,
   Search,
   Share2,
@@ -30,10 +28,14 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { useVocab, doesVocabCardMatchQuery } from '../context/VocabContext';
+import { useVocab, doesVocabCardMatchQuery, isVocabCardDue } from '../context/VocabContext';
 import { useDecks } from '../context/DeckContext';
 import { VocabCard, VocabDeckExportBundle, VocabFolder, VocabPracticeMode } from '../types/vocab';
 import { VocabPracticeSession } from '../components/vocab/VocabPracticeSession';
+import {
+  VocabPracticeLaunchConfig,
+  VocabPracticeSetupModal,
+} from '../components/vocab/VocabPracticeSetupModal';
 import { VocabShareModal } from '../components/vocab/VocabShareModal';
 import { stripAnkiClozeTags } from '../utils/vocabParser';
 import {
@@ -220,11 +222,18 @@ export const VocabDecksPage: React.FC = () => {
     loadLocalVocabMistakeBank()
   );
 
-  // Active Practice Session
+  // Practice Setup Modal & Active Practice Session
+  const [practiceSetup, setPracticeSetup] = useState<{
+    title: string;
+    cards: VocabCard[];
+    defaultOnlyDue: boolean;
+  } | null>(null);
   const [practiceSession, setPracticeSession] = useState<{
     title: string;
     cards: typeof cards;
-    mode: VocabPracticeMode;
+    modes: VocabPracticeMode[];
+    shuffleCards: boolean;
+    shuffleModes: boolean;
   } | null>(null);
 
   useEffect(() => {
@@ -346,10 +355,10 @@ export const VocabDecksPage: React.FC = () => {
   // Handle ?mistakes=1 shortcut
   useEffect(() => {
     if (searchParams.get('mistakes') === '1' && mistakeReviewCards.length > 0) {
-      setPracticeSession({
-        title: `Ôn Từ vựng hay sai (${mistakeReviewCards.length} từ)`,
+      setPracticeSetup({
+        title: `Từ vựng hay sai (${mistakeReviewCards.length} từ)`,
         cards: mistakeReviewCards,
-        mode: 'flashcard',
+        defaultOnlyDue: false,
       });
       const next = new URLSearchParams(searchParams);
       next.delete('mistakes');
@@ -420,7 +429,7 @@ export const VocabDecksPage: React.FC = () => {
     [cards]
   );
 
-  const startGlobalPractice = (mode: VocabPracticeMode, onlyDue = true) => {
+  const openGlobalPracticeSetup = () => {
     if (cards.length === 0) {
       showToast('error', 'Chưa có từ vựng nào. Hãy mở một thư mục và thêm hoặc nhập JSON.');
       return;
@@ -431,20 +440,15 @@ export const VocabDecksPage: React.FC = () => {
         showToast('error', 'Chưa có từ vựng nào. Hãy mở một thư mục và thêm hoặc nhập JSON.');
         return;
       }
-      const due = getDueCardsRecursiveRef.current('__ALL__');
-      const selected = onlyDue && due.length > 0 ? due : freshCards;
-      setPracticeSession({
-        title:
-          onlyDue && due.length > 0
-            ? `Ôn tập Từ vựng đến hạn (${due.length} từ)`
-            : `Ôn toàn bộ Từ vựng (${freshCards.length} từ)`,
-        cards: selected,
-        mode,
+      setPracticeSetup({
+        title: 'Tủ Từ vựng của tôi',
+        cards: freshCards,
+        defaultOnlyDue: true,
       });
     });
   };
 
-  const startFolderPractice = (folder: VocabFolder, mode: VocabPracticeMode = 'flashcard') => {
+  const openFolderPracticeSetup = (folder: VocabFolder) => {
     const preCheckCards = getCardsForFolderRecursive(folder.id);
     if (preCheckCards.length === 0) {
       navigate(`/vocab/${folder.id}`);
@@ -458,14 +462,27 @@ export const VocabDecksPage: React.FC = () => {
         navigate(`/vocab/${currentFolder.id}`);
         return;
       }
-      const dueCards = getDueCardsRecursiveRef.current(currentFolder.id);
-      const selected = dueCards.length > 0 ? dueCards : allFolderCards;
-      setPracticeSession({
+      setPracticeSetup({
         title: currentFolder.name,
-        cards: selected,
-        mode,
+        cards: allFolderCards,
+        defaultOnlyDue: true,
       });
     });
+  };
+
+  const handleLaunchPractice = (config: VocabPracticeLaunchConfig) => {
+    if (!practiceSetup) return;
+    const dueSubset = practiceSetup.cards.filter((c) => isVocabCardDue(c));
+    const chosen =
+      config.onlyDue && dueSubset.length > 0 ? dueSubset : practiceSetup.cards;
+    setPracticeSession({
+      title: practiceSetup.title,
+      cards: chosen,
+      modes: config.modes,
+      shuffleCards: config.shuffleCards,
+      shuffleModes: config.shuffleModes,
+    });
+    setPracticeSetup(null);
   };
 
   const openCreateFolderModal = (parentId: string | null) => {
@@ -1097,7 +1114,7 @@ export const VocabDecksPage: React.FC = () => {
             {allCards.length > 0 && (
               <button
                 type="button"
-                onClick={() => startFolderPractice(folder, 'flashcard')}
+                onClick={() => openFolderPracticeSetup(folder)}
                 className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Play className="w-3 h-3 fill-current" />
@@ -1409,48 +1426,19 @@ export const VocabDecksPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => startGlobalPractice('flashcard', true)}
+              onClick={openGlobalPracticeSetup}
               disabled={cards.length === 0}
-              className="px-4 py-2.5 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-45 rounded-xl transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap"
+              className="px-4 py-2.5 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-45 rounded-xl transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0 shadow-2xs"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
-              <span>
+              <span className="tabular-nums">
                 {totalDueCount > 0
-                  ? `Ôn lượt đến hạn (${totalDueCount})`
-                  : `Luyện toàn bộ (${cards.length})`}
+                  ? `Ôn tập ngay (${totalDueCount})`
+                  : `Luyện tập (${cards.length})`}
               </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => startGlobalPractice('quiz', false)}
-              disabled={cards.length === 0}
-              className="px-3.5 py-2.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 disabled:opacity-45 border border-slate-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <HelpCircle className="w-3.5 h-3.5 text-teal-700" />
-              <span>Quiz 4 đáp án</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => startGlobalPractice('fill', false)}
-              disabled={cards.length === 0}
-              className="px-3.5 py-2.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 disabled:opacity-45 border border-slate-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <PenLine className="w-3.5 h-3.5 text-teal-700" />
-              <span>Điền chỗ trống</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => startGlobalPractice('cloze', false)}
-              disabled={cards.length === 0}
-              className="px-3.5 py-2.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 disabled:opacity-45 border border-teal-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            >
-              <span>Cloze kiểu Anki</span>
             </button>
           </div>
         </div>
@@ -1476,10 +1464,10 @@ export const VocabDecksPage: React.FC = () => {
             <button
               type="button"
               onClick={() =>
-                setPracticeSession({
-                  title: `Ôn Từ vựng hay sai (${mistakeReviewCards.length} từ)`,
+                setPracticeSetup({
+                  title: `Từ vựng hay sai (${mistakeReviewCards.length} từ)`,
                   cards: mistakeReviewCards,
-                  mode: 'flashcard',
+                  defaultOnlyDue: false,
                 })
               }
               className="px-3.5 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap min-h-[40px] self-start sm:self-auto"
@@ -2020,13 +2008,27 @@ export const VocabDecksPage: React.FC = () => {
         onNotice={(msg) => showToast('success', msg)}
       />
 
+      {/* Practice Setup Modal */}
+      {practiceSetup && (
+        <VocabPracticeSetupModal
+          isOpen
+          title={practiceSetup.title}
+          cards={practiceSetup.cards}
+          defaultOnlyDue={practiceSetup.defaultOnlyDue}
+          onClose={() => setPracticeSetup(null)}
+          onStart={handleLaunchPractice}
+        />
+      )}
+
       {/* Active Practice Session */}
       {practiceSession && (
         <VocabPracticeSession
           title={practiceSession.title}
           cards={practiceSession.cards}
           allPoolCards={cards}
-          initialMode={practiceSession.mode}
+          modes={practiceSession.modes}
+          shuffleCards={practiceSession.shuffleCards}
+          shuffleModes={practiceSession.shuffleModes}
           onExit={() => setPracticeSession(null)}
         />
       )}
