@@ -584,7 +584,7 @@ export const JlptAdminPage: React.FC = () => {
   // ===================== EXAM DASHBOARD (NO EXAM SELECTED) =====================
   if (!editingExam) {
     return (
-      <div className="max-w-6xl mx-auto space-y-6 pb-12">
+      <div className="w-full space-y-6 pb-12">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
@@ -705,7 +705,7 @@ export const JlptAdminPage: React.FC = () => {
 
   // ===================== ACTIVE EXAM WORKBENCH =====================
   return (
-    <div className="max-w-7xl mx-auto space-y-5 pb-12">
+    <div className="w-full space-y-5 pb-12">
       {/* Top Workbench Header (non-sticky to avoid clipping metadata strip) */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-2xs">
         <div className="flex items-center gap-3 min-w-0">

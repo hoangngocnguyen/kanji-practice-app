@@ -184,7 +184,7 @@ export const PublicProfilePage: React.FC = () => {
     : null;
 
   return (
-    <div className="max-w-4xl mx-auto space-y-5">
+    <div className="w-full space-y-5">
       {/* Header Profile Card */}
       <section className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-8 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

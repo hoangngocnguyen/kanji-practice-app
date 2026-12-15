@@ -70,7 +70,7 @@ export const JlptLevelPage: React.FC = () => {
   const seo = buildJlptPageSeo(upperLevel, levelEntries.length || levelInfo.count);
 
   return (
-    <div className="max-w-7xl mx-auto w-full space-y-5 pb-10 animate-in fade-in duration-150">
+    <div className="w-full space-y-5 pb-10 animate-in fade-in duration-150">
       {/* Breadcrumb */}
       <nav
         aria-label="Điều hướng phân cấp"

@@ -172,7 +172,7 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
       : '—';
 
   return (
-    <div className="max-w-6xl mx-auto w-full space-y-5 pb-10 animate-in fade-in duration-150">
+    <div className="w-full space-y-5 pb-10 animate-in fade-in duration-150">
       {/* Compact Header */}
       <div className="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5">

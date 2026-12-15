@@ -151,7 +151,7 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
   };
 
   return (
-    <div className="max-w-7xl mx-auto w-full space-y-5 pb-10 animate-in fade-in duration-150">
+    <div className="w-full space-y-5 pb-10 animate-in fade-in duration-150">
       {/* Compact Header & 2-Tab Switcher */}
       <div className="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">

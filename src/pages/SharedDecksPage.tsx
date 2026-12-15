@@ -8,7 +8,7 @@ export const SharedDecksPage: React.FC = () => {
   const { user } = useAuth();
 
   return (
-    <div className="max-w-4xl mx-auto space-y-5">
+    <div className="w-full space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center flex-wrap gap-2">
           <Link

@@ -426,7 +426,7 @@ export const KanjiSearchPage: React.FC = () => {
   );
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5 pb-10 animate-in fade-in duration-200">
+    <div className="w-full space-y-5 pb-10 animate-in fade-in duration-200">
       {/* Top Search Header Card */}
       <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">

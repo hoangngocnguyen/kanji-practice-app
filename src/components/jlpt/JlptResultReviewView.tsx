@@ -57,7 +57,7 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6 pb-12">
+    <div className="w-full space-y-6 pb-12">
       {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button

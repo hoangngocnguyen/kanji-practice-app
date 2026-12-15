@@ -111,7 +111,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
   const activeIndex = tabs.findIndex((t) => t.id === activeTab) + 1;
 
   return (
-    <div className="max-w-6xl mx-auto animate-in fade-in duration-150">
+    <div className="w-full animate-in fade-in duration-150">
       {/* Main Split Card: Left Navigation Sidebar + Right Content */}
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden flex flex-col lg:flex-row min-h-[540px]">
         {/* Left Navigation Sidebar */}

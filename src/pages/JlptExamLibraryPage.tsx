@@ -183,7 +183,7 @@ export const JlptExamLibraryPage: React.FC = () => {
   }, [exams, levelFilter, kindFilter, onlyOffline, offlineMetas]);
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 pb-12">
+    <div className="w-full space-y-6 pb-12">
       {/* Header Bar */}
       <section className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">

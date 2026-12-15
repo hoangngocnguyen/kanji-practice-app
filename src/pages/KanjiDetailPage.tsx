@@ -317,7 +317,7 @@ export const KanjiDetailPage: React.FC = () => {
   ];
 
   return (
-    <article className="max-w-7xl mx-auto w-full space-y-6 pb-10 animate-in fade-in duration-150">
+    <article className="w-full space-y-6 pb-10 animate-in fade-in duration-150">
       {/* Full-Width Editorial Header */}
       <header className="space-y-3">
         <nav

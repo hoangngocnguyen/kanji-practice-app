@@ -1,7 +1,7 @@
 import React from 'react';
 
 export const ProfilePageSkeleton: React.FC = () => (
-  <div className="max-w-4xl mx-auto space-y-5 animate-in fade-in duration-150" aria-busy="true" aria-label="Đang tải hồ sơ cá nhân">
+  <div className="w-full space-y-5 animate-in fade-in duration-150" aria-busy="true" aria-label="Đang tải hồ sơ cá nhân">
     <section className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-8 space-y-5">
       <div className="flex items-start gap-4">
         <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full lk-shimmer shrink-0" />
@@ -65,7 +65,7 @@ export const ProfilePageSkeleton: React.FC = () => (
 );
 
 export const PublicProfilePageSkeleton: React.FC = () => (
-  <div className="max-w-4xl mx-auto space-y-5 animate-in fade-in duration-150" aria-busy="true" aria-label="Đang tải hồ sơ cộng đồng">
+  <div className="w-full space-y-5 animate-in fade-in duration-150" aria-busy="true" aria-label="Đang tải hồ sơ cộng đồng">
     <section className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-8 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start sm:items-center gap-4">
@@ -140,7 +140,7 @@ export const SharedDecksManagerSkeleton: React.FC = () => (
 );
 
 export const PublicShareViewSkeleton: React.FC = () => (
-  <div className="max-w-4xl mx-auto space-y-5 animate-in fade-in duration-150" aria-busy="true" aria-label="Đang tải bộ thẻ chia sẻ">
+  <div className="w-full space-y-5 animate-in fade-in duration-150" aria-busy="true" aria-label="Đang tải bộ thẻ chia sẻ">
     <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-7 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-2.5 flex-1">

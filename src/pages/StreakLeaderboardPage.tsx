@@ -128,7 +128,7 @@ export const StreakLeaderboardPage: React.FC = () => {
     data && data.entries.length >= 3 ? data.entries.slice(0, 3) : [];
 
   return (
-    <section className="w-full max-w-4xl mx-auto space-y-5 pb-10">
+    <section className="w-full space-y-5 pb-10">
       {/* Page Header Card */}
       <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start sm:items-center gap-3.5 min-w-0">

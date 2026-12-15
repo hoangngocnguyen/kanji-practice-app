@@ -120,7 +120,7 @@ export const RadicalDetailPage: React.FC = () => {
   // Missing slug -> /bo-thu directory
   if (!slug) {
     return (
-      <div className="max-w-7xl mx-auto w-full space-y-5 pb-10 animate-in fade-in duration-150">
+      <div className="w-full space-y-5 pb-10 animate-in fade-in duration-150">
         <nav
           aria-label="Điều hướng phân cấp"
           className="flex items-center gap-1.5 text-xs font-semibold text-slate-500"
@@ -255,7 +255,7 @@ export const RadicalDetailPage: React.FC = () => {
   const nextRad = RADICALS_WITH_SLUG.find((r) => r.number === matchedRadical.number + 1);
 
   return (
-    <article className="max-w-7xl mx-auto w-full space-y-6 pb-10 animate-in fade-in duration-150">
+    <article className="w-full space-y-6 pb-10 animate-in fade-in duration-150">
       {/* Breadcrumb */}
       <nav
         aria-label="Điều hướng phân cấp"

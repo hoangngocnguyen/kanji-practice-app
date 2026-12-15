@@ -509,7 +509,7 @@ export const JlptExamRunnerPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="max-w-4xl mx-auto bg-white rounded-3xl border border-slate-200 p-12 text-center text-sm text-slate-500">
+      <div className="w-full bg-white rounded-3xl border border-slate-200 p-12 text-center text-sm text-slate-500">
         Đang tải đề thi...
       </div>
     );
@@ -556,7 +556,7 @@ export const JlptExamRunnerPage: React.FC = () => {
     }).length;
 
     return (
-      <div className="max-w-5xl mx-auto space-y-6 pb-12">
+      <div className="w-full space-y-6 pb-12">
         <div className="flex items-center justify-between gap-3">
           <button
             type="button"
@@ -877,7 +877,7 @@ export const JlptExamRunnerPage: React.FC = () => {
       </header>
 
       {/* 2. FLEX-1 VIEWPORT-LOCKED QUESTION STAGE (NO OUTER SCROLL) */}
-      <div className="flex-1 min-h-0 w-full max-w-6xl mx-auto px-2.5 sm:px-6 py-2 sm:py-3.5 flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-0 w-full px-3 sm:px-5 py-2 sm:py-3.5 flex flex-col overflow-hidden">
         {!currentQuestion ? (
           <div className="flex-1 bg-white rounded-2xl border border-slate-200 p-8 flex flex-col items-center justify-center text-center space-y-3">
             <p className="text-sm text-slate-600">Ca thi chưa có câu hỏi.</p>

@@ -245,7 +245,7 @@ export const ProfilePage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-5">
+    <div className="w-full space-y-5">
       {/* Focused Account Profile Card */}
       <section className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-8 space-y-5">
         {/* Top Row: Full-width Avatar + Personal Identity + Inline Edit Name */}
