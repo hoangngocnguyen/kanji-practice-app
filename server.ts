@@ -132,7 +132,7 @@ async function startServer() {
       })
     );
     app.get('*', (_req, res) => {
-      res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
+      res.sendFile(path.resolve(__dirname, 'dist', 'spa.html'));
     });
   } else {
     // Mount Vite dev server middlewares with HMR/WebSocket disabled

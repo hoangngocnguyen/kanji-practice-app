@@ -97,9 +97,11 @@ const ROUTE_SEO_MAP: Record<string, RouteSeoMeta> = {
       'Kết nối Streak bạn bè tối đa 6 người, dùng Băng Streak bảo vệ hoặc cứu chuỗi học cho bạn bè và theo dõi bảng xếp hạng cộng đồng mỗi ngày.',
   },
   '/radicals': {
-    title: 'Bộ Thủ & Ghép Chữ Kanji | Luyện Kanji Pro',
+    title: '214 Bộ Thủ Kanji Khang Hy & Ghép Chữ | Luyện Kanji Pro',
     description:
       'Học Kanji theo xưởng lắp ghép bộ thủ, cây họ thanh phù và bản đồ 214 bộ thủ Khang Hy.',
+    robots: 'noindex, follow',
+    canonicalPath: '/bo-thu',
   },
   '/pronunciation': {
     title: 'Phát Âm & Quiz Kanji | Luyện Kanji Pro',
@@ -142,6 +144,7 @@ const ROUTE_SEO_MAP: Record<string, RouteSeoMeta> = {
     title: 'Lịch Sử Tra Cứu Kanji Cá Nhân | Luyện Kanji Pro',
     description:
       'Xem lại toàn bộ danh sách chữ Kanji đã tra cứu gần đây để ôn tập nhanh, ghim chữ quan trọng và kiểm tra lại thứ tự nét viết.',
+    robots: PRIVATE_ROBOTS,
   },
   '/guide': {
     title: 'Hướng Dẫn Học & Luyện Viết Kanji | Luyện Kanji Pro',
@@ -293,6 +296,7 @@ async function resolveSeoForPathAsync(pathname: string): Promise<RouteSeoMeta> {
       title: 'Chi Tiết Bộ Thẻ Flashcard SRS | Luyện Kanji Pro',
       description:
         'Xem danh sách Kanji, từ ghép và bắt đầu phiên ôn tập Flashcard SRS với 4 chế độ luyện trí nhớ ngay trong thư mục bài học.',
+      robots: PRIVATE_ROBOTS,
     };
   }
   if (pathname.startsWith('/vocab/')) {
@@ -300,6 +304,7 @@ async function resolveSeoForPathAsync(pathname: string): Promise<RouteSeoMeta> {
       title: 'Chi Tiết Bộ Từ Vựng Chủ Đề & Ôn Cloze | Luyện Kanji Pro',
       description:
         'Quản lý từ vựng, câu ví dụ, nhập xuất JSON/CSV và ôn tập Flashcard, Quiz, Điền vào chỗ trống, Cloze kiểu Anki.',
+      robots: PRIVATE_ROBOTS,
     };
   }
   if (pathname.startsWith('/luyen-thi/')) {
@@ -307,6 +312,7 @@ async function resolveSeoForPathAsync(pathname: string): Promise<RouteSeoMeta> {
       title: 'Phòng Thi Thử JLPT & Chữa Bài Chi Tiết | Luyện Kanji Pro',
       description:
         'Làm bài thi thử JLPT chuẩn ca thi hoặc luyện từng kỹ năng, xem kết quả điểm liệt, script nghe và giải thích chi tiết.',
+      robots: PRIVATE_ROBOTS,
     };
   }
   if (pathname.startsWith('/share/')) {
@@ -347,9 +353,9 @@ export function RouteMetaManager() {
         seo.canonicalPath !== undefined
           ? seo.canonicalPath
           : pathname === '/'
-            ? ''
+            ? '/'
             : pathname;
-      const canonicalUrl = `${SITE_ORIGIN}${resolvedPath === '/' ? '' : resolvedPath}`;
+      const canonicalUrl = `${SITE_ORIGIN}${resolvedPath}`;
       const ogImage = seo.ogImage || `${SITE_ORIGIN}/og-image.png`;
 
       document.title = seo.title;

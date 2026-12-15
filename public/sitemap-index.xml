@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap>
+    <loc>https://luyenkanji.vercel.app/sitemap-core.xml</loc>
+    <lastmod>2026-12-15</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://luyenkanji.vercel.app/sitemap-radicals.xml</loc>
+    <lastmod>2026-12-15</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://luyenkanji.vercel.app/sitemap-kanji-n5-n3.xml</loc>
+    <lastmod>2026-12-15</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://luyenkanji.vercel.app/sitemap-kanji-n2-n1.xml</loc>
+    <lastmod>2026-12-15</lastmod>
+  </sitemap>
+</sitemapindex>

@@ -2711,3 +2711,43 @@ export const CONFUSABLE_TWIN_GROUPS: ConfusableTwinGroup[] = [
     ],
   },
 ];
+
+export const CONFUSION_PRESETS = [
+  {
+    name: '待・持・特・侍',
+    label: 'Cùng chung bộ Tự 寺 (Chùa)',
+    desc: 'Đãi (Đợi) / Trì (Cầm) / Đặc (Đặc biệt) / Thị (Samurai)',
+    chars: ['待', '持', '特', '侍'],
+  },
+  {
+    name: '見・観・視・覧',
+    label: 'Nhóm từ "Xem, Nhìn, Quan sát"',
+    desc: 'Kiến (Nhìn thấy) / Quan (Thưởng lãm) / Thị (Thị lực) / Lãm (Xem qua)',
+    chars: ['見', '観', '視', '覧'],
+  },
+  {
+    name: '日・白・百・目',
+    label: 'Chữ nét tương đồng cơ bản',
+    desc: 'Nhật (Mặt trời) / Bạch (Màu trắng) / Bách (Số 100) / Mục (Mắt)',
+    chars: ['日', '白', '百', '目'],
+  },
+  {
+    name: '土・士 / 未・末',
+    label: 'Cặp nét dài ngắn dễ nhầm',
+    desc: 'Thổ vs Sĩ / Vị (Chưa tới) vs Mạt (Phần ngọn)',
+    chars: ['土', '士', '未', '末'],
+  },
+  {
+    name: '微・徴・徹',
+    label: 'Bộ chữ nhiều nét N2 - N1',
+    desc: 'Vi (Vi tế, nhỏ nhoi) / Trưng (Đặc trưng) / Triệt (Triệt để)',
+    chars: ['微', '徴', '徹'],
+  },
+  {
+    name: '晴・清・精・請',
+    label: 'Cùng mang bộ Thanh 青',
+    desc: 'Tình (Trời nắng) / Thanh (Trong trẻo) / Tinh (Tinh tế) / Thỉnh (Thỉnh cầu)',
+    chars: ['晴', '清', '精', '請'],
+  },
+];
+

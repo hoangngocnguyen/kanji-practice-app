@@ -5,9 +5,14 @@ Allow: /api/og
 Allow: /kanji/
 Allow: /jlpt/
 Allow: /bo-thu
+Allow: /luyen-thi
 Disallow: /api/
 Disallow: /profile
+Disallow: /history
 Disallow: /invite/
+Disallow: /luyen-thi/admin
+Disallow: /arena
+Disallow: /translate
 
 User-agent: Googlebot
 Allow: /
@@ -15,20 +20,28 @@ Allow: /api/og
 Allow: /kanji/
 Allow: /jlpt/
 Allow: /bo-thu
+Allow: /luyen-thi
 Disallow: /api/
 Disallow: /profile
+Disallow: /history
 Disallow: /invite/
+Disallow: /luyen-thi/admin
+Disallow: /arena
+Disallow: /translate
 
 User-agent: Google-Extended
 Allow: /
 Allow: /api/og
 Disallow: /api/
 Disallow: /profile
+Disallow: /history
 Disallow: /invite/
+Disallow: /luyen-thi/admin
 
 User-agent: facebookexternalhit
 Allow: /
 Allow: /api/og
 
-# XML Sitemap Official Location
+# XML Sitemaps
+Sitemap: https://luyenkanji.vercel.app/sitemap-index.xml
 Sitemap: https://luyenkanji.vercel.app/sitemap.xml
