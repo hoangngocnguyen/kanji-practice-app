@@ -22,7 +22,7 @@ export const NotificationBannerToast: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className="fixed top-[68px] left-3 right-3 sm:top-auto sm:left-auto sm:right-6 sm:bottom-6 sm:w-[360px] z-50 bg-white border border-teal-200 shadow-2xl rounded-2xl p-3 sm:p-3.5 flex items-start gap-2.5 sm:gap-3 animate-in fade-in slide-in-from-top-2 sm:slide-in-from-bottom-3 duration-150 print:hidden"
+      className="fixed top-[60px] left-3 right-3 sm:top-auto sm:left-auto sm:right-6 sm:bottom-6 sm:w-[360px] z-50 bg-white border border-teal-200 shadow-2xl rounded-2xl p-3 sm:p-3.5 flex items-start gap-2.5 sm:gap-3 animate-in fade-in slide-in-from-top-2 sm:slide-in-from-bottom-3 duration-150 print:hidden"
     >
       <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
         <BellRing className="w-4 h-4" />

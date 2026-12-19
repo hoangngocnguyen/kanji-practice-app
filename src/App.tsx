@@ -217,7 +217,7 @@ function AppLayout() {
           className={
             examChromeHidden
               ? 'flex-1 flex flex-col w-full h-full overflow-hidden p-0'
-              : 'flex-1 flex flex-col w-full px-4 sm:px-6 lg:px-8 pt-5 sm:pt-6 pb-0'
+              : 'flex-1 flex flex-col w-full px-3 sm:px-6 lg:px-8 pt-3 sm:pt-6 pb-0'
           }
         >
           <div className={examChromeHidden ? 'flex-1 h-full overflow-hidden' : 'flex-1 space-y-6'}>
@@ -341,11 +341,11 @@ function AppLayout() {
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="fixed bottom-6 right-6 z-40 p-3.5 bg-teal-700 hover:bg-teal-800 text-white rounded-full shadow-xl hover:scale-105 active:scale-95 transition-all cursor-pointer flex items-center justify-center border border-teal-500/30"
+          className="fixed bottom-3.5 right-3 sm:bottom-6 sm:right-6 z-40 w-9 h-9 sm:w-11 sm:h-11 bg-teal-700/90 sm:bg-teal-700 hover:bg-teal-800 text-white rounded-full shadow-lg sm:shadow-xl hover:scale-105 active:scale-95 transition-all cursor-pointer flex items-center justify-center border border-teal-500/30"
           title="Lên đầu trang"
           aria-label="Lên đầu trang"
         >
-          <ArrowUp className="w-5 h-5" />
+          <ArrowUp className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
       )}
     </div>

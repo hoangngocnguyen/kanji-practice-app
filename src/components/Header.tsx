@@ -127,7 +127,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
   return (
     <>
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs print:hidden">
-        <div className="w-full px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-3">
+        <div className="w-full px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
           {/* Left: Mobile Menu Toggle & Brand Logo (min-w-0 flex-1 without shrink-0 so it never collides on small phones) */}
           <div className="flex items-center gap-2 sm:gap-3.5 min-w-0 flex-1 md:flex-initial md:shrink-0">
             {onOpenMobileMenu && (
@@ -149,8 +149,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
               className="flex items-center gap-2 sm:gap-2.5 min-w-0 group"
               title="Về Trang chủ"
             >
-              <div className="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-gradient-to-br from-emerald-600 via-teal-600 to-teal-800 flex items-center justify-center text-white shadow-md shadow-teal-900/15 ring-1 ring-emerald-400/30 group-hover:scale-105 transition-transform">
-                <span className="font-kanji font-black text-lg sm:text-xl leading-none">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-gradient-to-br from-emerald-600 via-teal-600 to-teal-800 flex items-center justify-center text-white shadow-md shadow-teal-900/15 ring-1 ring-emerald-400/30 group-hover:scale-105 transition-transform">
+                <span className="font-kanji font-black text-base sm:text-xl leading-none">
                   漢
                 </span>
               </div>
@@ -376,7 +376,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                 {isAvatarMenuOpen && (
                   <div
                     role="menu"
-                    className={`fixed inset-x-3 top-[68px] sm:inset-x-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 ${
+                    className={`fixed inset-x-3 top-[60px] sm:inset-x-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 ${
                       avatarMenuTab === 'notifications' ? 'sm:w-[340px]' : 'sm:w-72'
                     } bg-white rounded-2xl border border-slate-200 shadow-xl py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 overflow-hidden`}
                   >

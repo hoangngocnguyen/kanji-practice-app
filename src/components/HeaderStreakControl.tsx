@@ -121,7 +121,7 @@ export const HeaderStreakControl: React.FC = () => {
         <div
           role="dialog"
           aria-label="Chi tiết chuỗi ngày học"
-          className="fixed inset-x-3 top-[68px] sm:inset-x-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-[356px] bg-white rounded-2xl border border-slate-200 shadow-2xl p-4 z-50 space-y-3.5 animate-in fade-in zoom-in-95 duration-100"
+          className="fixed inset-x-3 top-[60px] sm:inset-x-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-[356px] bg-white rounded-2xl border border-slate-200 shadow-2xl p-4 z-50 space-y-3.5 animate-in fade-in zoom-in-95 duration-100"
         >
           {/* Streak Status Header */}
           <div className="flex items-start justify-between gap-3">

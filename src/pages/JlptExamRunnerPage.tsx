@@ -556,15 +556,15 @@ export const JlptExamRunnerPage: React.FC = () => {
     }).length;
 
     return (
-      <div className="w-full space-y-6 pb-12">
-        <div className="flex items-center justify-between gap-3">
+      <div className="w-full space-y-3 sm:space-y-5 pb-8 sm:pb-12">
+        <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => navigate('/luyen-thi')}
-            className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
+            className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Thư viện đề thi</span>
+            <ArrowLeft className="w-4 h-4 shrink-0" />
+            <span>Thư viện</span>
           </button>
 
           {!isOfflineReady && (
@@ -572,112 +572,102 @@ export const JlptExamRunnerPage: React.FC = () => {
               type="button"
               onClick={handleDownloadOfflineNow}
               disabled={isDownloadingOffline}
-              className="px-3.5 py-2 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-xs font-semibold text-teal-800 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-xs font-semibold text-teal-800 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-3.5 h-3.5 shrink-0" />
               <span>{isDownloadingOffline ? 'Đang tải...' : 'Tải offline'}</span>
             </button>
           )}
         </div>
 
-        <section className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6">
-          <div className="space-y-2 border-b border-slate-100 pb-5">
-            <div className="text-xs font-bold text-teal-700">
-              {exam.level} · {exam.sessions.length} ca · {exam.totalMinutes} phút · {exam.questions.length} câu
+        <section className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-4">
+          <div className="space-y-1">
+            <div className="text-[11px] sm:text-xs font-bold text-teal-700 tabular-nums">
+              {exam.level} · {exam.sessions.length} ca · {exam.totalMinutes}p · {exam.questions.length} câu
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">{exam.title}</h1>
-            {exam.subtitle && <p className="text-sm text-slate-600">{exam.subtitle}</p>}
+            <h1 className="text-lg sm:text-2xl font-extrabold text-slate-900 leading-snug">
+              {exam.title}
+            </h1>
           </div>
 
           {/* Resume banner if existing local draft */}
           {draft && (
-            <div className="rounded-2xl border border-teal-300 bg-teal-50/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="space-y-0.5">
-                <div className="text-sm font-bold text-teal-900">
-                  Bài làm đang dở
-                </div>
-                <div className="text-xs text-teal-800 tabular-nums">
-                  {draft.runMode === 'real_exam'
-                    ? `Ca ${draft.currentSessionIndex} · Đã làm ${Object.keys(draft.answers).length}/${exam.questions.length} câu`
-                    : `Luyện tập · Đã làm ${Object.keys(draft.answers).length} câu`}
-                </div>
+            <div className="rounded-xl border border-teal-300 bg-teal-50/80 px-3.5 py-2.5 flex items-center justify-between gap-2.5">
+              <div className="min-w-0 text-xs text-teal-900 tabular-nums">
+                <span className="font-bold">Đang làm dở:</span>{' '}
+                {draft.runMode === 'real_exam'
+                  ? `Ca ${draft.currentSessionIndex} (${Object.keys(draft.answers).length}/${exam.questions.length} câu)`
+                  : `${Object.keys(draft.answers).length} câu`}
               </div>
               <button
                 type="button"
                 onClick={() => handleStartExam(true)}
-                className="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                className="min-h-[34px] px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
               >
-                <Play className="w-4 h-4" />
+                <Play className="w-3.5 h-3.5 shrink-0" />
                 <span>Làm tiếp</span>
               </button>
             </div>
           )}
 
-          {/* Mode Selection */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Compact Horizontal Mode Selector */}
+          <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl">
             <button
               type="button"
               onClick={() => setSelectedRunMode('real_exam')}
-              className={`text-left p-5 rounded-2xl border transition-all cursor-pointer space-y-2 ${
+              className={`min-h-[40px] px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
                 selectedRunMode === 'real_exam'
-                  ? 'border-teal-600 bg-teal-50/50 ring-2 ring-teal-600/15'
-                  : 'border-slate-200 bg-white hover:border-slate-300'
+                  ? 'bg-white text-teal-800 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-base font-extrabold text-slate-900">
-                  Thi thật ({exam.sessions.length} ca)
-                </span>
-                <Lock className="w-4 h-4 text-teal-700 shrink-0" />
-              </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Tính giờ từng ca ({exam.sessions.map((s) => `${s.durationMinutes}p`).join(' + ')}), khóa ca đã nộp, nghe 1 lượt.
-              </p>
+              <Lock className="w-3.5 h-3.5 shrink-0" />
+              <span>Thi thật ({exam.sessions.length} ca)</span>
             </button>
 
             <button
               type="button"
               onClick={() => setSelectedRunMode('practice')}
-              className={`text-left p-5 rounded-2xl border transition-all cursor-pointer space-y-2 ${
+              className={`min-h-[40px] px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
                 selectedRunMode === 'practice'
-                  ? 'border-teal-600 bg-teal-50/50 ring-2 ring-teal-600/15'
-                  : 'border-slate-200 bg-white hover:border-slate-300'
+                  ? 'bg-white text-teal-800 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-base font-extrabold text-slate-900">
-                  Luyện theo kỹ năng
-                </span>
-                <SlidersHorizontal className="w-4 h-4 text-teal-700 shrink-0" />
-              </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Chọn kỹ năng hoặc Mondai, tua lại audio và xem đáp án ngay.
-              </p>
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+              <span>Luyện kỹ năng</span>
             </button>
           </div>
 
           {selectedRunMode === 'real_exam' ? (
-            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                Cấu trúc thi JLPT {exam.level}
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="rounded-xl border border-slate-200/90 bg-slate-50/70 p-3 sm:p-4 space-y-2.5">
+              <div className="grid grid-cols-3 gap-2">
                 {exam.sessions.map((s) => (
-                  <div key={s.index} className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-1">
-                    <div className="text-xs font-bold text-teal-800">{s.titleVi}</div>
-                    <div className="text-xs text-slate-500 tabular-nums">{s.durationMinutes} phút</div>
+                  <div
+                    key={s.index}
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-center sm:text-left space-y-0.5 min-w-0"
+                  >
+                    <div className="text-[11px] sm:text-xs font-bold text-teal-800 truncate">
+                      <span className="sm:hidden">Ca {s.index}</span>
+                      <span className="hidden sm:inline">{s.titleVi}</span>
+                    </div>
+                    <div className="text-[11px] text-slate-500 tabular-nums">
+                      {s.durationMinutes}p
+                    </div>
                   </div>
                 ))}
               </div>
-              <div className="text-xs text-slate-600 tabular-nums">
-                Đỗ ≥ {exam.passScore}/180đ ·{' '}
-                {spec.scoringSections.map((sc) => `${sc.titleVi} ≥ ${sc.cutoffScore}/${sc.maxScore}`).join(' · ')}
+              <div className="text-[11px] sm:text-xs text-slate-600 tabular-nums leading-relaxed">
+                Đỗ ≥ <strong className="text-slate-800">{exam.passScore}/180đ</strong> · Khóa ca đã nộp · Nghe 1 lượt
+                <span className="hidden sm:inline">
+                  {' '}· {spec.scoringSections.map((sc) => `${sc.titleVi} ≥ ${sc.cutoffScore}/${sc.maxScore}`).join(' · ')}
+                </span>
               </div>
             </div>
           ) : (
-            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
+            <div className="rounded-xl border border-slate-200/90 bg-slate-50/70 p-3 sm:p-4 space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+                <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-700">Kỹ năng</label>
                   <select
                     value={practiceCategory}
@@ -685,7 +675,7 @@ export const JlptExamRunnerPage: React.FC = () => {
                       setPracticeCategory(e.target.value as any);
                       setPracticeMondaiId('all');
                     }}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm"
                   >
                     <option value="all">Tất cả ({exam.questions.length} câu)</option>
                     <option value="vocab">Từ vựng</option>
@@ -695,12 +685,12 @@ export const JlptExamRunnerPage: React.FC = () => {
                   </select>
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-700">Mondai</label>
                   <select
                     value={practiceMondaiId}
                     onChange={(e) => setPracticeMondaiId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm"
                   >
                     <option value="all">Tất cả Mondai</option>
                     {exam.mondaiList
@@ -718,7 +708,7 @@ export const JlptExamRunnerPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-5">
+              <div className="flex flex-wrap items-center gap-4 pt-0.5">
                 <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
                   <input
                     type="checkbox"
@@ -726,7 +716,7 @@ export const JlptExamRunnerPage: React.FC = () => {
                     onChange={(e) => setInstantCheck(e.target.checked)}
                     className="rounded border-slate-300 text-teal-700 focus:ring-teal-600"
                   />
-                  <span>Xem đáp án ngay</span>
+                  <span>Đáp án ngay</span>
                 </label>
 
                 <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
@@ -736,20 +726,20 @@ export const JlptExamRunnerPage: React.FC = () => {
                     onChange={(e) => setPracticeFurigana(e.target.checked)}
                     className="rounded border-slate-300 text-teal-700 focus:ring-teal-600"
                   />
-                  <span>Hiện Furigana</span>
+                  <span>Furigana</span>
                 </label>
               </div>
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+          <div className="flex items-center justify-end pt-1">
             <button
               type="button"
               onClick={() => handleStartExam(false)}
               disabled={selectedRunMode === 'practice' && filteredPracticeCount === 0}
-              className="min-h-[46px] px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shadow-sm"
+              className="w-full sm:w-auto justify-center min-h-[44px] px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shadow-sm"
             >
-              <Play className="w-4 h-4" />
+              <Play className="w-4 h-4 shrink-0" />
               <span>
                 {selectedRunMode === 'real_exam'
                   ? `Vào Ca 1 (${exam.sessions[0]?.durationMinutes || 30}p)`

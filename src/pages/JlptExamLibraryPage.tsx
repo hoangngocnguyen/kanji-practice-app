@@ -183,106 +183,119 @@ export const JlptExamLibraryPage: React.FC = () => {
   }, [exams, levelFilter, kindFilter, onlyOffline, offlineMetas]);
 
   return (
-    <div className="w-full space-y-6 pb-12">
+    <div className="w-full space-y-4 sm:space-y-6 pb-8 sm:pb-12">
       {/* Header Bar */}
-      <section className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Thư viện Đề thi JLPT (N5 – N1)
+      <section className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-3 sm:space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-4">
+          <div className="space-y-0.5 sm:space-y-1 min-w-0">
+            <h1 className="text-lg sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight leading-snug">
+              <span className="sm:hidden">Đề thi JLPT (N5–N1)</span>
+              <span className="hidden sm:inline">Thư viện Đề thi JLPT (N5–N1)</span>
             </h1>
-            <p className="text-sm text-slate-600 max-w-2xl">
-              Thi thử theo đúng quy chế Ca thi và thang điểm JLPT, hoặc tải trọn bộ đề về máy để làm offline.
+            <p className="text-xs sm:text-sm text-slate-600 max-w-2xl">
+              <span className="sm:hidden">Thi chuẩn theo ca hoặc luyện từng kỹ năng.</span>
+              <span className="hidden sm:inline">
+                Thi thử theo đúng quy chế Ca thi và thang điểm JLPT, hoặc tải trọn bộ đề về máy để làm offline.
+              </span>
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            {user && pendingSyncCount > 0 && (
-              <button
-                type="button"
-                onClick={handleSyncPending}
-                disabled={syncingAttempts}
-                className="min-h-[42px] px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
-              >
-                <CloudUpload className="w-4 h-4" />
-                <span>
-                  {syncingAttempts
-                    ? 'Đang đồng bộ...'
-                    : `Đồng bộ ${pendingSyncCount} bài làm`}
-                </span>
-              </button>
-            )}
+          {(user && pendingSyncCount > 0) || isAdmin ? (
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {user && pendingSyncCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleSyncPending}
+                  disabled={syncingAttempts}
+                  className="min-h-[40px] px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <CloudUpload className="w-4 h-4 shrink-0" />
+                  <span>
+                    {syncingAttempts
+                      ? 'Đang đồng bộ...'
+                      : `Đồng bộ ${pendingSyncCount} bài`}
+                  </span>
+                </button>
+              )}
 
-            {isAdmin && (
-              <Link
-                to="/luyen-thi/admin"
-                className="min-h-[42px] px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-xs whitespace-nowrap"
-              >
-                <FilePlus2 className="w-4 h-4" />
-                <span>Tạo &amp; Quản lý đề (Admin)</span>
-              </Link>
-            )}
-          </div>
+              {isAdmin && (
+                <Link
+                  to="/luyen-thi/admin"
+                  className="min-h-[40px] px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shadow-xs whitespace-nowrap"
+                >
+                  <FilePlus2 className="w-4 h-4 shrink-0" />
+                  <span>Quản lý đề</span>
+                </Link>
+              )}
+            </div>
+          ) : null}
         </div>
 
         {/* Filter & Offline Status Strip */}
-        <div className="pt-4 border-t border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {LEVELS.map((lv) => (
-              <button
-                key={lv}
-                type="button"
-                onClick={() => setLevelFilter(lv)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap transition-colors ${
-                  levelFilter === lv
-                    ? 'bg-teal-700 text-white'
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                }`}
-              >
-                {lv === 'ALL' ? 'Tất cả cấp độ' : lv}
-              </button>
-            ))}
+        <div className="pt-3 border-t border-slate-100 space-y-2.5 lg:space-y-0 lg:flex lg:items-center lg:justify-between lg:gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 min-w-0">
+            {/* Row 1: Level pills - single horizontally scrollable line on mobile */}
+            <div className="flex items-center gap-1.5 flex-nowrap overflow-x-auto pb-0.5 sm:pb-0 -mx-0.5 px-0.5">
+              {LEVELS.map((lv) => (
+                <button
+                  key={lv}
+                  type="button"
+                  onClick={() => setLevelFilter(lv)}
+                  className={`px-3 py-1.5 min-h-[34px] rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+                    levelFilter === lv
+                      ? 'bg-teal-700 text-white'
+                      : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                  }`}
+                >
+                  {lv === 'ALL' ? 'Tất cả' : lv}
+                </button>
+              ))}
+            </div>
 
-            <span className="text-slate-300 px-1">|</span>
-
-            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl">
+            {/* Row 2: Kind segmented control - evenly sized grid on mobile so it never overflows */}
+            <div className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl w-full sm:w-auto shrink-0">
               {[
-                { id: 'all', label: 'Mọi dạng đề' },
-                { id: 'full_mock', label: 'Thi thử trọn bộ' },
-                { id: 'skill_practice', label: 'Luyện kỹ năng' },
+                { id: 'all', label: 'Tất cả', desktopLabel: 'Mọi dạng đề' },
+                { id: 'full_mock', label: 'Thi thử', desktopLabel: 'Thi thử trọn bộ' },
+                { id: 'skill_practice', label: 'Kỹ năng', desktopLabel: 'Luyện kỹ năng' },
               ].map((k) => (
                 <button
                   key={k.id}
                   type="button"
                   onClick={() => setKindFilter(k.id as any)}
-                  className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors ${
+                  className={`px-2 sm:px-3 py-1.5 sm:py-1 min-h-[32px] sm:min-h-0 rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors text-center ${
                     kindFilter === k.id
                       ? 'bg-white text-teal-800 shadow-2xs'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  {k.label}
+                  <span className="sm:hidden">{k.label}</span>
+                  <span className="hidden sm:inline">{k.desktopLabel}</span>
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+          <div className="flex items-center justify-between sm:justify-end gap-2.5 text-xs text-slate-600 shrink-0">
             <button
               type="button"
               onClick={() => setOnlyOffline((v) => !v)}
-              className={`px-3 py-1.5 rounded-xl border font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+              className={`px-2.5 sm:px-3 py-1.5 min-h-[34px] rounded-xl border font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 onlyOffline
                   ? 'bg-teal-50 border-teal-300 text-teal-800'
                   : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
               }`}
             >
-              <CheckCircle2 className="w-3.5 h-3.5 text-teal-700" />
-              <span>Đã tải offline ({Object.keys(offlineMetas).length})</span>
+              <CheckCircle2 className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+              <span>
+                <span className="sm:hidden">Offline ({Object.keys(offlineMetas).length})</span>
+                <span className="hidden sm:inline">Đã tải offline ({Object.keys(offlineMetas).length})</span>
+              </span>
             </button>
 
-            <span className="tabular-nums text-slate-500">
-              Bộ nhớ máy: {formatBytesCompact(totalOfflineBytes)}
+            <span className="tabular-nums text-[11px] sm:text-xs text-slate-500 whitespace-nowrap">
+              <span className="sm:hidden">{formatBytesCompact(totalOfflineBytes)}</span>
+              <span className="hidden sm:inline">Bộ nhớ máy: {formatBytesCompact(totalOfflineBytes)}</span>
             </span>
           </div>
         </div>
@@ -336,29 +349,29 @@ export const JlptExamLibraryPage: React.FC = () => {
             return (
               <article
                 key={exam.id}
-                className="bg-white rounded-2xl border border-slate-200 hover:border-teal-300 p-5 sm:p-6 flex flex-col justify-between gap-4 shadow-2xs transition-colors"
+                className="bg-white rounded-2xl border border-slate-200 hover:border-teal-300 p-4 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4 shadow-2xs transition-colors"
               >
-                <div className="space-y-3">
+                <div className="space-y-2 sm:space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                     <div className="flex items-center gap-1.5 font-semibold text-slate-700">
                       <span className="font-extrabold text-teal-800">{exam.level}</span>
                       <span>·</span>
-                      <span>{exam.sessionCount} ca thi</span>
+                      <span>{exam.sessionCount} ca</span>
                       <span>·</span>
-                      <span className="tabular-nums">{exam.totalMinutes} phút</span>
+                      <span className="tabular-nums">{exam.totalMinutes}p</span>
                     </div>
 
                     {exam.status === 'draft' && (
-                      <span className="text-[11px] font-bold text-amber-800">Bản nháp Admin</span>
+                      <span className="text-[11px] font-bold text-amber-800">Bản nháp</span>
                     )}
                   </div>
 
                   <div className="space-y-1">
-                    <h2 className="text-lg font-bold text-slate-900 leading-snug">
+                    <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
                       {exam.title}
                     </h2>
                     {exam.subtitle && (
-                      <p className="text-xs text-slate-500 leading-relaxed">
+                      <p className="hidden sm:block text-xs text-slate-500 leading-relaxed line-clamp-2">
                         {exam.subtitle}
                       </p>
                     )}
@@ -418,19 +431,21 @@ export const JlptExamLibraryPage: React.FC = () => {
                   )}
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
-                  <div className="flex items-center gap-2">
+                <div className="pt-3 border-t border-slate-100 grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
                     {offlineMeta && !needsUpdate ? (
                       <>
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                          <CheckCircle2 className="w-4 h-4" />
-                          <span>Đã lưu offline ({formatBytesCompact(offlineMeta.totalBytes)})</span>
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 truncate">
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">
+                            Offline ({formatBytesCompact(offlineMeta.totalBytes)})
+                          </span>
                         </span>
                         <button
                           type="button"
                           onClick={() => handleRemoveOffline(exam.id)}
                           title="Xóa bản offline khỏi máy"
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -440,10 +455,10 @@ export const JlptExamLibraryPage: React.FC = () => {
                         type="button"
                         onClick={() => handleDownloadOffline(exam.id)}
                         disabled={Boolean(dlProgress)}
-                        className="px-3 py-2 rounded-xl border border-slate-200 hover:border-teal-300 bg-slate-50 hover:bg-teal-50 text-slate-700 hover:text-teal-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        className="w-full sm:w-auto justify-center min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 hover:border-teal-300 bg-slate-50 hover:bg-teal-50 text-slate-700 hover:text-teal-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                       >
-                        <Download className="w-3.5 h-3.5" />
-                        <span>{needsUpdate ? 'Cập nhật offline' : 'Tải đề offline'}</span>
+                        <Download className="w-3.5 h-3.5 shrink-0" />
+                        <span>{needsUpdate ? 'Cập nhật' : 'Tải offline'}</span>
                       </button>
                     )}
                   </div>
@@ -451,10 +466,10 @@ export const JlptExamLibraryPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigate(`/luyen-thi/${encodeURIComponent(exam.id)}`)}
-                    className="min-h-[40px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs"
+                    className="w-full sm:w-auto justify-center min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs"
                   >
-                    <Play className="w-4 h-4" />
-                    <span>{draft ? 'Làm tiếp bài' : 'Vào phòng thi'}</span>
+                    <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                    <span>{draft ? 'Làm tiếp' : 'Vào thi'}</span>
                   </button>
                 </div>
               </article>
@@ -465,15 +480,79 @@ export const JlptExamLibraryPage: React.FC = () => {
 
       {/* Attempt History */}
       {attempts.length > 0 && (
-        <section className="bg-white rounded-3xl border border-slate-200 p-6 space-y-4 shadow-xs">
+        <section className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-4 sm:p-6 space-y-3 sm:space-y-4 shadow-xs">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-bold text-slate-900">Lịch sử luyện thi gần đây</h2>
-            <span className="text-xs text-slate-500 tabular-nums">
-              {attempts.length} lượt nộp bài
+            <h2 className="text-base sm:text-lg font-bold text-slate-900">
+              Lịch sử luyện thi
+            </h2>
+            <span className="text-xs text-slate-500 tabular-nums whitespace-nowrap shrink-0">
+              {attempts.length} lượt
             </span>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile: Compact 2-line cards instead of cramped horizontal table */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {attempts.slice(0, 12).map((att) => (
+              <div key={att.id} className="py-3 first:pt-1 last:pb-1 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 text-xs font-semibold text-slate-900 leading-snug">
+                    <span className="text-teal-800 font-extrabold mr-1.5">{att.level}</span>
+                    <span>{att.examTitle}</span>
+                  </div>
+                  <span className="text-xs font-extrabold tabular-nums text-slate-900 whitespace-nowrap shrink-0">
+                    {att.scoring.totalScaledScore}/180đ
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-[11px] text-slate-500 min-w-0">
+                    <span
+                      className={`inline-flex items-center gap-1 font-bold whitespace-nowrap shrink-0 ${
+                        att.scoring.passed ? 'text-emerald-700' : 'text-rose-700'
+                      }`}
+                    >
+                      {att.scoring.passed ? (
+                        <CheckCircle2 className="w-3 h-3 shrink-0" />
+                      ) : (
+                        <AlertCircle className="w-3 h-3 shrink-0" />
+                      )}
+                      <span>{att.scoring.passed ? 'Đạt' : 'Chưa đạt'}</span>
+                    </span>
+                    <span className="text-slate-300">·</span>
+                    <span className="truncate">
+                      {att.runMode === 'real_exam'
+                        ? 'Thi theo ca'
+                        : att.practiceScopeLabel || 'Kỹ năng'}
+                    </span>
+                    <span className="text-slate-300">·</span>
+                    <span className="tabular-nums whitespace-nowrap shrink-0">
+                      {new Date(att.submittedAt).toLocaleDateString('vi-VN', {
+                        day: '2-digit',
+                        month: '2-digit',
+                      })}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigate(
+                        `/luyen-thi/${encodeURIComponent(
+                          att.examId
+                        )}?attemptId=${encodeURIComponent(att.id)}`
+                      )
+                    }
+                    className="min-h-[32px] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    Chữa bài
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop: Full Table */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs sm:text-sm border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 text-xs text-slate-500">
@@ -502,7 +581,7 @@ export const JlptExamLibraryPage: React.FC = () => {
                     </td>
                     <td className="py-3 px-3">
                       <span
-                        className={`inline-flex items-center gap-1 text-xs font-bold ${
+                        className={`inline-flex items-center gap-1 text-xs font-bold whitespace-nowrap ${
                           att.scoring.passed ? 'text-emerald-700' : 'text-rose-700'
                         }`}
                       >
@@ -514,7 +593,7 @@ export const JlptExamLibraryPage: React.FC = () => {
                         <span>{att.scoring.passed ? 'Đạt chuẩn' : 'Chưa đạt'}</span>
                       </span>
                     </td>
-                    <td className="py-3 px-3 text-xs text-slate-500 tabular-nums">
+                    <td className="py-3 px-3 text-xs text-slate-500 tabular-nums whitespace-nowrap">
                       {new Date(att.submittedAt).toLocaleString('vi-VN')}
                     </td>
                     <td className="py-3 pl-3 text-right">
