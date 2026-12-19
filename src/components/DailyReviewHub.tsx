@@ -165,7 +165,7 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
   return (
     <div className="space-y-3">
       {/* Main Full-Width Daily Review Command Card */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 flex flex-col justify-between gap-4">
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
           <div className="space-y-1 min-w-0">
             <div className="flex items-center gap-2">
@@ -194,20 +194,20 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               disabled={totalAllCards === 0}
               onClick={() =>
                 onStartUnifiedReview('__ALL__', 'all', dueBreakdown.total > 0)
               }
-              className="flex-1 sm:flex-none justify-center px-4 py-2.5 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shadow-2xs min-h-[40px]"
+              className="justify-center px-3 sm:px-4 py-2.5 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shadow-2xs min-h-[42px] sm:min-h-[40px]"
             >
               <Play className="w-3.5 h-3.5 fill-current shrink-0" />
               <span className="tabular-nums">
                 {dueBreakdown.total > 0
                   ? `Ôn Kanji (${dueBreakdown.total})`
-                  : `Ôn lại Kanji (${totalAllCards})`}
+                  : `Ôn lại (${totalAllCards})`}
               </span>
             </button>
 
@@ -222,12 +222,12 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
                     navigate('/vocab');
                   }
                 }}
-                className="px-3.5 py-2.5 text-xs font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[40px]"
+                className="justify-center px-3 sm:px-3.5 py-2.5 text-xs font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[42px] sm:min-h-[40px]"
               >
                 <BookOpen className="w-3.5 h-3.5 shrink-0" />
                 <span className="tabular-nums">
                   {vocabDueCount > 0
-                    ? `Ôn Từ vựng (${vocabDueCount})`
+                    ? `Từ vựng (${vocabDueCount})`
                     : `Từ vựng (${vocabCards.length})`}
                 </span>
               </button>
@@ -237,7 +237,7 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
               <button
                 type="button"
                 onClick={onStartInteractiveDrills}
-                className="px-3 py-2.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[40px]"
+                className="justify-center px-3 py-2.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[42px] sm:min-h-[40px]"
                 title="Luyện ghép bộ thủ thành chữ Kanji & nối từ ghép"
               >
                 <Layers3 className="w-3.5 h-3.5 shrink-0" />
@@ -249,7 +249,7 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
               <button
                 type="button"
                 onClick={() => setIsJlptModalOpen(true)}
-                className="px-3 py-2.5 text-xs font-semibold text-slate-700 hover:text-teal-900 bg-slate-50 hover:bg-teal-50/70 border border-slate-200 hover:border-teal-300 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[40px]"
+                className="justify-center px-3 py-2.5 text-xs font-semibold text-slate-700 hover:text-teal-900 bg-slate-50 hover:bg-teal-50/70 border border-slate-200 hover:border-teal-300 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[42px] sm:min-h-[40px]"
                 title="Xem tiến độ ghi nhớ Kanji theo cấp độ JLPT N5 → N1"
               >
                 <GraduationCap className="w-3.5 h-3.5 text-teal-700 shrink-0" />
@@ -261,16 +261,16 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
 
         {/* Quick Per-Folder Due Shortcuts */}
         {foldersWithDue.length > 0 && (
-          <div className="pt-3 border-t border-slate-100 flex items-center gap-2 flex-wrap">
-            <span className="text-[11px] font-semibold text-slate-500 shrink-0">
-              Ôn từng thư mục:
+          <div className="pt-2.5 sm:pt-3 border-t border-slate-100 flex items-center gap-2 flex-nowrap overflow-x-auto sm:flex-wrap pb-0.5 sm:pb-0">
+            <span className="text-[11px] font-semibold text-slate-500 shrink-0 whitespace-nowrap">
+              Thư mục:
             </span>
             {foldersWithDue.map(({ folder, dueCount }) => (
               <button
                 key={folder.id}
                 type="button"
                 onClick={() => onStartUnifiedReview(folder.id, 'all', true)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-slate-700 hover:text-teal-900 bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 rounded-lg transition-colors cursor-pointer max-w-[200px]"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 text-xs font-medium text-slate-700 hover:text-teal-900 bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 rounded-lg transition-colors cursor-pointer max-w-[180px] sm:max-w-[200px] shrink-0 whitespace-nowrap"
                 title={`Ôn riêng thư mục ${folder.name}`}
               >
                 <span className="truncate">{folder.name}</span>

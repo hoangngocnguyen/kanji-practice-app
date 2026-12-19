@@ -128,8 +128,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
     <>
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs print:hidden">
         <div className="w-full px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-3">
-          {/* Left: Mobile Menu Toggle & Brand Logo (min-w-0 so it never collides with Login/Avatar on small phones) */}
-          <div className="flex items-center gap-2 sm:gap-3.5 min-w-0 flex-1 md:flex-initial shrink-0">
+          {/* Left: Mobile Menu Toggle & Brand Logo (min-w-0 flex-1 without shrink-0 so it never collides on small phones) */}
+          <div className="flex items-center gap-2 sm:gap-3.5 min-w-0 flex-1 md:flex-initial md:shrink-0">
             {onOpenMobileMenu && (
               <button
                 type="button"
@@ -222,22 +222,11 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
 
           {/* Right: Mobile Search Toggle / Streak / Bell (Desktop) / Auth / Avatar Dropdown / Settings */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Mobile Handwriting Search Button */}
-            <button
-              type="button"
-              onClick={() => setIsHandwritingOpen(true)}
-              className="md:hidden inline-flex p-2 min-h-[36px] min-w-[36px] items-center justify-center rounded-xl border text-slate-600 bg-slate-100 hover:bg-slate-200 border-slate-200/90 transition-all cursor-pointer active:scale-95 shrink-0"
-              title="Vẽ tay tìm Kanji"
-              aria-label="Vẽ tay tìm Kanji"
-            >
-              <PenLine className="w-4 h-4 shrink-0" />
-            </button>
-
             {/* Mobile Magnifying Glass Search Button */}
             <button
               type="button"
               onClick={() => setIsMobileSearchOpen((prev) => !prev)}
-              className={`md:hidden inline-flex p-2 min-h-[36px] min-w-[36px] items-center justify-center rounded-xl border transition-all cursor-pointer active:scale-95 shrink-0 ${
+              className={`md:hidden inline-flex p-2 min-h-[38px] min-w-[38px] items-center justify-center rounded-xl border transition-all cursor-pointer active:scale-95 shrink-0 ${
                 isMobileSearchOpen || location.pathname === '/search'
                   ? 'bg-teal-700 text-white border-teal-800'
                   : 'text-slate-600 bg-slate-100 hover:bg-slate-200 border-slate-200/90'
@@ -253,7 +242,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
               )}
             </button>
 
-            <HeaderStreakControl />
+            <div className={user ? 'shrink-0' : 'hidden sm:block shrink-0'}>
+              <HeaderStreakControl />
+            </div>
 
             {/* Desktop Notification Bell Popover (hidden on mobile; mobile uses Avatar Menu tab) */}
             {user && supabaseEnabled && (
@@ -323,7 +314,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
               <button
                 type="button"
                 onClick={() => openAuthModal('login')}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[36px] text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200/90 rounded-xl transition-all cursor-pointer shadow-2xs active:scale-95 shrink-0 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[38px] text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200/90 rounded-xl transition-all cursor-pointer shadow-2xs active:scale-95 shrink-0 whitespace-nowrap"
                 title="Đăng nhập hoặc đăng ký tài khoản để đồng bộ Flashcard"
               >
                 <LogIn className="w-3.5 h-3.5 shrink-0" />
@@ -578,7 +569,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
               <button
                 type="button"
                 onClick={() => setIsSettingsOpen(true)}
-                className="inline-flex p-2 min-h-[36px] min-w-[36px] items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-all cursor-pointer shadow-2xs active:scale-95 shrink-0"
+                className="hidden sm:inline-flex p-2 min-h-[36px] min-w-[36px] items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-all cursor-pointer shadow-2xs active:scale-95 shrink-0"
                 title="Cài đặt ứng dụng"
                 aria-label="Cài đặt ứng dụng"
               >
@@ -621,6 +612,18 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                   </button>
                 )}
               </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileSearchOpen(false);
+                  setIsHandwritingOpen(true);
+                }}
+                className="h-10 w-10 inline-flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 hover:bg-teal-50 text-slate-700 hover:text-teal-800 shrink-0 cursor-pointer"
+                title="Vẽ tay tìm Kanji"
+                aria-label="Vẽ tay tìm Kanji"
+              >
+                <PenLine className="w-4 h-4 shrink-0" />
+              </button>
               <button
                 type="submit"
                 className="h-10 px-4 bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold rounded-xl shrink-0 cursor-pointer whitespace-nowrap"

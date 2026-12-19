@@ -22,6 +22,19 @@ import {
   unsubscribeBrowserFromWebPush,
 } from '../services/notificationService';
 import { FRIEND_STREAKS_UPDATED_EVENT } from '../services/friendStreakService';
+import { computeStreakMetrics, loadLocalStudyStats } from '../services/studyStatsService';
+
+function isStaleStreakReminder(item: { type?: string; title?: string }): boolean {
+  const isStreakReminder =
+    item.type === 'streak_danger_reminder' ||
+    /đứt chuỗi|mất chuỗi/i.test(item.title || '');
+  if (!isStreakReminder) return false;
+  try {
+    return computeStreakMetrics(loadLocalStudyStats()).todayReviewed > 0;
+  } catch {
+    return false;
+  }
+}
 
 interface ArrivalBannerState {
   id: string;
@@ -107,7 +120,9 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({
           arrivalShownUserRef.current !== user.id
         ) {
           arrivalShownUserRef.current = user.id;
-          const latestUnread = res.notifications.find((n) => !n.isRead);
+          const latestUnread = res.notifications.find(
+            (n) => !n.isRead && !isStaleStreakReminder(n)
+          );
           if (latestUnread) {
             setBanner({
               id: `arrival-${latestUnread.id}`,
@@ -195,14 +210,16 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({
           });
           if (!newItem.isRead) {
             setUnreadCount((c) => c + 1);
-            setBanner({
-              id: `live-${newItem.id}`,
-              notificationId: newItem.id,
-              title: newItem.title,
-              body: newItem.body || 'Nhấn để mở ngay.',
-              actionUrl: newItem.actionUrl,
-              unreadCount: 1,
-            });
+            if (!isStaleStreakReminder(newItem)) {
+              setBanner({
+                id: `live-${newItem.id}`,
+                notificationId: newItem.id,
+                title: newItem.title,
+                body: newItem.body || 'Nhấn để mở ngay.',
+                actionUrl: newItem.actionUrl,
+                unreadCount: 1,
+              });
+            }
           }
 
           if (

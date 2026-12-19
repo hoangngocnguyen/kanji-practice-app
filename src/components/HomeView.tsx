@@ -305,104 +305,111 @@ export const HomeView: React.FC = () => {
   ];
 
   return (
-    <div className="w-full space-y-8 pb-12">
+    <div className="w-full space-y-5 sm:space-y-8 pb-8 sm:pb-12">
       {/* Today Command Strip */}
-      <section className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <section className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-3 sm:space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
           <div className="space-y-0.5">
-            <div className="text-xs font-bold uppercase tracking-wider text-teal-700">
-              Bảng điều khiển hôm nay
+            <div className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-teal-700">
+              Hôm nay
             </div>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900">
+            <h2 className="text-base sm:text-xl font-bold text-slate-900 leading-snug">
               {profile?.displayName
-                ? `Chào ${profile.displayName}, sẵn sàng ôn tập nhé!`
-                : 'Nhịp học tập & Thẻ cần ôn hôm nay'}
+                ? `Chào ${profile.displayName}, sẵn sàng ôn nhé!`
+                : 'Nhịp học & thẻ cần ôn'}
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
             <Link
               to={primaryReviewPath}
-              className="min-h-[40px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold transition-colors inline-flex items-center gap-2 shadow-xs"
+              className="min-h-[40px] px-3 sm:px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold transition-colors inline-flex items-center justify-center gap-1.5 shadow-xs whitespace-nowrap"
             >
-              <BookOpen className="w-4 h-4" />
-              <span>Ôn ngay hôm nay</span>
+              <BookOpen className="w-4 h-4 shrink-0" />
+              <span>Ôn ngay</span>
               {totalDueCount > 0 && (
-                <span className="tabular-nums px-1.5 py-0.5 rounded-md bg-white/20 text-[11px]">
+                <span className="tabular-nums px-1.5 py-0.5 rounded-md bg-white/20 text-[11px] leading-none">
                   {totalDueCount}
                 </span>
               )}
             </Link>
             <Link
               to="/vocab"
-              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-700 hover:text-teal-800 text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
+              className="min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-700 hover:text-teal-800 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
-              <BookMarked className="w-4 h-4 text-teal-700" />
-              <span>Kho Từ vựng</span>
+              <BookMarked className="w-4 h-4 text-teal-700 shrink-0" />
+              <span>Từ vựng</span>
             </Link>
             <Link
               to="/luyen-thi"
-              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-700 hover:text-teal-800 text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
+              className="min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-700 hover:text-teal-800 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
-              <ClipboardCheck className="w-4 h-4 text-teal-700" />
-              <span>Luyện thi JLPT</span>
+              <ClipboardCheck className="w-4 h-4 text-teal-700 shrink-0" />
+              <span>Thi JLPT</span>
             </Link>
             <Link
               to="/leaderboard"
-              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 text-slate-700 hover:text-amber-900 text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
+              className="min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 text-slate-700 hover:text-amber-900 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
-              <Flame className="w-4 h-4 text-amber-600" />
-              <span>Bảng Streak</span>
+              <Flame className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>Streak</span>
             </Link>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
           {/* 1. Streak & Freeze */}
           <Link
             to="/leaderboard"
-            className="rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-amber-300 p-4 transition-colors space-y-2"
+            className="rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-amber-300 p-3 sm:p-4 transition-colors space-y-1.5 sm:space-y-2 min-w-0"
           >
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-              <span>Chuỗi lửa Streak</span>
+            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-slate-500">
+              <span className="truncate">
+                <span className="sm:hidden">Streak</span>
+                <span className="hidden sm:inline">Chuỗi lửa Streak</span>
+              </span>
               <Flame
-                className={`w-4 h-4 ${
+                className={`w-4 h-4 shrink-0 ${
                   streakMetrics.isStreakActiveToday ? 'text-orange-500' : 'text-amber-500'
                 }`}
               />
             </div>
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-2xl font-extrabold text-slate-900 tabular-nums">
+            <div className="flex items-baseline justify-between gap-1 flex-wrap">
+              <span className="text-lg sm:text-2xl font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
                 {streakMetrics.currentStreak} ngày
               </span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-lg tabular-nums">
-                <Snowflake className="w-3 h-3" />
-                {streakMetrics.streakFreezes} băng
+              <span className="inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-semibold text-sky-700 bg-sky-50 border border-sky-200 px-1.5 sm:px-2 py-0.5 rounded-lg tabular-nums whitespace-nowrap">
+                <Snowflake className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
+                {streakMetrics.streakFreezes}
+                <span className="hidden sm:inline"> băng</span>
               </span>
             </div>
-            <div className="text-[11px] text-slate-500">
+            <div className="text-[10px] sm:text-[11px] text-slate-500 truncate">
               {streakMetrics.isStreakActiveToday
-                ? 'Đã giữ lửa thành công hôm nay'
+                ? 'Đã giữ lửa hôm nay'
                 : streakMetrics.currentStreak > 0
-                ? 'Ôn ít nhất 1 thẻ để giữ chuỗi hôm nay'
-                : 'Bắt đầu học thẻ đầu tiên hôm nay'}
+                ? 'Cần ôn 1 thẻ hôm nay'
+                : 'Bắt đầu ngay hôm nay'}
             </div>
           </Link>
 
           {/* 2. Daily Goal */}
           <Link
             to="/profile"
-            className="rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-teal-300 p-4 transition-colors space-y-2"
+            className="rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-teal-300 p-3 sm:p-4 transition-colors space-y-1.5 sm:space-y-2 min-w-0"
           >
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-              <span>Mục tiêu hôm nay</span>
-              <Target className="w-4 h-4 text-teal-700" />
-            </div>
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-2xl font-extrabold text-slate-900 tabular-nums">
-                {streakMetrics.todayReviewed} / {streakMetrics.dailyGoal}
+            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-slate-500">
+              <span className="truncate">
+                <span className="sm:hidden">Mục tiêu</span>
+                <span className="hidden sm:inline">Mục tiêu hôm nay</span>
               </span>
-              <span className="text-xs font-bold text-teal-700 tabular-nums">
+              <Target className="w-4 h-4 text-teal-700 shrink-0" />
+            </div>
+            <div className="flex items-baseline justify-between gap-1">
+              <span className="text-lg sm:text-2xl font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
+                {streakMetrics.todayReviewed}/{streakMetrics.dailyGoal}
+              </span>
+              <span className="text-[11px] sm:text-xs font-bold text-teal-700 tabular-nums shrink-0">
                 {streakMetrics.goalProgressPercent}%
               </span>
             </div>
@@ -417,51 +424,59 @@ export const HomeView: React.FC = () => {
           {/* 3. Due Cards Combined */}
           <Link
             to={primaryReviewPath}
-            className="rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-teal-300 p-4 transition-colors space-y-2"
+            className="rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-teal-300 p-3 sm:p-4 transition-colors space-y-1.5 sm:space-y-2 min-w-0"
           >
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-              <span>Thẻ đến hạn hôm nay</span>
-              <Layers className="w-4 h-4 text-teal-700" />
-            </div>
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-2xl font-extrabold text-slate-900 tabular-nums">
-                {totalDueCount} thẻ
+            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-slate-500">
+              <span className="truncate">
+                <span className="sm:hidden">Đến hạn</span>
+                <span className="hidden sm:inline">Thẻ đến hạn hôm nay</span>
               </span>
-              <span className="text-[11px] font-semibold text-teal-700">
+              <Layers className="w-4 h-4 text-teal-700 shrink-0" />
+            </div>
+            <div className="flex items-baseline justify-between gap-1">
+              <span className="text-lg sm:text-2xl font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
+                {totalDueCount}
+                <span className="text-xs sm:text-base font-bold text-slate-600 ml-1">thẻ</span>
+              </span>
+              <span className="hidden sm:inline text-[11px] font-semibold text-teal-700 whitespace-nowrap">
                 {totalDueCount > 0 ? 'Sẵn sàng ôn' : 'Đã xong'}
               </span>
             </div>
-            <div className="text-[11px] text-slate-500 tabular-nums">
-              {kanjiDueCount} Kanji &amp; từ ghép · {vocabDueCount} Từ vựng
+            <div className="text-[10px] sm:text-[11px] text-slate-500 tabular-nums truncate">
+              {kanjiDueCount} Kanji · {vocabDueCount} Từ vựng
             </div>
           </Link>
 
           {/* 4. Combined Mistake Bank */}
           <Link
             to={kanjiMistakeCount >= vocabMistakeCount ? '/decks' : '/vocab?mistakes=1'}
-            className={`rounded-2xl border p-4 transition-colors space-y-2 ${
+            className={`rounded-2xl border p-3 sm:p-4 transition-colors space-y-1.5 sm:space-y-2 min-w-0 ${
               totalMistakeCount > 0
                 ? 'border-amber-200 bg-amber-50/60 hover:bg-amber-50 hover:border-amber-300'
                 : 'border-slate-200 bg-slate-50/70 hover:bg-white hover:border-teal-300'
             }`}
           >
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
-              <span>Kho hay sai cần củng cố</span>
+            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-slate-600">
+              <span className="truncate">
+                <span className="sm:hidden">Hay sai</span>
+                <span className="hidden sm:inline">Kho hay sai cần củng cố</span>
+              </span>
               <AlertTriangle
-                className={`w-4 h-4 ${
+                className={`w-4 h-4 shrink-0 ${
                   totalMistakeCount > 0 ? 'text-amber-600' : 'text-slate-400'
                 }`}
               />
             </div>
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-2xl font-extrabold text-slate-900 tabular-nums">
-                {totalMistakeCount} mục
+            <div className="flex items-baseline justify-between gap-1">
+              <span className="text-lg sm:text-2xl font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
+                {totalMistakeCount}
+                <span className="text-xs sm:text-base font-bold text-slate-600 ml-1">mục</span>
               </span>
-              <span className="text-[11px] font-semibold text-amber-800">
+              <span className="hidden sm:inline text-[11px] font-semibold text-amber-800 whitespace-nowrap">
                 {totalMistakeCount > 0 ? 'Ôn lại ngay' : 'Ổn định'}
               </span>
             </div>
-            <div className="text-[11px] text-slate-600 tabular-nums">
+            <div className="text-[10px] sm:text-[11px] text-slate-600 tabular-nums truncate">
               {kanjiMistakeCount} Kanji · {vocabMistakeCount} Từ vựng
             </div>
           </Link>
@@ -469,45 +484,45 @@ export const HomeView: React.FC = () => {
       </section>
 
       {/* Hero Section */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-teal-50/90 via-emerald-50/40 to-white rounded-3xl border border-teal-200/80 p-6 sm:p-10 lg:p-12 text-slate-900 shadow-sm">
+      <div className="relative overflow-hidden bg-gradient-to-br from-teal-50/90 via-emerald-50/40 to-white rounded-2xl sm:rounded-3xl border border-teal-200/80 p-4 sm:p-10 lg:p-12 text-slate-900 shadow-sm">
         <div className="absolute -right-20 -bottom-20 w-96 h-96 bg-teal-200/30 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute right-1/3 top-0 w-64 h-64 bg-emerald-200/20 rounded-full blur-2xl pointer-events-none" />
 
-        <div className="relative z-10 max-w-3xl space-y-5">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-100 border border-teal-300 text-teal-800 text-xs font-bold">
+        <div className="relative z-10 max-w-3xl space-y-3 sm:space-y-5">
+          <div className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-100 border border-teal-300 text-teal-800 text-xs font-bold">
             <span>Nền tảng học tiếng Nhật &amp; Luyện viết Kanji toàn diện</span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 leading-tight">
+          <h1 className="text-xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 leading-tight">
             Chinh phục Chữ Hán &amp; Từ vựng tiếng Nhật thông minh
           </h1>
 
-          <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-            Luyện viết chuẩn thứ tự nét có chấm điểm AI, ghi nhớ vĩnh viễn với Flashcard SRS, thách đấu trực tuyến và duy trì chuỗi lửa học tập cùng bạn bè.
+          <p className="text-slate-600 text-xs sm:text-base leading-relaxed">
+            Luyện viết chuẩn thứ tự nét có chấm điểm AI, ghi nhớ vĩnh viễn với Flashcard SRS và duy trì chuỗi lửa học tập cùng bạn bè.
           </p>
 
-          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 pt-1 sm:pt-2">
             <Link
               to="/kanji"
-              className="w-full sm:w-auto justify-center px-5 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold shadow-md shadow-teal-700/20 transition-all flex items-center gap-2 cursor-pointer"
+              className="flex-1 sm:flex-none justify-center min-h-[40px] px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold shadow-md shadow-teal-700/20 transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <PenTool className="w-4 h-4" />
-              <span>Bắt đầu luyện viết</span>
+              <PenTool className="w-4 h-4 shrink-0" />
+              <span>Luyện viết</span>
             </Link>
 
             <Link
               to="/decks"
-              className="w-full sm:w-auto justify-center px-5 py-3 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-800 text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer shadow-2xs"
+              className="flex-1 sm:flex-none justify-center min-h-[40px] px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-800 text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs whitespace-nowrap"
             >
-              <BookOpen className="w-4 h-4 text-teal-700" />
-              <span>Thư mục bài học SRS</span>
+              <BookOpen className="w-4 h-4 text-teal-700 shrink-0" />
+              <span>Thư mục SRS</span>
             </Link>
 
             <Link
               to="/vocab"
-              className="w-full sm:w-auto justify-center px-5 py-3 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-800 text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer shadow-2xs"
+              className="hidden sm:flex justify-center px-5 py-3 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-800 text-sm font-semibold transition-all items-center gap-2 cursor-pointer shadow-2xs whitespace-nowrap"
             >
-              <BookMarked className="w-4 h-4 text-teal-700" />
+              <BookMarked className="w-4 h-4 text-teal-700 shrink-0" />
               <span>Kho từ vựng &amp; Cloze</span>
             </Link>
 
@@ -533,48 +548,48 @@ export const HomeView: React.FC = () => {
       )}
 
       {/* Quick Navigation Menu Grid */}
-      <div className="space-y-4">
+      <div className="space-y-3 sm:space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+            <h2 className="text-base sm:text-xl font-bold text-slate-900 tracking-tight">
               Khám phá chức năng chính
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500">
+            <p className="hidden sm:block text-sm text-slate-500">
               Điều hướng nhanh đến các công cụ học tập chuyên sâu
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
           {featureCards.map((card, idx) => {
             const Icon = card.icon;
             return (
               <Link
                 key={idx}
                 to={card.path}
-                className="group bg-white rounded-2xl border border-slate-200/90 hover:border-teal-300 p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between cursor-pointer space-y-4"
+                className="group bg-white rounded-2xl border border-slate-200/90 hover:border-teal-300 p-3 sm:p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between cursor-pointer space-y-2.5 sm:space-y-4 min-w-0"
               >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${card.color} text-white flex items-center justify-center shadow-md group-hover:scale-105 transition-transform`}>
-                      <Icon className="w-5 h-5" />
+                <div className="space-y-2 sm:space-y-3">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <div className={`w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br ${card.color} text-white flex items-center justify-center shadow-sm sm:shadow-md group-hover:scale-105 transition-transform shrink-0`}>
+                      <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
                     </div>
-                    <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border ${card.bgLight}`}>
+                    <span className={`hidden sm:inline-flex text-[11px] font-semibold px-2.5 py-1 rounded-full border ${card.bgLight} whitespace-nowrap`}>
                       {card.badge}
                     </span>
                   </div>
 
                   <div className="space-y-1">
-                    <h3 className="text-base font-bold text-slate-900 group-hover:text-teal-700 transition-colors">
+                    <h3 className="text-xs sm:text-base font-bold text-slate-900 group-hover:text-teal-700 transition-colors leading-snug line-clamp-2 sm:line-clamp-none">
                       {card.title}
                     </h3>
-                    <p className="text-xs text-slate-500 leading-relaxed">
+                    <p className="text-[11px] sm:text-xs text-slate-500 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
                       {card.desc}
                     </p>
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-teal-700 group-hover:translate-x-1 transition-transform">
+                <div className="hidden sm:flex pt-3 border-t border-slate-100 items-center justify-between text-xs font-semibold text-teal-700 group-hover:translate-x-1 transition-transform">
                   <span>Trải nghiệm ngay</span>
                   <ArrowRight className="w-4 h-4" />
                 </div>

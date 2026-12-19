@@ -7,6 +7,7 @@ import {
   ChevronRight,
   ChevronDown,
   MoreVertical,
+  MoreHorizontal,
   Pencil,
   Trash2,
   Download,
@@ -148,6 +149,8 @@ export const DecksView: React.FC = () => {
   const [deleteTarget, setDeleteTarget] = useState<StudyFolder | null>(null);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isCloudOpen, setIsCloudOpen] = useState(false);
+  const [isUtilityMenuOpen, setIsUtilityMenuOpen] = useState(false);
+  const utilityMenuRef = useRef<HTMLDivElement | null>(null);
 
   const showToast = useCallback((type: 'success' | 'error', message: string) => {
     setActionToast({ type, message });
@@ -196,6 +199,9 @@ export const DecksView: React.FC = () => {
       }
       if (contextMenuRef.current && !contextMenuRef.current.contains(target)) {
         setContextMenu(null);
+      }
+      if (utilityMenuRef.current && !utilityMenuRef.current.contains(target)) {
+        setIsUtilityMenuOpen(false);
       }
     };
     const handleViewportChange = () => {
@@ -897,20 +903,21 @@ export const DecksView: React.FC = () => {
   const showRootDropZone = Boolean(draggingFolder && draggingFolder.parentId !== null);
 
   return (
-    <div className="w-full space-y-5">
+    <div className="w-full space-y-4 sm:space-y-5">
       {/* Top Workspace Header & Utility Toolbar */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 space-y-4">
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 space-y-3 sm:space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="min-w-0 flex-1 space-y-1">
+          <div className="min-w-0 flex-1 space-y-0.5 sm:space-y-1">
             <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
               Thư mục bài học Kanji
             </h1>
             <p className="text-xs sm:text-[13px] text-slate-500 leading-relaxed">
-              Quản lý thư mục trực quan như Google Drive · Chọn để thao tác hoặc mở bài học SRS
+              Quản lý thư mục &amp; mở bài học SRS
+              <span className="hidden sm:inline"> · Kéo thả trực quan như Google Drive</span>
             </p>
           </div>
 
-          <div className="shrink-0 flex items-center">
+          <div className="shrink-0 flex items-center gap-2">
             <button
               type="button"
               onClick={() =>
@@ -921,15 +928,111 @@ export const DecksView: React.FC = () => {
                   folder: null,
                 })
               }
-              className="w-full sm:w-auto justify-center px-4 py-2.5 sm:py-2 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-2xs"
+              className="flex-1 sm:flex-none justify-center px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-2xs"
             >
               <FolderPlus className="w-4 h-4 shrink-0" />
               <span>Thư mục mới</span>
             </button>
+
+            {/* Mobile Overflow Menu for Cloud & JSON actions */}
+            <div className="relative sm:hidden shrink-0" ref={utilityMenuRef}>
+              <button
+                type="button"
+                onClick={() => setIsUtilityMenuOpen((prev) => !prev)}
+                className="w-[42px] h-[42px] rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 flex items-center justify-center cursor-pointer transition-colors"
+                aria-label="Thao tác khác"
+                aria-expanded={isUtilityMenuOpen}
+                aria-haspopup="menu"
+              >
+                <MoreHorizontal className="w-5 h-5" />
+              </button>
+
+              {isUtilityMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full mt-2 w-56 bg-white rounded-2xl border border-slate-200 shadow-xl py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={isSyncing}
+                    onClick={() => {
+                      setIsUtilityMenuOpen(false);
+                      triggerAnkiSync();
+                    }}
+                    className="w-full px-3.5 py-2.5 min-h-[44px] text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <Cloud
+                      className={`w-4 h-4 shrink-0 ${
+                        isSyncing
+                          ? 'animate-spin text-teal-700'
+                          : cloudUser
+                          ? 'text-teal-700'
+                          : 'text-slate-400'
+                      }`}
+                    />
+                    <span className="truncate tabular-nums">
+                      {isSyncing
+                        ? 'Đang đồng bộ...'
+                        : cloudUser && hasUnsyncedChanges
+                        ? 'Chờ đồng bộ Cloud*'
+                        : cloudUser && syncStatus === 'error'
+                        ? 'Thử đồng bộ lại'
+                        : cloudUser && lastSyncedVersion > 0
+                        ? `Đã đồng bộ · v${lastSyncedVersion}`
+                        : 'Đồng bộ Cloud'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={isSyncing}
+                    onClick={() => {
+                      setIsUtilityMenuOpen(false);
+                      openCloudInspector();
+                    }}
+                    className="w-full px-3.5 py-2.5 min-h-[44px] text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <Eye className="w-4 h-4 text-teal-700 shrink-0" />
+                    <span>Xem Cloud</span>
+                  </button>
+
+                  <div className="my-1 border-t border-slate-100" />
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsUtilityMenuOpen(false);
+                      setIsImportOpen(true);
+                    }}
+                    className="w-full px-3.5 py-2.5 min-h-[44px] text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <Upload className="w-4 h-4 text-teal-700 shrink-0" />
+                    <span>Nhập JSON</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={folders.length === 0}
+                    onClick={() => {
+                      setIsUtilityMenuOpen(false);
+                      handleExportAllFolders();
+                    }}
+                    className="w-full px-3.5 py-2.5 min-h-[44px] text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-45 flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <Download className="w-4 h-4 text-slate-500 shrink-0" />
+                    <span>Xuất toàn bộ</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
-        <div className="pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div className="hidden sm:flex pt-3.5 border-t border-slate-100 flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
