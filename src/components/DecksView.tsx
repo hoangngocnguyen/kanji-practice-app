@@ -918,6 +918,44 @@ export const DecksView: React.FC = () => {
           </div>
 
           <div className="shrink-0 flex items-center gap-2">
+            {/* Mobile Cloud Sync Button (leftmost priority action) */}
+            <button
+              type="button"
+              disabled={isSyncing}
+              onClick={() => triggerAnkiSync()}
+              className={`sm:hidden flex-1 min-w-0 justify-center px-3 py-2.5 min-h-[42px] text-xs font-bold border rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60 ${
+                cloudUser
+                  ? 'text-teal-800 bg-teal-50/90 hover:bg-teal-100 border-teal-200'
+                  : 'text-slate-700 bg-slate-50 hover:bg-slate-100 border-slate-200'
+              }`}
+              title={
+                cloudUser
+                  ? 'Kiểm tra và đồng bộ bộ thẻ Flashcard lên Cloud'
+                  : 'Đăng nhập để đồng bộ bộ thẻ Flashcard lên Cloud'
+              }
+            >
+              <Cloud
+                className={`w-4 h-4 shrink-0 ${
+                  isSyncing
+                    ? 'animate-spin text-teal-700'
+                    : cloudUser
+                    ? 'text-teal-700'
+                    : 'text-slate-400'
+                }`}
+              />
+              <span className="truncate tabular-nums">
+                {isSyncing
+                  ? 'Đang sync...'
+                  : cloudUser && hasUnsyncedChanges
+                  ? 'Đồng bộ*'
+                  : cloudUser && syncStatus === 'error'
+                  ? 'Thử lại'
+                  : cloudUser && lastSyncedVersion > 0
+                  ? `Đồng bộ · v${lastSyncedVersion}`
+                  : 'Đồng bộ'}
+              </span>
+            </button>
+
             <button
               type="button"
               onClick={() =>
@@ -928,13 +966,13 @@ export const DecksView: React.FC = () => {
                   folder: null,
                 })
               }
-              className="flex-1 sm:flex-none justify-center px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-2xs"
+              className="flex-1 sm:flex-none min-w-0 justify-center px-3 sm:px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-2xs"
             >
               <FolderPlus className="w-4 h-4 shrink-0" />
-              <span>Thư mục mới</span>
+              <span className="truncate">Thư mục mới</span>
             </button>
 
-            {/* Mobile Overflow Menu for Cloud & JSON actions */}
+            {/* Mobile Overflow Menu for Cloud inspect & JSON actions */}
             <div className="relative sm:hidden shrink-0" ref={utilityMenuRef}>
               <button
                 type="button"
@@ -950,40 +988,8 @@ export const DecksView: React.FC = () => {
               {isUtilityMenuOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 top-full mt-2 w-56 bg-white rounded-2xl border border-slate-200 shadow-xl py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100"
+                  className="absolute right-0 top-full mt-2 w-52 bg-white rounded-2xl border border-slate-200 shadow-xl py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100"
                 >
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={isSyncing}
-                    onClick={() => {
-                      setIsUtilityMenuOpen(false);
-                      triggerAnkiSync();
-                    }}
-                    className="w-full px-3.5 py-2.5 min-h-[44px] text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 flex items-center gap-2.5 cursor-pointer"
-                  >
-                    <Cloud
-                      className={`w-4 h-4 shrink-0 ${
-                        isSyncing
-                          ? 'animate-spin text-teal-700'
-                          : cloudUser
-                          ? 'text-teal-700'
-                          : 'text-slate-400'
-                      }`}
-                    />
-                    <span className="truncate tabular-nums">
-                      {isSyncing
-                        ? 'Đang đồng bộ...'
-                        : cloudUser && hasUnsyncedChanges
-                        ? 'Chờ đồng bộ Cloud*'
-                        : cloudUser && syncStatus === 'error'
-                        ? 'Thử đồng bộ lại'
-                        : cloudUser && lastSyncedVersion > 0
-                        ? `Đã đồng bộ · v${lastSyncedVersion}`
-                        : 'Đồng bộ Cloud'}
-                    </span>
-                  </button>
-
                   <button
                     type="button"
                     role="menuitem"
