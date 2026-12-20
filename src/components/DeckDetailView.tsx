@@ -7,11 +7,13 @@ import { ReviewFilterMode } from '../types/deck';
 import { FolderKanjiTable } from './FolderKanjiTable';
 import { FlashcardSrsSession } from './FlashcardSrsSession';
 import { SupabaseCloudModal } from './DeckModals';
+import { useLocale } from '../context/LocaleContext';
 
 export const DeckDetailView: React.FC = () => {
   const { folderId } = useParams<{ folderId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { isEn, toLocalePath } = useLocale();
 
   const {
     folders,
@@ -100,17 +102,21 @@ export const DeckDetailView: React.FC = () => {
       <div className="max-w-xl mx-auto bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-10 text-center space-y-4">
         <Folder className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto" />
         <div className="space-y-1">
-          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Không tìm thấy thư mục</h2>
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+            {isEn ? 'Folder not found' : 'Không tìm thấy thư mục'}
+          </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Thư mục này có thể đã bị xóa hoặc đường dẫn không hợp lệ.
+            {isEn
+              ? 'This folder may have been deleted or the URL is invalid.'
+              : 'Thư mục này có thể đã bị xóa hoặc đường dẫn không hợp lệ.'}
           </p>
         </div>
         <Link
-          to="/decks"
+          to={toLocalePath('/decks')}
           className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Quay lại danh sách thư mục</span>
+          <span>{isEn ? 'Back to decks' : 'Quay lại danh sách thư mục'}</span>
         </Link>
       </div>
     );
@@ -120,11 +126,11 @@ export const DeckDetailView: React.FC = () => {
     <div className="w-full space-y-4">
       <div className="flex items-center justify-between">
         <Link
-          to="/decks"
+          to={toLocalePath('/decks')}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Quay lại danh sách thư mục</span>
+          <span>{isEn ? 'Back to decks' : 'Quay lại danh sách thư mục'}</span>
         </Link>
       </div>
 
@@ -134,11 +140,12 @@ export const DeckDetailView: React.FC = () => {
         }
         onExportFolder={handleExportFolder}
         onOpenShareModal={(id) =>
-          requireAuthOrGuard('Chia sẻ bộ bài học công khai', () =>
-            setShareModalFolderId(id)
+          requireAuthOrGuard(
+            isEn ? 'Share deck publicly' : 'Chia sẻ bộ bài học công khai',
+            () => setShareModalFolderId(id)
           )
         }
-        onSelectFolder={(id) => navigate(`/decks/${id}`)}
+        onSelectFolder={(id) => navigate(toLocalePath(`/decks/${id}`))}
         initialSearchQuery={searchParams.get('q') || ''}
       />
 

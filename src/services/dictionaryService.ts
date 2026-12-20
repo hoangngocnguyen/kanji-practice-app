@@ -37,6 +37,7 @@ export interface DictionaryWordEntry {
   isCommon: boolean;
   source: 'local' | 'jisho' | 'hybrid';
   meaningsVi: string[];
+  meaningsEn?: string[];
   sensesEn: DictionarySenseGroup[];
   partsOfSpeech: string[];
   examples: DictionaryExampleItem[];
@@ -51,6 +52,7 @@ export interface IndexedLocalWord {
   hvNorm: string;
   romajiCompact: string;
   viNormList: string[];
+  enLowerList: string[];
   isFallbackKanjiEntry: boolean;
 }
 
@@ -311,6 +313,7 @@ export async function loadLocalDictionaryCorpus(): Promise<LocalDictionaryCorpus
         isCommon: doc.level !== 'EXT',
         source: 'local',
         meaningsVi: viMeanings,
+        meaningsEn: doc.meaningsEn || [],
         sensesEn: [],
         partsOfSpeech: [],
         examples: [],
@@ -326,6 +329,7 @@ export async function loadLocalDictionaryCorpus(): Promise<LocalDictionaryCorpus
       hvNorm: normalizeVietnameseText(entry.hanViet || ''),
       romajiCompact: (entry.romaji || '').toLowerCase().replace(/\s+/g, ''),
       viNormList: entry.meaningsVi.map((m) => normalizeVietnameseText(m)).filter(Boolean),
+      enLowerList: (entry.meaningsEn || []).map((m) => m.toLowerCase()).filter(Boolean),
       isFallbackKanjiEntry: entry.id.startsWith('kanji-word:'),
     }));
 
@@ -416,6 +420,15 @@ export function searchLocalWords(
             score = Math.max(score, 580);
           } else if (viNorm.includes(qNorm)) {
             score = Math.max(score, 440);
+          }
+        }
+        for (const enM of item.enLowerList) {
+          if (enM === qLower) {
+            score = Math.max(score, 800);
+          } else if (hasTokenBoundary(enM, qLower)) {
+            score = Math.max(score, 620);
+          } else if (qLower.length >= 3 && enM.startsWith(qLower)) {
+            score = Math.max(score, 460);
           }
         }
       }

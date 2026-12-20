@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertCircle,
   Check,
   ChevronDown,
   ChevronUp,
@@ -11,12 +12,19 @@ import {
   RotateCcw,
   ThumbsUp,
   UserCheck,
+  Wand2,
 } from 'lucide-react';
 import { KanjiDecomposition } from '../types/radical';
 import { useAuth } from '../context/AuthContext';
+import { useLocale } from '../context/LocaleContext';
+import { getRadicalDisplayName } from '../data/radicalsEn';
+import { getEnglishMeaningsSync } from '../services/kanjiEnService';
 import {
   CloudMnemonicItem,
   fetchMnemonicBundle,
+  GeneratedAiMnemonic,
+  generateAiMnemonic,
+  getCachedAiMnemonic,
   MnemonicBundle,
   resolvePriorityMnemonic,
   savePersonalMnemonic,
@@ -31,20 +39,21 @@ interface MnemonicStoryCardProps {
 }
 
 /**
- * Safely highlights constituent radical characters & Han-Viet keywords using React elements
+ * Safely highlights constituent radical characters & keywords using React elements
  * (never raw HTML injection).
  */
 function renderHighlightedStory(
   text: string,
-  decomposition: KanjiDecomposition
+  decomposition: KanjiDecomposition,
+  isEn: boolean
 ): React.ReactNode {
   const tokens = Array.from(
     new Set(
       [
         ...decomposition.components.map((c) => c.radical),
         ...decomposition.components.map((c) => c.variant || ''),
-        ...decomposition.components.map((c) => c.hanViet),
-        decomposition.hanViet,
+        ...(isEn ? [] : decomposition.components.map((c) => c.hanViet)),
+        ...(isEn ? [] : [decomposition.hanViet]),
       ]
         .map((t) => (t || '').trim())
         .filter((t) => t.length >= 1)
@@ -78,13 +87,19 @@ function renderHighlightedStory(
 
 export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
   decomposition,
+  meaning,
 }) => {
   const { user, requireAuthOrGuard } = useAuth();
+  const { isEn, locale, t } = useLocale();
 
   const [bundle, setBundle] = useState<MnemonicBundle | null>(null);
   const [isLoadingBundle, setIsLoadingBundle] = useState<boolean>(true);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [votingId, setVotingId] = useState<string | null>(null);
+
+  const [aiMnemonic, setAiMnemonic] = useState<GeneratedAiMnemonic | null>(null);
+  const [isGeneratingAi, setIsGeneratingAi] = useState<boolean>(false);
+  const [aiError, setAiError] = useState<string | null>(null);
 
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [tempStory, setTempStory] = useState<string>('');
@@ -97,10 +112,24 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
   } | null>(null);
 
   useEffect(() => {
+    setAiMnemonic(getCachedAiMnemonic(decomposition.kanji, locale));
+    setAiError(null);
+  }, [decomposition.kanji, locale]);
+
+  useEffect(() => {
     let active = true;
     setIsLoadingBundle(true);
     setIsEditing(false);
     setStatusMessage(null);
+
+    if (isEn) {
+      // Do not display Vietnamese static/community stories in English mode
+      setBundle(null);
+      setIsLoadingBundle(false);
+      return () => {
+        active = false;
+      };
+    }
 
     fetchMnemonicBundle(decomposition.kanji)
       .then((res) => {
@@ -114,25 +143,65 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
     return () => {
       active = false;
     };
-  }, [decomposition.kanji, user?.id]);
+  }, [decomposition.kanji, user?.id, isEn]);
 
-  const resolved = useMemo(
-    () =>
-      resolvePriorityMnemonic(
-        bundle,
-        decomposition.kanji,
-        decomposition.mnemonicStory
-      ),
-    [bundle, decomposition.kanji, decomposition.mnemonicStory]
-  );
+  const resolved = useMemo(() => {
+    if (isEn) {
+      return {
+        story: aiMnemonic?.story || '',
+        sourceType: aiMnemonic ? ('static' as const) : ('fallback' as const),
+      };
+    }
+    return resolvePriorityMnemonic(
+      bundle,
+      decomposition.kanji,
+      decomposition.mnemonicStory
+    );
+  }, [isEn, aiMnemonic, bundle, decomposition.kanji, decomposition.mnemonicStory]);
 
   const activeCloudStory = useMemo(() => {
-    if (!resolved.activeCloudId || !bundle) return null;
+    if (isEn || !resolved.activeCloudId || !bundle) return null;
     return (
       bundle.communityStories.find((s) => s.id === resolved.activeCloudId) ||
       null
     );
-  }, [bundle, resolved.activeCloudId]);
+  }, [isEn, bundle, resolved.activeCloudId]);
+
+  const handleGenerateAiMnemonic = async () => {
+    setIsGeneratingAi(true);
+    setAiError(null);
+    try {
+      const enList = getEnglishMeaningsSync(decomposition.kanji);
+      const meanings =
+        enList.length > 0
+          ? enList
+          : meaning
+            ? meaning.split(/[,;·]/).map((s) => s.trim()).filter(Boolean)
+            : [];
+      const radicals = decomposition.components.map((c) => {
+        const enName = getRadicalDisplayName(c, 'en');
+        return enName ? `${c.radical} (${enName})` : c.radical;
+      });
+      const result = await generateAiMnemonic({
+        kanji: decomposition.kanji,
+        lang: locale,
+        meanings,
+        radicals,
+      });
+      setAiMnemonic(result);
+    } catch (err: unknown) {
+      setAiError(
+        formatUserError(
+          err,
+          isEn
+            ? 'Could not generate AI mnemonic right now. Please try again.'
+            : 'Không thể tạo mẹo nhớ AI lúc này. Vui lòng thử lại.'
+        )
+      );
+    } finally {
+      setIsGeneratingAi(false);
+    }
+  };
 
   const handleStartEdit = () => {
     setTempStory(resolved.story);
@@ -141,8 +210,8 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
     setIsEditing(true);
   };
 
-  const handleInsertRadical = (radical: string, hv: string) => {
-    const snippet = hv ? `${radical} (${hv})` : radical;
+  const handleInsertRadical = (radical: string, label: string) => {
+    const snippet = label ? `${radical} (${label})` : radical;
     setTempStory((prev) => {
       const trimmed = prev.trimEnd();
       return trimmed ? `${trimmed} ${snippet}` : snippet;
@@ -154,15 +223,20 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
     if (clean.length < 5) {
       setStatusMessage({
         type: 'error',
-        text: 'Mẹo nhớ cần tối thiểu 5 ký tự để dễ ghi nhớ.',
+        text: isEn
+          ? 'Please enter at least 5 characters for your mnemonic.'
+          : 'Mẹo nhớ cần tối thiểu 5 ký tự để dễ ghi nhớ.',
       });
       return;
     }
 
     if (shareToCommunity && !user) {
-      requireAuthOrGuard('chia sẻ mẹo nhớ lên cộng đồng', () => {
-        setShareToCommunity(true);
-      });
+      requireAuthOrGuard(
+        isEn ? 'share a mnemonic with the community' : 'chia sẻ mẹo nhớ lên cộng đồng',
+        () => {
+          setShareToCommunity(true);
+        }
+      );
       return;
     }
 
@@ -177,7 +251,9 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
         if (clean.length < 10) {
           setStatusMessage({
             type: 'error',
-            text: 'Đã lưu bản riêng, nhưng để chia sẻ cộng đồng cần tối thiểu 10 ký tự.',
+            text: isEn
+              ? 'Saved privately, but community sharing needs at least 10 characters.'
+              : 'Đã lưu bản riêng, nhưng để chia sẻ cộng đồng cần tối thiểu 10 ký tự.',
           });
         } else {
           await shareCommunityMnemonic(decomposition.kanji, clean);
@@ -185,30 +261,43 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
         }
       }
 
-      const refreshed = await fetchMnemonicBundle(decomposition.kanji, {
-        bypassCache: true,
-      });
-      setBundle(refreshed);
+      if (!isEn) {
+        const refreshed = await fetchMnemonicBundle(decomposition.kanji, {
+          bypassCache: true,
+        });
+        setBundle(refreshed);
+      }
       setIsEditing(false);
 
       if (sharedOk) {
         setStatusMessage({
           type: 'success',
-          text: 'Đã lưu mẹo riêng và chia sẻ lên kho cộng đồng.',
+          text: isEn
+            ? 'Saved and shared with the community.'
+            : 'Đã lưu mẹo riêng và chia sẻ lên kho cộng đồng.',
         });
         setShowVariants(true);
       } else if (!shareToCommunity || clean.length >= 10) {
         setStatusMessage({
           type: 'success',
           text: personalRes.cloudSaved
-            ? 'Đã lưu mẹo riêng và đồng bộ lên tài khoản.'
-            : 'Đã áp dụng ngay cho riêng bạn trên thiết bị này.',
+            ? isEn
+              ? 'Saved to your account.'
+              : 'Đã lưu mẹo riêng và đồng bộ lên tài khoản.'
+            : isEn
+              ? 'Saved locally on this device.'
+              : 'Đã áp dụng ngay cho riêng bạn trên thiết bị này.',
         });
       }
     } catch (err: unknown) {
       setStatusMessage({
         type: 'error',
-        text: formatUserError(err, 'Không thể lưu mẹo nhớ lúc này. Vui lòng thử lại.'),
+        text: formatUserError(
+          err,
+          isEn
+            ? 'Unable to save your mnemonic right now.'
+            : 'Không thể lưu mẹo nhớ lúc này. Vui lòng thử lại.'
+        ),
       });
     } finally {
       setIsSaving(false);
@@ -220,19 +309,26 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
     setStatusMessage(null);
     try {
       await savePersonalMnemonic(decomposition.kanji, null);
-      const refreshed = await fetchMnemonicBundle(decomposition.kanji, {
-        bypassCache: true,
-      });
-      setBundle(refreshed);
+      if (!isEn) {
+        const refreshed = await fetchMnemonicBundle(decomposition.kanji, {
+          bypassCache: true,
+        });
+        setBundle(refreshed);
+      }
       setIsEditing(false);
       setStatusMessage({
         type: 'info',
-        text: 'Đã khôi phục về câu chuyện chung mặc định.',
+        text: isEn
+          ? 'Restored default mnemonic.'
+          : 'Đã khôi phục về câu chuyện chung mặc định.',
       });
     } catch (err: unknown) {
       setStatusMessage({
         type: 'error',
-        text: formatUserError(err, 'Không thể khôi phục mặc định lúc này.'),
+        text: formatUserError(
+          err,
+          isEn ? 'Unable to reset right now.' : 'Không thể khôi phục mặc định lúc này.'
+        ),
       });
     } finally {
       setIsSaving(false);
@@ -241,7 +337,10 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
 
   const handleVote = async (item: CloudMnemonicItem) => {
     if (!user) {
-      requireAuthOrGuard('bình chọn mẹo nhớ hay', () => {});
+      requireAuthOrGuard(
+        isEn ? 'vote on community mnemonics' : 'bình chọn mẹo nhớ hay',
+        () => {}
+      );
       return;
     }
 
@@ -267,7 +366,12 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
     } catch (err: unknown) {
       setStatusMessage({
         type: 'error',
-        text: formatUserError(err, 'Không thể cập nhật lượt bình chọn lúc này.'),
+        text: formatUserError(
+          err,
+          isEn
+            ? 'Unable to update vote right now.'
+            : 'Không thể cập nhật lượt bình chọn lúc này.'
+        ),
       });
     } finally {
       setVotingId(null);
@@ -285,12 +389,15 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
       setBundle(refreshed);
       setStatusMessage({
         type: 'success',
-        text: 'Đã đặt làm mẹo nhớ riêng của bạn.',
+        text: isEn ? 'Set as your custom note.' : 'Đã đặt làm mẹo nhớ riêng của bạn.',
       });
     } catch (err: unknown) {
       setStatusMessage({
         type: 'error',
-        text: formatUserError(err, 'Không thể lưu mẹo nhớ lúc này.'),
+        text: formatUserError(
+          err,
+          isEn ? 'Unable to save note.' : 'Không thể lưu mẹo nhớ lúc này.'
+        ),
       });
     } finally {
       setIsSaving(false);
@@ -298,6 +405,11 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
   };
 
   const sourceMetaParts = useMemo(() => {
+    if (isEn) {
+      return aiMnemonic
+        ? ['AI-generated mnemonic', 'Cached on this device']
+        : ['Visual story linking radicals & meaning'];
+    }
     switch (resolved.sourceType) {
       case 'personal':
         return [
@@ -315,11 +427,11 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
       default:
         return ['Ghép bộ cơ bản', 'Bạn có thể sửa và chia sẻ mẹo riêng'];
     }
-  }, [resolved, user]);
+  }, [isEn, aiMnemonic, resolved, user]);
 
-  const variantItems = bundle?.communityStories || [];
+  const variantItems = isEn ? [] : bundle?.communityStories || [];
   const hasStaticExtra = Boolean(
-    bundle?.staticStory && bundle.staticStory !== resolved.story
+    !isEn && bundle?.staticStory && bundle.staticStory !== resolved.story
   );
   const totalAlternativeCount =
     variantItems.filter((item) => item.id !== resolved.activeCloudId).length +
@@ -337,10 +449,10 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
           </div>
           <div className="min-w-0">
             <h4 className="text-sm font-extrabold text-amber-950 dark:text-amber-100 leading-snug">
-              Mẹo nhớ chữ {decomposition.kanji}
-              {decomposition.hanViet ? ` (${decomposition.hanViet})` : ''}
+              {isEn
+                ? `Mnemonic for ${decomposition.kanji}`
+                : `Mẹo nhớ chữ ${decomposition.kanji}${decomposition.hanViet ? ` (${decomposition.hanViet})` : ''}`}
             </h4>
-            {/* Zero-pill unboxed metadata with middle-dot separators */}
             <p className="text-xs text-amber-800/85 dark:text-amber-300 font-medium mt-0.5 flex flex-wrap items-center gap-1.5">
               {sourceMetaParts.map((part, i) => (
                 <React.Fragment key={i}>
@@ -354,7 +466,29 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
 
         {/* Action Controls */}
         <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-          {!isEditing ? (
+          {!isEditing && isEn && (
+            <button
+              type="button"
+              onClick={handleGenerateAiMnemonic}
+              disabled={isGeneratingAi}
+              className="px-3 py-1.5 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs disabled:opacity-60"
+            >
+              {isGeneratingAi ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Wand2 className="w-3.5 h-3.5" />
+              )}
+              <span>
+                {isGeneratingAi
+                  ? t('kanji.mnemonicAiGenerating')
+                  : aiMnemonic
+                    ? 'Regenerate AI mnemonic'
+                    : t('kanji.mnemonicAiGenerate')}
+              </span>
+            </button>
+          )}
+
+          {!isEditing && !isEn && (
             <button
               type="button"
               onClick={handleStartEdit}
@@ -364,7 +498,9 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
               <Edit3 className="w-3.5 h-3.5" />
               <span>Sửa mẹo nhớ</span>
             </button>
-          ) : (
+          )}
+
+          {isEditing && (
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
@@ -377,7 +513,7 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
                 ) : (
                   <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                 )}
-                <span>Lưu cho tôi</span>
+                <span>{t('common.save')}</span>
               </button>
 
               {resolved.sourceType === 'personal' && (
@@ -386,7 +522,7 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
                   onClick={handleResetPersonal}
                   disabled={isSaving}
                   className="p-1.5 text-xs text-amber-800 dark:text-amber-300 hover:text-amber-950 bg-amber-100 dark:bg-amber-900/45 hover:bg-amber-200 border border-amber-300 dark:border-amber-700/80 rounded-xl transition-colors cursor-pointer disabled:opacity-60"
-                  title="Xóa bản cá nhân & quay về mẹo chung"
+                  title={isEn ? 'Reset to default' : 'Xóa bản cá nhân & quay về mẹo chung'}
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
@@ -398,7 +534,7 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
                 disabled={isSaving}
                 className="px-2.5 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors cursor-pointer"
               >
-                Hủy
+                {t('common.cancel')}
               </button>
             </div>
           )}
@@ -406,7 +542,59 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
       </div>
 
       {/* Story Content Area */}
-      {!isEditing ? (
+      {isEn ? (
+        <div className="mt-3 p-4 bg-white/95 dark:bg-[#131c2e] rounded-xl border border-amber-200/80 dark:border-amber-800/70 text-[15px] text-amber-950 dark:text-amber-100 leading-relaxed shadow-2xs space-y-3">
+          {isGeneratingAi ? (
+            <div className="space-y-2 py-2 flex items-center gap-2.5 text-sm text-teal-700 dark:text-teal-400">
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+              <span>Crafting a vivid English mnemonic for {decomposition.kanji}...</span>
+            </div>
+          ) : aiError ? (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 rounded-xl p-3">
+              <div className="flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{aiError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={handleGenerateAiMnemonic}
+                className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#131c2e] border border-rose-300 dark:border-rose-700 font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/40 shrink-0 cursor-pointer"
+              >
+                {t('common.retry')}
+              </button>
+            </div>
+          ) : aiMnemonic ? (
+            <div className="space-y-2.5">
+              <p className="font-medium leading-relaxed">
+                {renderHighlightedStory(aiMnemonic.story, decomposition, true)}
+              </p>
+              {aiMnemonic.keyImagery && (
+                <div className="text-xs text-amber-900/85 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/50 border border-amber-200/70 dark:border-amber-800/60 rounded-lg px-3 py-2">
+                  <strong className="font-bold">Key imagery:</strong> {aiMnemonic.keyImagery}
+                </div>
+              )}
+              {aiMnemonic.radicalLinks && aiMnemonic.radicalLinks.length > 0 && (
+                <ul className="space-y-1 text-xs text-slate-600 dark:text-slate-300 pt-1">
+                  {aiMnemonic.radicalLinks.map((link, idx) => (
+                    <li key={idx} className="flex items-start gap-1.5">
+                      <span className="text-teal-700 dark:text-teal-400 font-bold">•</span>
+                      <span>{link}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ) : (
+            <div className="text-sm text-slate-600 dark:text-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span>
+                Generate a memorable English story connecting{' '}
+                <strong className="font-kanji text-slate-900 dark:text-slate-100">{decomposition.kanji}</strong>
+                &rsquo;s radicals and meaning.
+              </span>
+            </div>
+          )}
+        </div>
+      ) : !isEditing ? (
         <div className="mt-3 p-3.5 bg-white/95 dark:bg-[#131c2e] rounded-xl border border-amber-200/80 dark:border-amber-800/70 text-[15px] text-amber-950 dark:text-amber-100 leading-relaxed font-sans shadow-2xs">
           {isLoadingBundle && resolved.sourceType === 'fallback' ? (
             <div className="space-y-2 animate-pulse py-1">
@@ -416,14 +604,13 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
           ) : (
             <div className="flex flex-col gap-2.5">
               <p className="font-medium leading-relaxed">
-                {renderHighlightedStory(resolved.story, decomposition)}
+                {renderHighlightedStory(resolved.story, decomposition, false)}
               </p>
 
-              {/* Inline quick upvote for active cloud story + personal reset link */}
               {(activeCloudStory ||
                 resolved.sourceType === 'personal' ||
                 totalAlternativeCount > 0) && (
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-100 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-100 dark:border-amber-900/40 text-xs">
                   <div className="flex items-center gap-3">
                     {activeCloudStory && (
                       <button
@@ -493,7 +680,6 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
             placeholder="Viết câu chuyện ngắn liên kết các bộ thủ và âm Hán-Việt..."
           />
 
-          {/* Quick insert radical tokens */}
           {decomposition.components.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-amber-900 dark:text-amber-200">
               <span className="font-semibold text-amber-800 dark:text-amber-300">Chèn nhanh bộ thủ:</span>
@@ -510,7 +696,6 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
             </div>
           )}
 
-          {/* Share to community toggle */}
           <label className="flex items-start gap-2 p-2.5 rounded-xl bg-white/80 dark:bg-[#131c2e] border border-amber-200/90 dark:border-amber-800/70 text-xs text-amber-950 dark:text-amber-100 cursor-pointer select-none">
             <input
               type="checkbox"
@@ -556,8 +741,8 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
         </div>
       )}
 
-      {/* Community & Alternative Stories Switcher */}
-      {showVariants && !isEditing && (
+      {/* Community & Alternative Stories Switcher (VI only) */}
+      {!isEn && showVariants && !isEditing && (
         <div className="mt-3 space-y-2 pt-2 border-t border-amber-200/80 dark:border-amber-800/70">
           {variantItems
             .filter((item) => item.id !== resolved.activeCloudId)
@@ -608,7 +793,7 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
                   </div>
                 </div>
                 <p className="text-xs sm:text-[13px] text-slate-800 dark:text-slate-100 leading-relaxed">
-                  {renderHighlightedStory(item.story, decomposition)}
+                  {renderHighlightedStory(item.story, decomposition, false)}
                 </p>
               </div>
             ))}
@@ -628,29 +813,32 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
                 </button>
               </div>
               <p className="text-xs sm:text-[13px] text-slate-800 dark:text-slate-100 leading-relaxed">
-                {renderHighlightedStory(bundle.staticStory, decomposition)}
+                {renderHighlightedStory(bundle.staticStory, decomposition, false)}
               </p>
             </div>
           )}
         </div>
       )}
 
-      {/* Constituent Radicals Strip (clean, high-contrast reference) */}
+      {/* Constituent Radicals Strip */}
       <div className="mt-3 pt-3 border-t border-amber-200/80 dark:border-amber-800/70 flex items-center gap-2 flex-wrap text-xs text-amber-900 dark:text-amber-200">
         <span className="flex items-center gap-1 font-bold text-amber-800 dark:text-amber-300">
           <Layers3 className="w-3.5 h-3.5 text-amber-600" />
-          Bộ thủ cấu thành:
+          {isEn ? 'Radicals:' : 'Bộ thủ cấu thành:'}
         </span>
-        {decomposition.components.map((comp, i) => (
-          <span
-            key={i}
-            className="px-2 py-0.5 rounded-lg bg-white dark:bg-[#131c2e] border border-amber-200/90 dark:border-amber-800/70 text-amber-950 dark:text-amber-100 font-medium shadow-2xs"
-            title={comp.meaning || comp.positionName || ''}
-          >
-            <span className="font-kanji font-bold">{comp.radical}</span>
-            {comp.hanViet ? ` (${comp.hanViet})` : ''}
-          </span>
-        ))}
+        {decomposition.components.map((comp, i) => {
+          const label = isEn ? getRadicalDisplayName(comp, 'en') : comp.hanViet || '';
+          return (
+            <span
+              key={i}
+              className="px-2 py-0.5 rounded-lg bg-white dark:bg-[#131c2e] border border-amber-200/90 dark:border-amber-800/70 text-amber-950 dark:text-amber-100 font-medium shadow-2xs"
+              title={isEn ? label : comp.meaning || comp.positionName || ''}
+            >
+              <span className="font-kanji font-bold">{comp.radical}</span>
+              {label ? ` (${label})` : ''}
+            </span>
+          );
+        })}
       </div>
     </div>
   );

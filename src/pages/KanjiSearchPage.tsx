@@ -71,6 +71,11 @@ import {
   searchLocalWords,
 } from '../services/dictionaryService';
 import { speakJapanese } from '../utils/speech';
+import { useLocale } from '../context/LocaleContext';
+import {
+  getEnglishMeaningsSync,
+  preloadEnglishMeanings,
+} from '../services/kanjiEnService';
 
 const BATCH_SIZE = 40;
 
@@ -198,6 +203,7 @@ function HighlightedVietnameseText({
 
 export const KanjiSearchPage: React.FC = () => {
   const navigate = useNavigate();
+  const { isEn, t, toLocalePath } = useLocale();
   const [searchParams, setSearchParams] = useSearchParams();
   const urlQuery = searchParams.get('q') || '';
   const urlModeParam = (searchParams.get('mode') || 'all') as 'all' | 'vocab' | 'kanji';
@@ -308,6 +314,7 @@ export const KanjiSearchPage: React.FC = () => {
       loadLocalDictionaryCorpus(),
       loadUnifiedKanjiSearchIndex(),
       loadKanjiSentencesStatic().catch(() => ({})),
+      preloadEnglishMeanings().catch(() => ({})),
     ])
       .then(([corpus, docs, sentences]) => {
         if (!mounted) return;
@@ -318,7 +325,10 @@ export const KanjiSearchPage: React.FC = () => {
       })
       .catch((err) => {
         if (!mounted) return;
-        setIndexError(err?.message || 'Không thể tải kho dữ liệu tìm kiếm.');
+        setIndexError(
+          err?.message ||
+            (isEn ? 'Failed to load dictionary data.' : 'Không thể tải kho dữ liệu tìm kiếm.')
+        );
       })
       .finally(() => {
         if (mounted) setIsLoadingIndex(false);
@@ -532,9 +542,9 @@ export const KanjiSearchPage: React.FC = () => {
       setActiveSuggestIdx(-1);
       setQueryInput(item.label);
       recordSearchHistory(item);
-      navigate(getSearchHistoryUrl(item));
+      navigate(toLocalePath(getSearchHistoryUrl(item)));
     },
-    [recordSearchHistory, navigate]
+    [recordSearchHistory, navigate, toLocalePath]
   );
 
   const handleSelectAutocomplete = useCallback(
@@ -542,12 +552,16 @@ export const KanjiSearchPage: React.FC = () => {
       if (item.kind === 'word') {
         const e = item.entry;
         const pick = `${e.word}|${e.reading}`;
-        const subtext = [
-          e.hanViet,
-          e.meaningsVi[0] || e.sensesEn[0]?.glosses.slice(0, 2).join(', ') || '',
-        ]
-          .filter(Boolean)
-          .join(' · ');
+        const subtext = isEn
+          ? e.sensesEn[0]?.glosses.slice(0, 2).join(', ') ||
+            e.meaningsEn?.slice(0, 2).join(', ') ||
+            ''
+          : [
+              e.hanViet,
+              e.meaningsVi[0] || e.sensesEn[0]?.glosses.slice(0, 2).join(', ') || '',
+            ]
+              .filter(Boolean)
+              .join(' · ');
         recordSearchHistory({
           type: 'word',
           label: e.word,
@@ -558,9 +572,16 @@ export const KanjiSearchPage: React.FC = () => {
         commitQueryToUrl(e.word, 'vocab', pick);
       } else {
         const d = item.doc;
-        const subtext = [d.hanViet, (d.meanings || []).slice(0, 2).join(', ')]
-          .filter(Boolean)
-          .join(' · ');
+        const subtext = isEn
+          ? (d.meaningsEn && d.meaningsEn.length > 0
+              ? d.meaningsEn
+              : getEnglishMeaningsSync(d.kanji)
+            )
+              .slice(0, 2)
+              .join(', ')
+          : [d.hanViet, (d.meanings || []).slice(0, 2).join(', ')]
+              .filter(Boolean)
+              .join(' · ');
         recordSearchHistory({
           type: 'kanji',
           label: d.kanji,
@@ -569,7 +590,7 @@ export const KanjiSearchPage: React.FC = () => {
         commitQueryToUrl(d.kanji, 'kanji');
       }
     },
-    [commitQueryToUrl, recordSearchHistory]
+    [commitQueryToUrl, recordSearchHistory, isEn]
   );
 
   const handleSwitchScopeTab = useCallback(
@@ -588,12 +609,16 @@ export const KanjiSearchPage: React.FC = () => {
   const handleSelectWordEntry = useCallback(
     (entry: DictionaryWordEntry) => {
       const pick = `${entry.word}|${entry.reading}`;
-      const subtext = [
-        entry.hanViet,
-        entry.meaningsVi[0] || entry.sensesEn[0]?.glosses.slice(0, 2).join(', ') || '',
-      ]
-        .filter(Boolean)
-        .join(' · ');
+      const subtext = isEn
+        ? entry.sensesEn[0]?.glosses.slice(0, 2).join(', ') ||
+          entry.meaningsEn?.slice(0, 2).join(', ') ||
+          ''
+        : [
+            entry.hanViet,
+            entry.meaningsVi[0] || entry.sensesEn[0]?.glosses.slice(0, 2).join(', ') || '',
+          ]
+            .filter(Boolean)
+            .join(' · ');
       recordSearchHistory({
         type: 'word',
         label: entry.word,
@@ -610,14 +635,21 @@ export const KanjiSearchPage: React.FC = () => {
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [urlQuery, setSearchParams, recordSearchHistory]
+    [urlQuery, setSearchParams, recordSearchHistory, isEn]
   );
 
   const handleOpenPractice = useCallback(
     (doc: KanjiSearchDocument) => {
-      const subtext = [doc.hanViet, (doc.meanings || []).slice(0, 2).join(', ')]
-        .filter(Boolean)
-        .join(' · ');
+      const subtext = isEn
+        ? (doc.meaningsEn && doc.meaningsEn.length > 0
+            ? doc.meaningsEn
+            : getEnglishMeaningsSync(doc.kanji)
+          )
+            .slice(0, 2)
+            .join(', ')
+        : [doc.hanViet, (doc.meanings || []).slice(0, 2).join(', ')]
+            .filter(Boolean)
+            .join(' · ');
       recordSearchHistory({
         type: 'kanji',
         label: doc.kanji,
@@ -634,7 +666,7 @@ export const KanjiSearchPage: React.FC = () => {
       }
       openKanjiPracticeModal(doc.kanji, contextList, prefilledMap);
     },
-    [visibleResults, openKanjiPracticeModal, recordSearchHistory]
+    [visibleResults, openKanjiPracticeModal, recordSearchHistory, isEn]
   );
 
   const handleCopyKanjiChar = useCallback(
@@ -689,9 +721,9 @@ export const KanjiSearchPage: React.FC = () => {
         );
       }
       setOpenMenuChar(null);
-      navigate('/kanji');
+      navigate(toLocalePath('/kanji'));
     },
-    [inputText, setInputText, navigate]
+    [inputText, setInputText, navigate, toLocalePath]
   );
 
   const handleOpenAddDeckSingle = useCallback(
@@ -803,8 +835,8 @@ export const KanjiSearchPage: React.FC = () => {
                   setActiveSuggestIdx((prev) => (prev <= 0 ? activeCount - 1 : prev - 1));
                 }
               }}
-              placeholder="Nhập từ tiếng Nhật, romaji (sensei), Hán-Việt hoặc nghĩa tiếng Việt..."
-              aria-label="Tra cứu từ vựng, Kanji, romaji hoặc nghĩa"
+              placeholder={t('search.placeholder')}
+              aria-label={t('search.placeholder')}
               autoComplete="off"
               className="w-full h-11 pl-10 pr-9 text-[14px]! bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-l-xl rounded-r-none border border-r-0 border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 focus:relative focus:z-10 font-medium transition-all"
             />
@@ -813,8 +845,8 @@ export const KanjiSearchPage: React.FC = () => {
                 type="button"
                 onClick={() => commitQueryToUrl('')}
                 className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 rounded-lg absolute right-1.5 top-1/2 -translate-y-1/2 z-10 cursor-pointer transition-colors"
-                title="Xóa từ khóa"
-                aria-label="Xóa từ khóa"
+                title={t('common.clear')}
+                aria-label={t('common.clear')}
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -824,17 +856,17 @@ export const KanjiSearchPage: React.FC = () => {
             type="button"
             onClick={() => setIsHandwritingOpen(true)}
             className="h-11 px-3 bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 border border-l-0 border-slate-200 dark:border-slate-700/80 transition-colors cursor-pointer shrink-0 flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap"
-            title="Vẽ tay để tìm chữ Kanji"
-            aria-label="Vẽ tay tìm Kanji"
+            title={t('header.handwritingTitle')}
+            aria-label={t('header.handwritingTitle')}
           >
             <PenLine className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-            <span className="hidden sm:inline">Vẽ tay</span>
+            <span className="hidden sm:inline">{t('search.handwriting')}</span>
           </button>
           <button
             type="submit"
             className="h-11 w-11 sm:w-12 bg-teal-700 hover:bg-teal-800 text-white rounded-r-xl rounded-l-none border border-teal-700 transition-colors cursor-pointer shrink-0 flex items-center justify-center shadow-xs"
-            title="Tìm kiếm"
-            aria-label="Tìm kiếm"
+            title={t('common.search')}
+            aria-label={t('common.search')}
           >
             <Search className="w-4 h-4" />
           </button>
@@ -899,7 +931,7 @@ export const KanjiSearchPage: React.FC = () => {
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                Tất cả
+                {t('search.tabAll')}
               </button>
               <button
                 type="button"
@@ -911,7 +943,7 @@ export const KanjiSearchPage: React.FC = () => {
                 }`}
               >
                 <BookMarked className="w-3.5 h-3.5 shrink-0" />
-                <span>Từ vựng</span>
+                <span>{t('search.tabWords')}</span>
                 <span className="tabular-nums text-[11px] font-semibold opacity-75">
                   ({wordResults.length})
                 </span>
@@ -926,7 +958,7 @@ export const KanjiSearchPage: React.FC = () => {
                 }`}
               >
                 <PenTool className="w-3.5 h-3.5 shrink-0" />
-                <span>Kanji</span>
+                <span>{t('search.tabKanji')}</span>
                 <span className="tabular-nums text-[11px] font-semibold opacity-75">
                   ({results.length})
                 </span>
@@ -936,7 +968,7 @@ export const KanjiSearchPage: React.FC = () => {
             {isLoadingOnline && (
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-teal-700 dark:text-teal-400">
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Đang tải thêm...</span>
+                <span>{isEn ? 'Loading more...' : 'Đang tải thêm...'}</span>
               </span>
             )}
           </div>
@@ -961,7 +993,13 @@ export const KanjiSearchPage: React.FC = () => {
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
-                  {lv.label}
+                  {lv.key === 'all'
+                    ? t('common.all')
+                    : lv.key === 'EXT'
+                      ? isEn
+                        ? 'Extended'
+                        : lv.label
+                      : lv.label}
                 </button>
               ))}
             </div>
@@ -974,13 +1012,13 @@ export const KanjiSearchPage: React.FC = () => {
                   setStrokeFilter(e.target.value as NonNullable<SearchFilterOptions['strokeRange']>);
                   setVisibleLimit(BATCH_SIZE);
                 }}
-                aria-label="Lọc theo số nét"
+                aria-label={isEn ? 'Filter by stroke count' : 'Lọc theo số nét'}
                 className="h-9 px-2.5 text-xs font-semibold bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:border-teal-700 cursor-pointer"
               >
-                <option value="all">Mọi số nét</option>
-                <option value="1-6">1 – 6 nét</option>
-                <option value="7-12">7 – 12 nét</option>
-                <option value="13+">13+ nét</option>
+                <option value="all">{t('search.strokesAll')}</option>
+                <option value="1-6">{isEn ? '1 – 6 strokes' : '1 – 6 nét'}</option>
+                <option value="7-12">{isEn ? '7 – 12 strokes' : '7 – 12 nét'}</option>
+                <option value="13+">{isEn ? '13+ strokes' : '13+ nét'}</option>
               </select>
 
               <button
@@ -991,10 +1029,10 @@ export const KanjiSearchPage: React.FC = () => {
                     ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-600 text-teal-900 dark:text-teal-200'
                     : 'bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300'
                 }`}
-                title="Hiện lưới chữ Điền khi xem và tải ảnh PNG"
+                title={isEn ? 'Show grid guide on previews & PNG export' : 'Hiện lưới chữ Điền khi xem và tải ảnh PNG'}
               >
                 <Grid className="w-3.5 h-3.5" />
-                <span>Kèm lưới</span>
+                <span>{t('kanji.gridToggle')}</span>
               </button>
 
               <button
@@ -1010,7 +1048,15 @@ export const KanjiSearchPage: React.FC = () => {
                 }`}
               >
                 <CheckSquare className="w-3.5 h-3.5" />
-                <span>{isSelectMode ? 'Đang chọn nhiều' : 'Chọn tạo bộ thẻ'}</span>
+                <span>
+                  {isSelectMode
+                    ? isEn
+                      ? 'Selecting'
+                      : 'Đang chọn nhiều'
+                    : isEn
+                      ? 'Select for deck'
+                      : 'Chọn tạo bộ thẻ'}
+                </span>
                 {selectedChars.length > 0 && (
                   <span className="tabular-nums font-bold">({selectedChars.length})</span>
                 )}
@@ -1088,7 +1134,7 @@ export const KanjiSearchPage: React.FC = () => {
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
                 <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 inline-flex items-center gap-2 min-w-0">
                   <Clock className="w-4 h-4 text-slate-400 shrink-0" />
-                  <span className="truncate">Tra cứu gần đây</span>
+                  <span className="truncate">{t('search.recentTitle')}</span>
                   <span className="text-xs font-medium text-slate-400 tabular-nums shrink-0">
                     ({searchHistory.length})
                   </span>
@@ -1105,7 +1151,7 @@ export const KanjiSearchPage: React.FC = () => {
                       }}
                       className="font-bold text-rose-600 dark:text-rose-400 hover:text-rose-800 cursor-pointer whitespace-nowrap"
                     >
-                      Xác nhận xóa
+                      {isEn ? 'Confirm clear' : 'Xác nhận xóa'}
                     </button>
                     <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
                     <button
@@ -1113,7 +1159,7 @@ export const KanjiSearchPage: React.FC = () => {
                       onClick={() => setConfirmClearHistory(false)}
                       className="font-medium text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer whitespace-nowrap"
                     >
-                      Hủy
+                      {t('common.cancel')}
                     </button>
                   </div>
                 ) : (
@@ -1123,7 +1169,7 @@ export const KanjiSearchPage: React.FC = () => {
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-rose-600 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                    <span>Xóa tất cả</span>
+                    <span>{isEn ? 'Clear all' : 'Xóa tất cả'}</span>
                   </button>
                 )}
               </div>
@@ -1157,7 +1203,7 @@ export const KanjiSearchPage: React.FC = () => {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline gap-1.5 min-w-0">
                             <span
-                              className={`text-sm font-bold text-slate-900 group-hover:text-teal-800 truncate ${
+                              className={`text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-teal-800 dark:group-hover:text-teal-300 truncate ${
                                 item.type !== 'query' ? 'font-kanji' : ''
                               }`}
                             >
@@ -1212,11 +1258,23 @@ export const KanjiSearchPage: React.FC = () => {
 
           <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-4 sm:p-6 space-y-3">
             <h2 className="text-xs font-bold text-slate-500 dark:text-slate-400 tracking-wide">
-              Gợi ý tra cứu
+              {isEn ? 'Suggested queries' : 'Gợi ý tra cứu'}
             </h2>
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-              {SUGGESTED_QUERIES.map((item) => (
+              {(isEn
+                ? [
+                    { label: '先生', hint: 'Teacher · Compound word', mode: 'vocab' as const },
+                    { label: 'sensei', hint: 'Search by Romaji', mode: 'vocab' as const },
+                    { label: '食べる', hint: 'Verb · with Kanji', mode: 'vocab' as const },
+                    { label: 'ありがとう', hint: 'Kana-only word', mode: 'vocab' as const },
+                    { label: 'water', hint: 'Reverse English lookup', mode: 'kanji' as const },
+                    { label: 'teacher', hint: 'Words & Kanji', mode: 'all' as const },
+                    { label: 'study', hint: 'Related Kanji & words', mode: 'all' as const },
+                    { label: 'light', hint: 'Kanji by meaning', mode: 'kanji' as const },
+                  ]
+                : SUGGESTED_QUERIES
+              ).map((item) => (
                 <button
                   key={item.label}
                   type="button"
@@ -1227,7 +1285,7 @@ export const KanjiSearchPage: React.FC = () => {
                   className="text-left p-3 sm:p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-900 hover:bg-teal-50/70 dark:hover:bg-teal-950/60 border border-slate-200/80 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 transition-all cursor-pointer group"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-kanji text-sm font-bold text-slate-800 dark:text-slate-100 group-hover:text-teal-800 truncate">
+                    <span className="font-kanji text-sm font-bold text-slate-800 dark:text-slate-100 group-hover:text-teal-800 dark:group-hover:text-teal-300 truncate">
                       “{item.label}”
                     </span>
                     <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-teal-700 shrink-0" />
@@ -1377,22 +1435,36 @@ export const KanjiSearchPage: React.FC = () => {
           {/* Result Summary Metadata */}
           <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500 dark:text-slate-400">
             <div className="tabular-nums">
-              Tìm thấy <strong className="text-teal-800 dark:text-teal-300 font-bold">{results.length}</strong> chữ Kanji phù hợp
-              <span aria-hidden="true"> · </span>
-              <span>Đang hiển thị {visibleResults.length}</span>
-              <span className="hidden sm:inline text-slate-400">
-                {' '}
-                · Nhấp vào chữ hoặc hình SVG để luyện viết nét
-              </span>
+              {isEn ? (
+                <>
+                  Found <strong className="text-teal-800 dark:text-teal-300 font-bold">{results.length}</strong> matching Kanji
+                  <span aria-hidden="true"> · </span>
+                  <span>Showing {visibleResults.length}</span>
+                </>
+              ) : (
+                <>
+                  Tìm thấy <strong className="text-teal-800 dark:text-teal-300 font-bold">{results.length}</strong> chữ Kanji phù hợp
+                  <span aria-hidden="true"> · </span>
+                  <span>Đang hiển thị {visibleResults.length}</span>
+                  <span className="hidden sm:inline text-slate-400">
+                    {' '}
+                    · Nhấp vào chữ hoặc hình SVG để luyện viết nét
+                  </span>
+                </>
+              )}
             </div>
             {selectedCompareKanji.length > 0 && (
               <button
                 type="button"
-                onClick={() => navigate('/compare')}
+                onClick={() => navigate(toLocalePath('/compare'))}
                 className="text-teal-800 dark:text-teal-300 hover:text-teal-950 font-semibold underline cursor-pointer inline-flex items-center gap-1"
               >
                 <Columns3 className="w-3.5 h-3.5" />
-                <span>Xem so sánh ({selectedCompareKanji.length} chữ)</span>
+                <span>
+                  {isEn
+                    ? `Compare (${selectedCompareKanji.length})`
+                    : `Xem so sánh (${selectedCompareKanji.length} chữ)`}
+                </span>
               </button>
             )}
           </div>
@@ -1446,33 +1518,41 @@ export const KanjiSearchPage: React.FC = () => {
                     <div className="w-12 sm:w-14 shrink-0 text-left tabular-nums space-y-0.5">
                       <div className="text-[11px] font-bold text-slate-400">#{idx + 1}</div>
                       <div className="text-xs font-bold text-teal-800 dark:text-teal-300">
-                        {doc.level === 'EXT' ? 'Mở rộng' : doc.level}
+                        {doc.level === 'EXT' ? (isEn ? 'Ext.' : 'Mở rộng') : doc.level}
                       </div>
                       {doc.strokeCount > 0 && (
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400">{doc.strokeCount} nét</div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {isEn ? `${doc.strokeCount} str.` : `${doc.strokeCount} nét`}
+                        </div>
                       )}
                     </div>
 
-                    {/* Large Kanji + Hán-Việt directly underneath */}
+                    {/* Large Kanji + (Han-Viet in VI only) */}
                     <button
                       type="button"
                       onClick={() => handleOpenPractice(doc)}
                       className="w-20 sm:w-24 shrink-0 text-center group cursor-pointer rounded-xl py-1 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors"
-                      title={`Nhấp để xem nét vẽ & luyện viết chữ ${doc.kanji}`}
+                      title={
+                        isEn
+                          ? `Inspect & practice ${doc.kanji}`
+                          : `Nhấp để xem nét vẽ & luyện viết chữ ${doc.kanji}`
+                      }
                     >
-                      <div className="font-kanji font-bold text-4xl sm:text-5xl text-slate-900 dark:text-slate-100 group-hover:text-teal-800 leading-none transition-colors">
+                      <div className="font-kanji font-bold text-4xl sm:text-5xl text-slate-900 dark:text-slate-100 group-hover:text-teal-800 dark:group-hover:text-teal-300 leading-none transition-colors">
                         {doc.kanji}
                       </div>
-                      <div className="mt-1.5 text-xs font-extrabold tracking-wide text-teal-800 dark:text-teal-300 truncate px-1">
-                        {doc.hanViet ? (
-                          <HighlightedVietnameseText
-                            text={doc.hanViet}
-                            matchedTerms={matchedTerms}
-                          />
-                        ) : (
-                          '—'
-                        )}
-                      </div>
+                      {!isEn && (
+                        <div className="mt-1.5 text-xs font-extrabold tracking-wide text-teal-800 dark:text-teal-300 truncate px-1">
+                          {doc.hanViet ? (
+                            <HighlightedVietnameseText
+                              text={doc.hanViet}
+                              matchedTerms={matchedTerms}
+                            />
+                          ) : (
+                            '—'
+                          )}
+                        </div>
+                      )}
                     </button>
 
                     {/* SVG Stroke Preview Box */}
@@ -1532,7 +1612,16 @@ export const KanjiSearchPage: React.FC = () => {
                         className="text-left text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 hover:text-teal-800 dark:hover:text-teal-300 transition-colors cursor-pointer leading-snug"
                       >
                         <HighlightedVietnameseText
-                          text={doc.meanings.slice(0, 4).join(' · ') || doc.hanViet || doc.kanji}
+                          text={
+                            isEn
+                              ? (doc.meaningsEn && doc.meaningsEn.length > 0
+                                  ? doc.meaningsEn
+                                  : getEnglishMeaningsSync(doc.kanji)
+                                )
+                                  .slice(0, 4)
+                                  .join(' · ') || doc.kanji
+                              : doc.meanings.slice(0, 4).join(' · ') || doc.hanViet || doc.kanji
+                          }
                           matchedTerms={matchedTerms}
                         />
                       </button>
@@ -1572,7 +1661,7 @@ export const KanjiSearchPage: React.FC = () => {
                     </div>
 
                     {/* Optional Compact Example Line (0ms static sentence or compound) */}
-                    {(staticEx || dictEx) && (
+                    {!isEn && (staticEx || dictEx) && (
                       <div className="pt-1 flex items-start gap-1.5 text-xs text-slate-600 dark:text-slate-300">
                         <button
                           type="button"

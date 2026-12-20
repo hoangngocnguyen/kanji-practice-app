@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useKanji } from '../context/KanjiContext';
+import { useLocale } from '../context/LocaleContext';
+import { getEnglishMeaningsSync, preloadEnglishMeanings } from '../services/kanjiEnService';
 import { KanjiTable } from './KanjiTable';
 import { KanjiGrid } from './KanjiGrid';
 import { KanjiQuickBar } from './KanjiQuickBar';
@@ -32,6 +34,15 @@ import { getKanjiInfo } from '../data/kanjiDictionary';
 
 export const KanjiStrokesView: React.FC = () => {
   const navigate = useNavigate();
+  const { isEn, toLocalePath, t, plural } = useLocale();
+  const [enReady, setEnReady] = useState(false);
+
+  useEffect(() => {
+    if (!isEn) return;
+    let mounted = true;
+    preloadEnglishMeanings().then(() => { if (mounted) setEnReady(true); }).catch(() => {});
+    return () => { mounted = false; };
+  }, [isEn]);
   const {
     inputText,
     setInputText,
@@ -97,13 +108,14 @@ export const KanjiStrokesView: React.FC = () => {
         item.kanji.includes(q) ||
         item.hex.includes(q) ||
         item.id.toString() === q ||
-        item.detail?.hanViet.toLowerCase().includes(q) ||
+        (!isEn && item.detail?.hanViet.toLowerCase().includes(q)) ||
         item.detail?.jlpt?.toLowerCase() === q ||
         item.detail?.meanings.some((m) => m.toLowerCase().includes(q)) ||
+        (isEn && enReady && getEnglishMeaningsSync(item.kanji).some((m) => m.toLowerCase().includes(q))) ||
         item.detail?.on?.some((o) => o.toLowerCase().includes(q)) ||
         item.detail?.kun?.some((k) => k.toLowerCase().includes(q))
     );
-  }, [mergedKanjiList, searchFilter]);
+  }, [mergedKanjiList, searchFilter, isEn, enReady]);
 
   const activeSearchKanji = useMemo(() => {
     const text = `${searchFilter} ${quickInput}`;
@@ -112,14 +124,15 @@ export const KanjiStrokesView: React.FC = () => {
     return uniqueChars.map((char) => {
       const match = mergedKanjiList.find((k) => k.kanji === char);
       const detail = match?.detail || getKanjiInfo(char);
+      const enFirst = isEn ? getEnglishMeaningsSync(char)[0] || '' : '';
       return {
         kanji: char,
         hiragana: getPrimaryHiragana(detail),
-        hanViet: detail?.hanViet || '',
-        meaning: detail?.meanings?.[0] || '',
+        hanViet: isEn ? '' : detail?.hanViet || '',
+        meaning: isEn ? enFirst : detail?.meanings?.[0] || '',
       };
     });
-  }, [searchFilter, quickInput, mergedKanjiList]);
+  }, [searchFilter, quickInput, mergedKanjiList, isEn]);
 
   const handleQuickAdd = () => {
     if (!quickInput.trim()) return;
@@ -214,14 +227,18 @@ export const KanjiStrokesView: React.FC = () => {
         <div className="flex items-center justify-between gap-2 text-xs border-b border-slate-100 dark:border-slate-800 pb-2">
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <span className="font-bold text-slate-800 dark:text-slate-100 truncate">
-              <span className="sm:hidden">Tra cứu nét vẽ ({filteredKanjiList.length})</span>
+              <span className="sm:hidden">
+                {isEn ? `Kanji Strokes (${filteredKanjiList.length})` : `Tra cứu nét vẽ (${filteredKanjiList.length})`}
+              </span>
               <span className="hidden sm:inline">
-                Tra cứu nét vẽ ({filteredKanjiList.length}/{extractedKanjiList.length})
+                {isEn
+                  ? `Kanji Strokes (${filteredKanjiList.length}/${extractedKanjiList.length})`
+                  : `Tra cứu nét vẽ (${filteredKanjiList.length}/${extractedKanjiList.length})`}
               </span>
             </span>
             {extractedKanjiList.length > 0 && (
               <span className="text-[10px] bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 font-semibold px-2 py-0.5 rounded-full border border-teal-200 dark:border-teal-800/70 shrink-0 tabular-nums">
-                {extractedKanjiList.length} chữ
+                {extractedKanjiList.length} {plural(extractedKanjiList.length, 'char', 'chars', 'chữ')}
               </span>
             )}
           </div>
@@ -234,19 +251,19 @@ export const KanjiStrokesView: React.FC = () => {
                 setIsScannerOpen(true);
               }}
               className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-all cursor-pointer shadow-2xs min-h-[30px] sm:min-h-[32px] whitespace-nowrap"
-              title="Quét chữ Kanji từ ảnh hoặc dán ảnh chụp màn hình"
+              title={isEn ? 'Scan Kanji from an image or clipboard' : 'Quét chữ Kanji từ ảnh hoặc dán ảnh chụp màn hình'}
             >
               <Camera className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-              <span className="hidden sm:inline">Quét ảnh (OCR)</span>
-              <span className="sm:hidden">Quét ảnh</span>
+              <span className="hidden sm:inline">{isEn ? 'OCR Scan' : 'Quét ảnh (OCR)'}</span>
+              <span className="sm:hidden">{isEn ? 'Scan' : 'Quét ảnh'}</span>
             </button>
 
             <button
               type="button"
               onClick={handleScrollToTop}
               className="p-1 sm:p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer min-h-[30px] min-w-[30px] flex items-center justify-center"
-              title="Cuộn lên đầu trang"
-              aria-label="Cuộn lên đầu trang"
+              title={isEn ? 'Scroll to top' : 'Cuộn lên đầu trang'}
+              aria-label={isEn ? 'Scroll to top' : 'Cuộn lên đầu trang'}
             >
               <ArrowUp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </button>
@@ -256,11 +273,11 @@ export const KanjiStrokesView: React.FC = () => {
                 type="button"
                 onClick={() => setIsFloatingPanelOpen(false)}
                 className="inline-flex items-center gap-1 px-2 py-1 text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors cursor-pointer min-h-[30px] sm:min-h-[32px] text-[11px] font-semibold whitespace-nowrap"
-                title="Thu gọn khung lọc (Esc)"
-                aria-label="Thu gọn khung lọc"
+                title={isEn ? 'Collapse filters (Esc)' : 'Thu gọn khung lọc (Esc)'}
+                aria-label={isEn ? 'Collapse filters' : 'Thu gọn khung lọc'}
               >
                 <X className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Thu gọn</span>
+                <span className="hidden sm:inline">{isEn ? 'Collapse' : 'Thu gọn'}</span>
               </button>
             )}
           </div>
@@ -271,7 +288,7 @@ export const KanjiStrokesView: React.FC = () => {
           <div className="flex items-center gap-2 overflow-x-auto py-1 px-2.5 bg-teal-50/70 dark:bg-teal-950/60 border border-teal-200/80 dark:border-teal-800/70 rounded-xl text-xs transition-all">
             <span className="text-[10px] sm:text-[11px] font-semibold text-teal-900 dark:text-teal-200 shrink-0 flex items-center gap-1">
               <Languages className="w-3 h-3 text-teal-700 dark:text-teal-400" />
-              Phiên âm:
+              {isEn ? 'Reading:' : 'Phiên âm:'}
             </span>
             <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
               {activeSearchKanji.map((item) => (
@@ -279,7 +296,7 @@ export const KanjiStrokesView: React.FC = () => {
                   key={item.kanji}
                   onClick={() => handleSelectRecentKanji(item.kanji)}
                   className="inline-flex flex-col items-center gap-0.5 bg-white dark:bg-[#131c2e] px-2 py-0.5 rounded-xl border border-teal-200 dark:border-teal-800/70 shadow-2xs cursor-pointer hover:border-teal-400 hover:bg-teal-50/50 dark:hover:bg-teal-950/60 transition-colors"
-                  title="Nhấp để xem hoạt ảnh nét vẽ"
+                  title={isEn ? 'Click to view stroke animation' : 'Nhấp để xem hoạt ảnh nét vẽ'}
                 >
                   <ruby className="font-kanji font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 leading-none inline-flex flex-col items-center">
                     {item.hiragana && (
@@ -313,7 +330,11 @@ export const KanjiStrokesView: React.FC = () => {
                 value={searchFilter}
                 onChange={searchIme.handleChange}
                 onKeyDown={searchIme.handleKeyDown}
-                placeholder="Lọc chữ Hán (gõ romaji + Space chọn Kanji), Hán-Việt, On, Kun..."
+                placeholder={
+                  isEn
+                    ? 'Filter Kanji (romaji + Space), On, Kun, English meaning...'
+                    : 'Lọc chữ Hán (gõ romaji + Space chọn Kanji), Hán-Việt, On, Kun...'
+                }
                 className="w-full pl-9 pr-18 h-10 text-[12px]! bg-slate-50 dark:bg-slate-900 hover:bg-slate-100/70 dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 transition-all font-medium shadow-inner"
               />
               <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
@@ -374,7 +395,7 @@ export const KanjiStrokesView: React.FC = () => {
                       quickIme.handleKeyDown(e);
                     }
                   }}
-                  placeholder="+ Thêm chữ Kanji (gõ romaji + Space)..."
+                  placeholder={isEn ? '+ Add Kanji (romaji + Space)...' : '+ Thêm chữ Kanji (gõ romaji + Space)...'}
                   className="w-full px-3.5 pr-18 h-10 text-[12px]! bg-slate-50 dark:bg-slate-900 hover:bg-slate-100/70 dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 transition-all font-medium shadow-inner"
                 />
                 <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
@@ -386,7 +407,7 @@ export const KanjiStrokesView: React.FC = () => {
                         ? 'bg-teal-700 text-white shadow-2xs'
                         : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
                     }`}
-                    title={quickImeMode ? 'IME đang Bật' : 'IME Tắt'}
+                    title={quickImeMode ? (isEn ? 'IME is ON' : 'IME đang Bật') : (isEn ? 'IME is OFF' : 'IME Tắt')}
                   >
                     IME
                   </button>
@@ -395,7 +416,7 @@ export const KanjiStrokesView: React.FC = () => {
                       type="button"
                       onClick={() => setQuickInput('')}
                       className="p-1 text-slate-400 hover:text-slate-600 rounded-full cursor-pointer"
-                      title="Xóa ô nhập"
+                      title={t('common.clear')}
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -419,10 +440,10 @@ export const KanjiStrokesView: React.FC = () => {
                 onClick={handleQuickAdd}
                 disabled={!quickInput.trim()}
                 className="h-10 px-4 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 border border-teal-800 rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed shadow-2xs hover:shadow-xs active:scale-95 flex items-center justify-center gap-1.5 shrink-0"
-                title="Thêm ngay chữ này vào danh sách tra cứu"
+                title={isEn ? 'Add Kanji to list' : 'Thêm ngay chữ này vào danh sách tra cứu'}
               >
                 <Plus className="w-4 h-4" />
-                <span>Thêm</span>
+                <span>{isEn ? 'Add' : 'Thêm'}</span>
               </button>
             </div>
           </div>
@@ -432,9 +453,9 @@ export const KanjiStrokesView: React.FC = () => {
             <div className="text-xs text-slate-500 dark:text-slate-400 font-medium empty:hidden">
               {searchFilter && (
                 <span>
-                  Kết quả lọc:{' '}
+                  {isEn ? 'Matches: ' : 'Kết quả lọc: '}
                   <strong className="text-teal-800 dark:text-teal-300 font-bold">{filteredKanjiList.length}</strong> /{' '}
-                  {extractedKanjiList.length} chữ
+                  {extractedKanjiList.length} {plural(extractedKanjiList.length, 'char', 'chars', 'chữ')}
                 </span>
               )}
             </div>
@@ -451,12 +472,12 @@ export const KanjiStrokesView: React.FC = () => {
                 }`}
                 title={
                   isCompareSelectionMode
-                    ? 'Tắt chế độ chọn so sánh'
-                    : 'Bật chế độ chọn các chữ Kanji để so sánh'
+                    ? isEn ? 'Exit compare mode' : 'Tắt chế độ chọn so sánh'
+                    : isEn ? 'Select Kanji to compare' : 'Bật chế độ chọn các chữ Kanji để so sánh'
                 }
               >
                 <Columns3 className="w-3.5 h-3.5" />
-                <span>{isCompareSelectionMode ? 'Đang chọn so sánh' : 'So sánh'}</span>
+                <span>{isCompareSelectionMode ? (isEn ? 'Selecting' : 'Đang chọn so sánh') : (isEn ? 'Compare' : 'So sánh')}</span>
                 {selectedCompareKanji.length > 0 && (
                   <span className="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-white dark:bg-[#131c2e] text-amber-700 shadow-2xs">
                     {selectedCompareKanji.length}
@@ -472,16 +493,16 @@ export const KanjiStrokesView: React.FC = () => {
                     ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-600 text-teal-950 dark:text-teal-100 ring-1 ring-teal-500/20 shadow-xs'
                     : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300'
                 }`}
-                title="Bật/Tắt đường lưới ô nét đứt mảnh"
+                title={isEn ? 'Toggle dashed practice grid' : 'Bật/Tắt đường lưới ô nét đứt mảnh'}
               >
                 <Grid className={`w-3.5 h-3.5 ${includeGrid ? 'text-teal-700 dark:text-teal-400' : 'text-slate-400'}`} />
-                <span>Lưới</span>
+                <span>{t('kanji.grid')}</span>
                 <span
                   className={`px-1.5 py-0.2 rounded-full text-[9px] sm:text-[10px] font-bold tracking-tight ${
                     includeGrid ? 'bg-teal-700 text-white shadow-2xs' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
                   }`}
                 >
-                  {includeGrid ? 'BẬT' : 'TẮT'}
+                  {includeGrid ? (isEn ? 'ON' : 'BẬT') : (isEn ? 'OFF' : 'TẮT')}
                 </span>
               </button>
 
@@ -492,10 +513,10 @@ export const KanjiStrokesView: React.FC = () => {
                   setIsGoogleDocsExporterOpen(true);
                 }}
                 className="h-8 sm:h-9 inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-300 border border-emerald-300 text-xs font-bold rounded-xl transition-all cursor-pointer select-none active:scale-95 whitespace-nowrap shrink-0 shadow-2xs"
-                title="Xuất bảng 1 cột chứa ảnh nét vẽ để dán sang Google Docs"
+                title={isEn ? 'Export table for Google Docs' : 'Xuất bảng 1 cột chứa ảnh nét vẽ để dán sang Google Docs'}
               >
                 <TableIcon className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-                <span>Tạo bảng</span>
+                <span>{isEn ? 'Export table' : 'Tạo bảng'}</span>
               </button>
 
               <button
@@ -506,10 +527,10 @@ export const KanjiStrokesView: React.FC = () => {
                   setIsPrintModalOpen(true);
                 }}
                 className="h-8 sm:h-9 inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-45 text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-slate-700/80 text-xs font-semibold rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed select-none active:scale-95 whitespace-nowrap shrink-0 shadow-2xs"
-                title={`In phiếu tập viết cho ${filteredKanjiList.length} chữ đang hiển thị`}
+                title={isEn ? `Print practice sheet for ${filteredKanjiList.length} Kanji` : `In phiếu tập viết cho ${filteredKanjiList.length} chữ đang hiển thị`}
               >
                 <Printer className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                <span>In</span>
+                <span>{isEn ? 'Print' : 'In'}</span>
               </button>
 
               <div className="h-8 sm:h-9 inline-flex p-0.5 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700/80 items-center gap-0.5 shrink-0 ml-auto sm:ml-0">
@@ -523,7 +544,7 @@ export const KanjiStrokesView: React.FC = () => {
                   }`}
                 >
                   <TableIcon className="w-3.5 h-3.5" />
-                  <span>Bảng</span>
+                  <span>{isEn ? 'Table' : 'Bảng'}</span>
                 </button>
                 <button
                   type="button"
@@ -535,7 +556,7 @@ export const KanjiStrokesView: React.FC = () => {
                   }`}
                 >
                   <LayoutGrid className="w-3.5 h-3.5" />
-                  <span>Thẻ</span>
+                  <span>{isEn ? 'Cards' : 'Thẻ'}</span>
                 </button>
               </div>
             </div>
@@ -618,7 +639,11 @@ export const KanjiStrokesView: React.FC = () => {
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100 text-xs sm:text-sm">
             <FileText className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
-            <span>Nội dung văn bản nguồn ({inputText.length} ký tự, {extractedKanjiList.length} Kanji)</span>
+            <span>
+              {isEn
+                ? `Source text (${inputText.length} chars, ${extractedKanjiList.length} Kanji)`
+                : `Nội dung văn bản nguồn (${inputText.length} ký tự, ${extractedKanjiList.length} Kanji)`}
+            </span>
           </div>
 
           <div className="flex items-center gap-1.5">
@@ -626,17 +651,17 @@ export const KanjiStrokesView: React.FC = () => {
               type="button"
               onClick={() => setIsEditingSourceText(!isEditingSourceText)}
               className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-all cursor-pointer shadow-2xs"
-              title="Chỉnh sửa đoạn văn bản nguồn trực tiếp"
+              title={isEn ? 'Edit source text directly' : 'Chỉnh sửa đoạn văn bản nguồn trực tiếp'}
             >
               <Edit3 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-              <span>{isEditingSourceText ? 'Đóng sửa' : 'Sửa văn bản'}</span>
+              <span>{isEditingSourceText ? (isEn ? 'Done' : 'Đóng sửa') : (isEn ? 'Edit text' : 'Sửa văn bản')}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setIsTextContainerExpanded(!isTextContainerExpanded)}
               className="p-1 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-200/60 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer"
-              title={isTextContainerExpanded ? 'Thu gọn ô văn bản' : 'Mở rộng ô văn bản'}
+              title={isTextContainerExpanded ? (isEn ? 'Collapse text' : 'Thu gọn ô văn bản') : (isEn ? 'Expand text' : 'Mở rộng ô văn bản')}
             >
               {isTextContainerExpanded ? (
                 <ChevronUp className="w-4 h-4" />
@@ -655,7 +680,7 @@ export const KanjiStrokesView: React.FC = () => {
                   value={editableText}
                   onChange={(e) => setEditableText(e.target.value)}
                   rows={3}
-                  placeholder="Dán hoặc nhập đoạn văn bản tiếng Nhật tại đây..."
+                  placeholder={isEn ? 'Paste or type Japanese text here...' : 'Dán hoặc nhập đoạn văn bản tiếng Nhật tại đây...'}
                   className="w-full p-3 text-xs sm:text-sm bg-white dark:bg-[#131c2e] border border-teal-400 focus:border-teal-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/20 font-sans shadow-inner leading-relaxed"
                 />
                 <div className="flex items-center justify-end gap-2">
@@ -667,7 +692,7 @@ export const KanjiStrokesView: React.FC = () => {
                     }}
                     className="px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer"
                   >
-                    Hủy
+                    {t('common.cancel')}
                   </button>
                   <button
                     type="button"
@@ -678,7 +703,7 @@ export const KanjiStrokesView: React.FC = () => {
                     className="px-3.5 py-1.5 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-all cursor-pointer shadow-2xs flex items-center gap-1"
                   >
                     <Check className="w-3.5 h-3.5" />
-                    <span>Lưu thay đổi</span>
+                    <span>{t('common.save')}</span>
                   </button>
                 </div>
               </div>
@@ -687,7 +712,9 @@ export const KanjiStrokesView: React.FC = () => {
                 {inputText ? (
                   inputText
                 ) : (
-                  <span className="italic text-slate-400">Chưa có văn bản nào được nhập. Bấm "Sửa văn bản" để nhập dữ liệu.</span>
+                  <span className="italic text-slate-400">
+                    {isEn ? 'No source text yet. Click "Edit text" to paste Japanese text.' : 'Chưa có văn bản nào được nhập. Bấm "Sửa văn bản" để nhập dữ liệu.'}
+                  </span>
                 )}
               </div>
             )}
@@ -709,14 +736,22 @@ export const KanjiStrokesView: React.FC = () => {
           <div className="w-20 h-20 mx-auto rounded-3xl bg-teal-50/60 dark:bg-teal-950/60 border border-teal-100 dark:border-teal-800/70 flex items-center justify-center text-teal-500">
             <span className="font-kanji text-4xl">空</span>
           </div>
-          <h4 className="text-base font-bold text-slate-700 dark:text-slate-200">Chưa tìm thấy ký tự Kanji nào</h4>
+          <h4 className="text-base font-bold text-slate-700 dark:text-slate-200">
+            {isEn ? 'No Kanji characters yet' : 'Chưa tìm thấy ký tự Kanji nào'}
+          </h4>
           <p className="text-xs text-slate-400 max-w-sm mx-auto leading-relaxed">
-            Hãy bấm <strong>Nhập văn bản</strong> trên thanh bên để dán đoạn văn hoặc thêm chữ Kanji trực tiếp ở thanh trên.
+            {isEn ? (
+              <>Click <strong>Edit text</strong> above to paste Japanese text, or add Kanji directly in the bar above.</>
+            ) : (
+              <>Hãy bấm <strong>Nhập văn bản</strong> trên thanh bên để dán đoạn văn hoặc thêm chữ Kanji trực tiếp ở thanh trên.</>
+            )}
           </p>
         </div>
       ) : filteredKanjiList.length === 0 ? (
         <div className="py-12 text-center text-slate-400 text-sm">
-          Không tìm thấy chữ Kanji nào khớp với từ khóa "{searchFilter}".
+          {isEn
+            ? `No Kanji matches "${searchFilter}".`
+            : `Không tìm thấy chữ Kanji nào khớp với từ khóa "${searchFilter}".`}
         </div>
       ) : viewMode === 'table' ? (
         <KanjiTable
@@ -784,16 +819,16 @@ export const KanjiStrokesView: React.FC = () => {
               onClick={clearCompareKanji}
               className="text-xs text-slate-400 hover:text-white px-2 py-1 rounded-lg transition-colors cursor-pointer"
             >
-              Bỏ chọn
+              {isEn ? 'Clear' : 'Bỏ chọn'}
             </button>
             <button
               type="button"
               onClick={() => {
-                navigate(`/compare?kanji=${encodeURIComponent(selectedCompareKanji.join(''))}`);
+                navigate(toLocalePath(`/compare?kanji=${encodeURIComponent(selectedCompareKanji.join(''))}`));
               }}
               className="px-3.5 py-1.5 text-xs font-bold text-white bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 rounded-xl transition-all shadow-md active:scale-95 cursor-pointer flex items-center gap-1.5"
             >
-              <span>So sánh ngay</span>
+              <span>{isEn ? 'Compare now' : 'So sánh ngay'}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -803,7 +838,11 @@ export const KanjiStrokesView: React.FC = () => {
         kanjiList={filteredKanjiList}
         isOpen={isPrintModalOpen}
         onClose={() => setIsPrintModalOpen(false)}
-        sourceLabel={`Nét viết Kanji (${filteredKanjiList.length} chữ)`}
+        sourceLabel={
+          isEn
+            ? `Kanji Strokes (${filteredKanjiList.length})`
+            : `Nét viết Kanji (${filteredKanjiList.length} chữ)`
+        }
       />
     </section>
   );

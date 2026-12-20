@@ -31,6 +31,8 @@ import { getKanjiCanonicalPath } from '../utils/seoSlug';
 import { KanjiItem, KanjiDetail } from '../types/kanji';
 import { StrokeAnimation, MAZII_STROKE_COLORS, adaptStrokeColorForTheme } from './StrokeAnimation';
 import { useTheme } from '../context/ThemeContext';
+import { useLocale } from '../context/LocaleContext';
+import { getEnglishMeaningsSync, preloadEnglishMeanings } from '../services/kanjiEnService';
 import {
   getFullKanjiDetail,
   getQuickLocalKanjiDetails,
@@ -100,7 +102,22 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
   onDetailLoaded,
   stackDepth = 0,
 }) => {
+  const { isEn, toLocalePath, t, plural } = useLocale();
   const [activeTab, setActiveTab] = useState<TabType>('animation');
+  const [enMeaningsReady, setEnMeaningsReady] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!isEn) return;
+    let mounted = true;
+    preloadEnglishMeanings()
+      .then(() => {
+        if (mounted) setEnMeaningsReady(true);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [isEn]);
   const [detail, setDetail] = useState<KanjiDetail | null>(null);
   const [decomposition, setDecomposition] = useState<KanjiDecomposition | null>(null);
   const [exampleSentences, setExampleSentences] = useState<KanjiExampleSentence[]>([]);
@@ -657,7 +674,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
               goToPrev();
             }}
             className="pointer-events-auto hidden md:flex absolute -left-14 top-1/2 -translate-y-1/2 w-11 h-11 bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 rounded-full shadow-xl items-center justify-center border border-slate-200/90 dark:border-slate-700/80 transition-all hover:scale-110 active:scale-95 cursor-pointer z-30"
-            title="Chữ Kanji trước (Phím ←)"
+            title={isEn ? 'Previous Kanji (← key)' : 'Chữ Kanji trước (Phím ←)'}
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -672,7 +689,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
               goToNext();
             }}
             className="pointer-events-auto hidden md:flex absolute -right-14 top-1/2 -translate-y-1/2 w-11 h-11 bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 rounded-full shadow-xl items-center justify-center border border-slate-200/90 dark:border-slate-700/80 transition-all hover:scale-110 active:scale-95 cursor-pointer z-30"
-            title="Chữ Kanji tiếp theo (Phím →)"
+            title={isEn ? 'Next Kanji (→ key)' : 'Chữ Kanji tiếp theo (Phím →)'}
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -688,14 +705,18 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
               <span
                 onClick={() => speakJapanese(item.kanji)}
                 className="font-kanji font-black text-4xl sm:text-5xl text-teal-700 dark:text-teal-400 leading-none cursor-pointer hover:scale-105 transition-transform shrink-0"
-                title="Click để nghe phát âm tiếng Nhật"
+                title={isEn ? 'Click to hear Japanese pronunciation' : 'Click để nghe phát âm tiếng Nhật'}
               >
                 {item.kanji}
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                   <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100 tracking-wide leading-snug break-words">
-                    {detail?.hanViet ? `Hán-Việt: ${detail.hanViet}` : `Chữ ${item.kanji}`}
+                    {isEn
+                      ? `Kanji ${item.kanji}`
+                      : detail?.hanViet
+                        ? `Hán-Việt: ${detail.hanViet}`
+                        : `Chữ ${item.kanji}`}
                   </h4>
                   {detail?.jlpt && (
                     <span className={`px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-bold rounded-md border shrink-0 ${getJlptBadgeClass(detail.jlpt)}`}>
@@ -706,15 +727,17 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                     type="button"
                     onClick={() => speakJapanese(item.kanji)}
                     className="p-1 rounded-lg text-teal-700 dark:text-teal-400 hover:bg-teal-100 dark:hover:bg-teal-900/50 transition-colors cursor-pointer shrink-0"
-                    title="Nghe phát âm"
-                    aria-label="Nghe phát âm"
+                    title={t('common.listen')}
+                    aria-label={t('common.listen')}
                   >
                     <Volume2 className="w-4 h-4" />
                   </button>
                 </div>
                 <p className="text-[11px] sm:text-xs font-mono text-slate-400 mt-0.5 truncate">
                   U+{item.hex.toUpperCase()} • #{item.id}
-                  {detail?.strokeCount ? ` • ${detail.strokeCount} nét` : ''}
+                  {detail?.strokeCount
+                    ? ` • ${detail.strokeCount} ${plural(detail.strokeCount, 'stroke', 'strokes', 'nét')}`
+                    : ''}
                 </p>
               </div>
             </div>
@@ -729,7 +752,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                     onClick={goToPrev}
                     disabled={!hasPrev}
                     className="p-1 text-slate-500 dark:text-slate-400 hover:text-teal-800 dark:hover:text-teal-300 hover:bg-white dark:hover:bg-[#131c2e] disabled:opacity-25 disabled:hover:bg-transparent rounded-lg transition-colors cursor-pointer disabled:cursor-not-allowed shrink-0"
-                    title="Chữ Kanji trước (Phím mũi tên Trái ←)"
+                    title={isEn ? 'Previous Kanji (Left arrow key)' : 'Chữ Kanji trước (Phím mũi tên Trái ←)'}
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
@@ -750,7 +773,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                               ? 'bg-teal-700 text-white shadow-md border border-teal-800 scale-105 ring-2 ring-teal-500/30 font-black min-w-[38px]'
                               : 'bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 min-w-[34px]'
                           }`}
-                          title={`Chuyển tới chữ ${kItem.kanji}${hanViet ? ` (${hanViet})` : ''}`}
+                          title={isEn ? `Go to ${kItem.kanji}` : `Chuyển tới chữ ${kItem.kanji}${hanViet ? ` (${hanViet})` : ''}`}
                         >
                           <span className="font-kanji text-base leading-none">
                             {kItem.kanji}
@@ -766,7 +789,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                     onClick={goToNext}
                     disabled={!hasNext}
                     className="p-1 text-slate-500 dark:text-slate-400 hover:text-teal-800 dark:hover:text-teal-300 hover:bg-white dark:hover:bg-[#131c2e] disabled:opacity-25 disabled:hover:bg-transparent rounded-lg transition-colors cursor-pointer disabled:cursor-not-allowed shrink-0"
-                    title="Chữ Kanji tiếp theo (Phím mũi tên Phải →)"
+                    title={isEn ? 'Next Kanji (Right arrow key)' : 'Chữ Kanji tiếp theo (Phím mũi tên Phải →)'}
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -778,21 +801,21 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
               )}
 
               <Link
-                to={getKanjiCanonicalPath(item.kanji)}
+                to={toLocalePath(getKanjiCanonicalPath(item.kanji))}
                 onClick={onClose}
                 className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold text-teal-800 dark:text-teal-300 hover:text-teal-950 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors shrink-0"
-                title={`Mở trang chi tiết chữ ${item.kanji}`}
+                title={isEn ? `Open detail page for ${item.kanji}` : `Mở trang chi tiết chữ ${item.kanji}`}
               >
                 <ExternalLink className="w-3.5 h-3.5" />
-                <span>Trang chữ</span>
+                <span>{isEn ? 'Full page' : 'Trang chữ'}</span>
               </Link>
 
               <button
                 type="button"
                 onClick={onClose}
                 className="p-1.5 sm:p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer shrink-0"
-                title="Đóng (Phím Esc)"
-                aria-label="Đóng cửa sổ"
+                title={isEn ? 'Close (Esc)' : 'Đóng (Phím Esc)'}
+                aria-label={t('common.close')}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -869,8 +892,8 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
             }`}
           >
             <PlayCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-teal-600 shrink-0" />
-            <span className="hidden sm:inline">Hoạt ảnh nét vẽ</span>
-            <span className="sm:hidden text-[11px] truncate">Hoạt ảnh</span>
+            <span className="hidden sm:inline">{isEn ? 'Stroke Order' : 'Hoạt ảnh nét vẽ'}</span>
+            <span className="sm:hidden text-[11px] truncate">{isEn ? 'Strokes' : 'Hoạt ảnh'}</span>
           </button>
 
           <button
@@ -883,8 +906,8 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
             }`}
           >
             <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-teal-600 shrink-0" />
-            <span className="hidden sm:inline">Nghĩa &amp; Từ ghép</span>
-            <span className="sm:hidden text-[11px] truncate">Tra nghĩa</span>
+            <span className="hidden sm:inline">{isEn ? 'Meanings & Words' : 'Nghĩa & Từ ghép'}</span>
+            <span className="sm:hidden text-[11px] truncate">{isEn ? 'Meanings' : 'Tra nghĩa'}</span>
           </button>
 
           <button
@@ -897,8 +920,8 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
             }`}
           >
             <Layers3 className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${activeTab === 'radicals' ? 'text-cyan-100' : 'text-cyan-500'}`} />
-            <span className="hidden sm:inline">Bộ thủ &amp; Mẹo nhớ</span>
-            <span className="sm:hidden text-[11px] truncate">Bộ thủ</span>
+            <span className="hidden sm:inline">{isEn ? 'Radicals & Mnemonic' : 'Bộ thủ & Mẹo nhớ'}</span>
+            <span className="sm:hidden text-[11px] truncate">{isEn ? 'Radicals' : 'Bộ thủ'}</span>
           </button>
 
           <button
@@ -911,8 +934,8 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
             }`}
           >
             <PenTool className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-teal-600 shrink-0" />
-            <span className="hidden sm:inline">Tập viết tay</span>
-            <span className="sm:hidden text-[11px] truncate">Viết tay</span>
+            <span className="hidden sm:inline">{isEn ? 'Writing Practice' : 'Tập viết tay'}</span>
+            <span className="sm:hidden text-[11px] truncate">{isEn ? 'Write' : 'Viết tay'}</span>
           </button>
         </div>
 
@@ -940,7 +963,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                 className="py-2.5 sm:py-3 px-3 sm:px-4 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 sm:gap-2 shadow-xs cursor-pointer active:scale-95 transition-all min-h-[40px]"
               >
                 <Copy className="w-4 h-4 shrink-0" />
-                <span>Sao chép ảnh</span>
+                <span>{isEn ? 'Copy image' : 'Sao chép ảnh'}</span>
               </button>
 
               <button
@@ -948,31 +971,36 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                 className="py-2.5 sm:py-3 px-3 sm:px-4 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer transition-colors border border-slate-200/80 dark:border-slate-700/80 min-h-[40px]"
               >
                 <Download className="w-4 h-4 shrink-0" />
-                <span>Tải ảnh PNG</span>
+                <span>{isEn ? 'Download PNG' : 'Tải ảnh PNG'}</span>
               </button>
             </div>
           </div>
 
           {/* TAB 2: DICTIONARY & EXAMPLES */}
-          {activeTab === 'dictionary' && (
+          {activeTab === 'dictionary' && (() => {
+            const enMeanings = isEn && enMeaningsReady ? getEnglishMeaningsSync(item.kanji) : isEn ? getEnglishMeaningsSync(item.kanji) : [];
+            const displayedMeanings = isEn ? enMeanings : (detail?.meanings || []);
+            return (
             <div className="space-y-5">
               {/* Meaning & Readings Box */}
               <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 rounded-2xl p-4 sm:p-5 space-y-3">
                 <div>
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    Ý nghĩa tiếng Việt:
+                    {isEn ? 'English meanings:' : 'Ý nghĩa tiếng Việt:'}
                   </span>
                   <p className="text-base font-bold text-slate-800 dark:text-slate-100 mt-0.5">
-                    {detail?.meanings && detail.meanings.length > 0
-                      ? detail.meanings.join(', ')
-                      : 'Đang cập nhật...'}
+                    {displayedMeanings.length > 0
+                      ? displayedMeanings.join(', ')
+                      : isEn
+                        ? 'Updating...'
+                        : 'Đang cập nhật...'}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200/60 dark:border-slate-700/80 text-xs">
                   <div>
-                    <span className="text-[11px] font-bold text-blue-900 bg-blue-50 dark:bg-blue-950/45 border border-blue-200 dark:border-blue-800/70 px-2 py-0.5 rounded-md">
-                      Âm Onyomi (Hán):
+                    <span className="text-[11px] font-bold text-blue-900 dark:text-blue-200 bg-blue-50 dark:bg-blue-950/45 border border-blue-200 dark:border-blue-800/70 px-2 py-0.5 rounded-md">
+                      {isEn ? "On'yomi:" : 'Âm Onyomi (Hán):'}
                     </span>
                     <div className="font-kanji font-bold text-slate-800 dark:text-slate-100 text-sm mt-1">
                       {detail?.on && detail.on.length > 0 ? detail.on.join('、 ') : '—'}
@@ -981,7 +1009,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
 
                   <div>
                     <span className="text-[11px] font-bold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 px-2 py-0.5 rounded-md">
-                      Âm Kunyomi (Thuần Nhật):
+                      {isEn ? "Kun'yomi:" : 'Âm Kunyomi (Thuần Nhật):'}
                     </span>
                     <div className="font-kanji font-bold text-slate-800 dark:text-slate-100 text-sm mt-1">
                       {detail?.kun && detail.kun.length > 0 ? detail.kun.join('、 ') : '—'}
@@ -991,36 +1019,43 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
 
                 {detail?.radical && (
                   <div className="text-xs text-slate-500 dark:text-slate-400 pt-1">
-                    Bộ thủ: <strong className="text-slate-700 dark:text-slate-200">{detail.radical}</strong>
+                    {isEn ? 'Radical:' : 'Bộ thủ:'}{' '}
+                    <strong className="text-slate-700 dark:text-slate-200">{detail.radical}</strong>
                   </div>
                 )}
               </div>
 
-              {/* Phonology Decoder Rule Summary (Offline Rule Engine) */}
-              <PracticeDecoderPanel
-                mode="phonology"
-                kanji={item.kanji}
-                hanViet={
-                  detail?.hanViet ||
-                  SINO_VIETNAMESE_MAP[item.kanji] ||
-                  getKanjiInfo(item.kanji)?.hanViet
-                }
-                onReadings={detail?.on}
-                kunReadings={detail?.kun}
-                primaryRadicalChar={decomposition?.directComponents?.[0]?.radical || decomposition?.components?.[0]?.radical}
-                onSelectNestedKanji={(k) => openNestedKanji(k)}
-                onCloseModal={onClose}
-              />
+              {/* Phonology Decoder Rule Summary (Sino-Vietnamese rule engine — VI only) */}
+              {!isEn && (
+                <PracticeDecoderPanel
+                  mode="phonology"
+                  kanji={item.kanji}
+                  hanViet={
+                    detail?.hanViet ||
+                    SINO_VIETNAMESE_MAP[item.kanji] ||
+                    getKanjiInfo(item.kanji)?.hanViet
+                  }
+                  onReadings={detail?.on}
+                  kunReadings={detail?.kun}
+                  primaryRadicalChar={decomposition?.directComponents?.[0]?.radical || decomposition?.components?.[0]?.radical}
+                  onSelectNestedKanji={(k) => openNestedKanji(k)}
+                  onCloseModal={onClose}
+                />
+              )}
 
               {/* Compound Words Examples */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <h5 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
                     <BookMarked className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-                    <span>Từ ghép ví dụ thực tế ({detail?.examples.length || 0})</span>
+                    <span>
+                      {isEn
+                        ? `Common compounds (${detail?.examples.length || 0})`
+                        : `Từ ghép ví dụ thực tế (${detail?.examples.length || 0})`}
+                    </span>
                   </h5>
                   <span className="text-[11px] text-slate-400">
-                    Bấm chữ Kanji để tra · Di chuột xem Hán-Việt
+                    {isEn ? 'Click any Kanji to inspect' : 'Bấm chữ Kanji để tra · Di chuột xem Hán-Việt'}
                   </span>
                 </div>
 
@@ -1056,9 +1091,11 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                                     type="button"
                                     onClick={() => openNestedKanji(char)}
                                     title={
-                                      charHv
-                                        ? `${char} (${charHv}) — Bấm để xem chi tiết`
-                                        : `Bấm để xem chi tiết chữ ${char}`
+                                      isEn
+                                        ? `Inspect ${char}`
+                                        : charHv
+                                          ? `${char} (${charHv}) — Bấm để xem chi tiết`
+                                          : `Bấm để xem chi tiết chữ ${char}`
                                     }
                                     className={`font-kanji font-bold text-base sm:text-[17px] leading-snug underline decoration-2 underline-offset-4 rounded px-0.5 transition-colors cursor-pointer ${
                                       isCurrentKanji
@@ -1079,18 +1116,20 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                             )}
                           </div>
 
-                          <p className="text-xs sm:text-[13px] text-slate-700 dark:text-slate-200 font-medium leading-relaxed">
-                            {ex.meaning ||
-                              (isTranslatingExamples ? 'Đang dịch nghĩa tiếng Việt...' : '')}
-                          </p>
+                          {!isEn && (
+                            <p className="text-xs sm:text-[13px] text-slate-700 dark:text-slate-200 font-medium leading-relaxed">
+                              {ex.meaning ||
+                                (isTranslatingExamples ? 'Đang dịch nghĩa tiếng Việt...' : '')}
+                            </p>
+                          )}
                         </div>
 
                         <button
                           type="button"
                           onClick={() => speakJapanese(ex.word)}
                           className="min-w-[40px] min-h-[40px] flex items-center justify-center text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded-lg transition-colors cursor-pointer shrink-0"
-                          title={`Nghe phát âm "${ex.word}"`}
-                          aria-label={`Nghe phát âm ${ex.word}`}
+                          title={isEn ? `Listen to "${ex.word}"` : `Nghe phát âm "${ex.word}"`}
+                          aria-label={isEn ? `Listen to ${ex.word}` : `Nghe phát âm ${ex.word}`}
                         >
                           <Volume2 className="w-4 h-4" />
                         </button>
@@ -1099,19 +1138,27 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                   </div>
                 ) : (
                   <div className="text-xs text-slate-400 text-center py-4 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/60 dark:border-slate-700/80">
-                    Chưa có từ ghép mẫu cho chữ này. Bạn có thể tham khảo câu ví dụ thực tế bên dưới.
+                    {isEn
+                      ? 'No compound words available yet. Check example sentences below.'
+                      : 'Chưa có từ ghép mẫu cho chữ này. Bạn có thể tham khảo câu ví dụ thực tế bên dưới.'}
                   </div>
                 )}
               </div>
 
-              {/* Real Example Sentences (Pre-bundled Static Nhật - Việt) */}
+              {/* Real Example Sentences */}
               <div className="space-y-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-700/80">
                 <div className="flex items-center justify-between gap-2">
                   <h5 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
                     <MessageSquareQuote className="w-4 h-4 text-teal-600" />
-                    <span>Câu ví dụ thực tế ({exampleSentences.length})</span>
+                    <span>
+                      {isEn
+                        ? `Example sentences (${exampleSentences.length})`
+                        : `Câu ví dụ thực tế (${exampleSentences.length})`}
+                    </span>
                   </h5>
-                  <span className="text-[11px] text-slate-400">Click loa để nghe</span>
+                  <span className="text-[11px] text-slate-400">
+                    {isEn ? 'Click speaker to listen' : 'Click loa để nghe'}
+                  </span>
                 </div>
 
                 {exampleSentences.length > 0 ? (
@@ -1147,16 +1194,18 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                                 {sent.kana}
                               </p>
                             )}
-                            <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
-                              {sent.vi}
-                            </p>
+                            {!isEn && (
+                              <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
+                                {sent.vi}
+                              </p>
+                            )}
                           </div>
 
                           <button
                             type="button"
                             onClick={() => speakJapanese(sent.jp)}
                             className="p-2 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-white dark:hover:bg-[#131c2e] rounded-lg transition-colors cursor-pointer shrink-0 border border-transparent hover:border-slate-200"
-                            title="Nghe câu ví dụ"
+                            title={isEn ? 'Listen to example' : 'Nghe câu ví dụ'}
                           >
                             <Volume2 className="w-4 h-4" />
                           </button>
@@ -1166,13 +1215,16 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                   </div>
                 ) : (
                   <div className="text-xs text-slate-400 text-center py-4 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/60 dark:border-slate-700/80">
-                    Chưa tìm thấy câu ví dụ ngắn phù hợp cho chữ "{item.kanji}".
+                    {isEn
+                      ? `No short example sentences found for "${item.kanji}".`
+                      : `Chưa tìm thấy câu ví dụ ngắn phù hợp cho chữ "${item.kanji}".`}
                   </div>
                 )}
               </div>
 
             </div>
-          )}
+            );
+          })()}
 
           {/* TAB 3: RADICALS & MNEMONIC DECOMPOSITION */}
           {activeTab === 'radicals' && (
@@ -1185,29 +1237,37 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                   />
                   <MnemonicStoryCard
                     decomposition={decomposition}
-                    meaning={detail?.meanings?.join(', ')}
-                  />
-                  <PracticeDecoderPanel
-                    mode="family"
-                    kanji={item.kanji}
-                    hanViet={
-                      detail?.hanViet ||
-                      SINO_VIETNAMESE_MAP[item.kanji] ||
-                      getKanjiInfo(item.kanji)?.hanViet
+                    meaning={
+                      isEn
+                        ? getEnglishMeaningsSync(item.kanji).join(', ')
+                        : detail?.meanings?.join(', ')
                     }
-                    onReadings={detail?.on}
-                    kunReadings={detail?.kun}
-                    primaryRadicalChar={
-                      decomposition.directComponents?.[0]?.radical ||
-                      decomposition.components?.[0]?.radical
-                    }
-                    onSelectNestedKanji={(k) => openNestedKanji(k)}
-                    onCloseModal={onClose}
                   />
+                  {!isEn && (
+                    <PracticeDecoderPanel
+                      mode="family"
+                      kanji={item.kanji}
+                      hanViet={
+                        detail?.hanViet ||
+                        SINO_VIETNAMESE_MAP[item.kanji] ||
+                        getKanjiInfo(item.kanji)?.hanViet
+                      }
+                      onReadings={detail?.on}
+                      kunReadings={detail?.kun}
+                      primaryRadicalChar={
+                        decomposition.directComponents?.[0]?.radical ||
+                        decomposition.components?.[0]?.radical
+                      }
+                      onSelectNestedKanji={(k) => openNestedKanji(k)}
+                      onCloseModal={onClose}
+                    />
+                  )}
                 </>
               ) : (
                 <div className="py-12 text-center text-slate-400 text-xs animate-pulse">
-                  Đang bóc tách đầy đủ cấu trúc bộ thủ cho chữ {item.kanji}...
+                  {isEn
+                    ? `Analyzing radicals for ${item.kanji}...`
+                    : `Đang bóc tách đầy đủ cấu trúc bộ thủ cho chữ ${item.kanji}...`}
                 </div>
               )}
             </div>
@@ -1225,10 +1285,10 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                       ? 'bg-teal-700 text-white shadow-2xs'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
-                  title="Hiển thị bóng mờ theo nét chuẩn và chấm điểm từng nét"
+                  title={isEn ? 'Show ghost guide and score each stroke' : 'Hiển thị bóng mờ theo nét chuẩn và chấm điểm từng nét'}
                 >
                   <Target className="w-3.5 h-3.5 shrink-0" />
-                  <span>Có mẫu mờ</span>
+                  <span>{t('kanji.modeGuided')}</span>
                 </button>
 
                 <button
@@ -1239,10 +1299,10 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                       ? 'bg-teal-700 text-white shadow-2xs'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
-                  title="Ẩn mẫu để viết từ trí nhớ, hỗ trợ bật bóng mờ hoặc gợi ý từng nét khi cần"
+                  title={isEn ? 'Write from memory with optional hints' : 'Ẩn mẫu để viết từ trí nhớ, hỗ trợ bật bóng mờ hoặc gợi ý từng nét khi cần'}
                 >
                   <EyeOff className="w-3.5 h-3.5 shrink-0" />
-                  <span>Viết mù</span>
+                  <span>{t('kanji.modeBlind')}</span>
                 </button>
 
                 <button
@@ -1253,10 +1313,10 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                       ? 'bg-teal-700 text-white shadow-2xs'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
-                  title="Tự do phóng tác bằng nhiều màu mực trên khung ô ly"
+                  title={isEn ? 'Freehand drawing with ink colors' : 'Tự do phóng tác bằng nhiều màu mực trên khung ô ly'}
                 >
                   <PenTool className="w-3.5 h-3.5 shrink-0" />
-                  <span>Viết tự do</span>
+                  <span>{t('kanji.modeFree')}</span>
                 </button>
               </div>
 
@@ -1398,7 +1458,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                           <Award className="w-5 h-5" />
                         </div>
                         <h4 className="text-sm font-black text-slate-900 dark:text-slate-100">
-                          Hoàn thành chữ {item.kanji}
+                          {isEn ? `Completed ${item.kanji}` : `Hoàn thành chữ ${item.kanji}`}
                         </h4>
                         <div className="text-2xl font-black text-teal-700 dark:text-teal-400 font-mono tabular-nums my-1">
                           {Math.round(
@@ -1410,8 +1470,12 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                           {Math.round(
                             strokeScores.reduce((a, b) => a + b, 0) / (strokeScores.length || 1)
                           ) >= 80
-                            ? 'Chuẩn xác thứ tự và hướng nét.'
-                            : 'Đã hoàn tất đủ số nét của chữ.'}
+                            ? isEn
+                              ? 'Accurate stroke order and direction.'
+                              : 'Chuẩn xác thứ tự và hướng nét.'
+                            : isEn
+                              ? 'All strokes completed.'
+                              : 'Đã hoàn tất đủ số nét của chữ.'}
                         </p>
                         <div className="flex flex-wrap items-center justify-center gap-2">
                           <button
@@ -1420,7 +1484,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                             className="px-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer"
                           >
                             <RotateCcw className="w-3.5 h-3.5" />
-                            <span>Luyện lại</span>
+                            <span>{t('kanji.retry')}</span>
                           </button>
                           <button
                             type="button"
@@ -1429,7 +1493,13 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                             }
                             className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 rounded-xl text-xs font-semibold transition-colors border border-slate-200 dark:border-slate-700/80 cursor-pointer"
                           >
-                            {practiceSubMode === 'guided' ? 'Thử viết mù' : 'Về có mẫu mờ'}
+                            {practiceSubMode === 'guided'
+                              ? isEn
+                                ? 'Try blind mode'
+                                : 'Thử viết mù'
+                              : isEn
+                                ? 'Back to guided'
+                                : 'Về có mẫu mờ'}
                           </button>
                         </div>
                       </div>
@@ -1446,11 +1516,13 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                         <div className="font-bold text-slate-800 dark:text-slate-100">
                           {isPracticeFinished ? (
                             <span className="text-emerald-700 dark:text-emerald-400">
-                              Hoàn thành {practiceStrokes.length}/{practiceStrokes.length} nét
+                              {isEn
+                                ? `Done ${practiceStrokes.length}/${practiceStrokes.length} strokes`
+                                : `Hoàn thành ${practiceStrokes.length}/${practiceStrokes.length} nét`}
                             </span>
                           ) : (
                             <span>
-                              Nét{' '}
+                              {isEn ? 'Stroke ' : 'Nét '}
                               <strong className="text-teal-700 dark:text-teal-400 font-black">
                                 {Math.min(currentStrokeIdx + 1, practiceStrokes.length || 1)}
                               </strong>{' '}
@@ -1461,7 +1533,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                         <div className="text-slate-500 dark:text-slate-400 font-medium">
                           {strokeScores.length > 0 ? (
                             <>
-                              Điểm TB:{' '}
+                              {isEn ? 'Avg: ' : 'Điểm TB: '}
                               <strong className="text-slate-900 dark:text-slate-100 font-mono">
                                 {Math.round(
                                   strokeScores.reduce((a, b) => a + b, 0) / strokeScores.length
@@ -1471,7 +1543,13 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                             </>
                           ) : (
                             <span>
-                              {practiceSubMode === 'blind' ? 'Chế độ trí nhớ' : 'Theo thứ tự nét'}
+                              {practiceSubMode === 'blind'
+                                ? isEn
+                                  ? 'Memory mode'
+                                  : 'Chế độ trí nhớ'
+                                : isEn
+                                  ? 'In stroke order'
+                                  : 'Theo thứ tự nét'}
                             </span>
                           )}
                         </div>
@@ -1483,7 +1561,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                           lastEvaluation && !isPracticeFinished
                             ? lastEvaluation.isPass
                               ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-200'
-                              : 'bg-rose-50 dark:bg-rose-950/45 border-rose-200 dark:border-rose-800/70 text-rose-900'
+                              : 'bg-rose-50 dark:bg-rose-950/45 border-rose-200 dark:border-rose-800/70 text-rose-900 dark:text-rose-200'
                             : 'bg-slate-50 dark:bg-slate-900 border-slate-200/80 dark:border-slate-700/80 text-slate-600 dark:text-slate-300'
                         }`}
                       >
@@ -1496,7 +1574,11 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                                 <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                               )}
                               <span className="font-semibold leading-snug">
-                                {lastEvaluation.feedback}
+                                {isEn
+                                  ? lastEvaluation.isPass
+                                    ? 'Great stroke!'
+                                    : 'Wrong order or direction. Try again.'
+                                  : lastEvaluation.feedback}
                               </span>
                             </div>
                             <span className="font-mono font-bold tabular-nums shrink-0 text-[11px]">
@@ -1506,8 +1588,12 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                         ) : (
                           <div className="leading-snug">
                             {practiceSubMode === 'blind'
-                              ? 'Hình mẫu đang ẩn. Nhớ vị trí nét trong ô ly và đặt bút viết, hoặc bật Bóng mờ / Gợi ý 1 nét.'
-                              : 'Đặt bút từ chấm đầu nét và kéo dọc theo bóng mờ. Nét sai sẽ tự xóa nhanh để bạn viết lại ngay.'}
+                              ? isEn
+                                ? 'Guide is hidden. Draw from memory, or toggle Ghost Guide / Hint.'
+                                : 'Hình mẫu đang ẩn. Nhớ vị trí nét trong ô ly và đặt bút viết, hoặc bật Bóng mờ / Gợi ý 1 nét.'
+                              : isEn
+                                ? 'Start at the dot and trace along the ghost outline. Wrong strokes clear automatically.'
+                                : 'Đặt bút từ chấm đầu nét và kéo dọc theo bóng mờ. Nét sai sẽ tự xóa nhanh để bạn viết lại ngay.'}
                           </div>
                         )}
                       </div>
@@ -1515,21 +1601,27 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                       {/* Grading Strictness Selector */}
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                          <span>Độ khó chấm điểm</span>
+                          <span>{isEn ? 'Grading strictness' : 'Độ khó chấm điểm'}</span>
                           <span>
                             {practiceStrictness === 'easy'
-                              ? 'Ưu tiên đúng thứ tự'
+                              ? isEn
+                                ? 'Order priority'
+                                : 'Ưu tiên đúng thứ tự'
                               : practiceStrictness === 'strict'
-                              ? 'Chuẩn thư pháp'
-                              : 'Cân bằng'}
+                                ? isEn
+                                  ? 'Calligraphy level'
+                                  : 'Chuẩn thư pháp'
+                                : isEn
+                                  ? 'Balanced'
+                                  : 'Cân bằng'}
                           </span>
                         </div>
                         <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700/80 text-xs">
                           {(
                             [
-                              { id: 'easy', label: 'Dễ' },
-                              { id: 'normal', label: 'Chuẩn' },
-                              { id: 'strict', label: 'Khắt khe' },
+                              { id: 'easy', label: isEn ? 'Easy' : 'Dễ' },
+                              { id: 'normal', label: isEn ? 'Normal' : 'Chuẩn' },
+                              { id: 'strict', label: isEn ? 'Strict' : 'Khắt khe' },
                             ] as const
                           ).map((opt) => (
                             <button
@@ -1558,10 +1650,10 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                               ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-300 dark:border-teal-700/80 text-teal-800 dark:text-teal-300'
                               : 'bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200'
                           }`}
-                          title="Bật hoặc tắt lớp bóng mờ toàn bộ chữ Kanji"
+                          title={isEn ? 'Toggle ghost outline' : 'Bật hoặc tắt lớp bóng mờ toàn bộ chữ Kanji'}
                         >
                           <Ghost className="w-3.5 h-3.5 shrink-0" />
-                          <span>Bóng mờ</span>
+                          <span>{isEn ? 'Ghost' : 'Bóng mờ'}</span>
                         </button>
 
                         <button
@@ -1573,10 +1665,10 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                               ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700/80 text-amber-800 dark:text-amber-300'
                               : 'bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200'
                           }`}
-                          title="Hiện nét hiện tại và điểm bắt đầu cho riêng 1 nét này"
+                          title={isEn ? 'Highlight next stroke' : 'Hiện nét hiện tại và điểm bắt đầu cho riêng 1 nét này'}
                         >
                           <Lightbulb className="w-3.5 h-3.5 shrink-0" />
-                          <span>Gợi ý 1 nét</span>
+                          <span>{isEn ? 'Hint' : 'Gợi ý 1 nét'}</span>
                         </button>
 
                         {practiceSubMode === 'guided' && (
@@ -1589,10 +1681,10 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                                 ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 text-emerald-800 dark:text-emerald-300'
                                 : 'bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200'
                             }`}
-                            title="Ẩn hoặc hiện chấm vị trí bắt đầu từng nét"
+                            title={isEn ? 'Toggle start dot marker' : 'Ẩn hoặc hiện chấm vị trí bắt đầu từng nét'}
                           >
                             <Target className="w-3.5 h-3.5 shrink-0" />
-                            <span>Đầu nét</span>
+                            <span>{isEn ? 'Start dot' : 'Đầu nét'}</span>
                           </button>
                         )}
 
@@ -1604,10 +1696,10 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                               ? 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100'
                               : 'bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200'
                           }`}
-                          title="Bật hoặc tắt lưới ô ly chữ Mễ"
+                          title={isEn ? 'Toggle grid overlay' : 'Bật hoặc tắt lưới ô ly chữ Mễ'}
                         >
                           <Grid3X3 className="w-3.5 h-3.5 shrink-0" />
-                          <span>Ô ly</span>
+                          <span>{t('kanji.grid')}</span>
                         </button>
                       </div>
 
@@ -1618,10 +1710,10 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                           onClick={undoLastStroke}
                           disabled={completedStrokeIndices.length === 0}
                           className="flex-1 py-2 px-2.5 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 transition-colors whitespace-nowrap"
-                          title="Quay lại 1 nét vừa hoàn thành"
+                          title={isEn ? 'Undo last stroke' : 'Quay lại 1 nét vừa hoàn thành'}
                         >
                           <Undo2 className="w-3.5 h-3.5 shrink-0" />
-                          <span>Hoàn tác</span>
+                          <span>{isEn ? 'Undo' : 'Hoàn tác'}</span>
                         </button>
 
                         <button
@@ -1629,20 +1721,20 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                           onClick={skipCurrentStroke}
                           disabled={isPracticeFinished || practiceStrokes.length === 0}
                           className="flex-1 py-2 px-2.5 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 transition-colors whitespace-nowrap"
-                          title="Bỏ qua nét hiện tại và chuyển sang nét tiếp theo"
+                          title={isEn ? 'Skip current stroke' : 'Bỏ qua nét hiện tại và chuyển sang nét tiếp theo'}
                         >
                           <SkipForward className="w-3.5 h-3.5 shrink-0" />
-                          <span>Bỏ qua</span>
+                          <span>{isEn ? 'Skip' : 'Bỏ qua'}</span>
                         </button>
 
                         <button
                           type="button"
                           onClick={resetPracticeTest}
                           className="flex-1 py-2 px-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200/80 dark:border-slate-700/80 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
-                          title="Xóa hết và viết lại từ nét 1"
+                          title={isEn ? 'Clear and restart' : 'Xóa hết và viết lại từ nét 1'}
                         >
                           <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                          <span>Viết lại</span>
+                          <span>{isEn ? 'Reset' : 'Viết lại'}</span>
                         </button>
                       </div>
                     </>
@@ -1651,17 +1743,17 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                     <div className="space-y-4">
                       <div className="space-y-2">
                         <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 block">
-                          Màu mực luyện viết
+                          {isEn ? 'Ink color' : 'Màu mực luyện viết'}
                         </span>
                         <div className="flex items-center gap-2.5 flex-wrap">
                           {[
-                            { color: '#0f766e', label: 'Xanh ngọc bích' },
-                            { color: '#2563eb', label: 'Xanh dương' },
-                            { color: '#dc2626', label: 'Đỏ chu sa' },
-                            { color: '#16a34a', label: 'Xanh lá' },
-                            { color: '#9333ea', label: 'Tím' },
-                            { color: '#d97706', label: 'Cam' },
-                            { color: '#0f172a', label: 'Đen mực tàu' },
+                            { color: '#0f766e', label: isEn ? 'Teal' : 'Xanh ngọc bích' },
+                            { color: '#2563eb', label: isEn ? 'Blue' : 'Xanh dương' },
+                            { color: '#dc2626', label: isEn ? 'Red' : 'Đỏ chu sa' },
+                            { color: '#16a34a', label: isEn ? 'Green' : 'Xanh lá' },
+                            { color: '#9333ea', label: isEn ? 'Purple' : 'Tím' },
+                            { color: '#d97706', label: isEn ? 'Amber' : 'Cam' },
+                            { color: '#0f172a', label: isEn ? 'Ink Black' : 'Đen mực tàu' },
                           ].map(({ color, label }) => (
                             <button
                               key={color}
@@ -1691,7 +1783,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                           }`}
                         >
                           <Ghost className="w-3.5 h-3.5 shrink-0" />
-                          <span>Bóng mờ</span>
+                          <span>{isEn ? 'Ghost' : 'Bóng mờ'}</span>
                         </button>
 
                         <button
@@ -1704,7 +1796,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                           }`}
                         >
                           <Grid3X3 className="w-3.5 h-3.5 shrink-0" />
-                          <span>Ô ly</span>
+                          <span>{t('kanji.grid')}</span>
                         </button>
                       </div>
 
@@ -1715,7 +1807,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                           className="w-full py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:border-rose-200 hover:text-rose-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                         >
                           <RefreshCw className="w-3.5 h-3.5 shrink-0" />
-                          <span>Xóa nét vẽ tay</span>
+                          <span>{isEn ? 'Clear canvas' : 'Xóa nét vẽ tay'}</span>
                         </button>
                       </div>
                     </div>
@@ -1728,9 +1820,9 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
         {/* Footer info & Navigation */}
         <div className="shrink-0 px-4 sm:px-6 py-2.5 sm:py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span>Tra cứu chi tiết & Luyện nét</span>
+            <span>{isEn ? 'Kanji details & stroke practice' : 'Tra cứu chi tiết & Luyện nét'}</span>
             <span className="hidden sm:inline text-slate-400 font-mono">
-              (Phím ← / → chuyển từ nhanh)
+              {isEn ? '(← / → keys to switch)' : '(Phím ← / → chuyển từ nhanh)'}
             </span>
           </div>
 
@@ -1743,7 +1835,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                   disabled={!hasPrev}
                   className="px-2.5 py-1 bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 rounded-lg text-slate-700 dark:text-slate-200 font-bold disabled:opacity-30 text-xs flex items-center gap-0.5"
                 >
-                  <ChevronLeft className="w-3.5 h-3.5" /> Trước
+                  <ChevronLeft className="w-3.5 h-3.5" /> {isEn ? 'Prev' : 'Trước'}
                 </button>
                 <button
                   type="button"
@@ -1751,7 +1843,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                   disabled={!hasNext}
                   className="px-2.5 py-1 bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 rounded-lg text-slate-700 dark:text-slate-200 font-bold disabled:opacity-30 text-xs flex items-center gap-0.5"
                 >
-                  Sau <ChevronRight className="w-3.5 h-3.5" />
+                  {isEn ? 'Next' : 'Sau'} <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
             )}
@@ -1759,7 +1851,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
               onClick={onClose}
               className="px-4 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold cursor-pointer transition-colors shadow-2xs"
             >
-              Đóng
+              {t('common.close')}
             </button>
           </div>
         </div>

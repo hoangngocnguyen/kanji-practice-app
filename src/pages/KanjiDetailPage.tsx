@@ -47,10 +47,22 @@ import { KanjiInlinePracticeBox } from '../components/KanjiInlinePracticeBox';
 import { MnemonicStoryCard } from '../components/MnemonicStoryCard';
 import { KanjiRadicalTree } from '../components/KanjiRadicalTree';
 import { PracticeDecoderPanel } from '../components/PracticeDecoderPanel';
+import { useLocale } from '../context/LocaleContext';
+import { getEnglishMeaningsSync, preloadEnglishMeanings } from '../services/kanjiEnService';
+import { getRadicalDisplayName } from '../data/radicalsEn';
 
 export const KanjiDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const { isEn, toLocalePath, plural } = useLocale();
+  const [enReady, setEnReady] = useState(false);
+
+  useEffect(() => {
+    if (!isEn) return;
+    let active = true;
+    preloadEnglishMeanings().then(() => { if (active) setEnReady(true); }).catch(() => {});
+    return () => { active = false; };
+  }, [isEn]);
 
   const kanji = useMemo(() => extractKanjiFromSlug(slug), [slug]);
 
@@ -192,10 +204,15 @@ export const KanjiDetailPage: React.FC = () => {
   );
 
   const resolvedMeanings = useMemo(() => {
+    if (isEn) {
+      const en = kanji ? getEnglishMeaningsSync(kanji) : [];
+      if (en.length > 0) return en;
+      return enReady ? ['Updating...'] : ['Loading...'];
+    }
     if (detail?.meanings && detail.meanings.length > 0) return detail.meanings;
     if (catalogEntry?.vi && catalogEntry.vi.length > 0) return catalogEntry.vi;
     return ['Đang cập nhật'];
-  }, [detail?.meanings, catalogEntry?.vi]);
+  }, [isEn, enReady, kanji, detail?.meanings, catalogEntry?.vi]);
 
   const resolvedOn = useMemo(() => {
     if (detail?.on && detail.on.length > 0) return detail.on;
@@ -210,14 +227,20 @@ export const KanjiDetailPage: React.FC = () => {
   }, [detail?.kun, catalogEntry?.kun]);
 
   const radicalsSummary = useMemo(() => {
-    if (!decomposition) return detail?.radical || 'Cơ bản';
+    if (!decomposition) return detail?.radical || (isEn ? 'Basic' : 'Cơ bản');
     if (decomposition.components.length > 0) {
       return decomposition.components
-        .map((c) => (c.hanViet ? `${c.radical} (${c.hanViet})` : c.radical))
+        .map((c) => {
+          if (isEn) {
+            const enName = getRadicalDisplayName(c, 'en');
+            return enName ? `${c.radical} (${enName})` : c.radical;
+          }
+          return c.hanViet ? `${c.radical} (${c.hanViet})` : c.radical;
+        })
         .join(', ');
     }
-    return decomposition.primaryRadical || 'Cơ bản';
-  }, [decomposition, detail?.radical]);
+    return decomposition.primaryRadical || (isEn ? 'Basic' : 'Cơ bản');
+  }, [decomposition, detail?.radical, isEn]);
 
   const seoSummary = useMemo(() => {
     if (!kanji) return null;
@@ -285,65 +308,84 @@ export const KanjiDetailPage: React.FC = () => {
 
   // Redirect to search if slug has no Kanji character
   if (!kanji) {
-    return <Navigate to="/search" replace />;
+    return <Navigate to={toLocalePath('/search')} replace />;
   }
 
   // Canonicalize Han-Viet or multi-char slugs (e.g. /kanji/huu-休 -> /kanji/休)
   if (rawDecodedSlug !== kanji) {
-    return <Navigate to={getKanjiCanonicalPath(kanji)} replace />;
+    return <Navigate to={toLocalePath(getKanjiCanonicalPath(kanji))} replace />;
   }
 
   const codePoint = kanji.codePointAt(0) ?? kanji.charCodeAt(0);
   const hex = codePoint.toString(16).toLowerCase().padStart(5, '0');
   const svgUrl = `https://cdn.jsdelivr.net/gh/kanjivg/kanjivg/kanji/${hex}.svg`;
 
-  const faqItems = [
-    {
-      q: `Chữ ${kanji} (${resolvedHanViet}) có nghĩa là gì?`,
-      a: `Chữ ${kanji} có âm Hán-Việt là ${resolvedHanViet}, mang nghĩa tiếng Việt là: ${resolvedMeanings.join(', ')}.`,
-    },
-    {
-      q: `Chữ ${kanji} có bao nhiêu nét và cách viết như thế nào?`,
-      a: `Chữ ${kanji} gồm ${resolvedStrokeCount} nét chuẩn thứ tự KanjiVG. Bạn có thể xem hoạt ảnh từng nét và luyện viết chấm điểm trực tiếp ngay trong khung tập viết ở trên.`,
-    },
-    {
-      q: `Chữ ${kanji} thuộc JLPT N mấy?`,
-      a: `Chữ ${kanji} (${resolvedHanViet}) nằm trong danh mục JLPT ${resolvedJlpt} thuộc bộ 2.136 chữ Jōyō Kanji thông dụng.`,
-    },
-    {
-      q: `Bộ thủ và âm On, âm Kun của chữ ${kanji} là gì?`,
-      a: `Chữ ${kanji} có cấu tạo bộ thủ ${radicalsSummary}. Âm Onyomi: ${resolvedOn.length > 0 ? resolvedOn.join(', ') : 'Không có'}; âm Kunyomi: ${resolvedKun.length > 0 ? resolvedKun.join(', ') : 'Không có'}.`,
-    },
-  ];
+  const faqItems = isEn
+    ? [
+        {
+          q: `What does ${kanji} mean?`,
+          a: `The kanji ${kanji} means: ${resolvedMeanings.join(', ')}.`,
+        },
+        {
+          q: `How many strokes does ${kanji} have?`,
+          a: `${kanji} has ${resolvedStrokeCount} ${plural(resolvedStrokeCount, 'stroke', 'strokes', 'nét')} in standard KanjiVG stroke order. Watch the animation or practice tracing directly above.`,
+        },
+        {
+          q: `What JLPT level is ${kanji}?`,
+          a: `${kanji} belongs to JLPT ${resolvedJlpt} in the 2,136 Jōyō Kanji set.`,
+        },
+        {
+          q: `What are the On'yomi, Kun'yomi, and radical of ${kanji}?`,
+          a: `Components: ${radicalsSummary}. On'yomi: ${resolvedOn.length > 0 ? resolvedOn.join(', ') : 'None'}; Kun'yomi: ${resolvedKun.length > 0 ? resolvedKun.join(', ') : 'None'}.`,
+        },
+      ]
+    : [
+        {
+          q: `Chữ ${kanji} (${resolvedHanViet}) có nghĩa là gì?`,
+          a: `Chữ ${kanji} có âm Hán-Việt là ${resolvedHanViet}, mang nghĩa tiếng Việt là: ${resolvedMeanings.join(', ')}.`,
+        },
+        {
+          q: `Chữ ${kanji} có bao nhiêu nét và cách viết như thế nào?`,
+          a: `Chữ ${kanji} gồm ${resolvedStrokeCount} nét chuẩn thứ tự KanjiVG. Bạn có thể xem hoạt ảnh từng nét và luyện viết chấm điểm trực tiếp ngay trong khung tập viết ở trên.`,
+        },
+        {
+          q: `Chữ ${kanji} thuộc JLPT N mấy?`,
+          a: `Chữ ${kanji} (${resolvedHanViet}) nằm trong danh mục JLPT ${resolvedJlpt} thuộc bộ 2.136 chữ Jōyō Kanji thông dụng.`,
+        },
+        {
+          q: `Bộ thủ và âm On, âm Kun của chữ ${kanji} là gì?`,
+          a: `Chữ ${kanji} có cấu tạo bộ thủ ${radicalsSummary}. Âm Onyomi: ${resolvedOn.length > 0 ? resolvedOn.join(', ') : 'Không có'}; âm Kunyomi: ${resolvedKun.length > 0 ? resolvedKun.join(', ') : 'Không có'}.`,
+        },
+      ];
 
   return (
     <article className="w-full space-y-6 pb-10 animate-in fade-in duration-150">
       {/* Full-Width Editorial Header */}
       <header className="space-y-3">
         <nav
-          aria-label="Điều hướng phân cấp"
+          aria-label={isEn ? 'Breadcrumb' : 'Điều hướng phân cấp'}
           className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400"
         >
-          <Link to="/" className="hover:text-teal-700 dark:hover:text-teal-300 transition-colors">
-            Trang chủ
+          <Link to={toLocalePath('/')} className="hover:text-teal-700 dark:hover:text-teal-300 transition-colors">
+            {isEn ? 'Home' : 'Trang chủ'}
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
           <Link
-            to={getJlptCanonicalPath(resolvedJlpt)}
+            to={toLocalePath(getJlptCanonicalPath(resolvedJlpt))}
             className="hover:text-teal-700 dark:hover:text-teal-300 transition-colors"
           >
             JLPT {resolvedJlpt}
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
           <span className="text-slate-900 dark:text-slate-100 font-bold">
-            Chữ {kanji} ({resolvedHanViet})
+            {isEn ? `Kanji ${kanji}` : `Chữ ${kanji} (${resolvedHanViet})`}
           </span>
         </nav>
 
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <Link
-              to={getJlptCanonicalPath(resolvedJlpt)}
+              to={toLocalePath(getJlptCanonicalPath(resolvedJlpt))}
               className={`px-2.5 py-0.5 rounded-lg border font-bold transition-opacity hover:opacity-85 ${getJlptBadgeClass(
                 resolvedJlpt
               )}`}
@@ -354,7 +396,7 @@ export const KanjiDetailPage: React.FC = () => {
               ·
             </span>
             <span className="font-mono font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
-              {resolvedStrokeCount} nét
+              {resolvedStrokeCount} {plural(resolvedStrokeCount, 'stroke', 'strokes', 'nét')}
             </span>
             <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
               ·
@@ -363,7 +405,9 @@ export const KanjiDetailPage: React.FC = () => {
           </div>
 
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight leading-snug text-balance">
-            {seoSummary?.h1 || `Cách viết và ý nghĩa chữ ${kanji} (${resolvedHanViet})`}
+            {isEn
+              ? `${kanji} — ${resolvedMeanings[0] || 'Kanji'} (Stroke Order & Meaning)`
+              : seoSummary?.h1 || `Cách viết và ý nghĩa chữ ${kanji} (${resolvedHanViet})`}
           </h1>
         </div>
       </header>
@@ -379,8 +423,8 @@ export const KanjiDetailPage: React.FC = () => {
                 type="button"
                 onClick={() => speakJapanese(kanji)}
                 className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-teal-50/40 dark:bg-teal-950/60 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-teal-200/90 dark:border-teal-800/70 hover:border-teal-500 flex items-center justify-center shrink-0 cursor-pointer group transition-colors"
-                title={`Nghe phát âm chữ ${kanji}`}
-                aria-label={`Nghe phát âm chữ ${kanji}`}
+                title={isEn ? `Listen to ${kanji}` : `Nghe phát âm chữ ${kanji}`}
+                aria-label={isEn ? `Listen to ${kanji}` : `Nghe phát âm chữ ${kanji}`}
               >
                 <span
                   className="absolute top-1.5 right-1.5 w-6 h-6 rounded-lg bg-white/95 dark:bg-[#131c2e] border border-teal-200/80 dark:border-teal-800/70 text-teal-700 dark:text-teal-400 group-hover:text-teal-800 group-hover:border-teal-400 flex items-center justify-center shadow-2xs transition-colors"
@@ -395,12 +439,14 @@ export const KanjiDetailPage: React.FC = () => {
 
               <div className="flex-1 min-w-0 space-y-1">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-                  Âm Hán-Việt &amp; Nghĩa chính
+                  {isEn ? 'Primary Meaning' : 'Âm Hán-Việt & Nghĩa chính'}
                 </span>
-                <div className="text-2xl font-black text-teal-900 dark:text-teal-200 uppercase tracking-tight leading-tight">
-                  {resolvedHanViet}
-                </div>
-                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 leading-snug">
+                {!isEn && (
+                  <div className="text-2xl font-black text-teal-900 dark:text-teal-200 uppercase tracking-tight leading-tight">
+                    {resolvedHanViet}
+                  </div>
+                )}
+                <p className={`${isEn ? 'text-lg font-black text-teal-900 dark:text-teal-200' : 'text-sm font-semibold text-slate-700 dark:text-slate-200'} leading-snug`}>
                   {resolvedMeanings.join(', ')}
                 </p>
               </div>
@@ -411,47 +457,47 @@ export const KanjiDetailPage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4">
                 <div>
                   <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    Âm Onyomi (Âm Hán)
+                    {isEn ? "On'yomi" : 'Âm Onyomi (Âm Hán)'}
                   </dt>
                   <dd className="font-kanji font-bold text-slate-900 dark:text-slate-100 text-base mt-1 leading-snug">
-                    {resolvedOn.length > 0 ? resolvedOn.join('、 ') : 'Không có'}
+                    {resolvedOn.length > 0 ? resolvedOn.join('、 ') : (isEn ? 'None' : 'Không có')}
                   </dd>
                 </div>
 
                 <div>
                   <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    Âm Kunyomi (Thuần Nhật)
+                    {isEn ? "Kun'yomi" : 'Âm Kunyomi (Thuần Nhật)'}
                   </dt>
                   <dd className="font-kanji font-bold text-slate-900 dark:text-slate-100 text-base mt-1 leading-snug">
-                    {resolvedKun.length > 0 ? resolvedKun.join('、 ') : 'Không có'}
+                    {resolvedKun.length > 0 ? resolvedKun.join('、 ') : (isEn ? 'None' : 'Không có')}
                   </dd>
                 </div>
               </div>
 
               <div className="pt-4">
                 <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Bộ thủ chính
+                  {isEn ? 'Primary Radical' : 'Bộ thủ chính'}
                 </dt>
                 <dd className="font-bold text-slate-800 dark:text-slate-100 mt-1 flex flex-wrap items-center justify-between gap-2">
                   {primaryRadicalObj ? (
                     <Link
-                      to={getRadicalCanonicalPath(primaryRadicalObj)}
+                      to={toLocalePath(getRadicalCanonicalPath(primaryRadicalObj))}
                       className="text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 hover:underline inline-flex items-center gap-1.5"
                     >
                       <span className="font-kanji font-black text-base">
                         {primaryRadicalObj.character}
                       </span>
                       <span>
-                        ({primaryRadicalObj.hanViet} · #{primaryRadicalObj.number})
+                        ({isEn ? getRadicalDisplayName(primaryRadicalObj, 'en') : primaryRadicalObj.hanViet} · #{primaryRadicalObj.number})
                       </span>
                     </Link>
                   ) : (
-                    <span>{decomposition?.primaryRadical || 'Cơ bản'}</span>
+                    <span>{decomposition?.primaryRadical || (isEn ? 'Basic' : 'Cơ bản')}</span>
                   )}
                   <span className="text-xs font-medium text-slate-400">
                     {decomposition?.components.length
-                      ? `${decomposition.components.length} thành phần cấu tạo`
-                      : `${resolvedStrokeCount} nét cơ bản`}
+                      ? `${decomposition.components.length} ${isEn ? 'components' : 'thành phần cấu tạo'}`
+                      : `${resolvedStrokeCount} ${plural(resolvedStrokeCount, 'stroke', 'strokes', 'nét cơ bản')}`}
                   </span>
                 </dd>
               </div>
@@ -462,10 +508,10 @@ export const KanjiDetailPage: React.FC = () => {
               <div className="border-t border-slate-100 dark:border-slate-800 pt-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    Từ ghép tiêu biểu
+                    {isEn ? 'Common compounds' : 'Từ ghép tiêu biểu'}
                   </span>
                   <span className="text-[11px] font-semibold text-slate-400 tabular-nums">
-                    {mergedCompounds.length} từ bên dưới
+                    {isEn ? `${mergedCompounds.length} words below` : `${mergedCompounds.length} từ bên dưới`}
                   </span>
                 </div>
                 <ul className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
@@ -483,14 +529,16 @@ export const KanjiDetailPage: React.FC = () => {
                             {ex.reading}
                           </span>
                         )}
-                        <span className="text-slate-600 dark:text-slate-300 truncate">{ex.meaning}</span>
+                        {!isEn && (
+                          <span className="text-slate-600 dark:text-slate-300 truncate">{ex.meaning}</span>
+                        )}
                       </div>
                       <button
                         type="button"
                         onClick={() => speakJapanese(ex.word)}
                         className="p-1 rounded-md text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 transition-colors shrink-0 cursor-pointer"
-                        title={`Nghe phát âm ${ex.word}`}
-                        aria-label={`Nghe phát âm ${ex.word}`}
+                        title={isEn ? `Listen to ${ex.word}` : `Nghe phát âm ${ex.word}`}
+                        aria-label={isEn ? `Listen to ${ex.word}` : `Nghe phát âm ${ex.word}`}
                       >
                         <Volume2 className="w-3.5 h-3.5" />
                       </button>
@@ -520,14 +568,16 @@ export const KanjiDetailPage: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <Layers3 className="w-5 h-5 text-teal-700 dark:text-teal-400" />
-                <span>Phân tích bộ thủ &amp; Mẹo nhớ chữ {kanji}</span>
+                <span>
+                  {isEn ? `Radicals & Mnemonic for ${kanji}` : `Phân tích bộ thủ & Mẹo nhớ chữ ${kanji}`}
+                </span>
               </h2>
 
               <Link
-                to={`/radicals?tab=workshop&kanji=${encodeURIComponent(kanji)}`}
+                to={toLocalePath(`/radicals?tab=workshop&kanji=${encodeURIComponent(kanji)}`)}
                 className="text-xs font-bold text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 hover:underline"
               >
-                Mở trong Xưởng ghép chữ →
+                {isEn ? 'Open in Radical Workshop →' : 'Mở trong Xưởng ghép chữ →'}
               </Link>
             </div>
 
@@ -536,11 +586,13 @@ export const KanjiDetailPage: React.FC = () => {
               <div className="flex flex-wrap gap-2">
                 {decomposition.components.map((comp, idx) => {
                   const matchedRad = findRadicalBySlugOrParam(comp.radical);
-                  const targetPath = matchedRad
-                    ? getRadicalCanonicalPath(matchedRad)
-                    : isKanjiChar(comp.radical)
-                      ? getKanjiCanonicalPath(comp.radical)
-                      : '/bo-thu';
+                  const targetPath = toLocalePath(
+                    matchedRad
+                      ? getRadicalCanonicalPath(matchedRad)
+                      : isKanjiChar(comp.radical)
+                        ? getKanjiCanonicalPath(comp.radical)
+                        : '/bo-thu'
+                  );
                   return (
                     <Link
                       key={`${comp.radical}-${idx}`}
@@ -552,10 +604,14 @@ export const KanjiDetailPage: React.FC = () => {
                       </span>
                       <div className="text-xs leading-tight">
                         <span className="font-bold text-slate-900 dark:text-slate-100 block">
-                          {comp.hanViet || matchedRad?.hanViet || 'Thành phần'}
+                          {isEn
+                            ? getRadicalDisplayName(matchedRad || comp, 'en')
+                            : comp.hanViet || matchedRad?.hanViet || 'Thành phần'}
                         </span>
                         <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                          {comp.meaning || matchedRad?.meaning || `${comp.strokeCount} nét`}
+                          {isEn
+                            ? `${comp.strokeCount} ${plural(comp.strokeCount, 'stroke', 'strokes', 'nét')}`
+                            : comp.meaning || matchedRad?.meaning || `${comp.strokeCount} nét`}
                         </span>
                       </div>
                     </Link>
@@ -568,23 +624,25 @@ export const KanjiDetailPage: React.FC = () => {
 
             <KanjiRadicalTree
               decomposition={decomposition}
-              onSelectKanji={(ch) => navigate(getKanjiCanonicalPath(ch))}
+              onSelectKanji={(ch) => navigate(toLocalePath(getKanjiCanonicalPath(ch)))}
               onSelectRadical={(radChar) => {
                 const rad = findRadicalBySlugOrParam(radChar);
-                navigate(rad ? getRadicalCanonicalPath(rad) : '/bo-thu');
+                navigate(toLocalePath(rad ? getRadicalCanonicalPath(rad) : '/bo-thu'));
               }}
             />
 
-            <PracticeDecoderPanel
-              mode="phonology"
-              kanji={kanji}
-              hanViet={resolvedHanViet}
-              onReadings={resolvedOn}
-              kunReadings={resolvedKun}
-              primaryRadicalChar={decomposition.components?.[0]?.radical}
-              onSelectNestedKanji={(ch) => navigate(getKanjiCanonicalPath(ch))}
-              onCloseModal={() => {}}
-            />
+            {!isEn && (
+              <PracticeDecoderPanel
+                mode="phonology"
+                kanji={kanji}
+                hanViet={resolvedHanViet}
+                onReadings={resolvedOn}
+                kunReadings={resolvedKun}
+                primaryRadicalChar={decomposition.components?.[0]?.radical}
+                onSelectNestedKanji={(ch) => navigate(toLocalePath(getKanjiCanonicalPath(ch)))}
+                onCloseModal={() => {}}
+              />
+            )}
           </div>
         </section>
       )}
@@ -594,10 +652,14 @@ export const KanjiDetailPage: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <BookMarked className="w-5 h-5 text-teal-700 dark:text-teal-400" />
-            <span>Từ ghép chứa chữ {kanji} phổ biến ({mergedCompounds.length})</span>
+            <span>
+              {isEn
+                ? `Common words with ${kanji} (${mergedCompounds.length})`
+                : `Từ ghép chứa chữ ${kanji} phổ biến (${mergedCompounds.length})`}
+            </span>
           </h2>
           <span className="text-xs text-slate-400">
-            Bấm từng chữ Hán trong từ để xem chi tiết
+            {isEn ? 'Click any Kanji to open its page' : 'Bấm từng chữ Hán trong từ để xem chi tiết'}
           </span>
         </div>
 
@@ -606,11 +668,11 @@ export const KanjiDetailPage: React.FC = () => {
             <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700/80 text-xs font-bold text-slate-600 dark:text-slate-300 uppercase">
-                  <th className="py-2.5 px-3.5">Từ vựng</th>
-                  <th className="py-2.5 px-3.5">Cách đọc</th>
-                  <th className="py-2.5 px-3.5 hidden sm:table-cell">Âm Hán-Việt</th>
-                  <th className="py-2.5 px-3.5">Nghĩa tiếng Việt</th>
-                  <th className="py-2.5 px-3 text-right">Nghe</th>
+                  <th className="py-2.5 px-3.5">{isEn ? 'Word' : 'Từ vựng'}</th>
+                  <th className="py-2.5 px-3.5">{isEn ? 'Reading' : 'Cách đọc'}</th>
+                  {!isEn && <th className="py-2.5 px-3.5 hidden sm:table-cell">Âm Hán-Việt</th>}
+                  {!isEn && <th className="py-2.5 px-3.5">Nghĩa tiếng Việt</th>}
+                  <th className="py-2.5 px-3 text-right">{isEn ? 'Listen' : 'Nghe'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -621,9 +683,9 @@ export const KanjiDetailPage: React.FC = () => {
                         isKanjiChar(ch) && ch !== kanji ? (
                           <Link
                             key={cIdx}
-                            to={getKanjiCanonicalPath(ch)}
+                            to={toLocalePath(getKanjiCanonicalPath(ch))}
                             className="text-teal-800 dark:text-teal-300 hover:underline decoration-teal-400 underline-offset-4"
-                            title={`Xem chi tiết chữ ${ch}`}
+                            title={isEn ? `View ${ch}` : `Xem chi tiết chữ ${ch}`}
                           >
                             {ch}
                           </Link>
@@ -640,17 +702,19 @@ export const KanjiDetailPage: React.FC = () => {
                     <td className="py-2.5 px-3.5 font-kanji text-teal-800 dark:text-teal-300 font-medium whitespace-nowrap">
                       {ex.reading || '—'}
                     </td>
-                    <td className="py-2.5 px-3.5 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase hidden sm:table-cell">
-                      {ex.hanViet || '—'}
-                    </td>
-                    <td className="py-2.5 px-3.5 text-slate-700 dark:text-slate-200">{ex.meaning}</td>
+                    {!isEn && (
+                      <td className="py-2.5 px-3.5 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase hidden sm:table-cell">
+                        {ex.hanViet || '—'}
+                      </td>
+                    )}
+                    {!isEn && <td className="py-2.5 px-3.5 text-slate-700 dark:text-slate-200">{ex.meaning}</td>}
                     <td className="py-2.5 px-3 text-right">
                       <button
                         type="button"
                         onClick={() => speakJapanese(ex.word)}
                         className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 transition-colors cursor-pointer"
-                        title={`Nghe phát âm ${ex.word}`}
-                        aria-label={`Nghe phát âm ${ex.word}`}
+                        title={isEn ? `Listen to ${ex.word}` : `Nghe phát âm ${ex.word}`}
+                        aria-label={isEn ? `Listen to ${ex.word}` : `Nghe phát âm ${ex.word}`}
                       >
                         <Volume2 className="w-4 h-4" />
                       </button>
@@ -662,17 +726,19 @@ export const KanjiDetailPage: React.FC = () => {
           </div>
         ) : (
           <p className="text-sm text-slate-500 dark:text-slate-400 py-3">
-            Chữ {kanji} thường dùng độc lập hoặc kết hợp trong các văn bản chuyên ngành.
+            {isEn
+              ? `${kanji} is typically used standalone or in specialized vocabulary.`
+              : `Chữ ${kanji} thường dùng độc lập hoặc kết hợp trong các văn bản chuyên ngành.`}
           </p>
         )}
       </section>
 
-      {/* Bilingual Example Sentences */}
+      {/* Example Sentences */}
       {sentences.length > 0 && (
         <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-5 space-y-3.5">
           <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <MessageSquareQuote className="w-5 h-5 text-teal-700 dark:text-teal-400" />
-            <span>Câu ví dụ thực tế với chữ {kanji}</span>
+            <span>{isEn ? `Example sentences with ${kanji}` : `Câu ví dụ thực tế với chữ ${kanji}`}</span>
           </h2>
 
           <div className="space-y-2.5">
@@ -688,14 +754,14 @@ export const KanjiDetailPage: React.FC = () => {
                   {s.kana && (
                     <p className="font-kanji text-xs text-teal-800 dark:text-teal-300">{s.kana}</p>
                   )}
-                  <p className="text-sm text-slate-600 dark:text-slate-300">{s.vi}</p>
+                  {!isEn && <p className="text-sm text-slate-600 dark:text-slate-300">{s.vi}</p>}
                 </div>
                 <button
                   type="button"
                   onClick={() => speakJapanese(s.jp)}
                   className="p-2 rounded-xl bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 transition-colors shrink-0 cursor-pointer"
-                  title="Nghe câu ví dụ"
-                  aria-label="Nghe câu ví dụ"
+                  title={isEn ? 'Listen to example' : 'Nghe câu ví dụ'}
+                  aria-label={isEn ? 'Listen to example' : 'Nghe câu ví dụ'}
                 >
                   <Volume2 className="w-4 h-4" />
                 </button>
@@ -709,7 +775,9 @@ export const KanjiDetailPage: React.FC = () => {
       <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-5 space-y-3.5">
         <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
           <HelpCircle className="w-5 h-5 text-teal-700 dark:text-teal-400" />
-          <span>Câu hỏi thường gặp về chữ {kanji} ({resolvedHanViet})</span>
+          <span>
+            {isEn ? `Frequently Asked Questions about ${kanji}` : `Câu hỏi thường gặp về chữ ${kanji} (${resolvedHanViet})`}
+          </span>
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -733,23 +801,25 @@ export const KanjiDetailPage: React.FC = () => {
               <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <Compass className="w-4 h-4 text-teal-700 dark:text-teal-400" />
                 <span>
-                  Chữ cùng bộ {primaryRadicalObj.character} ({primaryRadicalObj.hanViet})
+                  {isEn
+                    ? `Kanji sharing ${primaryRadicalObj.character} (${getRadicalDisplayName(primaryRadicalObj, 'en')})`
+                    : `Chữ cùng bộ ${primaryRadicalObj.character} (${primaryRadicalObj.hanViet})`}
                 </span>
               </h2>
               <Link
-                to={getRadicalCanonicalPath(primaryRadicalObj)}
+                to={toLocalePath(getRadicalCanonicalPath(primaryRadicalObj))}
                 className="text-xs font-bold text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap"
               >
-                Xem bộ {primaryRadicalObj.hanViet} →
+                {isEn ? `Explore ${primaryRadicalObj.character} →` : `Xem bộ ${primaryRadicalObj.hanViet} →`}
               </Link>
             </div>
             <div className="flex flex-wrap gap-2">
               {relatedSameRadical.map((ch) => (
                 <Link
                   key={ch}
-                  to={getKanjiCanonicalPath(ch)}
+                  to={toLocalePath(getKanjiCanonicalPath(ch))}
                   className="w-11 h-11 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 flex items-center justify-center font-kanji font-black text-xl text-slate-900 dark:text-slate-100 hover:text-teal-800 dark:hover:text-teal-300 transition-colors"
-                  title={`Xem chữ ${ch}`}
+                  title={isEn ? `View ${ch}` : `Xem chữ ${ch}`}
                 >
                   {ch}
                 </Link>
@@ -763,28 +833,30 @@ export const KanjiDetailPage: React.FC = () => {
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-                <span>Chữ Kanji JLPT {resolvedJlpt} khác</span>
+                <span>{isEn ? `More JLPT ${resolvedJlpt} Kanji` : `Chữ Kanji JLPT ${resolvedJlpt} khác`}</span>
               </h2>
               <Link
-                to={getJlptCanonicalPath(resolvedJlpt)}
+                to={toLocalePath(getJlptCanonicalPath(resolvedJlpt))}
                 className="text-xs font-bold text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap"
               >
-                Trọn bộ {resolvedJlpt} →
+                {isEn ? `All ${resolvedJlpt} →` : `Trọn bộ ${resolvedJlpt} →`}
               </Link>
             </div>
             <div className="flex flex-wrap gap-2">
               {relatedSameLevel.map((entry) => (
                 <Link
                   key={entry.c}
-                  to={getKanjiCanonicalPath(entry.c)}
+                  to={toLocalePath(getKanjiCanonicalPath(entry.c))}
                   className="px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 flex items-center gap-1.5 transition-colors"
                 >
                   <span className="font-kanji font-black text-lg text-slate-900 dark:text-slate-100">
                     {entry.c}
                   </span>
-                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">
-                    {entry.hv}
-                  </span>
+                  {!isEn && (
+                    <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">
+                      {entry.hv}
+                    </span>
+                  )}
                 </Link>
               ))}
             </div>

@@ -21,6 +21,8 @@ import { KanjiGridOverlay } from './KanjiGridOverlay';
 import { InteractiveKanjiText } from './vocab/InteractiveKanjiText';
 import { speakJapanese } from '../utils/speech';
 import { japaneseToFullRomaji } from '../utils/romajiConverter';
+import { useLocale } from '../context/LocaleContext';
+import { getEnglishMeaningsSync } from '../services/kanjiEnService';
 
 interface DictionaryWordDetailViewProps {
   activeWord: DictionaryWordEntry;
@@ -47,6 +49,7 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
   onSaveKanji,
   onInspectKanji,
 }) => {
+  const { isEn, t } = useLocale();
   const [showFurigana, setShowFurigana] = useState(true);
   const [showRomaji, setShowRomaji] = useState(false);
   const [expandEnSenses, setExpandEnSenses] = useState(false);
@@ -61,9 +64,12 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
   }, [activeWord.kanjiChars, kanjiDocMap]);
 
   const hasKanjiInWord = Boolean(activeWord.reading && activeWord.reading !== activeWord.word);
+  const primaryMeaningsList = isEn ? activeWord.meaningsEn || [] : activeWord.meaningsVi;
   const visibleEnSenses = expandEnSenses
     ? activeWord.sensesEn
-    : activeWord.sensesEn.slice(0, activeWord.meaningsVi.length > 0 ? 2 : 5);
+    : activeWord.sensesEn.slice(0, !isEn && activeWord.meaningsVi.length > 0 ? 2 : 5);
+  const showPrimaryViList = !isEn && activeWord.meaningsVi.length > 0;
+  const showFallbackEnList = isEn && activeWord.sensesEn.length === 0 && primaryMeaningsList.length > 0;
 
   const uniqueHeaderPos = useMemo(() => {
     const seen = new Set<string>();
@@ -100,11 +106,22 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
       .toLowerCase()
       .padStart(5, '0');
     const svgUrl = `https://cdn.jsdelivr.net/gh/kanjivg/kanjivg/kanji/${hex}.svg`;
-    const primaryMeaning = (doc.meanings || [])[0] || '';
+    const enMeanings =
+      doc.meaningsEn && doc.meaningsEn.length > 0
+        ? doc.meaningsEn
+        : getEnglishMeaningsSync(doc.kanji);
+    const primaryMeaning = isEn
+      ? enMeanings[0] || ''
+      : (doc.meanings || [])[0] || '';
     const hasLevel = Boolean(doc.level && doc.level !== 'EXT');
+    const strokeLabel =
+      doc.strokeCount > 0
+        ? isEn
+          ? `${doc.strokeCount} ${doc.strokeCount === 1 ? 'stroke' : 'strokes'}`
+          : `${doc.strokeCount} nét`
+        : '';
 
     if (compact) {
-      // Mobile horizontal scroll card: large crisp SVG + corner replay icon + unboxed info
       return (
         <div
           key={doc.kanji}
@@ -115,8 +132,8 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
               type="button"
               onClick={() => onInspectKanji(doc)}
               className="w-full h-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 overflow-hidden flex items-center justify-center cursor-pointer relative group"
-              title={`Xem chi tiết & luyện viết chữ ${doc.kanji}`}
-              aria-label={`Xem chi tiết chữ ${doc.kanji}`}
+              title={isEn ? `Practice & inspect ${doc.kanji}` : `Xem chi tiết & luyện viết chữ ${doc.kanji}`}
+              aria-label={isEn ? `Inspect ${doc.kanji}` : `Xem chi tiết chữ ${doc.kanji}`}
             >
               <KanjiGridOverlay type="tian" />
               <KanjiSvgView
@@ -134,10 +151,14 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
               className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 shadow-xs text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:border-teal-300 dark:hover:border-teal-700 flex items-center justify-center cursor-pointer z-20 transition-colors"
               title={
                 animState.mode === 'infinite'
-                  ? 'Đang lặp nét · Bấm để phát 1 lần'
-                  : 'Phát nét viết SVG'
+                  ? isEn
+                    ? 'Looping · Click to play once'
+                    : 'Đang lặp nét · Bấm để phát 1 lần'
+                  : isEn
+                    ? 'Replay stroke order'
+                    : 'Phát nét viết SVG'
               }
-              aria-label={`Phát nét viết chữ ${doc.kanji}`}
+              aria-label={isEn ? `Replay strokes for ${doc.kanji}` : `Phát nét viết chữ ${doc.kanji}`}
             >
               {animState.mode === 'infinite' ? (
                 <Repeat1 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
@@ -155,8 +176,12 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
             className="w-full text-center cursor-pointer min-w-0 space-y-0.5"
           >
             <div className="flex items-baseline justify-center gap-1.5">
-              <span className="text-xs font-extrabold text-teal-800 dark:text-teal-300 uppercase truncate">
-                {doc.hanViet || doc.kanji}
+              <span
+                className={`text-xs font-extrabold text-teal-800 dark:text-teal-300 truncate ${
+                  isEn ? 'font-kanji text-sm' : 'uppercase'
+                }`}
+              >
+                {isEn ? doc.kanji : doc.hanViet || doc.kanji}
               </span>
               {hasLevel && (
                 <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
@@ -165,8 +190,8 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
               )}
             </div>
             <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate tabular-nums">
-              {doc.strokeCount > 0 ? `${doc.strokeCount} nét` : ''}
-              {doc.strokeCount > 0 && primaryMeaning ? ' · ' : ''}
+              {strokeLabel}
+              {strokeLabel && primaryMeaning ? ' · ' : ''}
               {primaryMeaning}
             </div>
           </button>
@@ -175,16 +200,15 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
             type="button"
             onClick={() => onSaveKanji(doc)}
             className="w-full min-h-[34px] px-2.5 py-1 rounded-xl bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-teal-800 dark:text-teal-300 text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
-            title={`Lưu chữ ${doc.kanji} vào thư mục Kanji SRS`}
+            title={isEn ? `Save ${doc.kanji} to SRS deck` : `Lưu chữ ${doc.kanji} vào thư mục Kanji SRS`}
           >
             <FolderPlus className="w-3.5 h-3.5 shrink-0" />
-            <span>Lưu</span>
+            <span>{t('search.saveKanji')}</span>
           </button>
         </div>
       );
     }
 
-    // Desktop right-column card: dominant large SVG stroke diagram + corner replay icon
     return (
       <div
         key={doc.kanji}
@@ -195,8 +219,8 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
             type="button"
             onClick={() => onInspectKanji(doc)}
             className="w-full h-full rounded-2xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50/40 dark:hover:bg-teal-950/60 border border-slate-200/90 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 overflow-hidden flex items-center justify-center cursor-pointer relative transition-colors"
-            title={`Xem chi tiết & luyện viết chữ ${doc.kanji}`}
-            aria-label={`Xem nét viết chữ ${doc.kanji}`}
+            title={isEn ? `Practice & inspect ${doc.kanji}` : `Xem chi tiết & luyện viết chữ ${doc.kanji}`}
+            aria-label={isEn ? `Stroke order for ${doc.kanji}` : `Xem nét viết chữ ${doc.kanji}`}
           >
             <KanjiGridOverlay type="tian" />
             <KanjiSvgView
@@ -214,10 +238,14 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
             className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 shadow-xs text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:border-teal-300 dark:hover:border-teal-700 flex items-center justify-center cursor-pointer z-20 transition-colors"
             title={
               animState.mode === 'infinite'
-                ? 'Đang lặp nét · Bấm để phát 1 lần'
-                : 'Phát nét viết SVG'
+                ? isEn
+                  ? 'Looping · Click to play once'
+                  : 'Đang lặp nét · Bấm để phát 1 lần'
+                : isEn
+                  ? 'Replay stroke order'
+                  : 'Phát nét viết SVG'
             }
-            aria-label={`Phát nét viết chữ ${doc.kanji}`}
+            aria-label={isEn ? `Replay strokes for ${doc.kanji}` : `Phát nét viết chữ ${doc.kanji}`}
           >
             {animState.mode === 'infinite' ? (
               <Repeat1 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
@@ -239,19 +267,21 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
               <span className="font-kanji text-2xl font-black text-slate-900 dark:text-slate-100 group-hover:text-teal-700 leading-none transition-colors">
                 {doc.kanji}
               </span>
-              <span className="text-xs font-extrabold text-teal-800 dark:text-teal-300 uppercase tracking-tight">
-                {doc.hanViet || '—'}
-              </span>
+              {!isEn && (
+                <span className="text-xs font-extrabold text-teal-800 dark:text-teal-300 uppercase tracking-tight">
+                  {doc.hanViet || '—'}
+                </span>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
               {hasLevel && <span className="font-semibold text-slate-700 dark:text-slate-200">{doc.level}</span>}
-              {hasLevel && doc.strokeCount > 0 && <span aria-hidden="true">·</span>}
-              {doc.strokeCount > 0 && <span>{doc.strokeCount} nét</span>}
+              {hasLevel && strokeLabel && <span aria-hidden="true">·</span>}
+              {strokeLabel && <span>{strokeLabel}</span>}
             </div>
 
             {primaryMeaning && (
-              <div className="text-xs sm:text-[13px] font-medium text-slate-700 dark:text-slate-200 line-clamp-2 leading-snug">
+              <div className="text-xs sm:text-[13px] font-medium text-slate-700 dark:text-slate-200 line-clamp-2 leading-snug capitalize">
                 {primaryMeaning}
               </div>
             )}
@@ -262,10 +292,10 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
               type="button"
               onClick={() => onSaveKanji(doc)}
               className="min-h-[34px] px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
-              title={`Lưu chữ ${doc.kanji} vào thư mục Kanji SRS`}
+              title={isEn ? `Save ${doc.kanji} to SRS deck` : `Lưu chữ ${doc.kanji} vào thư mục Kanji SRS`}
             >
               <FolderPlus className="w-3.5 h-3.5 shrink-0" />
-              <span>Lưu chữ</span>
+              <span>{isEn ? 'Save Kanji' : 'Lưu chữ'}</span>
             </button>
           </div>
         </div>
@@ -281,7 +311,6 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
         <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 sm:p-6 shadow-xs space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3.5">
             <div className="space-y-1.5 min-w-0 flex-1">
-              {/* Furigana stacked cleanly above clickable Kanji headline */}
               {hasKanjiInWord && showFurigana && (
                 <div className="text-sm sm:text-base font-semibold text-teal-700 dark:text-teal-400 leading-none select-none pl-0.5">
                   {activeWord.reading}
@@ -302,29 +331,30 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                   type="button"
                   onClick={() => speakJapanese(activeWord.reading || activeWord.word)}
                   className="w-10 h-10 rounded-full hover:bg-teal-50 dark:hover:bg-teal-950/60 text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/40"
-                  title="Nghe phát âm tiếng Nhật"
-                  aria-label="Nghe phát âm tiếng Nhật"
+                  title={isEn ? 'Listen to pronunciation' : 'Nghe phát âm tiếng Nhật'}
+                  aria-label={isEn ? 'Listen to pronunciation' : 'Nghe phát âm tiếng Nhật'}
                 >
                   <Volume2 className="w-5 h-5" />
                 </button>
               </div>
 
-              {/* Clean unboxed reading & metadata line */}
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                {activeWord.hanViet && (
+                {!isEn && activeWord.hanViet && (
                   <span className="font-extrabold text-teal-800 dark:text-teal-300 uppercase tracking-tight">
                     {activeWord.hanViet}
                   </span>
                 )}
                 {hasKanjiInWord && !showFurigana && (
                   <>
-                    {activeWord.hanViet && <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>}
+                    {!isEn && activeWord.hanViet && (
+                      <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                    )}
                     <span className="text-slate-700 dark:text-slate-200 font-medium">{activeWord.reading}</span>
                   </>
                 )}
                 {activeWord.romaji && (
                   <>
-                    {(activeWord.hanViet || (hasKanjiInWord && !showFurigana)) && (
+                    {((!isEn && activeWord.hanViet) || (hasKanjiInWord && !showFurigana)) && (
                       <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
                     )}
                     <span className="text-slate-500 dark:text-slate-400 font-medium">/{activeWord.romaji}/</span>
@@ -332,7 +362,7 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                 )}
                 {activeWord.jlpt && (
                   <>
-                    {(activeWord.hanViet || activeWord.romaji || (hasKanjiInWord && !showFurigana)) && (
+                    {((!isEn && activeWord.hanViet) || activeWord.romaji || (hasKanjiInWord && !showFurigana)) && (
                       <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
                     )}
                     <span className="font-bold text-slate-700 dark:text-slate-200 tabular-nums">{activeWord.jlpt}</span>
@@ -347,7 +377,6 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
               </div>
             </div>
 
-            {/* Single Primary Action */}
             <div className="shrink-0 sm:pt-1">
               <button
                 type="button"
@@ -355,7 +384,7 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                 className="w-full sm:w-auto justify-center min-h-[42px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs transition-colors"
               >
                 <BookMarked className="w-4 h-4 shrink-0" />
-                <span>Lưu từ vựng</span>
+                <span>{t('search.saveWord')}</span>
               </button>
             </div>
           </div>
@@ -365,7 +394,9 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
             <div className="lg:hidden pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
               <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                 <PenTool className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                <span>Kanji trong từ ({constituentKanjiDocs.length})</span>
+                <span>
+                  {t('search.kanjiInWord')} ({constituentKanjiDocs.length})
+                </span>
               </div>
               <div className="flex items-stretch gap-3 overflow-x-auto pb-1 -mx-1 px-1 snap-x">
                 {constituentKanjiDocs.map((doc) => renderKanjiCard(doc, true))}
@@ -373,23 +404,36 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
             </div>
           )}
 
-          {/* Meanings Section (clean, zero source labels) */}
+          {/* Meanings Section */}
           <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 tracking-wide">
-                Nghĩa &amp; cách dùng
+                {t('search.meaningsTitle')}
               </h3>
               {isLoadingOnline && (
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-teal-700 dark:text-teal-400">
                   <Loader2 className="w-3 h-3 animate-spin" />
-                  Đang tải thêm...
+                  {isEn ? 'Loading more...' : 'Đang tải thêm...'}
                 </span>
               )}
             </div>
 
-            {activeWord.meaningsVi.length > 0 && (
+            {showPrimaryViList && (
               <ol className="space-y-1.5 text-[15px] sm:text-base text-slate-900 dark:text-slate-100">
                 {activeWord.meaningsVi.map((m, idx) => (
+                  <li key={idx} className="flex items-baseline gap-2.5 leading-relaxed">
+                    <span className="text-xs font-extrabold text-teal-700 dark:text-teal-400 tabular-nums shrink-0">
+                      {idx + 1}.
+                    </span>
+                    <span className="font-semibold">{m}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+
+            {showFallbackEnList && (
+              <ol className="space-y-1.5 text-[15px] sm:text-base text-slate-900 dark:text-slate-100">
+                {primaryMeaningsList.map((m, idx) => (
                   <li key={idx} className="flex items-baseline gap-2.5 leading-relaxed">
                     <span className="text-xs font-extrabold text-teal-700 dark:text-teal-400 tabular-nums shrink-0">
                       {idx + 1}.
@@ -403,14 +447,14 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
             {visibleEnSenses.length > 0 && (
               <div
                 className={`space-y-2 ${
-                  activeWord.meaningsVi.length > 0
-                    ? 'pt-3 border-t border-slate-100 dark:border-slate-800'
-                    : ''
+                  showPrimaryViList ? 'pt-3 border-t border-slate-100 dark:border-slate-800' : ''
                 }`}
               >
                 <ol className="space-y-2">
                   {visibleEnSenses.map((sense, idx) => {
-                    const dedupedPos = translatePosListToVi(sense.partsOfSpeech, 2);
+                    const dedupedPos = isEn
+                      ? Array.from(new Set(sense.partsOfSpeech.map((p) => p.trim()).filter(Boolean))).slice(0, 2)
+                      : translatePosListToVi(sense.partsOfSpeech, 2);
                     return (
                       <li key={idx} className="space-y-0.5 text-sm text-slate-700 dark:text-slate-200">
                         <div className="flex items-baseline gap-2 leading-relaxed">
@@ -436,7 +480,7 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                   })}
                 </ol>
 
-                {activeWord.sensesEn.length > (activeWord.meaningsVi.length > 0 ? 2 : 5) && (
+                {activeWord.sensesEn.length > (showPrimaryViList ? 2 : 5) && (
                   <button
                     type="button"
                     onClick={() => setExpandEnSenses((v) => !v)}
@@ -445,13 +489,15 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                     {expandEnSenses ? (
                       <>
                         <ChevronUp className="w-3.5 h-3.5" />
-                        <span>Thu gọn nghĩa</span>
+                        <span>{isEn ? 'Show less' : 'Thu gọn nghĩa'}</span>
                       </>
                     ) : (
                       <>
                         <ChevronDown className="w-3.5 h-3.5" />
                         <span>
-                          Xem thêm {activeWord.sensesEn.length - visibleEnSenses.length} nghĩa
+                          {isEn
+                            ? `Show ${activeWord.sensesEn.length - visibleEnSenses.length} more meanings`
+                            : `Xem thêm ${activeWord.sensesEn.length - visibleEnSenses.length} nghĩa`}
                         </span>
                       </>
                     )}
@@ -462,7 +508,9 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
 
             {activeWord.otherForms && activeWord.otherForms.length > 0 && (
               <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
-                <span className="font-semibold text-slate-600 dark:text-slate-300">Cách viết khác:</span>
+                <span className="font-semibold text-slate-600 dark:text-slate-300">
+                  {isEn ? 'Other forms:' : 'Cách viết khác:'}
+                </span>
                 {activeWord.otherForms.map((alt, i) => (
                   <span key={i} className="inline-flex items-baseline gap-1">
                     {i > 0 && <span className="text-slate-300 dark:text-slate-600 mr-1.5" aria-hidden="true">·</span>}
@@ -482,7 +530,7 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
           <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 sm:p-6 shadow-xs space-y-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 tracking-wide">
-                Câu ví dụ ({activeWord.examples.length})
+                {t('search.examplesTitle')} ({activeWord.examples.length})
               </h3>
               <div className="inline-flex items-center gap-1 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg text-[11px] font-semibold">
                 <button
@@ -529,7 +577,7 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                         {japaneseToFullRomaji(ex.kana || ex.jp)}
                       </p>
                     )}
-                    {ex.vi && (
+                    {!isEn && ex.vi && (
                       <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                         {ex.vi}
                       </p>
@@ -540,8 +588,8 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                     type="button"
                     onClick={() => speakJapanese(ex.jp)}
                     className="w-9 h-9 rounded-full hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
-                    title="Nghe câu ví dụ"
-                    aria-label="Nghe câu ví dụ"
+                    title={isEn ? 'Play sentence' : 'Nghe câu ví dụ'}
+                    aria-label={isEn ? 'Play sentence' : 'Nghe câu ví dụ'}
                   >
                     <Volume2 className="w-4 h-4" />
                   </button>
@@ -551,23 +599,24 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
           </section>
         )}
 
-        {/* Related Vocabulary moved to the LEFT primary column */}
+        {/* Related Vocabulary */}
         {otherWords.length > 0 && (
           <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 sm:p-6 shadow-xs space-y-3">
             <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 tracking-wide">
-              Từ vựng liên quan ({otherWords.length})
+              {t('search.relatedVocab')} ({otherWords.length})
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 divide-y divide-slate-100 dark:divide-slate-800 sm:divide-y-0">
               {otherWords.slice(0, 14).map((w) => {
                 const isSelected = w.id === activeWord.id;
-                const gloss =
-                  w.meaningsVi[0] || w.sensesEn[0]?.glosses.slice(0, 2).join(', ') || '';
+                const gloss = isEn
+                  ? w.sensesEn[0]?.glosses.slice(0, 2).join(', ') || w.meaningsEn?.slice(0, 2).join(', ') || ''
+                  : w.meaningsVi[0] || w.sensesEn[0]?.glosses.slice(0, 2).join(', ') || '';
                 return (
                   <button
                     key={w.id}
                     type="button"
                     onClick={() => onSelectWord(w)}
-                    className={`w-full py-2.5 sm:px-2.5 sm:border-b sm:border-slate-100 text-left flex items-baseline justify-between gap-3 transition-colors cursor-pointer sm:rounded-lg ${
+                    className={`w-full py-2.5 sm:px-2.5 sm:border-b sm:border-slate-100 dark:sm:border-slate-800 text-left flex items-baseline justify-between gap-3 transition-colors cursor-pointer sm:rounded-lg ${
                       isSelected ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-900 dark:text-teal-200' : 'hover:bg-slate-50 dark:hover:bg-slate-800/70'
                     }`}
                   >
@@ -599,17 +648,19 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
         )}
       </div>
 
-      {/* RIGHT SECONDARY COLUMN (Sticky on Desktop): Focused solely on large Kanji strokes */}
+      {/* RIGHT SECONDARY COLUMN (Sticky on Desktop) */}
       <aside className="hidden lg:block space-y-4 lg:sticky lg:top-[76px]">
         {constituentKanjiDocs.length > 0 && (
           <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-5 shadow-xs space-y-2">
             <div className="flex items-center justify-between gap-2 pb-1">
               <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 tracking-wide inline-flex items-center gap-1.5">
                 <PenTool className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                <span>Kanji trong từ</span>
+                <span>{t('search.kanjiInWord')}</span>
               </h3>
               <span className="text-xs font-medium text-slate-400 tabular-nums">
-                {constituentKanjiDocs.length} chữ
+                {isEn
+                  ? `${constituentKanjiDocs.length} ${constituentKanjiDocs.length === 1 ? 'char' : 'chars'}`
+                  : `${constituentKanjiDocs.length} chữ`}
               </span>
             </div>
 
@@ -619,11 +670,10 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
           </div>
         )}
 
-        {/* Related Kanji Fallback when word has no Kanji (e.g., kana-only) */}
         {constituentKanjiDocs.length === 0 && relatedKanji.length > 0 && (
           <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-5 shadow-xs space-y-2">
             <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 tracking-wide pb-1">
-              Kanji gợi ý
+              {isEn ? 'Suggested Kanji' : 'Kanji gợi ý'}
             </h3>
             <div className="divide-y divide-slate-100 dark:divide-slate-800">
               {relatedKanji.slice(0, 3).map((doc) => renderKanjiCard(doc, false))}

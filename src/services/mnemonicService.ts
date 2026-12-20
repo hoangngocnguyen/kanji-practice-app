@@ -60,6 +60,62 @@ export function setLocalPersonalMnemonic(kanji: string, story: string | null): v
   }
 }
 
+export interface GeneratedAiMnemonic {
+  kanji: string;
+  lang: 'en' | 'vi';
+  story: string;
+  keyImagery?: string;
+  radicalLinks?: string[];
+}
+
+export function getCachedAiMnemonic(kanji: string, lang: 'en' | 'vi'): GeneratedAiMnemonic | null {
+  try {
+    const raw = localStorage.getItem(`mnemonic_ai_${lang}_${kanji}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed.story === 'string' && parsed.story.trim() ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function generateAiMnemonic(params: {
+  kanji: string;
+  lang: 'en' | 'vi';
+  meanings: string[];
+  on?: string[];
+  kun?: string[];
+  radicals?: string[];
+}): Promise<GeneratedAiMnemonic> {
+  const res = await fetch('/api/mnemonics-ai', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.story) {
+    throw new Error(
+      data?.error ||
+        (params.lang === 'en'
+          ? 'Could not generate AI mnemonic. Please try again.'
+          : 'Không thể tạo mẹo nhớ AI. Vui lòng thử lại.')
+    );
+  }
+  const result: GeneratedAiMnemonic = {
+    kanji: params.kanji,
+    lang: params.lang,
+    story: String(data.story).trim(),
+    keyImagery: data.keyImagery ? String(data.keyImagery).trim() : '',
+    radicalLinks: Array.isArray(data.radicalLinks) ? data.radicalLinks : [],
+  };
+  try {
+    localStorage.setItem(`mnemonic_ai_${params.lang}_${params.kanji}`, JSON.stringify(result));
+  } catch {
+    // ignore quota error
+  }
+  return result;
+}
+
 export function getStaticMnemonicSync(kanji: string): string | null {
   if (!staticMnemonicsCache) return null;
   return staticMnemonicsCache[kanji] || null;

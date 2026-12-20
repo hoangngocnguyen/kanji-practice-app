@@ -19,6 +19,13 @@ import {
 import { getKanjiInfo, KANJI_DICTIONARY, SINO_VIETNAMESE_MAP } from '../data/kanjiDictionary';
 import { getKanjiDecomposition } from '../data/radicalsData';
 import { loadKanjiJoyoCatalog } from '../services/kanjiLevelService';
+import {
+  BRAND_NAMES,
+  isEnglishPathname,
+  localizePath,
+  stripLocalePrefix,
+} from '../i18n/types';
+import { translate } from '../i18n/messages';
 
 const PRIVATE_ROBOTS = 'noindex, nofollow';
 
@@ -340,13 +347,99 @@ async function resolveSeoForPathAsync(pathname: string): Promise<RouteSeoMeta> {
   return DEFAULT_SEO;
 }
 
+function setAlternateHreflang(hreflang: string, href: string) {
+  let link = document.querySelector<HTMLLinkElement>(
+    `link[rel="alternate"][hreflang="${hreflang}"]`
+  );
+  if (!link) {
+    link = document.createElement('link');
+    link.setAttribute('rel', 'alternate');
+    link.setAttribute('hreflang', hreflang);
+    document.head.appendChild(link);
+  }
+  link.setAttribute('href', href);
+}
+
+const EN_ROUTE_SEO_MAP: Record<string, RouteSeoMeta> = {
+  '/': {
+    title: translate('en', 'seo.homeTitle'),
+    description: translate('en', 'seo.homeDesc'),
+  },
+  '/search': {
+    title: translate('en', 'seo.searchTitle'),
+    description: translate('en', 'seo.searchDesc'),
+  },
+  '/kanji': {
+    title: translate('en', 'seo.strokesTitle'),
+    description: translate('en', 'seo.strokesDesc'),
+  },
+  '/levels': {
+    title: translate('en', 'seo.levelsTitle'),
+    description: translate('en', 'seo.levelsDesc'),
+  },
+  '/decks': {
+    title: translate('en', 'seo.decksTitle'),
+    description: translate('en', 'seo.decksDesc'),
+    robots: PRIVATE_ROBOTS,
+  },
+  '/vocab': {
+    title: translate('en', 'seo.vocabTitle'),
+    description: translate('en', 'seo.vocabDesc'),
+    robots: PRIVATE_ROBOTS,
+  },
+};
+
 export function RouteMetaManager() {
   const { pathname } = useLocation();
 
   useEffect(() => {
     let active = true;
+    const isEn = isEnglishPathname(pathname);
+    const barePath = stripLocalePrefix(pathname);
 
-    resolveSeoForPathAsync(pathname).then((seo) => {
+    const resolve = async (): Promise<RouteSeoMeta> => {
+      if (isEn) {
+        if (EN_ROUTE_SEO_MAP[barePath]) {
+          return {
+            ...EN_ROUTE_SEO_MAP[barePath],
+            canonicalPath: barePath === '/' ? '/en' : `/en${barePath}`,
+          };
+        }
+        if (barePath.startsWith('/kanji/')) {
+          const slug = barePath.slice('/kanji/'.length).split('/')[0];
+          const ch = extractKanjiFromSlug(slug);
+          if (ch) {
+            return {
+              title: `${ch} – Stroke Order, Readings & Meanings | ${BRAND_NAMES.en}`,
+              description: `Learn how to write the Japanese kanji ${ch} with animated stroke order, On/Kun readings, radical breakdown, example compounds, and writing practice.`,
+              canonicalPath: `/en/kanji/${encodeURIComponent(ch)}`,
+              jsonLdSchemas: [
+                {
+                  '@context': 'https://schema.org',
+                  '@type': 'DefinedTerm',
+                  name: `Kanji ${ch}`,
+                  termCode: ch,
+                  inLanguage: 'en',
+                  url: `${SITE_ORIGIN}/en/kanji/${encodeURIComponent(ch)}`,
+                  inDefinedTermSet: {
+                    '@type': 'DefinedTermSet',
+                    name: `Jōyō Kanji Dictionary - ${BRAND_NAMES.en}`,
+                    url: `${SITE_ORIGIN}/en/levels`,
+                  },
+                },
+              ],
+            };
+          }
+        }
+        return {
+          ...EN_ROUTE_SEO_MAP['/'],
+          canonicalPath: barePath === '/' ? '/en' : `/en${barePath}`,
+        };
+      }
+      return resolveSeoForPathAsync(barePath);
+    };
+
+    resolve().then((seo) => {
       if (!active) return;
 
       const resolvedPath =
@@ -357,12 +450,21 @@ export function RouteMetaManager() {
             : pathname;
       const canonicalUrl = `${SITE_ORIGIN}${resolvedPath}`;
       const ogImage = seo.ogImage || `${SITE_ORIGIN}/og-image.png`;
+      const viAlternate = `${SITE_ORIGIN}${localizePath(barePath, 'vi')}`;
+      const enAlternate = `${SITE_ORIGIN}${localizePath(barePath, 'en')}`;
 
       document.title = seo.title;
       setMetaTag('name', 'description', seo.description);
       setMetaTag('name', 'robots', seo.robots || PUBLIC_ROBOTS);
       setCanonicalLink(canonicalUrl);
 
+      setAlternateHreflang('vi', viAlternate);
+      setAlternateHreflang('en', enAlternate);
+      setAlternateHreflang('x-default', enAlternate);
+
+      setMetaTag('property', 'og:site_name', isEn ? BRAND_NAMES.en : BRAND_NAMES.vi);
+      setMetaTag('property', 'og:locale', isEn ? 'en_US' : 'vi_VN');
+      setMetaTag('property', 'og:locale:alternate', isEn ? 'vi_VN' : 'en_US');
       setMetaTag('property', 'og:title', seo.title);
       setMetaTag('property', 'og:description', seo.description);
       setMetaTag('property', 'og:url', canonicalUrl);

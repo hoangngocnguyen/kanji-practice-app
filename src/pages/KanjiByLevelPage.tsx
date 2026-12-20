@@ -24,6 +24,8 @@ import {
 } from 'lucide-react';
 import { KanjiDetail, KanjiExample, KanjiItem } from '../types/kanji';
 import { useKanji } from '../context/KanjiContext';
+import { useLocale } from '../context/LocaleContext';
+import { getEnglishMeaningsSync, preloadEnglishMeanings } from '../services/kanjiEnService';
 import { usePageLoadingIndicator } from '../context/LoadingContext';
 import { KanjiListRowsSkeleton } from '../components/PageSkeletons';
 import { KanjiSvgView } from '../components/KanjiSvgView';
@@ -55,7 +57,16 @@ const LOAD_MORE_BATCH = 48;
 
 export const KanjiByLevelPage: React.FC = () => {
   const { openKanjiPracticeModal, includeGrid, setIncludeGrid } = useKanji();
+  const { isEn, toLocalePath, formatNumber, plural } = useLocale();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [enReady, setEnReady] = useState(false);
+
+  useEffect(() => {
+    if (!isEn) return;
+    let mounted = true;
+    preloadEnglishMeanings().then(() => { if (mounted) setEnReady(true); }).catch(() => {});
+    return () => { mounted = false; };
+  }, [isEn]);
 
   const [catalog, setCatalog] = useState<KanjiCatalogEntry[]>([]);
   const [isLoadingCatalog, setIsLoadingCatalog] = useState<boolean>(true);
@@ -183,8 +194,9 @@ export const KanjiByLevelPage: React.FC = () => {
       if (!q) return true;
       if (
         entry.c.includes(q) ||
-        entry.hv.toLowerCase().includes(q) ||
-        entry.vi.some((v) => v.toLowerCase().includes(q)) ||
+        (!isEn && entry.hv.toLowerCase().includes(q)) ||
+        (!isEn && entry.vi.some((v) => v.toLowerCase().includes(q))) ||
+        (isEn && enReady && getEnglishMeaningsSync(entry.c).some((m) => m.toLowerCase().includes(q))) ||
         entry.on.some((o) => o.toLowerCase().includes(q)) ||
         entry.kun.some((k) => k.toLowerCase().includes(q))
       ) {
@@ -196,11 +208,11 @@ export const KanjiByLevelPage: React.FC = () => {
         (ex) =>
           ex.word.includes(q) ||
           ex.reading.toLowerCase().includes(q) ||
-          ex.hanViet.toLowerCase().includes(q) ||
-          ex.meaning.toLowerCase().includes(q)
+          (!isEn && ex.hanViet.toLowerCase().includes(q)) ||
+          (!isEn && ex.meaning.toLowerCase().includes(q))
       );
     });
-  }, [levelPool, searchQuery, strokeFilter, getCompoundsForChar]);
+  }, [levelPool, searchQuery, strokeFilter, getCompoundsForChar, isEn, enReady]);
 
   // Reset visibleCount cleanly whenever level or filter changes
   useEffect(() => {
@@ -421,10 +433,12 @@ export const KanjiByLevelPage: React.FC = () => {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
             <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
-              Học Kanji theo cấp độ JLPT &amp; 2.136 Jōyō Kanji
+              {isEn ? 'Kanji by JLPT Level & 2,136 Jōyō Kanji' : 'Học Kanji theo cấp độ JLPT & 2.136 Jōyō Kanji'}
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5">
-              {currentLevelMeta.desc}
+              {isEn
+                ? `${currentLevelMeta.label} — ${formatNumber(currentLevelMeta.count)} Kanji characters`
+                : currentLevelMeta.desc}
             </p>
           </div>
 
@@ -441,7 +455,7 @@ export const KanjiByLevelPage: React.FC = () => {
                 }`}
               >
                 <BookOpen className="w-3.5 h-3.5" />
-                <span>Danh sách học</span>
+                <span>{isEn ? 'Study list' : 'Danh sách học'}</span>
               </button>
               <button
                 type="button"
@@ -453,7 +467,7 @@ export const KanjiByLevelPage: React.FC = () => {
                 }`}
               >
                 <QuizTileIcon className="w-4 h-4" />
-                <span>Quiz ôn tập</span>
+                <span>{isEn ? 'Review quiz' : 'Quiz ôn tập'}</span>
               </button>
             </div>
 
@@ -462,18 +476,18 @@ export const KanjiByLevelPage: React.FC = () => {
               disabled={levelPool.length < 2}
               onClick={() => setIsDrillsModalOpen(true)}
               className="px-3.5 py-2 text-xs font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-45 whitespace-nowrap"
-              title="Luyện ghép bộ thủ cấu tạo chữ & nối từ theo cấp độ"
+              title={isEn ? 'Practice radical building & word matching' : 'Luyện ghép bộ thủ cấu tạo chữ & nối từ theo cấp độ'}
             >
               <Layers3 className="w-3.5 h-3.5 shrink-0" />
-              <span>Ghép bộ thủ</span>
+              <span>{isEn ? 'Radical drills' : 'Ghép bộ thủ'}</span>
             </button>
 
             {activeLevel !== 'JOYO' && (
               <Link
-                to={`/jlpt/${activeLevel.toLowerCase()}`}
+                to={toLocalePath(`/jlpt/${activeLevel.toLowerCase()}`)}
                 className="px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-teal-900 dark:hover:text-teal-200 bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors whitespace-nowrap"
               >
-                Trang {activeLevel} →
+                {isEn ? `${activeLevel} Page →` : `Trang ${activeLevel} →`}
               </Link>
             )}
           </div>
@@ -501,7 +515,7 @@ export const KanjiByLevelPage: React.FC = () => {
                       isActive ? 'text-teal-100' : 'text-teal-700 dark:text-teal-400'
                     }`}
                   >
-                    {meta.count.toLocaleString('vi-VN')}
+                    {formatNumber(meta.count)}
                   </span>
                 </div>
                 <div
@@ -509,7 +523,7 @@ export const KanjiByLevelPage: React.FC = () => {
                     isActive ? 'text-teal-100/90' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
-                  {meta.cumulativeLabel}
+                  {isEn ? (meta.key === 'JOYO' ? 'All Jōyō' : `${meta.key} level`) : meta.cumulativeLabel}
                 </div>
               </button>
             );
@@ -549,7 +563,11 @@ export const KanjiByLevelPage: React.FC = () => {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Tìm Kanji, Hán-Việt, On, Kun, từ ghép hoặc nghĩa tiếng Việt..."
+                  placeholder={
+                    isEn
+                      ? 'Search Kanji, On, Kun, or English meaning...'
+                      : 'Tìm Kanji, Hán-Việt, On, Kun, từ ghép hoặc nghĩa tiếng Việt...'
+                  }
                   className="w-full pl-9 pr-9 h-10 text-xs sm:text-sm bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 font-medium"
                 />
                 {searchQuery && (
@@ -557,7 +575,7 @@ export const KanjiByLevelPage: React.FC = () => {
                     type="button"
                     onClick={() => setSearchQuery('')}
                     className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
-                    aria-label="Xóa tìm kiếm"
+                    aria-label={isEn ? 'Clear search' : 'Xóa tìm kiếm'}
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -569,13 +587,13 @@ export const KanjiByLevelPage: React.FC = () => {
                 <select
                   value={strokeFilter}
                   onChange={(e) => setStrokeFilter(e.target.value)}
-                  aria-label="Lọc theo số nét"
+                  aria-label={isEn ? 'Filter by strokes' : 'Lọc theo số nét'}
                   className="h-9 px-2.5 text-xs font-semibold bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:border-teal-700 cursor-pointer"
                 >
-                  <option value="all">Mọi số nét</option>
-                  <option value="1-6">1 – 6 nét</option>
-                  <option value="7-12">7 – 12 nét</option>
-                  <option value="13+">13+ nét</option>
+                  <option value="all">{isEn ? 'All strokes' : 'Mọi số nét'}</option>
+                  <option value="1-6">{isEn ? '1 – 6 strokes' : '1 – 6 nét'}</option>
+                  <option value="7-12">{isEn ? '7 – 12 strokes' : '7 – 12 nét'}</option>
+                  <option value="13+">{isEn ? '13+ strokes' : '13+ nét'}</option>
                 </select>
 
                 <button
@@ -588,7 +606,7 @@ export const KanjiByLevelPage: React.FC = () => {
                   }`}
                 >
                   <Grid className="w-3.5 h-3.5" />
-                  <span>Kèm lưới</span>
+                  <span>{isEn ? 'Grid' : 'Kèm lưới'}</span>
                 </button>
 
                 <button
@@ -601,7 +619,7 @@ export const KanjiByLevelPage: React.FC = () => {
                   }`}
                 >
                   <CheckSquare className="w-3.5 h-3.5" />
-                  <span>{isSelectMode ? 'Đang chọn nhiều' : 'Chọn tạo bộ thẻ'}</span>
+                  <span>{isSelectMode ? (isEn ? 'Selecting' : 'Đang chọn nhiều') : (isEn ? 'Select for deck' : 'Chọn tạo bộ thẻ')}</span>
                   {selectedChars.length > 0 && (
                     <span className="tabular-nums font-black">({selectedChars.length})</span>
                   )}
@@ -612,15 +630,10 @@ export const KanjiByLevelPage: React.FC = () => {
                   disabled={printableLevelItems.length === 0}
                   onClick={() => setIsPrintModalOpen(true)}
                   className="h-9 px-3 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-45 text-slate-700 dark:text-slate-200 flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed transition-all whitespace-nowrap"
-                  title={
-                    selectedEntries.length > 0
-                      ? `In phiếu tập viết cho ${selectedEntries.length} chữ đang chọn`
-                      : `In phiếu tập viết cho ${visibleItems.length} chữ đang hiển thị (${currentLevelMeta.label})`
-                  }
                 >
                   <Printer className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                   <span>
-                    In tập viết
+                    {isEn ? 'Print sheet' : 'In tập viết'}
                     {selectedEntries.length > 0 ? ` (${selectedEntries.length})` : ''}
                   </span>
                 </button>
@@ -635,7 +648,7 @@ export const KanjiByLevelPage: React.FC = () => {
                     }`}
                   >
                     <TableIcon className="w-3.5 h-3.5" />
-                    <span>Danh sách</span>
+                    <span>{isEn ? 'List' : 'Danh sách'}</span>
                   </button>
                   <button
                     type="button"
@@ -645,7 +658,7 @@ export const KanjiByLevelPage: React.FC = () => {
                     }`}
                   >
                     <LayoutGrid className="w-3.5 h-3.5" />
-                    <span>Lưới thẻ</span>
+                    <span>{isEn ? 'Grid' : 'Lưới thẻ'}</span>
                   </button>
                 </div>
               </div>
@@ -654,14 +667,16 @@ export const KanjiByLevelPage: React.FC = () => {
             {/* Sub-bar: Status count & Select-all helper */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300">
               <div className="tabular-nums">
-                Đang hiển thị <strong className="text-slate-900 dark:text-slate-100">{visibleEntries.length}</strong> /{' '}
-                <strong className="text-teal-800 dark:text-teal-300">{filteredEntries.length}</strong> chữ
+                {isEn ? 'Showing ' : 'Đang hiển thị '}
+                <strong className="text-slate-900 dark:text-slate-100">{visibleEntries.length}</strong> /{' '}
+                <strong className="text-teal-800 dark:text-teal-300">{filteredEntries.length}</strong>{' '}
+                {plural(filteredEntries.length, 'char', 'chars', 'chữ')}
                 {searchQuery || strokeFilter !== 'all'
-                  ? ` (lọc trong ${currentLevelMeta.label})`
+                  ? ` (${isEn ? 'in' : 'lọc trong'} ${currentLevelMeta.label})`
                   : ` · ${currentLevelMeta.label}`}
                 <span className="hidden sm:inline text-slate-400">
                   {' '}
-                  · Nhấp vào chữ hoặc hình SVG để luyện viết nét
+                  · {isEn ? 'Click a character or SVG to practice strokes' : 'Nhấp vào chữ hoặc hình SVG để luyện viết nét'}
                 </span>
               </div>
 
@@ -672,7 +687,7 @@ export const KanjiByLevelPage: React.FC = () => {
                     onClick={handleSelectAllVisible}
                     className="text-xs font-semibold text-teal-800 dark:text-teal-300 hover:underline cursor-pointer"
                   >
-                    + Chọn {visibleEntries.length} chữ đang hiện
+                    {isEn ? `+ Select ${visibleEntries.length} visible` : `+ Chọn ${visibleEntries.length} chữ đang hiện`}
                   </button>
                 )}
                 {selectedChars.length > 0 && (
@@ -681,7 +696,7 @@ export const KanjiByLevelPage: React.FC = () => {
                     onClick={() => setSelectedChars([])}
                     className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-rose-600 cursor-pointer"
                   >
-                    Bỏ chọn hết ({selectedChars.length})
+                    {isEn ? `Clear all (${selectedChars.length})` : `Bỏ chọn hết (${selectedChars.length})`}
                   </button>
                 )}
               </div>
@@ -775,19 +790,21 @@ export const KanjiByLevelPage: React.FC = () => {
                           onClick={() => handleInspectEntryChar(entry.c)}
                           className="text-xs font-extrabold text-teal-900 dark:text-teal-200 truncate cursor-pointer hover:underline"
                         >
-                          {entry.hv}
+                          {isEn ? entry.c : entry.hv}
                         </button>
                         <button
                           type="button"
                           onClick={() => speakJapanese(entry.c)}
                           className="text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 cursor-pointer shrink-0"
-                          title="Nghe phát âm"
+                          title={isEn ? 'Listen' : 'Nghe phát âm'}
                         >
                           <Volume2 className="w-3 h-3" />
                         </button>
                       </div>
                       <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
-                        {entry.vi.join(', ')}
+                        {isEn
+                          ? (enReady ? getEnglishMeaningsSync(entry.c).join(', ') : '')
+                          : entry.vi.join(', ')}
                       </div>
                     </div>
                   </div>
@@ -843,13 +860,15 @@ export const KanjiByLevelPage: React.FC = () => {
                           <ruby
                             onClick={() => handleInspectEntryChar(entry.c)}
                             className="font-kanji font-black text-4xl sm:text-5xl text-slate-900 dark:text-slate-100 leading-none cursor-pointer hover:text-teal-700 dark:hover:text-teal-300 transition-colors inline-flex flex-col items-center"
-                            title="Nhấp để mở modal luyện viết nét"
+                            title={isEn ? 'Click to practice strokes' : 'Nhấp để mở modal luyện viết nét'}
                           >
                             <span>{entry.c}</span>
                           </ruby>
-                          <span className="text-xs sm:text-sm font-extrabold text-teal-900 dark:text-teal-200 mt-1.5 leading-tight">
-                            {entry.hv}
-                          </span>
+                          {!isEn && (
+                            <span className="text-xs sm:text-sm font-extrabold text-teal-900 dark:text-teal-200 mt-1.5 leading-tight">
+                              {entry.hv}
+                            </span>
+                          )}
                         </div>
                         <button
                           type="button"
@@ -889,7 +908,9 @@ export const KanjiByLevelPage: React.FC = () => {
                       {/* Meaning + On / Kun Header */}
                       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                         <p className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-                          {entry.vi.join(', ')}
+                          {isEn
+                            ? (enReady ? getEnglishMeaningsSync(entry.c).join(', ') || entry.c : '')
+                            : entry.vi.join(', ')}
                         </p>
 
                         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-slate-700 dark:text-slate-200">
@@ -920,12 +941,12 @@ export const KanjiByLevelPage: React.FC = () => {
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                            Từ ghép thông dụng
+                            {isEn ? 'Common compounds' : 'Từ ghép thông dụng'}
                           </span>
                           {isLoadingCompounds && (
                             <span className="inline-flex items-center gap-1 text-[11px] text-teal-700 dark:text-teal-400 font-medium">
                               <Loader2 className="w-3 h-3 animate-spin" />
-                              <span>Đang bổ sung...</span>
+                              <span>{isEn ? 'Loading...' : 'Đang bổ sung...'}</span>
                             </span>
                           )}
                         </div>
@@ -944,8 +965,8 @@ export const KanjiByLevelPage: React.FC = () => {
                                     speakJapanese(ex.reading || ex.word);
                                   }}
                                   className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200/90 dark:border-slate-700/80 rounded-lg cursor-pointer shrink-0 mt-0.5 transition-colors"
-                                  title={`Nghe phát âm "${ex.word}"`}
-                                  aria-label={`Nghe phát âm ${ex.word}`}
+                                  title={isEn ? `Listen to "${ex.word}"` : `Nghe phát âm "${ex.word}"`}
+                                  aria-label={isEn ? `Listen to ${ex.word}` : `Nghe phát âm ${ex.word}`}
                                 >
                                   <Volume2 className="w-3.5 h-3.5" />
                                 </button>
@@ -969,7 +990,7 @@ export const KanjiByLevelPage: React.FC = () => {
                                       </span>
                                     )}
 
-                                    {ex.hanViet && (
+                                    {!isEn && ex.hanViet && (
                                       <>
                                         <span className="text-slate-300 dark:text-slate-600 text-[11px]" aria-hidden="true">
                                           ·
@@ -981,7 +1002,7 @@ export const KanjiByLevelPage: React.FC = () => {
                                     )}
                                   </div>
 
-                                  {ex.meaning && (
+                                  {!isEn && ex.meaning && (
                                     <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug line-clamp-2">
                                       {ex.meaning}
                                     </p>
@@ -1037,9 +1058,11 @@ export const KanjiByLevelPage: React.FC = () => {
                                     {topExample.kana}
                                   </p>
                                 )}
-                                <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug">
-                                  {topExample.vi}
-                                </p>
+                                {!isEn && (
+                                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug">
+                                    {topExample.vi}
+                                  </p>
+                                )}
                               </div>
                             ) : (
                               <p className="text-slate-600 dark:text-slate-300 leading-6 line-clamp-1">
@@ -1053,8 +1076,12 @@ export const KanjiByLevelPage: React.FC = () => {
                                     </React.Fragment>
                                   ))}
                                 </span>
-                                <span className="text-slate-300 dark:text-slate-600 mx-1.5">—</span>
-                                <span>{topExample.vi}</span>
+                                {!isEn && (
+                                  <>
+                                    <span className="text-slate-300 dark:text-slate-600 mx-1.5">—</span>
+                                    <span>{topExample.vi}</span>
+                                  </>
+                                )}
                               </p>
                             )}
                           </div>
@@ -1068,9 +1095,19 @@ export const KanjiByLevelPage: React.FC = () => {
                               }))
                             }
                             className="shrink-0 inline-flex items-center gap-0.5 text-[11px] font-semibold text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 px-1.5 py-1 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer transition-colors"
-                            title={isExampleExpanded ? 'Thu gọn câu ví dụ' : 'Xem Kana & nghĩa đầy đủ'}
+                            title={
+                              isExampleExpanded
+                                ? isEn
+                                  ? 'Collapse example'
+                                  : 'Thu gọn câu ví dụ'
+                                : isEn
+                                ? 'Show Kana'
+                                : 'Xem Kana & nghĩa đầy đủ'
+                            }
                           >
-                            <span>{isExampleExpanded ? 'Thu gọn' : 'Kana'}</span>
+                            <span>
+                              {isExampleExpanded ? (isEn ? 'Hide' : 'Thu gọn') : 'Kana'}
+                            </span>
                             {isExampleExpanded ? (
                               <ChevronUp className="w-3 h-3" />
                             ) : (
@@ -1090,9 +1127,31 @@ export const KanjiByLevelPage: React.FC = () => {
           {filteredEntries.length > 0 && (
             <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 tabular-nums">
-                Đã hiển thị <strong className="text-slate-900 dark:text-slate-100">{visibleEntries.length}</strong> /{' '}
-                <strong className="text-teal-800 dark:text-teal-300">{filteredEntries.length}</strong> chữ (
-                {currentLevelMeta.label})
+                {isEn ? (
+                  <>
+                    Showing{' '}
+                    <strong className="text-slate-900 dark:text-slate-100">
+                      {visibleEntries.length}
+                    </strong>{' '}
+                    /{' '}
+                    <strong className="text-teal-800 dark:text-teal-300">
+                      {filteredEntries.length}
+                    </strong>{' '}
+                    kanji ({currentLevelMeta.label})
+                  </>
+                ) : (
+                  <>
+                    Đã hiển thị{' '}
+                    <strong className="text-slate-900 dark:text-slate-100">
+                      {visibleEntries.length}
+                    </strong>{' '}
+                    /{' '}
+                    <strong className="text-teal-800 dark:text-teal-300">
+                      {filteredEntries.length}
+                    </strong>{' '}
+                    chữ ({currentLevelMeta.label})
+                  </>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-2">
@@ -1102,7 +1161,9 @@ export const KanjiByLevelPage: React.FC = () => {
                     onClick={() => setVisibleCount((c) => c + LOAD_MORE_BATCH)}
                     className="px-5 py-2.5 min-h-[40px] bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-[13px] font-bold rounded-xl shadow-xs cursor-pointer tabular-nums transition-all active:scale-95"
                   >
-                    Tải thêm {Math.min(LOAD_MORE_BATCH, remainingCount)} chữ (Còn {remainingCount})
+                    {isEn
+                      ? `Load ${Math.min(LOAD_MORE_BATCH, remainingCount)} more (${remainingCount} left)`
+                      : `Tải thêm ${Math.min(LOAD_MORE_BATCH, remainingCount)} chữ (Còn ${remainingCount})`}
                   </button>
                 )}
 
@@ -1112,7 +1173,7 @@ export const KanjiByLevelPage: React.FC = () => {
                     onClick={() => setVisibleCount(filteredEntries.length)}
                     className="px-4 py-2.5 min-h-[40px] bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-xl cursor-pointer"
                   >
-                    Hiện tất cả
+                    {isEn ? 'Show all' : 'Hiện tất cả'}
                   </button>
                 )}
 
@@ -1120,10 +1181,10 @@ export const KanjiByLevelPage: React.FC = () => {
                   type="button"
                   onClick={handleScrollToTop}
                   className="px-4 py-2.5 min-h-[40px] bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold rounded-xl cursor-pointer flex items-center gap-1.5"
-                  title="Quay lại đầu trang"
+                  title={isEn ? 'Back to top' : 'Quay lại đầu trang'}
                 >
                   <ArrowUp className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                  <span>Lên đầu trang</span>
+                  <span>{isEn ? 'Back to top' : 'Lên đầu trang'}</span>
                 </button>
               </div>
             </div>
@@ -1135,8 +1196,9 @@ export const KanjiByLevelPage: React.FC = () => {
       {selectedEntries.length > 0 && subMode === 'list' && (
         <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 bg-slate-900/95 backdrop-blur-md text-white px-4 py-3 rounded-2xl shadow-2xl border border-slate-700/80 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 max-w-[92vw] sm:max-w-2xl animate-in slide-in-from-bottom-5 duration-200">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-xs font-semibold text-slate-300 dark:text-slate-600 shrink-0 tabular-nums">
-              Đã chọn <strong className="text-white">{selectedEntries.length}</strong>:
+            <span className="text-xs font-semibold text-slate-300 shrink-0 tabular-nums">
+              {isEn ? 'Selected' : 'Đã chọn'}{' '}
+              <strong className="text-white">{selectedEntries.length}</strong>:
             </span>
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-[200px] sm:max-w-[260px]">
               {selectedEntries.slice(0, 8).map((e) => (
@@ -1166,18 +1228,24 @@ export const KanjiByLevelPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setSelectedChars([])}
-              className="text-xs text-slate-300 dark:text-slate-600 hover:text-white px-2 py-1.5 rounded-lg cursor-pointer"
+              className="text-xs text-slate-300 hover:text-white px-2 py-1.5 rounded-lg cursor-pointer"
             >
-              Bỏ chọn
+              {isEn ? 'Clear' : 'Bỏ chọn'}
             </button>
             <button
               type="button"
               onClick={() => setIsPrintModalOpen(true)}
               className="px-3 py-1.5 text-xs font-bold text-slate-900 dark:text-slate-100 bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer flex items-center gap-1"
-              title="In phiếu tập viết cho các chữ đang chọn"
+              title={
+                isEn
+                  ? 'Print writing sheets for selected kanji'
+                  : 'In phiếu tập viết cho các chữ đang chọn'
+              }
             >
               <Printer className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-              <span>In ({selectedEntries.length})</span>
+              <span>
+                {isEn ? `Print (${selectedEntries.length})` : `In (${selectedEntries.length})`}
+              </span>
             </button>
             <button
               type="button"
@@ -1193,7 +1261,7 @@ export const KanjiByLevelPage: React.FC = () => {
               className="px-3.5 py-1.5 text-xs font-bold text-white bg-teal-600 hover:bg-teal-500 rounded-xl cursor-pointer flex items-center gap-1.5"
             >
               <FolderPlus className="w-3.5 h-3.5" />
-              <span>Lưu vào Bộ thẻ</span>
+              <span>{isEn ? 'Save to deck' : 'Lưu vào Bộ thẻ'}</span>
             </button>
           </div>
         </div>
@@ -1213,7 +1281,11 @@ export const KanjiByLevelPage: React.FC = () => {
         onClose={() => setIsPrintModalOpen(false)}
         sourceLabel={
           selectedEntries.length > 0
-            ? `${currentLevelMeta.label} · ${selectedEntries.length} chữ đã chọn`
+            ? isEn
+              ? `${currentLevelMeta.label} · ${selectedEntries.length} selected`
+              : `${currentLevelMeta.label} · ${selectedEntries.length} chữ đã chọn`
+            : isEn
+            ? `${currentLevelMeta.label} (${visibleItems.length} shown)`
             : `${currentLevelMeta.label} (${visibleItems.length} chữ đang hiện)`
         }
       />
@@ -1222,7 +1294,9 @@ export const KanjiByLevelPage: React.FC = () => {
         isOpen={isDrillsModalOpen}
         title={
           selectedEntries.length >= 2
-            ? `${currentLevelMeta.label} (${selectedEntries.length} chữ đang chọn)`
+            ? isEn
+              ? `${currentLevelMeta.label} (${selectedEntries.length} selected)`
+              : `${currentLevelMeta.label} (${selectedEntries.length} chữ đang chọn)`
             : currentLevelMeta.label
         }
         seedChars={
@@ -1236,7 +1310,11 @@ export const KanjiByLevelPage: React.FC = () => {
         onSaveWrongKanji={(details) => {
           setIsDrillsModalOpen(false);
           setDeckModalEntries(details);
-          setSuggestedDeckName(`Ghép bộ thủ hay sai · ${currentLevelMeta.label}`);
+          setSuggestedDeckName(
+            isEn
+              ? `Tricky radical drills · ${currentLevelMeta.label}`
+              : `Ghép bộ thủ hay sai · ${currentLevelMeta.label}`
+          );
           setIsDeckModalOpen(true);
         }}
         onClose={() => setIsDrillsModalOpen(false)}

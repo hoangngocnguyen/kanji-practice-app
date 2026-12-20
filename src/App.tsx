@@ -13,6 +13,8 @@ import { DeckProvider } from './context/DeckContext';
 import { VocabProvider } from './context/VocabContext';
 import { LoadingProvider } from './context/LoadingContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { LocaleProvider, useLocale } from './context/LocaleContext';
+import { stripLocalePrefix } from './i18n/types';
 import { TopProgressBar } from './components/TopProgressBar';
 import { RouteMetaManager } from './components/RouteMetaManager';
 import { Header } from './components/Header';
@@ -116,6 +118,7 @@ function AppLayout() {
     clearRecentHistory,
     updateEnrichedDetail,
   } = useKanji() as any;
+  const { t } = useLocale();
 
   // Sidebar collapse state (persisted in localStorage)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
@@ -152,11 +155,12 @@ function AppLayout() {
     return () => window.removeEventListener('jlpt-exam-fullscreen-change', handleFullscreenEvent);
   }, []);
 
-  // Safety guard: leave fullscreen chrome lock if route leaves /luyen-thi/:examId
+  // Safety guard: leave fullscreen chrome lock if route leaves /luyen-thi/:examId or /en/jlpt-exams/:examId
+  const barePathname = stripLocalePrefix(pathname);
   const examChromeHidden =
     isExamFullscreen &&
-    pathname.startsWith('/luyen-thi/') &&
-    pathname !== '/luyen-thi/admin';
+    ((barePathname.startsWith('/luyen-thi/') && barePathname !== '/luyen-thi/admin') ||
+      (barePathname.startsWith('/jlpt-exams/') && barePathname !== '/jlpt-exams/admin'));
 
   useEffect(() => {
     if (!examChromeHidden) return;
@@ -224,48 +228,8 @@ function AppLayout() {
           <div className={examChromeHidden ? 'flex-1 h-full overflow-hidden' : 'flex-1 space-y-6'}>
             {!examChromeHidden && <StreakReminderBanner />}
             <Routes>
-              <Route path="/" element={<HomeView />} />
-              <Route path="/input" element={<InputSection />} />
-              <Route path="/kanji" element={<KanjiStrokesView />} />
-              <Route path="/kanji/:slug" element={<KanjiDetailPage />} />
-              <Route path="/jlpt/:level" element={<JlptLevelPage />} />
-              <Route path="/bo-thu" element={<RadicalDetailPage />} />
-              <Route path="/bo-thu/:slug" element={<RadicalDetailPage />} />
-              <Route path="/levels" element={<KanjiByLevelPage />} />
-              <Route path="/search" element={<KanjiSearchPage />} />
-              <Route path="/decks" element={<DecksView />} />
-              <Route path="/decks/:folderId" element={<DeckDetailView />} />
-              <Route path="/vocab" element={<VocabDecksPage />} />
-              <Route path="/vocab/:folderId" element={<VocabDetailPage />} />
-              <Route path="/luyen-thi" element={<JlptExamLibraryPage />} />
-              <Route path="/luyen-thi/admin" element={<JlptAdminPage />} />
-              <Route path="/luyen-thi/:examId" element={<JlptExamRunnerPage />} />
-              {/* [DISABLED] <Route path="/arena" element={<ArenaPage />} /> */}
-              <Route path="/leaderboard" element={<StreakLeaderboardPage />} />
-              <Route path="/invite/streak/:code" element={<StreakInvitePage />} />
-              <Route path="/share/:slug" element={<PublicShareView />} />
-              <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/shares" element={<SharedDecksPage />} />
-              <Route path="/u/:userId" element={<PublicProfilePage />} />
-              <Route path="/romaji" element={<RomajiReaderView />} />
-              {/* [DISABLED] <Route path="/translate" element={<TranslationView />} /> */}
-              <Route path="/converter" element={<RomajiConverterView />} />
-              <Route
-                path="/radicals"
-                element={<RadicalExplorer onSelectKanji={handleSelectRecentKanji} />}
-              />
-              <Route
-                path="/pronunciation"
-                element={<PronunciationPage onSelectKanji={handleSelectRecentKanji} />}
-              />
-              <Route path="/compare" element={<KanjiCompareView />} />
-              <Route path="/print" element={<KanjiPrintView />} />
-              <Route path="/extension" element={<ExtensionDownloadView />} />
-              <Route path="/history" element={<RecentlyViewedKanji />} />
-              <Route
-                path="/guide"
-                element={<UserGuideView onOpenScanner={() => setIsScannerOpen(true)} />}
-              />
+              {renderAppRoutes('')}
+              {renderAppRoutes('/en')}
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </div>
@@ -343,8 +307,8 @@ function AppLayout() {
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           className="fixed bottom-3.5 right-3 sm:bottom-6 sm:right-6 z-40 w-9 h-9 sm:w-11 sm:h-11 bg-teal-700/90 sm:bg-teal-700 hover:bg-teal-800 text-white rounded-full shadow-lg sm:shadow-xl hover:scale-105 active:scale-95 transition-all cursor-pointer flex items-center justify-center border border-teal-500/30"
-          title="Lên đầu trang"
-          aria-label="Lên đầu trang"
+          title={t('common.scrollToTop')}
+          aria-label={t('common.scrollToTop')}
         >
           <ArrowUp className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
@@ -353,23 +317,94 @@ function AppLayout() {
   );
 }
 
+function renderAppRoutes(prefix: '' | '/en') {
+  return (
+    <React.Fragment key={prefix || 'vi-root'}>
+      <Route path={prefix || '/'} element={<HomeView />} />
+      <Route path={`${prefix}/input`} element={<InputSection />} />
+      <Route path={`${prefix}/kanji`} element={<KanjiStrokesView />} />
+      <Route path={`${prefix}/kanji/:slug`} element={<KanjiDetailPage />} />
+      <Route path={`${prefix}/jlpt/:level`} element={<JlptLevelPage />} />
+      <Route path={`${prefix}/bo-thu`} element={<RadicalDetailPage />} />
+      <Route path={`${prefix}/bo-thu/:slug`} element={<RadicalDetailPage />} />
+      <Route path={`${prefix}/levels`} element={<KanjiByLevelPage />} />
+      <Route path={`${prefix}/search`} element={<KanjiSearchPage />} />
+      <Route path={`${prefix}/decks`} element={<DecksView />} />
+      <Route path={`${prefix}/decks/:folderId`} element={<DeckDetailView />} />
+      <Route path={`${prefix}/vocab`} element={<VocabDecksPage />} />
+      <Route path={`${prefix}/vocab/:folderId`} element={<VocabDetailPage />} />
+      <Route path={`${prefix}/luyen-thi`} element={<JlptExamLibraryPage />} />
+      <Route path={`${prefix}/luyen-thi/admin`} element={<JlptAdminPage />} />
+      <Route path={`${prefix}/luyen-thi/:examId`} element={<JlptExamRunnerPage />} />
+      <Route path={`${prefix}/jlpt-exams`} element={<JlptExamLibraryPage />} />
+      <Route path={`${prefix}/jlpt-exams/admin`} element={<JlptAdminPage />} />
+      <Route path={`${prefix}/jlpt-exams/:examId`} element={<JlptExamRunnerPage />} />
+      <Route path={`${prefix}/leaderboard`} element={<StreakLeaderboardPage />} />
+      <Route path={`${prefix}/invite/streak/:code`} element={<StreakInvitePage />} />
+      <Route path={`${prefix}/share/:slug`} element={<PublicShareView />} />
+      <Route path={`${prefix}/profile`} element={<ProfilePage />} />
+      <Route path={`${prefix}/shares`} element={<SharedDecksPage />} />
+      <Route path={`${prefix}/u/:userId`} element={<PublicProfilePage />} />
+      <Route path={`${prefix}/romaji`} element={<RomajiReaderView />} />
+      <Route path={`${prefix}/converter`} element={<RomajiConverterView />} />
+      <Route
+        path={`${prefix}/radicals`}
+        element={<RadicalExplorerRoute />}
+      />
+      <Route
+        path={`${prefix}/radicals/:slug`}
+        element={<RadicalDetailPage />}
+      />
+      <Route
+        path={`${prefix}/pronunciation`}
+        element={<PronunciationPageRoute />}
+      />
+      <Route path={`${prefix}/compare`} element={<KanjiCompareView />} />
+      <Route path={`${prefix}/print`} element={<KanjiPrintView />} />
+      <Route path={`${prefix}/extension`} element={<ExtensionDownloadView />} />
+      <Route path={`${prefix}/history`} element={<RecentlyViewedKanji />} />
+      <Route
+        path={`${prefix}/guide`}
+        element={<UserGuideRoute />}
+      />
+    </React.Fragment>
+  );
+}
+
+function RadicalExplorerRoute() {
+  const { handleSelectRecentKanji } = useKanji() as any;
+  return <RadicalExplorer onSelectKanji={handleSelectRecentKanji} />;
+}
+
+function PronunciationPageRoute() {
+  const { handleSelectRecentKanji } = useKanji() as any;
+  return <PronunciationPage onSelectKanji={handleSelectRecentKanji} />;
+}
+
+function UserGuideRoute() {
+  const { setIsScannerOpen } = useKanji() as any;
+  return <UserGuideView onOpenScanner={() => setIsScannerOpen(true)} />;
+}
+
 export default function App() {
   return (
     <ThemeProvider>
       <BrowserRouter>
-        <LoadingProvider>
-          <AuthProvider>
-            <NotificationProvider>
-              <KanjiProvider>
-                <VocabProvider>
-                  <DeckProvider>
-                    <AppLayout />
-                  </DeckProvider>
-                </VocabProvider>
-              </KanjiProvider>
-            </NotificationProvider>
-          </AuthProvider>
-        </LoadingProvider>
+        <LocaleProvider>
+          <LoadingProvider>
+            <AuthProvider>
+              <NotificationProvider>
+                <KanjiProvider>
+                  <VocabProvider>
+                    <DeckProvider>
+                      <AppLayout />
+                    </DeckProvider>
+                  </VocabProvider>
+                </KanjiProvider>
+              </NotificationProvider>
+            </AuthProvider>
+          </LoadingProvider>
+        </LocaleProvider>
       </BrowserRouter>
     </ThemeProvider>
   );

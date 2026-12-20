@@ -16,6 +16,7 @@ import notificationsHandler from './api/notifications.js';
 import authCallbackHandler from './api/auth/callback.js';
 import postsHandler from './api/posts.js';
 import mnemonicsHandler from './api/mnemonics.js';
+import mnemonicsAiHandler from './api/mnemonics-ai.js';
 import ogHandler from './api/og.js';
 import jlptExamsHandler from './api/jlpt-exams.js';
 import jlptMediaHandler from './api/jlpt-media.js';
@@ -96,6 +97,7 @@ async function startServer() {
   // mountHandler('/api/arena', arenaHandler, mediumApiJsonParser);
   mountHandler('/api/posts', postsHandler, compactApiJsonParser);
   mountHandler('/api/mnemonics', mnemonicsHandler, compactApiJsonParser);
+  mountHandler('/api/mnemonics-ai', mnemonicsAiHandler, compactApiJsonParser);
   mountHandler('/api/jlpt-exams', jlptExamsHandler, largeSyncJsonParser);
   mountHandler('/api/jlpt-media', jlptMediaHandler, jlptMediaJsonParser);
   mountHandler('/api/dictionary', dictionaryHandler, compactApiJsonParser);

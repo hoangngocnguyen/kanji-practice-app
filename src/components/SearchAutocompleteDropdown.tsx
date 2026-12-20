@@ -2,6 +2,7 @@ import React from 'react';
 import { BookMarked, Loader2, PenTool, Search } from 'lucide-react';
 import { DictionaryWordEntry } from '../services/dictionaryService';
 import { KanjiSearchDocument } from '../services/kanjiReverseSearchService';
+import { useLocale } from '../context/LocaleContext';
 
 export type AutocompleteItem =
   | { kind: 'word'; entry: DictionaryWordEntry }
@@ -28,6 +29,8 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
   onSubmitRaw,
   className = '',
 }) => {
+  const { isEn, t } = useLocale();
+
   const words = items
     .map((item, idx) => ({ item, idx }))
     .filter((x): x is { item: { kind: 'word'; entry: DictionaryWordEntry }; idx: number } => x.item.kind === 'word');
@@ -41,7 +44,7 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
   return (
     <div
       role="listbox"
-      aria-label="Gợi ý tra cứu từ điển"
+      aria-label={isEn ? 'Dictionary search suggestions' : 'Gợi ý tra cứu từ điển'}
       className={`bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-100 ${className}`}
     >
       <div className="max-h-[min(68dvh,420px)] overflow-y-auto overscroll-contain divide-y divide-slate-100 dark:divide-slate-800">
@@ -50,12 +53,12 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
             <div className="px-3.5 py-1 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
               <span className="inline-flex items-center gap-1">
                 <BookMarked className="w-3 h-3 text-teal-600" />
-                Từ vựng
+                {t('search.tabWords')}
               </span>
               {isLoadingOnline && (
                 <span className="inline-flex items-center gap-1 text-teal-600 normal-case font-medium">
                   <Loader2 className="w-3 h-3 animate-spin" />
-                  Đang tải thêm...
+                  {isEn ? 'Loading more...' : 'Đang tải thêm...'}
                 </span>
               )}
             </div>
@@ -63,11 +66,11 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
             {words.map(({ item, idx }) => {
               const e = item.entry;
               const isSelected = idx === selectedIndex;
-              const primaryMeaning =
-                e.meaningsVi[0] ||
-                e.sensesEn[0]?.glosses.slice(0, 3).join(', ') ||
-                '';
-              const isEnglishOnly = e.meaningsVi.length === 0 && e.sensesEn.length > 0;
+              const enGloss = e.sensesEn[0]?.glosses.slice(0, 3).join(', ') || '';
+              const primaryMeaning = isEn
+                ? enGloss || e.meaningsEn?.slice(0, 3).join(', ') || ''
+                : e.meaningsVi[0] || enGloss || '';
+              const isEnglishOnly = !isEn && e.meaningsVi.length === 0 && e.sensesEn.length > 0;
 
               return (
                 <button
@@ -94,7 +97,7 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
                           {e.reading}
                         </span>
                       )}
-                      {e.hanViet && (
+                      {!isEn && e.hanViet && (
                         <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-tight">
                           {e.hanViet}
                         </span>
@@ -133,7 +136,13 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
             {kanjis.map(({ item, idx }) => {
               const d = item.doc;
               const isSelected = idx === selectedIndex;
-              const meaning = (d.meanings || []).slice(0, 3).join(', ');
+              const meaningList = isEn
+                ? d.meaningsEn && d.meaningsEn.length > 0
+                  ? d.meaningsEn
+                  : []
+                : d.meanings || [];
+              const meaning = meaningList.slice(0, 3).join(', ');
+              const heading = isEn ? meaningList[0] || d.kanji : d.hanViet || d.kanji;
               return (
                 <button
                   key={d.kanji}
@@ -155,12 +164,18 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
                     </span>
                     <div className="min-w-0">
                       <div className="flex items-baseline gap-1.5">
-                        <span className="text-xs font-extrabold text-slate-900 dark:text-slate-100 uppercase">
-                          {d.hanViet || d.kanji}
+                        <span
+                          className={`text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate ${
+                            isEn ? 'capitalize' : 'uppercase'
+                          }`}
+                        >
+                          {heading}
                         </span>
                         {d.strokeCount > 0 && (
-                          <span className="text-[11px] text-slate-400 tabular-nums">
-                            {d.strokeCount} nét
+                          <span className="text-[11px] text-slate-400 tabular-nums shrink-0">
+                            {isEn
+                              ? `${d.strokeCount} ${d.strokeCount === 1 ? 'stroke' : 'strokes'}`
+                              : `${d.strokeCount} nét`}
                           </span>
                         )}
                       </div>
@@ -186,7 +201,7 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
             {isLoadingOnline ? (
               <span className="inline-flex items-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin text-teal-700 dark:text-teal-400" />
-                Đang tìm kiếm...
+                {isEn ? 'Searching...' : 'Đang tìm kiếm...'}
               </span>
             ) : (
               <button
@@ -199,7 +214,8 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
               >
                 <Search className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
                 <span>
-                  Tìm kiếm đầy đủ cho <strong className="text-slate-900 dark:text-slate-100">&ldquo;{query.trim()}&rdquo;</strong>
+                  {isEn ? 'Search full dictionary for ' : 'Tìm kiếm đầy đủ cho '}
+                  <strong className="text-slate-900 dark:text-slate-100">&ldquo;{query.trim()}&rdquo;</strong>
                 </span>
               </button>
             )}
@@ -212,15 +228,15 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
         <div className="flex items-center gap-3">
           <span>
             <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 font-mono text-[10px]">↑↓</kbd>{' '}
-            Chọn
+            {isEn ? 'Select' : 'Chọn'}
           </span>
           <span>
             <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 font-mono text-[10px]">Enter</kbd>{' '}
-            Xem chi tiết
+            {isEn ? 'Open' : 'Xem chi tiết'}
           </span>
           <span>
             <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 font-mono text-[10px]">Esc</kbd>{' '}
-            Đóng
+            {t('common.close')}
           </span>
         </div>
         <button
@@ -231,7 +247,7 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
           }}
           className="text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 font-semibold cursor-pointer"
         >
-          Xem tất cả →
+          {t('common.viewAll')} →
         </button>
       </div>
     </div>

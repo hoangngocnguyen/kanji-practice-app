@@ -56,9 +56,11 @@ import {
   PostItem,
 } from '../services/postService';
 import { MarkdownRenderer, stripMarkdown } from './MarkdownRenderer';
+import { useLocale } from '../context/LocaleContext';
 
 export const HomeView: React.FC = () => {
   const navigate = useNavigate();
+  const { isEn, locale, t, toLocalePath } = useLocale();
   const { user, profile } = useAuth();
   const { items, getReviewCardsForFolder } = useDecks();
   const { totalDueCount: vocabDueCount } = useVocab();
@@ -220,82 +222,87 @@ export const HomeView: React.FC = () => {
 
   const featureCards = [
     {
-      title: 'Luyện viết Kanji chuẩn nét',
-      desc: 'Chấm điểm từng nét, hướng dẫn thứ tự viết chuẩn xác với 2.136 chữ Kanji Jōyō.',
+      title: isEn ? 'Kanji Stroke Practice' : 'Luyện viết Kanji chuẩn nét',
+      desc: isEn
+        ? 'Real-time stroke order grading and guided writing for all 2,136 Jōyō Kanji.'
+        : 'Chấm điểm từng nét, hướng dẫn thứ tự viết chuẩn xác với 2.136 chữ Kanji Jōyō.',
       icon: PenTool,
       path: '/kanji',
-      badge: 'Chấm điểm AI',
+      badge: isEn ? 'Stroke Grader' : 'Chấm điểm AI',
       color: 'from-teal-500 to-emerald-600',
       bgLight: 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800/70',
     },
     {
-      title: 'Thư mục & Flashcard SRS',
-      desc: 'Hệ thống lặp lại ngắt quãng (SRS) ghi nhớ vĩnh viễn với cấu trúc thư mục trực quan.',
+      title: isEn ? 'SRS Flashcard Decks' : 'Thư mục & Flashcard SRS',
+      desc: isEn
+        ? 'Spaced repetition review organized cleanly in nested decks and folders.'
+        : 'Hệ thống lặp lại ngắt quãng (SRS) ghi nhớ vĩnh viễn với cấu trúc thư mục trực quan.',
       icon: BookOpen,
       path: '/decks',
-      badge: 'SRS thông minh',
+      badge: isEn ? 'Smart SRS' : 'SRS thông minh',
       color: 'from-emerald-500 to-teal-700',
       bgLight: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70',
     },
     {
-      title: 'Kho Từ vựng & Cloze Anki',
-      desc: 'Tổ chức từ vựng theo cây thư mục, ôn điền khuyết Cloze và đồng bộ Cloud 2 chiều.',
+      title: isEn ? 'Vocabulary & Cloze' : 'Kho Từ vựng & Cloze Anki',
+      desc: isEn
+        ? 'Organize words into topic decks, drill Anki-style cloze cards, and sync across devices.'
+        : 'Tổ chức từ vựng theo cây thư mục, ôn điền khuyết Cloze và đồng bộ Cloud 2 chiều.',
       icon: BookMarked,
       path: '/vocab',
       badge: 'Cloze & SRS',
       color: 'from-cyan-600 to-teal-700',
-      bgLight: 'bg-cyan-50 text-cyan-800 border-cyan-200',
+      bgLight: 'bg-cyan-50 dark:bg-cyan-950/50 text-cyan-800 dark:text-cyan-300 border-cyan-200 dark:border-cyan-800/70',
     },
-    /* [DISABLED]
     {
-      title: 'Đấu trường Kanji 1v1',
-      desc: 'Thách đấu tốc độ phản xạ Hán-Việt, âm On/Kun với người học khác trên toàn quốc.',
-      icon: Swords,
-      path: '/arena',
-      badge: 'Trực tuyến',
-      color: 'from-amber-500 to-orange-600',
-      bgLight: 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/70',
-    },
-    */
-    {
-      title: 'Streak Bạn bè & Bảng xếp hạng',
-      desc: 'Duy trì chuỗi lửa học tập mỗi ngày cùng bạn bè, bảo vệ streak bằng Băng cứu hộ.',
+      title: isEn ? 'Streaks & Leaderboard' : 'Streak Bạn bè & Bảng xếp hạng',
+      desc: isEn
+        ? 'Keep your daily study streak alive with friends and protect days with streak freezes.'
+        : 'Duy trì chuỗi lửa học tập mỗi ngày cùng bạn bè, bảo vệ streak bằng Băng cứu hộ.',
       icon: Flame,
       path: '/leaderboard',
-      badge: 'Cộng đồng',
+      badge: isEn ? 'Community' : 'Cộng đồng',
       color: 'from-rose-500 to-red-600',
       bgLight: 'bg-rose-50 dark:bg-rose-950/45 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800/70',
     },
     {
-      title: 'Kho Kanji N5 - N1 & Jōyō',
-      desc: 'Tra cứu danh sách chữ Hán theo cấp độ JLPT, bộ thủ, số nét và từ ghép thông dụng.',
+      title: isEn ? 'JLPT N5–N1 Kanji Library' : 'Kho Kanji N5 - N1 & Jōyō',
+      desc: isEn
+        ? 'Browse Kanji by JLPT level, radicals, stroke counts, and common compound words.'
+        : 'Tra cứu danh sách chữ Hán theo cấp độ JLPT, bộ thủ, số nét và từ ghép thông dụng.',
       icon: GraduationCap,
       path: '/levels',
-      badge: 'JLPT Chuẩn',
+      badge: isEn ? 'JLPT Standard' : 'JLPT Chuẩn',
       color: 'from-blue-500 to-indigo-600',
       bgLight: 'bg-blue-50 dark:bg-blue-950/45 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-800/70',
     },
     {
-      title: 'Luyện thi thử JLPT N5–N1',
-      desc: 'Thi chuẩn ca thực tế (3 ca N5–N3, 2 ca N2–N1), đủ 5 Mondai Nghe hiểu, tải offline & chữa bài.',
+      title: isEn ? 'JLPT Mock Exams N5–N1' : 'Luyện thi thử JLPT N5–N1',
+      desc: isEn
+        ? 'Full timed exam sections, listening practice, offline access, and answer review.'
+        : 'Thi chuẩn ca thực tế (3 ca N5–N3, 2 ca N2–N1), đủ 5 Mondai Nghe hiểu, tải offline & chữa bài.',
       icon: ClipboardCheck,
       path: '/luyen-thi',
-      badge: 'Thi thử Offline',
+      badge: isEn ? 'Offline Exams' : 'Thi thử Offline',
       color: 'from-teal-600 to-cyan-700',
       bgLight: 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800/70',
     },
     {
-      title: 'Tra cứu, Vẽ tay & OCR',
-      desc: 'Nhận diện chữ Hán qua nét vẽ tay trực tiếp hoặc quét ảnh chụp màn hình bằng Tesseract.',
+      title: isEn ? 'Dictionary, Draw & OCR' : 'Tra cứu, Vẽ tay & OCR',
+      desc: isEn
+        ? 'Look up Kanji and vocabulary by drawing strokes or scanning text from screenshots.'
+        : 'Nhận diện chữ Hán qua nét vẽ tay trực tiếp hoặc quét ảnh chụp màn hình bằng Tesseract.',
       icon: Search,
       path: '/search',
-      badge: 'Nhận diện chữ',
+      badge: isEn ? 'Recognition' : 'Nhận diện chữ',
       color: 'from-violet-500 to-purple-600',
-      bgLight: 'bg-violet-50 text-violet-800 border-violet-200',
+      bgLight: 'bg-violet-50 dark:bg-violet-950/50 text-violet-800 dark:text-violet-300 border-violet-200 dark:border-violet-800/70',
     },
     {
-      title: 'Tiện ích Chrome Extension',
-      desc: 'Tra Kanji trực tiếp trên mọi trang web và lưu nhanh từ vựng + Cloze vào kho học.',
+      title: isEn ? 'Chrome Extension' : 'Tiện ích Chrome Extension',
+      desc: isEn
+        ? 'Look up Kanji on any webpage and save vocabulary + cloze cards straight to your decks.'
+        : 'Tra Kanji trực tiếp trên mọi trang web và lưu nhanh từ vựng + Cloze vào kho học.',
       icon: Chrome,
       path: '/extension',
       badge: 'v3.1.0',
@@ -311,22 +318,22 @@ export const HomeView: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
           <div className="space-y-0.5">
             <div className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
-              Hôm nay
+              {t('home.reviewedToday')}
             </div>
             <h2 className="text-base sm:text-xl font-bold text-slate-900 dark:text-slate-100 leading-snug">
               {profile?.displayName
-                ? `Chào ${profile.displayName}, sẵn sàng ôn nhé!`
-                : 'Nhịp học & thẻ cần ôn'}
+                ? t('home.greetingNamed', { name: profile.displayName })
+                : t('home.greetingDefault')}
             </h2>
           </div>
 
           <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
             <Link
-              to={primaryReviewPath}
+              to={toLocalePath(primaryReviewPath)}
               className="min-h-[40px] px-3 sm:px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold transition-colors inline-flex items-center justify-center gap-1.5 shadow-xs whitespace-nowrap"
             >
               <BookOpen className="w-4 h-4 shrink-0" />
-              <span>Ôn ngay</span>
+              <span>{t('home.reviewNow')}</span>
               {totalDueCount > 0 && (
                 <span className="tabular-nums px-1.5 py-0.5 rounded-md bg-white/20 text-[11px] leading-none">
                   {totalDueCount}
@@ -334,22 +341,22 @@ export const HomeView: React.FC = () => {
               )}
             </Link>
             <Link
-              to="/vocab"
+              to={toLocalePath('/vocab')}
               className="min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
               <BookMarked className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
-              <span>Từ vựng</span>
+              <span>{t('home.vocabBtn')}</span>
             </Link>
             <Link
-              to="/luyen-thi"
+              to={toLocalePath('/luyen-thi')}
               className="min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
               <ClipboardCheck className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
-              <span>Thi JLPT</span>
+              <span>{t('home.examsBtn')}</span>
             </Link>
             <Link
-              to="/leaderboard"
-              className="min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-amber-50 dark:hover:bg-amber-950/50 border border-slate-200 dark:border-slate-700/80 hover:border-amber-300 text-slate-700 dark:text-slate-200 hover:text-amber-900 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+              to={toLocalePath('/leaderboard')}
+              className="min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-amber-50 dark:hover:bg-amber-950/50 border border-slate-200 dark:border-slate-700/80 hover:border-amber-300 text-slate-700 dark:text-slate-200 hover:text-amber-900 dark:hover:text-amber-200 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
               <Flame className="w-4 h-4 text-amber-600 shrink-0" />
               <span>Streak</span>
@@ -360,13 +367,13 @@ export const HomeView: React.FC = () => {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
           {/* 1. Streak & Freeze */}
           <Link
-            to="/leaderboard"
+            to={toLocalePath('/leaderboard')}
             className="rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 hover:bg-white dark:hover:bg-[#131c2e] hover:border-amber-300 p-3 sm:p-4 transition-colors space-y-1.5 sm:space-y-2 min-w-0"
           >
             <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">
               <span className="truncate">
                 <span className="sm:hidden">Streak</span>
-                <span className="hidden sm:inline">Chuỗi lửa Streak</span>
+                <span className="hidden sm:inline">{isEn ? 'Study Streak' : 'Chuỗi lửa Streak'}</span>
               </span>
               <Flame
                 className={`w-4 h-4 shrink-0 ${
@@ -376,32 +383,39 @@ export const HomeView: React.FC = () => {
             </div>
             <div className="flex items-baseline justify-between gap-1 flex-wrap">
               <span className="text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums whitespace-nowrap">
-                {streakMetrics.currentStreak} ngày
+                {streakMetrics.currentStreak}{' '}
+                {isEn ? (streakMetrics.currentStreak === 1 ? 'day' : 'days') : 'ngày'}
               </span>
               <span className="inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-semibold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/45 border border-sky-200 dark:border-sky-800/70 px-1.5 sm:px-2 py-0.5 rounded-lg tabular-nums whitespace-nowrap">
                 <Snowflake className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
                 {streakMetrics.streakFreezes}
-                <span className="hidden sm:inline"> băng</span>
+                <span className="hidden sm:inline">{isEn ? ' freeze' : ' băng'}</span>
               </span>
             </div>
             <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">
               {streakMetrics.isStreakActiveToday
-                ? 'Đã giữ lửa hôm nay'
+                ? isEn
+                  ? 'Active today'
+                  : 'Đã giữ lửa hôm nay'
                 : streakMetrics.currentStreak > 0
-                ? 'Cần ôn 1 thẻ hôm nay'
-                : 'Bắt đầu ngay hôm nay'}
+                  ? isEn
+                    ? 'Review 1 card today'
+                    : 'Cần ôn 1 thẻ hôm nay'
+                  : isEn
+                    ? 'Start your streak today'
+                    : 'Bắt đầu ngay hôm nay'}
             </div>
           </Link>
 
           {/* 2. Daily Goal */}
           <Link
-            to="/profile"
+            to={toLocalePath('/profile')}
             className="rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 hover:bg-white dark:hover:bg-[#131c2e] hover:border-teal-300 dark:hover:border-teal-700 p-3 sm:p-4 transition-colors space-y-1.5 sm:space-y-2 min-w-0"
           >
             <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">
               <span className="truncate">
-                <span className="sm:hidden">Mục tiêu</span>
-                <span className="hidden sm:inline">Mục tiêu hôm nay</span>
+                <span className="sm:hidden">{isEn ? 'Goal' : 'Mục tiêu'}</span>
+                <span className="hidden sm:inline">{isEn ? 'Daily Goal' : 'Mục tiêu hôm nay'}</span>
               </span>
               <Target className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
             </div>
@@ -423,33 +437,35 @@ export const HomeView: React.FC = () => {
 
           {/* 3. Due Cards Combined */}
           <Link
-            to={primaryReviewPath}
+            to={toLocalePath(primaryReviewPath)}
             className="rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 hover:bg-white dark:hover:bg-[#131c2e] hover:border-teal-300 dark:hover:border-teal-700 p-3 sm:p-4 transition-colors space-y-1.5 sm:space-y-2 min-w-0"
           >
             <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">
               <span className="truncate">
-                <span className="sm:hidden">Đến hạn</span>
-                <span className="hidden sm:inline">Thẻ đến hạn hôm nay</span>
+                <span className="sm:hidden">{isEn ? 'Due' : 'Đến hạn'}</span>
+                <span className="hidden sm:inline">{isEn ? 'Cards Due Today' : 'Thẻ đến hạn hôm nay'}</span>
               </span>
               <Layers className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
             </div>
             <div className="flex items-baseline justify-between gap-1">
               <span className="text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums whitespace-nowrap">
                 {totalDueCount}
-                <span className="text-xs sm:text-base font-bold text-slate-600 dark:text-slate-300 ml-1">thẻ</span>
+                <span className="text-xs sm:text-base font-bold text-slate-600 dark:text-slate-300 ml-1">
+                  {isEn ? (totalDueCount === 1 ? 'card' : 'cards') : 'thẻ'}
+                </span>
               </span>
               <span className="hidden sm:inline text-[11px] font-semibold text-teal-700 dark:text-teal-400 whitespace-nowrap">
-                {totalDueCount > 0 ? 'Sẵn sàng ôn' : 'Đã xong'}
+                {totalDueCount > 0 ? (isEn ? 'Ready' : 'Sẵn sàng ôn') : isEn ? 'All caught up' : 'Đã xong'}
               </span>
             </div>
             <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 tabular-nums truncate">
-              {kanjiDueCount} Kanji · {vocabDueCount} Từ vựng
+              {kanjiDueCount} Kanji · {vocabDueCount} {isEn ? 'Words' : 'Từ vựng'}
             </div>
           </Link>
 
           {/* 4. Combined Mistake Bank */}
           <Link
-            to={kanjiMistakeCount >= vocabMistakeCount ? '/decks' : '/vocab?mistakes=1'}
+            to={toLocalePath(kanjiMistakeCount >= vocabMistakeCount ? '/decks' : '/vocab?mistakes=1')}
             className={`rounded-2xl border p-3 sm:p-4 transition-colors space-y-1.5 sm:space-y-2 min-w-0 ${
               totalMistakeCount > 0
                 ? 'border-amber-200 dark:border-amber-800/70 bg-amber-50/60 dark:bg-amber-950/40 hover:bg-amber-50 dark:hover:bg-amber-950/50 hover:border-amber-300'
@@ -458,8 +474,8 @@ export const HomeView: React.FC = () => {
           >
             <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300">
               <span className="truncate">
-                <span className="sm:hidden">Hay sai</span>
-                <span className="hidden sm:inline">Kho hay sai cần củng cố</span>
+                <span className="sm:hidden">{isEn ? 'Mistakes' : 'Hay sai'}</span>
+                <span className="hidden sm:inline">{isEn ? 'Mistake Bank' : 'Kho hay sai cần củng cố'}</span>
               </span>
               <AlertTriangle
                 className={`w-4 h-4 shrink-0 ${
@@ -470,71 +486,71 @@ export const HomeView: React.FC = () => {
             <div className="flex items-baseline justify-between gap-1">
               <span className="text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums whitespace-nowrap">
                 {totalMistakeCount}
-                <span className="text-xs sm:text-base font-bold text-slate-600 dark:text-slate-300 ml-1">mục</span>
+                <span className="text-xs sm:text-base font-bold text-slate-600 dark:text-slate-300 ml-1">
+                  {isEn ? (totalMistakeCount === 1 ? 'item' : 'items') : 'mục'}
+                </span>
               </span>
               <span className="hidden sm:inline text-[11px] font-semibold text-amber-800 dark:text-amber-300 whitespace-nowrap">
-                {totalMistakeCount > 0 ? 'Ôn lại ngay' : 'Ổn định'}
+                {totalMistakeCount > 0 ? (isEn ? 'Drill now' : 'Ôn lại ngay') : isEn ? 'Clear' : 'Ổn định'}
               </span>
             </div>
             <div className="text-[10px] sm:text-[11px] text-slate-600 dark:text-slate-300 tabular-nums truncate">
-              {kanjiMistakeCount} Kanji · {vocabMistakeCount} Từ vựng
+              {kanjiMistakeCount} Kanji · {vocabMistakeCount} {isEn ? 'Words' : 'Từ vựng'}
             </div>
           </Link>
         </div>
       </section>
 
       {/* Hero Section */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-teal-50/90 via-emerald-50/40 to-white rounded-2xl sm:rounded-3xl border border-teal-200/80 dark:border-teal-800/70 p-4 sm:p-10 lg:p-12 text-slate-900 dark:text-slate-100 shadow-sm">
-        <div className="absolute -right-20 -bottom-20 w-96 h-96 bg-teal-200/30 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute right-1/3 top-0 w-64 h-64 bg-emerald-200/20 rounded-full blur-2xl pointer-events-none" />
+      <div className="relative overflow-hidden bg-gradient-to-br from-teal-50/90 via-emerald-50/40 to-white dark:from-teal-950/55 dark:via-slate-900/90 dark:to-[#131c2e] rounded-2xl sm:rounded-3xl border border-teal-200/80 dark:border-teal-800/70 p-4 sm:p-10 lg:p-12 text-slate-900 dark:text-slate-100 shadow-sm">
+        <div className="absolute -right-20 -bottom-20 w-96 h-96 bg-teal-200/30 dark:bg-teal-600/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute right-1/3 top-0 w-64 h-64 bg-emerald-200/20 dark:bg-emerald-600/10 rounded-full blur-2xl pointer-events-none" />
 
         <div className="relative z-10 max-w-3xl space-y-3 sm:space-y-5">
           <div className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-100 dark:bg-teal-900/50 border border-teal-300 dark:border-teal-700/80 text-teal-800 dark:text-teal-300 text-xs font-bold">
-            <span>Nền tảng học tiếng Nhật &amp; Luyện viết Kanji toàn diện</span>
+            <span>
+              {isEn
+                ? 'All-in-one Japanese Kanji & Vocabulary Platform'
+                : 'Nền tảng học tiếng Nhật & Luyện viết Kanji toàn diện'}
+            </span>
           </div>
 
           <h1 className="text-xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100 leading-tight">
-            Chinh phục Chữ Hán &amp; Từ vựng tiếng Nhật thông minh
+            {isEn
+              ? 'Master Japanese Kanji & Vocabulary Smarter'
+              : 'Chinh phục Chữ Hán & Từ vựng tiếng Nhật thông minh'}
           </h1>
 
           <p className="text-slate-600 dark:text-slate-300 text-xs sm:text-base leading-relaxed">
-            Luyện viết chuẩn thứ tự nét có chấm điểm AI, ghi nhớ vĩnh viễn với Flashcard SRS và duy trì chuỗi lửa học tập cùng bạn bè.
+            {isEn
+              ? 'Practice stroke order with real-time geometric feedback, retain characters long-term with SRS flashcards, and track daily study streaks.'
+              : 'Luyện viết chuẩn thứ tự nét có chấm điểm AI, ghi nhớ vĩnh viễn với Flashcard SRS và duy trì chuỗi lửa học tập cùng bạn bè.'}
           </p>
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 pt-1 sm:pt-2">
             <Link
-              to="/kanji"
+              to={toLocalePath('/kanji')}
               className="flex-1 sm:flex-none justify-center min-h-[40px] px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold shadow-md shadow-teal-700/20 transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <PenTool className="w-4 h-4 shrink-0" />
-              <span>Luyện viết</span>
+              <span>{t('nav.strokes')}</span>
             </Link>
 
             <Link
-              to="/decks"
+              to={toLocalePath('/decks')}
               className="flex-1 sm:flex-none justify-center min-h-[40px] px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 text-slate-800 dark:text-slate-100 text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs whitespace-nowrap"
             >
               <BookOpen className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
-              <span>Thư mục SRS</span>
+              <span>{t('nav.decks')}</span>
             </Link>
 
             <Link
-              to="/vocab"
+              to={toLocalePath('/vocab')}
               className="hidden sm:flex justify-center px-5 py-3 rounded-xl bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 text-slate-800 dark:text-slate-100 text-sm font-semibold transition-all items-center gap-2 cursor-pointer shadow-2xs whitespace-nowrap"
             >
               <BookMarked className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
-              <span>Kho từ vựng &amp; Cloze</span>
+              <span>{isEn ? 'Vocabulary & Cloze' : 'Kho từ vựng & Cloze'}</span>
             </Link>
-
-            {/* [DISABLED]
-            <Link
-              to="/arena"
-              className="w-full sm:w-auto justify-center px-5 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer"
-            >
-              <Swords className="w-4 h-4 text-amber-700" />
-              <span>Đấu trường Kanji</span>
-            </Link>
-            */}
           </div>
         </div>
       </div>
@@ -552,10 +568,12 @@ export const HomeView: React.FC = () => {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-base sm:text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-              Khám phá chức năng chính
+              {isEn ? 'Explore Core Tools' : 'Khám phá chức năng chính'}
             </h2>
             <p className="hidden sm:block text-sm text-slate-500 dark:text-slate-400">
-              Điều hướng nhanh đến các công cụ học tập chuyên sâu
+              {isEn
+                ? 'Jump straight into your daily Kanji, vocabulary, and JLPT practice'
+                : 'Điều hướng nhanh đến các công cụ học tập chuyên sâu'}
             </p>
           </div>
         </div>
@@ -566,7 +584,7 @@ export const HomeView: React.FC = () => {
             return (
               <Link
                 key={idx}
-                to={card.path}
+                to={toLocalePath(card.path)}
                 className="group bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 p-3 sm:p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between cursor-pointer space-y-2.5 sm:space-y-4 min-w-0"
               >
                 <div className="space-y-2 sm:space-y-3">
@@ -580,7 +598,7 @@ export const HomeView: React.FC = () => {
                   </div>
 
                   <div className="space-y-1">
-                    <h3 className="text-xs sm:text-base font-bold text-slate-900 dark:text-slate-100 group-hover:text-teal-700 transition-colors leading-snug line-clamp-2 sm:line-clamp-none">
+                    <h3 className="text-xs sm:text-base font-bold text-slate-900 dark:text-slate-100 group-hover:text-teal-700 dark:group-hover:text-teal-300 transition-colors leading-snug line-clamp-2 sm:line-clamp-none">
                       {card.title}
                     </h3>
                     <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
@@ -590,7 +608,7 @@ export const HomeView: React.FC = () => {
                 </div>
 
                 <div className="hidden sm:flex pt-3 border-t border-slate-100 dark:border-slate-800 items-center justify-between text-xs font-semibold text-teal-700 dark:text-teal-400 group-hover:translate-x-1 transition-transform">
-                  <span>Trải nghiệm ngay</span>
+                  <span>{isEn ? 'Open tool' : 'Trải nghiệm ngay'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </div>
               </Link>
@@ -604,10 +622,10 @@ export const HomeView: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center text-xs font-bold text-teal-700 dark:text-teal-400 uppercase tracking-wider mb-1">
-              <span>Bảng tin &amp; Thông báo</span>
+              <span>{isEn ? 'Updates & Announcements' : 'Bảng tin & Thông báo'}</span>
             </div>
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
-              Tin tức & Cập nhật tính năng mới
+              {isEn ? 'Latest News & Releases' : 'Tin tức & Cập nhật tính năng mới'}
             </h2>
           </div>
 
@@ -618,7 +636,7 @@ export const HomeView: React.FC = () => {
               className="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer shadow-2xs whitespace-nowrap self-start sm:self-auto"
             >
               <Plus className="w-4 h-4" />
-              <span>Đăng bài viết mới</span>
+              <span>{isEn ? 'New post' : 'Đăng bài viết mới'}</span>
             </button>
           )}
         </div>
@@ -633,9 +651,13 @@ export const HomeView: React.FC = () => {
         )}
 
         {loadingPosts ? (
-          <div className="py-12 text-center text-xs text-slate-400">Đang tải bảng tin...</div>
+          <div className="py-12 text-center text-xs text-slate-400">
+            {isEn ? 'Loading updates...' : 'Đang tải bảng tin...'}
+          </div>
         ) : posts.length === 0 ? (
-          <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">Chưa có thông báo nào.</div>
+          <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
+            {isEn ? 'No announcements yet.' : 'Chưa có thông báo nào.'}
+          </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {posts.map((post) => (
@@ -652,14 +674,14 @@ export const HomeView: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <span className="tabular-nums flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5 text-slate-400" />
-                        {new Date(post.created_at).toLocaleDateString('vi-VN')}
+                        {new Date(post.created_at).toLocaleDateString(locale === 'en' ? 'en-US' : 'vi-VN')}
                       </span>
                       {isAdmin && (
                         <div className="flex items-center gap-1 pl-1" onClick={(e) => e.stopPropagation()}>
                           <button
                             type="button"
                             onClick={(e) => handleStartEdit(post, e)}
-                            title="Chỉnh sửa bài viết"
+                            title={isEn ? 'Edit post' : 'Chỉnh sửa bài viết'}
                             className="p-1 rounded-lg bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 hover:border-teal-400 hover:text-teal-700 dark:hover:text-teal-300 text-slate-500 dark:text-slate-400 transition-colors cursor-pointer shadow-2xs"
                           >
                             <Pencil className="w-3.5 h-3.5" />
@@ -667,7 +689,7 @@ export const HomeView: React.FC = () => {
                           <button
                             type="button"
                             onClick={(e) => handleDeletePost(post.id, e)}
-                            title="Xóa bài viết"
+                            title={isEn ? 'Delete post' : 'Xóa bài viết'}
                             className="p-1 rounded-lg bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 hover:border-rose-400 hover:text-rose-600 text-slate-500 dark:text-slate-400 transition-colors cursor-pointer shadow-2xs"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -677,7 +699,7 @@ export const HomeView: React.FC = () => {
                     </div>
                   </div>
 
-                  <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 group-hover:text-teal-800 transition-colors">
+                  <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 group-hover:text-teal-800 dark:group-hover:text-teal-300 transition-colors">
                     {post.title}
                   </h3>
 
@@ -689,11 +711,11 @@ export const HomeView: React.FC = () => {
                 <div className="pt-4 border-t border-slate-200/60 dark:border-slate-700/80 flex items-center justify-between text-xs font-semibold">
                   <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1">
                     <User className="w-3.5 h-3.5 text-slate-400" />
-                    {post.author_name || 'Ban Quản Trị'}
+                    {post.author_name || (isEn ? 'Editorial Team' : 'Ban Quản Trị')}
                   </span>
 
                   <span className="text-teal-700 dark:text-teal-400 group-hover:translate-x-1 transition-transform flex items-center gap-1">
-                    <span>Đọc tiếp</span>
+                    <span>{isEn ? 'Read more' : 'Đọc tiếp'}</span>
                     <ChevronRight className="w-4 h-4" />
                   </span>
                 </div>

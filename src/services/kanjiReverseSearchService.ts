@@ -7,6 +7,7 @@ import {
   KanjiCatalogEntry,
   loadKanjiJoyoCatalog,
 } from './kanjiLevelService';
+import { preloadEnglishMeanings } from './kanjiEnService';
 
 export type SearchLevelScope = JlptLevel | 'EXT';
 
@@ -21,6 +22,8 @@ export interface KanjiSearchDocument {
   hanVietTokensLower: string[];
   hanVietTokensNorm: string[];
   meanings: string[];
+  meaningsEn?: string[];
+  meaningsEnLower?: string[];
   meaningClauses: string[];
   meaningClausesLower: string[];
   meaningClausesNorm: string[];
@@ -137,8 +140,9 @@ export async function loadUnifiedKanjiSearchIndex(): Promise<KanjiSearchDocument
   indexBuildPromise = Promise.all([
     loadKanjiJoyoCatalog().catch(() => [] as KanjiCatalogEntry[]),
     fetchVietnameseMeaningsMap(),
+    preloadEnglishMeanings().catch(() => ({} as Record<string, string[]>)),
   ])
-    .then(([joyoList, viMap]) => {
+    .then(([joyoList, viMap, enMap]) => {
       const joyoMap = new Map<string, KanjiCatalogEntry>();
       for (const entry of joyoList) {
         if (entry?.c) joyoMap.set(entry.c, entry);
@@ -147,6 +151,7 @@ export async function loadUnifiedKanjiSearchIndex(): Promise<KanjiSearchDocument
       const allChars = new Set<string>();
       for (const entry of joyoList) allChars.add(entry.c);
       for (const char of Object.keys(viMap)) allChars.add(char);
+      for (const char of Object.keys(enMap)) allChars.add(char);
       for (const char of Object.keys(KANJI_DICTIONARY)) allChars.add(char);
       for (const char of Object.keys(SINO_VIETNAMESE_MAP)) allChars.add(char);
 
@@ -193,8 +198,13 @@ export async function loadUnifiedKanjiSearchIndex(): Promise<KanjiSearchDocument
           SINO_VIETNAMESE_MAP[char] ||
           '';
 
-        // Nếu ký tự hiếm không có nghĩa tiếng Việt lẫn âm Hán-Việt thì bỏ qua để chỉ mục tinh gọn
-        if (!hasMeaning && !rawHanViet && !joyo) return;
+        const enList = Array.isArray(enMap[char])
+          ? enMap[char].map((x) => String(x || '').trim()).filter(Boolean)
+          : [];
+        const enListLower = enList.map((x) => x.toLowerCase());
+
+        // Nếu ký tự hiếm không có nghĩa tiếng Việt, nghĩa tiếng Anh lẫn âm Hán-Việt thì bỏ qua
+        if (!hasMeaning && enList.length === 0 && !rawHanViet && !joyo) return;
 
         const hanVietTokens = rawHanViet
           .split(/[/,;]+/)
@@ -249,6 +259,8 @@ export async function loadUnifiedKanjiSearchIndex(): Promise<KanjiSearchDocument
           hanVietTokensLower,
           hanVietTokensNorm,
           meanings: mergedMeaningsRaw,
+          meaningsEn: enList,
+          meaningsEnLower: enListLower,
           meaningClauses,
           meaningClausesLower,
           meaningClausesNorm,
@@ -417,6 +429,26 @@ export function searchKanjiReverse(
           clauseScore = Math.max(clauseScore, 420);
           clauseType = clauseType || 'meaning';
           matchedTerms.add(clause.norm);
+        }
+      }
+
+      // C2b. Check KANJIDIC2 English meanings (exact / word boundary / prefix)
+      const enLowerList = doc.meaningsEnLower || [];
+      for (let i = 0; i < enLowerList.length; i++) {
+        const enM = enLowerList[i];
+        if (!enM) continue;
+        if (enM === clause.raw) {
+          clauseScore = Math.max(clauseScore, 2600);
+          clauseType = clauseType || 'meaning';
+          matchedTerms.add(enM);
+        } else if (hasWordBoundaryMatch(enM, clause.raw)) {
+          clauseScore = Math.max(clauseScore, 1500);
+          clauseType = clauseType || 'meaning';
+          matchedTerms.add(clause.raw);
+        } else if (clause.raw.length >= 3 && enM.startsWith(clause.raw)) {
+          clauseScore = Math.max(clauseScore, 750);
+          clauseType = clauseType || 'meaning';
+          matchedTerms.add(clause.raw);
         }
       }
 

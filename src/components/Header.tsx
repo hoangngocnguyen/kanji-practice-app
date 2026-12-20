@@ -24,6 +24,7 @@ import { useAuth } from '../context/AuthContext';
 import { useDecks } from '../context/DeckContext';
 import { useNotifications } from '../context/NotificationContext';
 import { useTheme } from '../context/ThemeContext';
+import { useLocale } from '../context/LocaleContext';
 import { FollowListModal } from './auth/FollowListModal';
 import { HeaderStreakControl } from './HeaderStreakControl';
 import { HandwritingSearchModal } from './HandwritingSearchModal';
@@ -74,6 +75,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
   } = useDecks();
   const { unreadCount, refreshNotifications } = useNotifications();
   const { mode: themeMode, cycleMode: cycleThemeMode } = useTheme();
+  const { locale, isEn, toggleLocale, toLocalePath, t } = useLocale();
 
   const [searchParams] = useSearchParams();
   const [headerSearchQuery, setHeaderSearchQuery] = useState<string>(() =>
@@ -263,20 +265,22 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
       });
       setHeaderSearchQuery(e.word);
       navigate(
-        `/search?q=${encodeURIComponent(e.word)}&mode=vocab&pick=${encodeURIComponent(pick)}`
+        toLocalePath(
+          `/search?q=${encodeURIComponent(e.word)}&mode=vocab&pick=${encodeURIComponent(pick)}`
+        )
       );
     } else {
       const d = item.doc;
-      const subtext = [d.hanViet, (d.meanings || []).slice(0, 2).join(', ')]
-        .filter(Boolean)
-        .join(' · ');
+      const subtext = isEn
+        ? (d.meaningsEn || []).slice(0, 2).join(', ')
+        : [d.hanViet, (d.meanings || []).slice(0, 2).join(', ')].filter(Boolean).join(' · ');
       recordSearchHistory({
         type: 'kanji',
         label: d.kanji,
         subtext,
       });
       setHeaderSearchQuery(d.kanji);
-      navigate(`/search?q=${encodeURIComponent(d.kanji)}&mode=kanji`);
+      navigate(toLocalePath(`/search?q=${encodeURIComponent(d.kanji)}&mode=kanji`));
     }
   };
 
@@ -296,9 +300,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
     setActiveSuggestIdx(-1);
     if (trimmed) {
       recordSearchHistory({ type: 'query', label: trimmed });
-      navigate(`/search?q=${encodeURIComponent(trimmed)}`);
+      navigate(toLocalePath(`/search?q=${encodeURIComponent(trimmed)}`));
     } else {
-      navigate('/search');
+      navigate(toLocalePath('/search'));
     }
   };
 
@@ -368,10 +372,10 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
 
             {/* Brand Logo & Web Name */}
             <NavLink
-              to="/"
+              to={toLocalePath('/')}
               end
               className="flex items-center gap-2 sm:gap-2.5 min-w-0 group"
-              title="Về Trang chủ"
+              title={t('nav.home')}
             >
               <div className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-gradient-to-br from-emerald-600 via-teal-600 to-teal-800 flex items-center justify-center text-white shadow-md shadow-teal-900/15 ring-1 ring-emerald-400/30 group-hover:scale-105 transition-transform">
                 <span className="font-kanji font-black text-base sm:text-xl leading-none">
@@ -381,14 +385,16 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
               <div className="flex flex-col min-w-0">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className="font-black text-slate-900 dark:text-slate-100 text-sm sm:text-lg tracking-tight truncate">
-                    Luyện Kanji
+                    {isEn ? 'KanjiFlow' : 'Luyện Kanji'}
                   </span>
-                  <span className="hidden sm:inline-block text-[10px] font-bold px-1.5 py-0.2 rounded bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 border border-teal-200 dark:border-teal-800/70 shrink-0">
-                    Pro
-                  </span>
+                  {!isEn && (
+                    <span className="hidden sm:inline-block text-[10px] font-bold px-1.5 py-0.2 rounded bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 border border-teal-200 dark:border-teal-800/70 shrink-0">
+                      Pro
+                    </span>
+                  )}
                 </div>
                 <p className="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400 -mt-0.5 truncate">
-                  Học &amp; Tra cứu chữ Hán
+                  {isEn ? 'Write, Decode & Remember' : 'Học & Tra cứu chữ Hán'}
                 </p>
               </div>
             </NavLink>
@@ -417,8 +423,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                   setIsSearchFocused(true);
                 }}
                 onKeyDown={(e) => handleSearchKeyDown(e, false)}
-                placeholder="Tra từ vựng, Kanji, romaji, nghĩa..."
-                aria-label="Tra cứu từ vựng, Kanji, romaji hoặc nghĩa"
+                placeholder={t('header.searchPlaceholder')}
+                aria-label={t('header.searchPlaceholder')}
                 autoComplete="off"
                 className="w-full h-9 pl-9 pr-24 text-xs bg-slate-100/80 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-900 text-slate-800 dark:text-slate-100 rounded-xl border border-slate-200/90 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 transition-all"
               />
@@ -487,7 +493,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                     setIsSearchFocused(false);
                     if (trimmed) {
                       recordSearchHistory({ type: 'query', label: trimmed });
-                      navigate(`/search?q=${encodeURIComponent(trimmed)}`);
+                      navigate(toLocalePath(`/search?q=${encodeURIComponent(trimmed)}`));
                     }
                   }}
                   className="absolute left-0 right-0 top-full mt-1.5"
@@ -518,19 +524,32 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
               )}
             </button>
 
+            {/* Quick Language Switcher (VI / EN) */}
+            <button
+              type="button"
+              onClick={toggleLocale}
+              className="inline-flex h-[38px] sm:h-[36px] px-2.5 items-center justify-center rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-100/90 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-extrabold tracking-wide transition-all cursor-pointer active:scale-95 shrink-0"
+              title={t('common.switchLangTitle')}
+              aria-label={t('common.switchLangTitle')}
+            >
+              {locale === 'en' ? 'EN' : 'VI'}
+            </button>
+
             {/* Quick Theme Switcher (Light -> Dark -> System) */}
             <button
               type="button"
               onClick={cycleThemeMode}
               className="inline-flex p-2 min-h-[38px] min-w-[38px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-100/90 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-200 transition-all cursor-pointer active:scale-95 shrink-0"
               title={
-                themeMode === 'light'
-                  ? 'Giao diện: Sáng (bấm để chuyển Tối)'
-                  : themeMode === 'dark'
-                    ? 'Giao diện: Tối (bấm để Theo hệ thống)'
-                    : 'Giao diện: Theo hệ thống (bấm để chuyển Sáng)'
+                isEn
+                  ? `Theme: ${themeMode === 'light' ? 'Light' : themeMode === 'dark' ? 'Dark' : 'System'}`
+                  : themeMode === 'light'
+                    ? 'Giao diện: Sáng (bấm để chuyển Tối)'
+                    : themeMode === 'dark'
+                      ? 'Giao diện: Tối (bấm để Theo hệ thống)'
+                      : 'Giao diện: Theo hệ thống (bấm để chuyển Sáng)'
               }
-              aria-label="Chuyển đổi giao diện Sáng, Tối hoặc Theo hệ thống"
+              aria-label={t('common.themeToggleLabel')}
             >
               {themeMode === 'dark' ? (
                 <Moon className="w-4 h-4 text-teal-400 shrink-0" />
@@ -904,8 +923,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                     setHeaderSearchQuery(e.target.value);
                   }}
                   onKeyDown={(e) => handleSearchKeyDown(e, true)}
-                  placeholder="Từ vựng, Kanji, romaji, nghĩa..."
-                  aria-label="Tra cứu từ vựng, Kanji, romaji hoặc nghĩa"
+                  placeholder={t('header.searchPlaceholderShort')}
+                  aria-label={t('header.searchPlaceholder')}
                   autoComplete="off"
                   className="w-full h-10 pl-9 pr-8 text-sm bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700"
                 />
@@ -974,7 +993,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                   setIsMobileSearchOpen(false);
                   if (trimmed) {
                     recordSearchHistory({ type: 'query', label: trimmed });
-                    navigate(`/search?q=${encodeURIComponent(trimmed)}`);
+                    navigate(toLocalePath(`/search?q=${encodeURIComponent(trimmed)}`));
                   }
                 }}
                 className="absolute left-3 right-3 top-full mt-1"
@@ -1004,7 +1023,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
           setHeaderSearchQuery(kanji);
           setIsMobileSearchOpen(false);
           recordSearchHistory({ type: 'kanji', label: kanji });
-          navigate(`/search?q=${encodeURIComponent(kanji)}&mode=kanji`);
+          navigate(toLocalePath(`/search?q=${encodeURIComponent(kanji)}&mode=kanji`));
         }}
       />
     </>

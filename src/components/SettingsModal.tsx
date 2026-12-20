@@ -18,6 +18,7 @@ import {
   Sun,
   Moon,
   Monitor,
+  Languages,
 } from 'lucide-react';
 import {
   DEFAULT_STROKE_SPEED_KEY,
@@ -28,6 +29,7 @@ import {
 import { KanjiItem } from '../types/kanji';
 import { useNotifications } from '../context/NotificationContext';
 import { useTheme, ThemeMode } from '../context/ThemeContext';
+import { useLocale } from '../context/LocaleContext';
 import {
   loadLocalStudyStats,
   setStreakReminderSettings,
@@ -68,6 +70,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   showToast,
 }) => {
   const { mode: themeMode, resolvedTheme, setMode: setThemeMode } = useTheme();
+  const { locale, isEn, setLocale, t } = useLocale();
   // 1. Color mode ('multi' | 'single')
   const [colorMode, setColorMode] = useState<'multi' | 'single'>(() => {
     try {
@@ -178,7 +181,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setReminderEnabled(val);
     await setStreakReminderSettings(val, reminderHourVn);
     showToast?.(
-      val ? 'Đã BẬT nhắc học giữ Streak mỗi ngày' : 'Đã TẮT nhắc học giữ Streak',
+      val
+        ? isEn
+          ? 'Daily streak reminder turned ON'
+          : 'Đã BẬT nhắc học giữ Streak mỗi ngày'
+        : isEn
+        ? 'Daily streak reminder turned OFF'
+        : 'Đã TẮT nhắc học giữ Streak',
       'info'
     );
   };
@@ -186,7 +195,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const handleChangeReminderHour = async (hour: number) => {
     setReminderHourVn(hour);
     await setStreakReminderSettings(reminderEnabled, hour);
-    showToast?.(`Đã đặt giờ nhắc học lúc ${String(hour).padStart(2, '0')}:00 (giờ VN)`, 'info');
+    showToast?.(
+      isEn
+        ? `Reminder time set to ${String(hour).padStart(2, '0')}:00 (GMT+7)`
+        : `Đã đặt giờ nhắc học lúc ${String(hour).padStart(2, '0')}:00 (giờ VN)`,
+      'info'
+    );
   };
 
   const handleSelectColorMode = (mode: 'multi' | 'single') => {
@@ -196,7 +210,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       window.dispatchEvent(new Event('storage'));
       if (showToast) {
         showToast(
-          `Đã chuyển sang chế độ nét ${mode === 'multi' ? 'Đa màu (Mazii)' : 'Đơn màu'}`,
+          isEn
+            ? `Switched stroke mode to ${mode === 'multi' ? 'Multi-color' : 'Single color'}`
+            : `Đã chuyển sang chế độ nét ${mode === 'multi' ? 'Đa màu (Mazii)' : 'Đơn màu'}`,
           'info'
         );
       }
@@ -208,7 +224,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     try {
       localStorage.setItem('kanji_stroke_single_color', color);
       window.dispatchEvent(new Event('storage'));
-      if (showToast) showToast('Đã lưu màu nét vẽ đơn', 'info');
+      if (showToast) showToast(isEn ? 'Single stroke color saved' : 'Đã lưu màu nét vẽ đơn', 'info');
     } catch {}
   };
 
@@ -221,7 +237,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       );
       window.dispatchEvent(new Event('storage'));
       if (showToast) {
-        showToast(`Đã áp dụng tốc độ nét vẽ ${speed}x cho mọi hoạt ảnh`, 'info');
+        showToast(
+          isEn
+            ? `Applied ${speed}x stroke speed to all animations`
+            : `Đã áp dụng tốc độ nét vẽ ${speed}x cho mọi hoạt ảnh`,
+          'info'
+        );
       }
     } catch {}
   };
@@ -233,7 +254,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       window.dispatchEvent(new Event('storage'));
       if (showToast) {
         showToast(
-          `Đã ${val ? 'BẬT' : 'TẮT'} phiên âm Hiragana trên đầu chữ Kanji`,
+          isEn
+            ? `Turned ${val ? 'ON' : 'OFF'} Furigana above kanji`
+            : `Đã ${val ? 'BẬT' : 'TẮT'} phiên âm Hiragana trên đầu chữ Kanji`,
           'info'
         );
       }
@@ -246,10 +269,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       localStorage.setItem('kanji_setting_input_font_size', size);
       window.dispatchEvent(new Event('storage'));
       if (showToast) {
+        const px = size === 'sm' ? '12px' : size === 'lg' ? '16px' : size === 'xl' ? '18px' : '14px';
         showToast(
-          `Đã đổi cỡ chữ ô nhập liệu sang ${
-            size === 'sm' ? '12px' : size === 'lg' ? '16px' : size === 'xl' ? '18px' : '14px'
-          }`,
+          isEn
+            ? `Input font size changed to ${px}`
+            : `Đã đổi cỡ chữ ô nhập liệu sang ${px}`,
           'info'
         );
       }
@@ -266,12 +290,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setPendingLimit(null);
       setIsSelectingToDelete(false);
       setSelectedCharsToDelete([]);
-      setHistoryFeedback('Đã chuyển bộ nhớ lịch sử sang Không giới hạn.');
+      setHistoryFeedback(
+        isEn ? 'History limit set to Unlimited.' : 'Đã chuyển bộ nhớ lịch sử sang Không giới hạn.'
+      );
       return;
     }
 
     if (Number.isNaN(nextLimit) || nextLimit < 5) {
-      setHistoryLimitError('Vui lòng nhập giới hạn tối thiểu 5 chữ Kanji.');
+      setHistoryLimitError(
+        isEn
+          ? 'Please enter a minimum limit of 5 kanji.'
+          : 'Vui lòng nhập giới hạn tối thiểu 5 chữ Kanji.'
+      );
       return;
     }
 
@@ -290,14 +320,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setPendingLimit(null);
     setIsSelectingToDelete(false);
     setSelectedCharsToDelete([]);
-    setHistoryFeedback(`Đã lưu giới hạn tối đa ${safeLimit} chữ Kanji.`);
+    setHistoryFeedback(
+      isEn
+        ? `Saved maximum limit of ${safeLimit} kanji.`
+        : `Đã lưu giới hạn tối đa ${safeLimit} chữ Kanji.`
+    );
   };
 
   const handleApplyCustomLimit = (e: React.FormEvent) => {
     e.preventDefault();
     const parsed = parseInt(customLimitInput.trim(), 10);
     if (Number.isNaN(parsed)) {
-      setHistoryLimitError('Vui lòng nhập một số hợp lệ (tối thiểu 5).');
+      setHistoryLimitError(
+        isEn
+          ? 'Please enter a valid number (minimum 5).'
+          : 'Vui lòng nhập một số hợp lệ (tối thiểu 5).'
+      );
       return;
     }
     applyRequestedHistoryLimit(parsed);
@@ -310,7 +348,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     if (pendingLimit === null) return;
     onTrimHistoryToLimit?.(pendingLimit);
     setHistoryFeedback(
-      `Đã xóa ${excessCount} chữ cũ nhất và đặt giới hạn mới ${pendingLimit} chữ.`
+      isEn
+        ? `Removed ${excessCount} oldest kanji and set limit to ${pendingLimit}.`
+        : `Đã xóa ${excessCount} chữ cũ nhất và đặt giới hạn mới ${pendingLimit} chữ.`
     );
     setPendingLimit(null);
     setIsSelectingToDelete(false);
@@ -335,7 +375,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     onRemoveHistoryChars?.(selectedCharsToDelete);
     onChangeHistoryLimit?.(pendingLimit);
     setHistoryFeedback(
-      `Đã xóa ${removedCount} chữ đã chọn và đặt giới hạn mới ${pendingLimit} chữ.`
+      isEn
+        ? `Removed ${removedCount} selected kanji and set limit to ${pendingLimit}.`
+        : `Đã xóa ${removedCount} chữ đã chọn và đặt giới hạn mới ${pendingLimit} chữ.`
     );
     setPendingLimit(null);
     setIsSelectingToDelete(false);
@@ -374,7 +416,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         new CustomEvent('kanji-stroke-speed-change', { detail: { speed: 1.0 } })
       );
       window.dispatchEvent(new Event('storage'));
-      if (showToast) showToast('Đã khôi phục cài đặt mặc định ban đầu!', 'success');
+      if (showToast) {
+        showToast(
+          isEn ? 'All settings restored to defaults!' : 'Đã khôi phục cài đặt mặc định ban đầu!',
+          'success'
+        );
+      }
     } catch {}
   };
 
@@ -395,10 +442,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
             <div>
               <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
-                Cài đặt chung ứng dụng
+                {t('settings.title')}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Tùy chỉnh nét vẽ, tốc độ hoạt ảnh, hiển thị &amp; bộ nhớ lịch sử
+                {isEn
+                  ? 'Customize language, theme, stroke order colors, speed & history'
+                  : 'Tùy chỉnh ngôn ngữ, giao diện, nét vẽ, tốc độ hoạt ảnh & lịch sử'}
               </p>
             </div>
           </div>
@@ -406,7 +455,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             type="button"
             onClick={onClose}
             className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer"
-            aria-label="Đóng cài đặt"
+            aria-label={t('common.close')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -414,6 +463,47 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         {/* Content Body */}
         <div className="p-4 sm:p-6 overflow-y-auto overscroll-contain flex-1 min-h-0 space-y-5 text-xs sm:text-sm">
+          {/* DISPLAY LANGUAGE: VI / EN */}
+          <div className="space-y-2.5 pb-4 border-b border-slate-100 dark:border-slate-700/70">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100">
+                <Languages className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                <span>{t('settings.languageTitle')}</span>
+              </div>
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                {isEn ? 'KanjiFlow (EN)' : 'Luyện Kanji Pro (VI)'}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+              {t('settings.languageDesc')}
+            </p>
+            <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/90 rounded-xl border border-slate-200/80 dark:border-slate-700/70">
+              {(
+                [
+                  { id: 'vi', label: 'Tiếng Việt' },
+                  { id: 'en', label: 'English' },
+                ] as const
+              ).map(({ id, label }) => {
+                const active = locale === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setLocale(id)}
+                    aria-pressed={active}
+                    className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs ring-1 ring-slate-200/80 dark:ring-slate-600/70'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                    }`}
+                  >
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* APPEARANCE: LIGHT / DARK / SYSTEM */}
           <div className="space-y-2.5 pb-4 border-b border-slate-100 dark:border-slate-700/70">
             <div className="flex items-center justify-between gap-2">
@@ -423,23 +513,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 ) : (
                   <Sun className="w-4 h-4 text-amber-500" />
                 )}
-                <span>Giao diện hiển thị</span>
+                <span>{t('settings.themeTitle')}</span>
               </div>
               <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                 {themeMode === 'system'
-                  ? `Đang theo máy (${resolvedTheme === 'dark' ? 'Tối' : 'Sáng'})`
+                  ? isEn
+                    ? `System (${resolvedTheme === 'dark' ? 'Dark' : 'Light'})`
+                    : `Đang theo máy (${resolvedTheme === 'dark' ? 'Tối' : 'Sáng'})`
                   : themeMode === 'dark'
-                    ? 'Đang bật nền tối'
-                    : 'Đang bật nền sáng'}
+                    ? t('settings.themeResolvedDark')
+                    : t('settings.themeResolvedLight')}
               </span>
             </div>
 
             <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/90 rounded-xl border border-slate-200/80 dark:border-slate-700/70">
               {(
                 [
-                  { id: 'light', label: 'Sáng', Icon: Sun },
-                  { id: 'dark', label: 'Tối', Icon: Moon },
-                  { id: 'system', label: 'Theo máy', Icon: Monitor },
+                  { id: 'light', label: t('common.themeLight'), Icon: Sun },
+                  { id: 'dark', label: t('common.themeDark'), Icon: Moon },
+                  { id: 'system', label: t('common.themeSystem'), Icon: Monitor },
                 ] as Array<{ id: ThemeMode; label: string; Icon: React.ComponentType<{ className?: string }> }>
               ).map(({ id, label, Icon }) => {
                 const active = themeMode === id;
@@ -467,7 +559,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div className="space-y-3">
             <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100">
               <Palette className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-              <span>1. Màu sắc &amp; Tốc độ hoạt ảnh nét vẽ Kanji</span>
+              <span>
+                {isEn
+                  ? '1. Kanji stroke colors & animation speed'
+                  : '1. Màu sắc & Tốc độ hoạt ảnh nét vẽ Kanji'}
+              </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -481,11 +577,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs sm:text-sm">Đa màu nét (Mazii)</span>
+                  <span className="font-bold text-xs sm:text-sm">
+                    {isEn ? 'Multi-color strokes' : 'Đa màu nét (Mazii)'}
+                  </span>
                   {colorMode === 'multi' && <Check className="w-4 h-4 text-teal-600" />}
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 font-normal leading-relaxed">
-                  Mỗi nét có một màu sinh động riêng biệt để dễ phân biệt thứ tự
+                  {isEn
+                    ? 'Each stroke has a distinct color to follow stroke order easily'
+                    : 'Mỗi nét có một màu sinh động riêng biệt để dễ phân biệt thứ tự'}
                 </p>
                 <div className="flex items-center gap-1 mt-1">
                   {MAZII_STROKE_COLORS.slice(0, 8).map((c) => (
@@ -508,11 +608,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs sm:text-sm">Đơn màu đồng nhất</span>
+                  <span className="font-bold text-xs sm:text-sm">
+                    {isEn ? 'Single solid color' : 'Đơn màu đồng nhất'}
+                  </span>
                   {colorMode === 'single' && <Check className="w-4 h-4 text-teal-600" />}
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 font-normal leading-relaxed">
-                  Tất cả các nét sử dụng 1 màu chủ đạo tùy chọn
+                  {isEn
+                    ? 'Use one consistent color for every stroke'
+                    : 'Tất cả các nét sử dụng 1 màu chủ đạo tùy chọn'}
                 </p>
                 <div className="flex items-center gap-1.5 mt-1">
                   <span
@@ -528,16 +632,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {colorMode === 'single' && (
               <div className="p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl space-y-2">
                 <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                  Chọn màu đơn chủ đạo:
+                  {isEn ? 'Pick primary stroke color:' : 'Chọn màu đơn chủ đạo:'}
                 </span>
                 <div className="flex items-center gap-2 flex-wrap">
                   {[
-                    { color: '#dc2626', label: 'Đỏ chu sa truyền thống' },
-                    { color: '#0f766e', label: 'Xanh ngọc bích' },
-                    { color: '#2563eb', label: 'Xanh dương đại dương' },
-                    { color: '#16a34a', label: 'Xanh lá thư pháp' },
-                    { color: '#9333ea', label: 'Tím đậm' },
-                    { color: '#0f172a', label: 'Đen mực tàu' },
+                    { color: '#dc2626', label: isEn ? 'Vermilion red' : 'Đỏ chu sa truyền thống' },
+                    { color: '#0f766e', label: isEn ? 'Teal jade' : 'Xanh ngọc bích' },
+                    { color: '#2563eb', label: isEn ? 'Ocean blue' : 'Xanh dương đại dương' },
+                    { color: '#16a34a', label: isEn ? 'Calligraphy green' : 'Xanh lá thư pháp' },
+                    { color: '#9333ea', label: isEn ? 'Deep violet' : 'Tím đậm' },
+                    { color: '#0f172a', label: isEn ? 'Sumi ink black' : 'Đen mực tàu' },
                   ].map(({ color, label }) => (
                     <button
                       key={color}
@@ -562,10 +666,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div>
                   <span className="font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
                     <Gauge className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                    <span>Tốc độ nét vẽ mặc định</span>
+                    <span>{isEn ? 'Default stroke speed' : 'Tốc độ nét vẽ mặc định'}</span>
                   </span>
                   <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
-                    Áp dụng ngay cho mọi khung hoạt ảnh nét đang mở và khi mở chữ mới
+                    {isEn
+                      ? 'Applies immediately to all open and newly opened stroke animations'
+                      : 'Áp dụng ngay cho mọi khung hoạt ảnh nét đang mở và khi mở chữ mới'}
                   </span>
                 </div>
                 <span className="text-xs font-mono font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 px-2 py-0.5 rounded-lg shrink-0 tabular-nums">
@@ -578,11 +684,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   const isActive = defaultStrokeSpeed === spd;
                   const subLabel =
                     spd === 0.5
-                      ? 'Chậm rõ'
+                      ? isEn
+                        ? 'Slow'
+                        : 'Chậm rõ'
                       : spd === 1.0
-                        ? 'Chuẩn'
+                        ? isEn
+                          ? 'Normal'
+                          : 'Chuẩn'
                         : spd === 2.0
-                          ? 'Nhanh'
+                          ? isEn
+                            ? 'Fast'
+                            : 'Nhanh'
                           : '';
                   return (
                     <button
@@ -616,26 +728,34 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
             <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100">
               <BookOpen className="w-4 h-4 text-teal-600" />
-              <span>2. Tùy chọn hiển thị &amp; Cỡ chữ ô nhập</span>
+              <span>
+                {isEn
+                  ? '2. Display options & input font size'
+                  : '2. Tùy chọn hiển thị & Cỡ chữ ô nhập'}
+              </span>
             </div>
 
             {/* Font size selector for input & romaji text */}
             <div className="p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl space-y-2">
               <div>
                 <span className="font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100 block">
-                  Kích cỡ chữ ô nhập liệu &amp; phiên âm Romaji
+                  {isEn
+                    ? 'Input & Romaji font size'
+                    : 'Kích cỡ chữ ô nhập liệu & phiên âm Romaji'}
                 </span>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
-                  Tùy chỉnh cỡ chữ văn bản tiếng Nhật &amp; dòng phiên âm Romaji
+                  {isEn
+                    ? 'Adjust Japanese text and Romaji line size'
+                    : 'Tùy chỉnh cỡ chữ văn bản tiếng Nhật & dòng phiên âm Romaji'}
                 </span>
               </div>
 
               <div className="grid grid-cols-4 gap-1.5 pt-1">
                 {[
-                  { id: 'sm', label: '12px (Nhỏ)' },
-                  { id: 'md', label: '14px (Vừa)' },
-                  { id: 'lg', label: '16px (Lớn)' },
-                  { id: 'xl', label: '18px (Rất lớn)' },
+                  { id: 'sm', label: isEn ? '12px (S)' : '12px (Nhỏ)' },
+                  { id: 'md', label: isEn ? '14px (M)' : '14px (Vừa)' },
+                  { id: 'lg', label: isEn ? '16px (L)' : '16px (Lớn)' },
+                  { id: 'xl', label: isEn ? '18px (XL)' : '18px (Rất lớn)' },
                 ].map((opt) => (
                   <button
                     key={opt.id}
@@ -656,10 +776,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl flex items-center justify-between gap-3">
               <div>
                 <span className="font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100 block">
-                  Hiện Hiragana (Furigana) trên đầu chữ Kanji
+                  {isEn
+                    ? 'Show Hiragana (Furigana) above kanji'
+                    : 'Hiện Hiragana (Furigana) trên đầu chữ Kanji'}
                 </span>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
-                  Hiển thị phiên âm Hiragana nhỏ trên đầu mỗi chữ Hán trong danh sách tra cứu
+                  {isEn
+                    ? 'Display small Hiragana readings above each kanji in lists'
+                    : 'Hiển thị phiên âm Hiragana nhỏ trên đầu mỗi chữ Hán trong danh sách tra cứu'}
                 </span>
               </div>
 
@@ -672,7 +796,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-300'
                 }`}
               >
-                {showListFurigana ? '✓ BẬT' : '○ TẮT'}
+                {showListFurigana ? (isEn ? '✓ ON' : '✓ BẬT') : isEn ? '○ OFF' : '○ TẮT'}
               </button>
             </div>
           </div>
@@ -682,17 +806,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                 <History className="w-4 h-4 text-teal-600" />
-                <span>3. Bộ nhớ Lịch sử tra cứu Kanji</span>
+                <span>
+                  {isEn ? '3. Kanji search history limit' : '3. Bộ nhớ Lịch sử tra cứu Kanji'}
+                </span>
               </span>
               <span className="text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 px-2.5 py-0.5 rounded-full tabular-nums">
                 {historyLimit === null
-                  ? `Đang lưu ${historyCount} / Không giới hạn`
+                  ? isEn
+                    ? `Saved ${historyCount} / Unlimited`
+                    : `Đang lưu ${historyCount} / Không giới hạn`
+                  : isEn
+                  ? `Saved ${historyCount} / ${historyLimit}`
                   : `Đang lưu ${historyCount} / ${historyLimit} từ`}
               </span>
             </div>
 
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Chọn số lượng chữ Kanji tối đa muốn lưu tự động vào lịch sử trình duyệt để mở lại tức thì.
+              {isEn
+                ? 'Choose how many recent kanji are stored in your browser for quick reopen.'
+                : 'Chọn số lượng chữ Kanji tối đa muốn lưu tự động vào lịch sử trình duyệt để mở lại tức thì.'}
             </p>
 
             {/* Quick Presets */}
@@ -702,6 +834,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   pendingLimit !== null
                     ? pendingLimit === preset.value
                     : historyLimit === preset.value;
+                const displayLabel = isEn
+                  ? preset.value === null
+                    ? 'Unlimited'
+                    : `${preset.value} items`
+                  : preset.label;
                 return (
                   <button
                     key={preset.label}
@@ -713,7 +850,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         : 'bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800'
                     }`}
                   >
-                    {preset.label}
+                    {displayLabel}
                   </button>
                 );
               })}
@@ -722,7 +859,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {/* Custom numeric input */}
             <form onSubmit={handleApplyCustomLimit} className="flex items-center gap-2">
               <label className="text-xs text-slate-600 dark:text-slate-300 font-medium shrink-0" htmlFor="custom-history-limit">
-                Hoặc nhập số lượng:
+                {isEn ? 'Or enter limit:' : 'Hoặc nhập số lượng:'}
               </label>
               <input
                 id="custom-history-limit"
@@ -734,14 +871,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   setCustomLimitInput(e.target.value);
                   setHistoryLimitError(null);
                 }}
-                placeholder="VD: 25"
+                placeholder={isEn ? 'e.g. 25' : 'VD: 25'}
                 className="w-24 px-2.5 py-1.5 text-xs font-bold tabular-nums bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
               />
               <button
                 type="submit"
                 className="px-3 py-1.5 text-xs font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors cursor-pointer"
               >
-                Áp dụng
+                {isEn ? 'Apply' : 'Áp dụng'}
               </button>
             </form>
 
@@ -763,11 +900,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                   <div className="space-y-1 text-xs">
                     <p className="font-bold text-amber-950 dark:text-amber-100">
-                      Lịch sử hiện có {historyItems.length} chữ, vượt mức mới {pendingLimit} chữ
+                      {isEn
+                        ? `History has ${historyItems.length} kanji, exceeding the new limit of ${pendingLimit}`
+                        : `Lịch sử hiện có ${historyItems.length} chữ, vượt mức mới ${pendingLimit} chữ`}
                     </p>
                     <p className="text-amber-800 dark:text-amber-300 leading-relaxed">
-                      Cần xóa tối thiểu <strong className="tabular-nums">{excessCount}</strong> chữ
-                      để thu gọn bộ nhớ. Bạn muốn xử lý theo cách nào?
+                      {isEn ? (
+                        <>
+                          Remove at least <strong className="tabular-nums">{excessCount}</strong> kanji
+                          to shrink history. How would you like to proceed?
+                        </>
+                      ) : (
+                        <>
+                          Cần xóa tối thiểu <strong className="tabular-nums">{excessCount}</strong> chữ
+                          để thu gọn bộ nhớ. Bạn muốn xử lý theo cách nào?
+                        </>
+                      )}
                     </p>
                   </div>
                 </div>
@@ -779,7 +927,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       onClick={handleTrimOldestConfirm}
                       className="px-3 py-2 text-xs font-bold text-white bg-amber-700 hover:bg-amber-800 rounded-xl transition-colors cursor-pointer"
                     >
-                      Xóa {excessCount} từ cũ nhất
+                      {isEn ? `Remove ${excessCount} oldest` : `Xóa ${excessCount} từ cũ nhất`}
                     </button>
                     <button
                       type="button"
@@ -789,21 +937,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       }}
                       className="px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-100 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border border-slate-300 dark:border-slate-600 rounded-xl transition-colors cursor-pointer"
                     >
-                      Chọn từ để xóa
+                      {isEn ? 'Choose items to remove' : 'Chọn từ để xóa'}
                     </button>
                     <button
                       type="button"
                       onClick={handleCancelPendingLimit}
                       className="px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-xl cursor-pointer ml-auto"
                     >
-                      Hủy
+                      {isEn ? 'Cancel' : 'Hủy'}
                     </button>
                   </div>
                 ) : (
                   <div className="space-y-2.5 pt-2 border-t border-amber-200/80 dark:border-amber-800/70">
                     <div className="flex items-center justify-between gap-2 flex-wrap text-[11px]">
                       <span className="font-semibold text-amber-950 dark:text-amber-100 tabular-nums">
-                        Đã chọn{' '}
+                        {isEn ? 'Selected ' : 'Đã chọn '}
                         <strong
                           className={
                             selectedCharsToDelete.length >= excessCount
@@ -813,7 +961,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         >
                           {selectedCharsToDelete.length}
                         </strong>{' '}
-                        / cần tối thiểu {excessCount} chữ
+                        {isEn ? `/ need at least ${excessCount}` : `/ cần tối thiểu ${excessCount} chữ`}
                       </span>
                       <div className="flex items-center gap-2">
                         <button
@@ -821,7 +969,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           onClick={handleQuickSelectOldest}
                           className="font-semibold text-teal-800 dark:text-teal-300 hover:underline cursor-pointer"
                         >
-                          Chọn nhanh {excessCount} chữ cũ nhất
+                          {isEn
+                            ? `Select ${excessCount} oldest`
+                            : `Chọn nhanh ${excessCount} chữ cũ nhất`}
                         </button>
                         {selectedCharsToDelete.length > 0 && (
                           <button
@@ -829,7 +979,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             onClick={() => setSelectedCharsToDelete([])}
                             className="font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 cursor-pointer"
                           >
-                            Bỏ chọn
+                            {isEn ? 'Clear' : 'Bỏ chọn'}
                           </button>
                         )}
                       </div>
@@ -846,7 +996,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             onClick={() => toggleSelectCharToDelete(hItem.kanji)}
                             className={`p-2 rounded-xl border text-left flex items-center gap-2 transition-colors cursor-pointer ${
                               checked
-                                ? 'bg-rose-50 dark:bg-rose-950/45 border-rose-400 text-rose-900'
+                                ? 'bg-rose-50 dark:bg-rose-950/45 border-rose-400 text-rose-900 dark:text-rose-200'
                                 : 'bg-white dark:bg-[#131c2e] border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600 text-slate-800 dark:text-slate-100'
                             }`}
                           >
@@ -864,11 +1014,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             </span>
                             <div className="min-w-0 flex-1">
                               <div className="text-[10px] font-semibold truncate">
-                                {hItem.detail?.hanViet || `#${idx + 1}`}
+                                {isEn ? `#${idx + 1}` : hItem.detail?.hanViet || `#${idx + 1}`}
                               </div>
                               {isOverLimit && (
                                 <div className="text-[9px] text-amber-700 font-semibold">
-                                  Cũ
+                                  {isEn ? 'Old' : 'Cũ'}
                                 </div>
                               )}
                             </div>
@@ -883,7 +1033,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         onClick={handleCancelPendingLimit}
                         className="px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-[#131c2e] rounded-xl cursor-pointer"
                       >
-                        Hủy
+                        {isEn ? 'Cancel' : 'Hủy'}
                       </button>
                       <button
                         type="button"
@@ -891,7 +1041,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         onClick={handleConfirmSelectedDeletes}
                         className="px-3.5 py-1.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-xl transition-colors cursor-pointer"
                       >
-                        Xóa {selectedCharsToDelete.length} chữ &amp; Lưu
+                        {isEn
+                          ? `Delete ${selectedCharsToDelete.length} & Save`
+                          : `Xóa ${selectedCharsToDelete.length} chữ & Lưu`}
                       </button>
                     </div>
                   </div>
@@ -908,12 +1060,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     setPendingLimit(null);
                     setIsSelectingToDelete(false);
                     setSelectedCharsToDelete([]);
-                    if (showToast) showToast('Đã xóa toàn bộ lịch sử tra cứu', 'info');
+                    if (showToast) {
+                      showToast(
+                        isEn ? 'Cleared all search history' : 'Đã xóa toàn bộ lịch sử tra cứu',
+                        'info'
+                      );
+                    }
                   }}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/45 hover:bg-rose-100 border border-rose-200 dark:border-rose-800/70 rounded-xl transition-all cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  <span>Xóa toàn bộ lịch sử ({historyCount} từ)</span>
+                  <span>
+                    {isEn
+                      ? `Clear all history (${historyCount})`
+                      : `Xóa toàn bộ lịch sử (${historyCount} từ)`}
+                  </span>
                 </button>
               </div>
             )}
@@ -923,17 +1084,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
             <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100">
               <Flame className="w-4 h-4 text-amber-600" />
-              <span>4. Nhắc học giữ Streak &amp; Web Push</span>
+              <span>
+                {isEn ? '4. Streak reminders & Web Push' : '4. Nhắc học giữ Streak & Web Push'}
+              </span>
             </div>
 
             <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div className="space-y-0.5">
                   <div className="font-semibold text-slate-800 dark:text-slate-100 text-xs sm:text-sm">
-                    Nhắc học mỗi tối khi chưa giữ Streak
+                    {isEn
+                      ? 'Evening reminder to keep your streak'
+                      : 'Nhắc học mỗi tối khi chưa giữ Streak'}
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Hiển thị banner nhẹ trong ứng dụng từ 18:00 và thông báo trình duyệt theo giờ bạn chọn.
+                    {isEn
+                      ? 'Shows a subtle in-app banner from 18:00 and browser notifications at your chosen time.'
+                      : 'Hiển thị banner nhẹ trong ứng dụng từ 18:00 và thông báo trình duyệt theo giờ bạn chọn.'}
                   </div>
                 </div>
                 <button
@@ -945,7 +1112,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       : 'bg-white dark:bg-[#131c2e] border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
-                  {reminderEnabled ? 'Đang BẬT' : 'Đang TẮT'}
+                  {reminderEnabled
+                    ? isEn
+                      ? 'ON'
+                      : 'Đang BẬT'
+                    : isEn
+                    ? 'OFF'
+                    : 'Đang TẮT'}
                 </button>
               </div>
 
@@ -954,7 +1127,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   htmlFor="lk-reminder-hour-select"
                   className="text-xs font-semibold text-slate-700 dark:text-slate-200"
                 >
-                  Khung giờ nhắc (Giờ Việt Nam)
+                  {isEn ? 'Reminder hour (GMT+7)' : 'Khung giờ nhắc (Giờ Việt Nam)'}
                 </label>
                 <select
                   id="lk-reminder-hour-select"
@@ -965,7 +1138,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 >
                   {[17, 18, 19, 20, 21, 22, 23].map((h) => (
                     <option key={h} value={h}>
-                      {String(h).padStart(2, '0')}:00 {h === 20 ? '(Mặc định)' : ''}
+                      {String(h).padStart(2, '0')}:00{' '}
+                      {h === 20 ? (isEn ? '(Default)' : '(Mặc định)') : ''}
                     </option>
                   ))}
                 </select>
@@ -979,17 +1153,29 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     ) : (
                       <BellOff className="w-3.5 h-3.5 text-slate-400" />
                     )}
-                    <span>Thông báo đẩy trình duyệt / PWA</span>
+                    <span>
+                      {isEn ? 'Browser / PWA Push Notifications' : 'Thông báo đẩy trình duyệt / PWA'}
+                    </span>
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400">
                     {!pushSupported
-                      ? 'Trình duyệt hiện tại chưa hỗ trợ Web Push.'
+                      ? isEn
+                        ? 'Your browser does not support Web Push.'
+                        : 'Trình duyệt hiện tại chưa hỗ trợ Web Push.'
                       : pushPermission === 'denied'
-                      ? 'Bạn đang chặn quyền thông báo trong cài đặt trình duyệt.'
+                      ? isEn
+                        ? 'Notification permission is blocked in browser settings.'
+                        : 'Bạn đang chặn quyền thông báo trong cài đặt trình duyệt.'
                       : isPushSubscribed
-                      ? 'Thiết bị này đã đăng ký nhận thông báo đẩy.'
+                      ? isEn
+                        ? 'This device is subscribed to push reminders.'
+                        : 'Thiết bị này đã đăng ký nhận thông báo đẩy.'
                       : pushServerConfigured
-                      ? 'Bật để nhận nhắc nhở ngay cả khi không mở tab.'
+                      ? isEn
+                        ? 'Enable to receive reminders even when the tab is closed.'
+                        : 'Bật để nhận nhắc nhở ngay cả khi không mở tab.'
+                      : isEn
+                      ? 'Using in-app study reminders & local alerts.'
                       : 'Đang dùng nhắc học trong ứng dụng & thông báo nội bộ.'}
                   </div>
                 </div>
@@ -1012,9 +1198,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     }`}
                   >
                     {isPushBusy
-                      ? 'Đang xử lý...'
+                      ? isEn
+                        ? 'Processing...'
+                        : 'Đang xử lý...'
                       : isPushSubscribed
-                      ? 'Tắt Web Push'
+                      ? isEn
+                        ? 'Disable Web Push'
+                        : 'Tắt Web Push'
+                      : isEn
+                      ? 'Enable Web Push'
                       : 'Bật Web Push'}
                   </button>
                 )}
@@ -1024,8 +1216,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-[11px] text-amber-900 dark:text-amber-200 flex items-start gap-2">
                   <Smartphone className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                   <span>
-                    Trên iPhone/iPad, hãy nhấn nút <strong>Chia sẻ</strong> rồi chọn{' '}
-                    <strong>Thêm vào Màn hình chính (PWA)</strong> để kích hoạt nhận thông báo đẩy.
+                    {isEn ? (
+                      <>
+                        On iPhone/iPad, tap <strong>Share</strong> then choose{' '}
+                        <strong>Add to Home Screen</strong> to enable push notifications.
+                      </>
+                    ) : (
+                      <>
+                        Trên iPhone/iPad, hãy nhấn nút <strong>Chia sẻ</strong> rồi chọn{' '}
+                        <strong>Thêm vào Màn hình chính (PWA)</strong> để kích hoạt nhận thông báo đẩy.
+                      </>
+                    )}
                   </span>
                 </div>
               )}
@@ -1037,21 +1238,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="flex items-center justify-between">
               <span className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                 <SlidersHorizontal className="w-4 h-4 text-teal-600" />
-                <span>5. Dữ liệu &amp; Khôi phục</span>
+                <span>{isEn ? '5. Data & Reset' : '5. Dữ liệu & Khôi phục'}</span>
               </span>
 
               <button
                 type="button"
                 onClick={handleResetDefaults}
                 className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 transition-colors px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                title="Khôi phục lại toàn bộ cài đặt về mặc định"
+                title={
+                  isEn
+                    ? 'Restore all settings to defaults'
+                    : 'Khôi phục lại toàn bộ cài đặt về mặc định'
+                }
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Đặt lại mặc định</span>
+                <span>{isEn ? 'Reset defaults' : 'Đặt lại mặc định'}</span>
               </button>
             </div>
             <p className="text-xs text-slate-400">
-              Cài đặt hiển thị được lưu trên thiết bị; cấu hình nhắc giữ Streak sẽ được đồng bộ Cloud khi bạn đăng nhập.
+              {isEn
+                ? 'Display preferences are stored on this device; streak reminder settings sync to the cloud when signed in.'
+                : 'Cài đặt hiển thị được lưu trên thiết bị; cấu hình nhắc giữ Streak sẽ được đồng bộ Cloud khi bạn đăng nhập.'}
             </p>
           </div>
         </div>
@@ -1063,7 +1270,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             onClick={onClose}
             className="px-5 py-2 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold cursor-pointer transition-colors shadow-2xs"
           >
-            Hoàn tất
+            {isEn ? 'Done' : 'Hoàn tất'}
           </button>
         </div>
       </div>

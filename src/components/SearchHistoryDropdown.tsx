@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { BookMarked, Clock, PenTool, Search, Trash2, X } from 'lucide-react';
 import { SearchHistoryItem } from '../services/searchHistoryService';
+import { useLocale } from '../context/LocaleContext';
 
 interface SearchHistoryDropdownProps {
   items: SearchHistoryItem[];
@@ -33,6 +34,7 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
   onClearAll,
   className = '',
 }) => {
+  const { isEn, t } = useLocale();
   const [confirmClear, setConfirmClear] = useState(false);
 
   useEffect(() => {
@@ -47,14 +49,14 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
   return (
     <div
       role="listbox"
-      aria-label="Tra cứu gần đây"
+      aria-label={t('search.recentTitle')}
       className={`bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-100 ${className}`}
     >
       {/* Header Row */}
       <div className="px-3.5 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-slate-400">
           <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-          <span>Tra cứu gần đây</span>
+          <span>{t('search.recentTitle')}</span>
           <span className="text-slate-400 font-medium tabular-nums">
             ({items.length})
           </span>
@@ -72,7 +74,7 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
               }}
               className="font-bold text-rose-600 dark:text-rose-400 hover:text-rose-800 cursor-pointer whitespace-nowrap"
             >
-              Xác nhận xóa
+              {isEn ? 'Confirm clear' : 'Xác nhận xóa'}
             </button>
             <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
             <button
@@ -84,7 +86,7 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
               }}
               className="font-medium text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer whitespace-nowrap"
             >
-              Hủy
+              {t('common.cancel')}
             </button>
           </div>
         ) : (
@@ -98,7 +100,7 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
             className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-rose-600 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
           >
             <Trash2 className="w-3 h-3 shrink-0" />
-            <span>Xóa tất cả</span>
+            <span>{isEn ? 'Clear all' : 'Xóa tất cả'}</span>
           </button>
         )}
       </div>
@@ -129,7 +131,7 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-2 min-w-0">
                     <span
-                      className={`text-sm font-bold text-slate-900 truncate ${
+                      className={`text-sm font-bold text-slate-900 dark:text-slate-100 truncate ${
                         item.type !== 'query' ? 'font-kanji' : ''
                       }`}
                     >
@@ -156,8 +158,12 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
                   e.stopPropagation();
                   onRemove(item.id);
                 }}
-                aria-label={`Xóa "${item.label}" khỏi lịch sử`}
-                title="Xóa khỏi lịch sử"
+                aria-label={
+                  isEn
+                    ? `Remove "${item.label}" from history`
+                    : `Xóa "${item.label}" khỏi lịch sử`
+                }
+                title={isEn ? 'Remove from history' : 'Xóa khỏi lịch sử'}
                 className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 shrink-0 cursor-pointer transition-colors"
               >
                 <X className="w-3.5 h-3.5" />
@@ -171,15 +177,15 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
       <div className="hidden sm:flex items-center gap-3 px-3.5 py-1.5 bg-slate-50 dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
         <span>
           <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 font-mono text-[10px]">↑↓</kbd>{' '}
-          Chọn
+          {isEn ? 'Select' : 'Chọn'}
         </span>
         <span>
           <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 font-mono text-[10px]">Enter</kbd>{' '}
-          Mở lại
+          {isEn ? 'Open' : 'Mở lại'}
         </span>
         <span>
           <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 font-mono text-[10px]">Esc</kbd>{' '}
-          Đóng
+          {t('common.close')}
         </span>
       </div>
     </div>
