@@ -22,7 +22,6 @@ import {
   ArrowRight,
   PenLine,
   BookMarked,
-  Sparkles,
 } from 'lucide-react';
 import { KanjiDetail } from '../types/kanji';
 import { useKanji } from '../context/KanjiContext';
@@ -803,7 +802,7 @@ export const KanjiSearchPage: React.FC = () => {
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <PenTool className="w-3.5 h-3.5 shrink-0" />
                 <span>Kanji</span>
                 <span className="tabular-nums text-[11px] font-semibold opacity-75">
                   ({results.length})
@@ -1017,7 +1016,7 @@ export const KanjiSearchPage: React.FC = () => {
                   onClick={() => handleSwitchScopeTab('kanji')}
                   className="min-h-[40px] px-4 py-2 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-xs font-bold text-teal-800 inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <PenTool className="w-3.5 h-3.5" />
                   <span>Xem đầy đủ {results.length} chữ Kanji liên quan →</span>
                 </button>
               </div>

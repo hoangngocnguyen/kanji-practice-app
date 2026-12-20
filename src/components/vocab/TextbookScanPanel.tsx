@@ -6,8 +6,9 @@ import {
   Download,
   ListPlus,
   Lock,
+  LogIn,
   RefreshCw,
-  Sparkles,
+  ScanText,
   Trash2,
   Volume2,
 } from 'lucide-react';
@@ -239,7 +240,7 @@ export const TextbookScanPanel: React.FC<TextbookScanPanelProps> = ({
           onClick={() => openAuthModal('login')}
           className="px-5 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 shadow-2xs"
         >
-          <Sparkles className="w-3.5 h-3.5" />
+          <LogIn className="w-3.5 h-3.5" />
           <span>Đăng nhập để mở khóa AI Quét sách</span>
         </button>
       </div>
@@ -337,7 +338,7 @@ export const TextbookScanPanel: React.FC<TextbookScanPanelProps> = ({
           {isScanning ? (
             <RefreshCw className="w-3.5 h-3.5 animate-spin" />
           ) : (
-            <Sparkles className="w-3.5 h-3.5" />
+            <ScanText className="w-3.5 h-3.5" />
           )}
           <span>{isScanning ? 'AI đang đọc trang sách...' : 'Quét trang sách thành Bộ thẻ'}</span>
         </button>

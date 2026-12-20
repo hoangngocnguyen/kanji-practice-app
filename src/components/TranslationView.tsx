@@ -7,7 +7,7 @@ import {
   RefreshCw,
   Trash2,
   AlertCircle,
-  Sparkles,
+  ScanSearch,
   BookmarkPlus,
   CheckCircle2,
   Lock,
@@ -328,7 +328,7 @@ export const TranslationView: React.FC = () => {
                 ) : !user ? (
                   <Lock className="w-3.5 h-3.5" />
                 ) : (
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <ScanSearch className="w-3.5 h-3.5" />
                 )}
                 <span>
                   {isAnalyzingGrammar ? 'Đang phân tích...' : 'Phân tích ngữ pháp AI'}
@@ -437,7 +437,7 @@ export const TranslationView: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
             <div className="space-y-1">
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-indigo-700 shrink-0" />
+                <ScanSearch className="w-4 h-4 text-indigo-700 shrink-0" />
                 <span>Mổ xẻ Ngữ pháp &amp; Thể chia AI</span>
               </h3>
               {grammarAnalysis.sentenceSummary && (

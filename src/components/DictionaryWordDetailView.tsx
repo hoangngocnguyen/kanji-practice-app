@@ -7,8 +7,8 @@ import {
   Copy,
   FolderPlus,
   Loader2,
+  PenTool,
   PlayCircle,
-  Sparkles,
   Volume2,
 } from 'lucide-react';
 import {
@@ -246,7 +246,7 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
           {constituentKanjiDocs.length > 0 && (
             <div className="lg:hidden pt-3 border-t border-slate-100 space-y-2">
               <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-teal-700" />
+                <PenTool className="w-3.5 h-3.5 text-teal-700" />
                 <span>Kanji trong từ ({constituentKanjiDocs.length})</span>
               </div>
               <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1 -mx-1 px-1">
@@ -445,7 +445,7 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
           <div className="hidden lg:block bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-teal-700" />
+                <PenTool className="w-3.5 h-3.5 text-teal-700" />
                 <span>Kanji trong từ</span>
               </h3>
               <span className="text-[11px] font-semibold text-slate-400 tabular-nums">

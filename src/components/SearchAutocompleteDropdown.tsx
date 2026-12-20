@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookMarked, Loader2, Search, Sparkles } from 'lucide-react';
+import { BookMarked, Loader2, PenTool, Search } from 'lucide-react';
 import { DictionaryWordEntry } from '../services/dictionaryService';
 import { KanjiSearchDocument } from '../services/kanjiReverseSearchService';
 
@@ -126,7 +126,7 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
         {kanjis.length > 0 && (
           <div className="py-1.5">
             <div className="px-3.5 py-1 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              <Sparkles className="w-3 h-3 text-teal-600" />
+              <PenTool className="w-3 h-3 text-teal-600" />
               Kanji
             </div>
 

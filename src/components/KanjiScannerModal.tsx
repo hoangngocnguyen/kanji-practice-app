@@ -10,7 +10,7 @@ import {
   FileText,
   RefreshCw,
   AlertCircle,
-  // [DISABLED] Sparkles,
+  // [DISABLED] ScanText,
 } from 'lucide-react';
 import { createWorker } from 'tesseract.js';
 import { SINO_VIETNAMESE_MAP } from '../data/kanjiDictionary';
@@ -334,7 +334,7 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <ScanText className="w-3.5 h-3.5 shrink-0" />
               <span>Trang sách ra Bộ thẻ AI</span>
             </button>
           </div>
