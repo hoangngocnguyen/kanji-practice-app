@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useDeferredValue, useEffect, useRef, useState } from 'react';
 import {
   Settings,
   Menu,
@@ -82,10 +82,14 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
   // Lazy unified dictionary autocomplete state
   const [dictCorpus, setDictCorpus] = useState<LocalDictionaryCorpus | null>(null);
   const [isSearchFocused, setIsSearchFocused] = useState<boolean>(false);
-  const [onlineSuggestions, setOnlineSuggestions] = useState<DictionaryWordEntry[]>([]);
+  const [onlineSuggestState, setOnlineSuggestState] = useState<{
+    key: string;
+    items: DictionaryWordEntry[];
+  }>({ key: '', items: [] });
   const [isLoadingOnlineSuggest, setIsLoadingOnlineSuggest] = useState<boolean>(false);
   const [activeSuggestIdx, setActiveSuggestIdx] = useState<number>(-1);
   const corpusRequestedRef = useRef<boolean>(false);
+  const deferredHeaderQuery = useDeferredValue(headerSearchQuery);
   const {
     items: searchHistory,
     recordItem: recordSearchHistory,
@@ -137,53 +141,57 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
     }
   }, [isMobileSearchOpen]);
 
-  // Debounced Jisho enrichment for header autocomplete
+  // Debounced online enrichment for header autocomplete
   useEffect(() => {
     const trimmed = headerSearchQuery.trim();
     if ((!isSearchFocused && !isMobileSearchOpen) || trimmed.length < 2 || !dictCorpus) {
-      setOnlineSuggestions([]);
       setIsLoadingOnlineSuggest(false);
       return;
     }
 
     const controller = new AbortController();
-    setIsLoadingOnlineSuggest(true);
     const timer = window.setTimeout(() => {
+      setIsLoadingOnlineSuggest(true);
       fetchOnlineDictionaryWords(trimmed, controller.signal)
         .then((items) => {
           if (controller.signal.aborted) return;
           const local = searchLocalWords(dictCorpus, trimmed, 6);
           const merged = mergeLocalAndOnlineWords(local, items, dictCorpus);
-          setOnlineSuggestions(merged.slice(0, 5));
+          setOnlineSuggestState({ key: trimmed, items: merged.slice(0, 5) });
         })
         .catch(() => {
-          if (!controller.signal.aborted) setOnlineSuggestions([]);
+          if (!controller.signal.aborted) {
+            setOnlineSuggestState({ key: trimmed, items: [] });
+          }
         })
         .finally(() => {
           if (!controller.signal.aborted) setIsLoadingOnlineSuggest(false);
         });
-    }, 300);
+    }, 260);
 
     return () => {
       window.clearTimeout(timer);
       controller.abort();
+      setIsLoadingOnlineSuggest(false);
     };
   }, [headerSearchQuery, isSearchFocused, isMobileSearchOpen, dictCorpus]);
 
-  // Build grouped autocomplete suggestions (Words + Kanji)
+  // Build grouped autocomplete suggestions (Words + Kanji, deferred for 0-lag typing)
   const autocompleteItems = React.useMemo<AutocompleteItem[]>(() => {
-    const trimmed = headerSearchQuery.trim();
+    const trimmed = deferredHeaderQuery.trim();
     if (!trimmed || !dictCorpus) return [];
+    const matchingOnline =
+      onlineSuggestState.key === trimmed ? onlineSuggestState.items : [];
     const wordList =
-      onlineSuggestions.length > 0
-        ? onlineSuggestions.slice(0, 4)
+      matchingOnline.length > 0
+        ? matchingOnline.slice(0, 4)
         : searchLocalWords(dictCorpus, trimmed, 4);
     const kanjiList: KanjiSearchDocument[] = buildQuickKanjiSuggestions(dictCorpus, trimmed, 3);
     return [
       ...wordList.map((entry): AutocompleteItem => ({ kind: 'word', entry })),
       ...kanjiList.map((doc): AutocompleteItem => ({ kind: 'kanji', doc })),
     ];
-  }, [headerSearchQuery, dictCorpus, onlineSuggestions]);
+  }, [deferredHeaderQuery, dictCorpus, onlineSuggestState]);
 
   useEffect(() => {
     setActiveSuggestIdx(-1);

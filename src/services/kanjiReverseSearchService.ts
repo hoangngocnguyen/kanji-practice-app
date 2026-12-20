@@ -18,11 +18,14 @@ export interface KanjiSearchDocument {
   frequencyRank: number;
   hanViet: string;
   hanVietTokens: string[];
+  hanVietTokensLower: string[];
   hanVietTokensNorm: string[];
   meanings: string[];
   meaningClauses: string[];
+  meaningClausesLower: string[];
   meaningClausesNorm: string[];
   meaningsJoinedNorm: string;
+  combinedSearchableNorm: string;
   on: string[];
   kun: string[];
   kanaNormList: string[];
@@ -92,14 +95,22 @@ function splitMeaningsToClauses(meanings: string[]): string[] {
   return clauses;
 }
 
-function escapeRegExp(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
 function hasWordBoundaryMatch(haystack: string, needle: string): boolean {
   if (!haystack || !needle) return false;
-  const regex = new RegExp(`(^|\\s)${escapeRegExp(needle)}(\\s|$)`);
-  return regex.test(haystack);
+  const nLen = needle.length;
+  const hLen = haystack.length;
+  if (nLen > hLen) return false;
+  let from = 0;
+  while (from <= hLen - nLen) {
+    const idx = haystack.indexOf(needle, from);
+    if (idx === -1) return false;
+    const beforeOk = idx === 0 || haystack.charCodeAt(idx - 1) === 32;
+    const afterIdx = idx + nLen;
+    const afterOk = afterIdx === hLen || haystack.charCodeAt(afterIdx) === 32;
+    if (beforeOk && afterOk) return true;
+    from = idx + 1;
+  }
+  return false;
 }
 
 let cachedIndex: KanjiSearchDocument[] | null = null;
@@ -222,6 +233,11 @@ export async function loadUnifiedKanjiSearchIndex(): Promise<KanjiSearchDocument
           return 'EXT';
         })();
 
+        const hanVietTokensLower = hanVietTokens.map((t) => t.toLowerCase());
+        const meaningClausesLower = meaningClauses.map((c) => normalizeLowerWithDiacritics(c));
+        const meaningsJoinedNorm = normalizeVietnameseText(mergedMeaningsRaw.join(' '));
+        const combinedSearchableNorm = `${hanVietTokensNorm.join(' ')} ${meaningsJoinedNorm}`.trim();
+
         docs.push({
           kanji: char,
           level: validJlpt,
@@ -230,11 +246,14 @@ export async function loadUnifiedKanjiSearchIndex(): Promise<KanjiSearchDocument
           frequencyRank: joyo?.fr ?? 9999,
           hanViet: rawHanViet,
           hanVietTokens,
+          hanVietTokensLower,
           hanVietTokensNorm,
           meanings: mergedMeaningsRaw,
           meaningClauses,
+          meaningClausesLower,
           meaningClausesNorm,
-          meaningsJoinedNorm: normalizeVietnameseText(mergedMeaningsRaw.join(' ')),
+          meaningsJoinedNorm,
+          combinedSearchableNorm,
           on,
           kun,
           kanaNormList,
@@ -293,8 +312,9 @@ export function searchKanjiReverse(
     }))
     .filter((c) => c.norm.length > 0);
 
-  const kanjiCharsInQuery = Array.from(new Set(trimmed.match(/\p{Script=Han}/gu) || []));
+  const kanjiCharsInQuery = new Set(trimmed.match(/\p{Script=Han}/gu) || []);
   const queryKanaNorm = katakanaToHiragana(trimmed).replace(/[.\-\s]/g, '').toLowerCase();
+  const hasKanaInQuery = Boolean(queryKanaNorm && /[\u3040-\u30ff]/.test(queryKanaNorm));
 
   const allTokensNorm = Array.from(
     new Set(clausesWithNorm.flatMap((c) => c.tokensNorm))
@@ -322,14 +342,14 @@ export function searchKanjiReverse(
     const matchedTerms = new Set<string>();
 
     // A. Khớp trực tiếp ký tự Kanji
-    if (kanjiCharsInQuery.includes(doc.kanji)) {
+    if (kanjiCharsInQuery.has(doc.kanji)) {
       score += 12000;
       primaryMatchType = 'kanji';
       matchedTerms.add(doc.kanji);
     }
 
     // B. Khớp âm On / Kun (Kana)
-    if (queryKanaNorm && /[\u3040-\u30ff]/.test(queryKanaNorm)) {
+    if (hasKanaInQuery) {
       const kanaHit = doc.kanaNormList.some(
         (k) => k === queryKanaNorm || k.startsWith(queryKanaNorm)
       );
@@ -349,7 +369,7 @@ export function searchKanjiReverse(
 
       // C1. Kiểm tra Hán-Việt (ưu tiên rất cao nếu khớp đúng 1 từ Hán-Việt như "nam")
       for (let i = 0; i < doc.hanVietTokens.length; i++) {
-        const hvOrig = doc.hanVietTokens[i].toLowerCase();
+        const hvOrig = doc.hanVietTokensLower[i];
         const hvNorm = doc.hanVietTokensNorm[i];
         if (!hvNorm) continue;
 
@@ -373,7 +393,7 @@ export function searchKanjiReverse(
 
       // C2. Kiểm tra Nghĩa tiếng Việt theo từng mệnh đề nghĩa
       for (let i = 0; i < doc.meaningClauses.length; i++) {
-        const mOrig = normalizeLowerWithDiacritics(doc.meaningClauses[i]);
+        const mOrig = doc.meaningClausesLower[i];
         const mNorm = doc.meaningClausesNorm[i];
         if (!mNorm) continue;
 
@@ -402,7 +422,7 @@ export function searchKanjiReverse(
 
       // C3. Nếu cụm có nhiều từ (vd: "con trai đàn ông") nhưng chưa khớp nguyên cụm liền kề, kiểm tra phủ đủ các từ thành phần
       if (clauseScore === 0 && clause.tokensNorm.length > 1) {
-        const combinedSearchable = `${doc.hanVietTokensNorm.join(' ')} ${doc.meaningsJoinedNorm}`;
+        const combinedSearchable = doc.combinedSearchableNorm;
         let tokenHits = 0;
         for (const tk of clause.tokensNorm) {
           if (hasWordBoundaryMatch(combinedSearchable, tk)) {
@@ -433,7 +453,7 @@ export function searchKanjiReverse(
 
     // Fallback nhẹ nếu truy vấn gồm nhiều từ không có dấu phẩy và chỉ khớp 1 phần từ khóa dài
     if (score === 0 && !isMultiClause && allTokensNorm.length > 1) {
-      const combinedSearchable = `${doc.hanVietTokensNorm.join(' ')} ${doc.meaningsJoinedNorm}`;
+      const combinedSearchable = doc.combinedSearchableNorm;
       let partialHits = 0;
       for (const tk of allTokensNorm) {
         if (tk.length >= 2 && hasWordBoundaryMatch(combinedSearchable, tk)) {

@@ -55,7 +55,7 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
               {isLoadingOnline && (
                 <span className="inline-flex items-center gap-1 text-teal-600 normal-case font-medium">
                   <Loader2 className="w-3 h-3 animate-spin" />
-                  Đang mở rộng...
+                  Đang tải thêm...
                 </span>
               )}
             </div>
@@ -186,7 +186,7 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
             {isLoadingOnline ? (
               <span className="inline-flex items-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin text-teal-700" />
-                Đang tra cứu từ điển mở...
+                Đang tìm kiếm...
               </span>
             ) : (
               <button

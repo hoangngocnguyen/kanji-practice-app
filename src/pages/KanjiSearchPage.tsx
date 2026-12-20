@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Search,
@@ -239,10 +239,14 @@ export const KanjiSearchPage: React.FC = () => {
 
   // Omnibox autocomplete state
   const [isInputFocused, setIsInputFocused] = useState<boolean>(false);
-  const [autoOnlineWords, setAutoOnlineWords] = useState<DictionaryWordEntry[]>([]);
+  const [autoOnlineState, setAutoOnlineState] = useState<{
+    key: string;
+    items: DictionaryWordEntry[];
+  }>({ key: '', items: [] });
   const [isLoadingAutoOnline, setIsLoadingAutoOnline] = useState<boolean>(false);
   const [activeSuggestIdx, setActiveSuggestIdx] = useState<number>(-1);
   const searchFormRef = useRef<HTMLFormElement | null>(null);
+  const deferredQueryInput = useDeferredValue(queryInput);
 
   // Quick Save Vocab Modal state
   const [vocabModalEntry, setVocabModalEntry] = useState<DictionaryWordEntry | null>(null);
@@ -351,35 +355,40 @@ export const KanjiSearchPage: React.FC = () => {
     };
   }, [urlQuery, dictCorpus]);
 
-  // Debounced Jisho enrichment for live omnibox autocomplete
+  // Debounced online enrichment for live omnibox autocomplete
   useEffect(() => {
     const trimmed = queryInput.trim();
     if (!isInputFocused || trimmed.length < 2 || !dictCorpus) {
-      setAutoOnlineWords([]);
       setIsLoadingAutoOnline(false);
       return;
     }
 
     const controller = new AbortController();
-    setIsLoadingAutoOnline(true);
     const timer = window.setTimeout(() => {
+      setIsLoadingAutoOnline(true);
       fetchOnlineDictionaryWords(trimmed, controller.signal)
         .then((items) => {
           if (controller.signal.aborted) return;
           const local = searchLocalWords(dictCorpus, trimmed, 6);
-          setAutoOnlineWords(mergeLocalAndOnlineWords(local, items, dictCorpus).slice(0, 5));
+          setAutoOnlineState({
+            key: trimmed,
+            items: mergeLocalAndOnlineWords(local, items, dictCorpus).slice(0, 5),
+          });
         })
         .catch(() => {
-          if (!controller.signal.aborted) setAutoOnlineWords([]);
+          if (!controller.signal.aborted) {
+            setAutoOnlineState({ key: trimmed, items: [] });
+          }
         })
         .finally(() => {
           if (!controller.signal.aborted) setIsLoadingAutoOnline(false);
         });
-    }, 280);
+    }, 260);
 
     return () => {
       window.clearTimeout(timer);
       controller.abort();
+      setIsLoadingAutoOnline(false);
     };
   }, [queryInput, isInputFocused, dictCorpus]);
 
@@ -491,20 +500,22 @@ export const KanjiSearchPage: React.FC = () => {
     return 'kanji';
   }, [scopeTab, queryKind, wordResults.length, isLoadingOnline]);
 
-  // Autocomplete items for the main /search omnibox
+  // Autocomplete items for the main /search omnibox (deferred for 0-lag typing)
   const autocompleteItems = useMemo<AutocompleteItem[]>(() => {
-    const trimmed = queryInput.trim();
+    const trimmed = deferredQueryInput.trim();
     if (!trimmed || !dictCorpus) return [];
+    const matchingOnline =
+      autoOnlineState.key === trimmed ? autoOnlineState.items : [];
     const words =
-      autoOnlineWords.length > 0
-        ? autoOnlineWords.slice(0, 5)
+      matchingOnline.length > 0
+        ? matchingOnline.slice(0, 5)
         : searchLocalWords(dictCorpus, trimmed, 5);
     const kanjis = buildQuickKanjiSuggestions(dictCorpus, trimmed, 3);
     return [
       ...words.map((entry): AutocompleteItem => ({ kind: 'word', entry })),
       ...kanjis.map((doc): AutocompleteItem => ({ kind: 'kanji', doc })),
     ];
-  }, [queryInput, dictCorpus, autoOnlineWords]);
+  }, [deferredQueryInput, dictCorpus, autoOnlineState]);
 
   const visibleDropdownHistory = useMemo(
     () => searchHistory.slice(0, 8),
@@ -730,31 +741,17 @@ export const KanjiSearchPage: React.FC = () => {
 
   return (
     <div className="w-full space-y-5 pb-10 animate-in fade-in duration-200">
-      {/* Top Search Header Card */}
-      <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-6 space-y-3.5">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-              Tra cứu Từ vựng &amp; Kanji
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Tra nhanh bằng Kanji, Hiragana, Katakana, Romaji, Hán-Việt hoặc nghĩa tiếng Việt trên{' '}
-              <span className="font-semibold text-slate-700 tabular-nums">
-                {searchDocs.length > 0 ? searchDocs.length.toLocaleString('vi-VN') : '3.000+'}
-              </span>{' '}
-              chữ Hán &amp; từ điển mở JMdict.
-            </p>
+      {/* Top Search Omnibox Card (clean, leads directly with search bar) */}
+      <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-3.5 sm:p-5 space-y-3">
+        {feedbackNotice && (
+          <div
+            role="status"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-800 bg-teal-50 border border-teal-200 px-3 py-1.5 rounded-xl"
+          >
+            <Check className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+            <span>{feedbackNotice}</span>
           </div>
-          {feedbackNotice && (
-            <div
-              role="status"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-800 bg-teal-50 border border-teal-200 px-3 py-1.5 rounded-xl shrink-0"
-            >
-              <Check className="w-3.5 h-3.5 text-teal-700 shrink-0" />
-              <span>{feedbackNotice}</span>
-            </div>
-          )}
-        </div>
+        )}
 
         {/* Main Omnibox Search Form with Grouped Autocomplete */}
         <form
@@ -939,7 +936,7 @@ export const KanjiSearchPage: React.FC = () => {
             {isLoadingOnline && (
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-teal-700">
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Đang tra thêm từ điển mở...</span>
+                <span>Đang tải thêm...</span>
               </span>
             )}
           </div>
@@ -1213,18 +1210,10 @@ export const KanjiSearchPage: React.FC = () => {
             </section>
           )}
 
-          <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 sm:p-8 space-y-5">
-            <div className="max-w-xl space-y-1.5">
-              <h2 className="text-base sm:text-lg font-bold text-slate-900">
-                Tra từ vựng đầy đủ &amp; chữ Kanji trong một thanh tìm kiếm
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-                Gõ trực tiếp từ tiếng Nhật (<span className="font-kanji font-semibold text-slate-700">先生</span>,{' '}
-                <span className="font-kanji font-semibold text-slate-700">食べる</span>,{' '}
-                <span className="font-kanji font-semibold text-slate-700">ありがとう</span>), romaji (
-                <span className="font-semibold text-slate-700">sensei</span>), Hán-Việt hoặc nghĩa tiếng Việt.
-              </p>
-            </div>
+          <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-6 space-y-3">
+            <h2 className="text-xs font-bold text-slate-500 tracking-wide">
+              Gợi ý tra cứu
+            </h2>
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
               {SUGGESTED_QUERIES.map((item) => (

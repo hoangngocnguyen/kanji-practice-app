@@ -45,8 +45,18 @@ export interface DictionaryWordEntry {
   matchScore: number;
 }
 
+export interface IndexedLocalWord {
+  entry: DictionaryWordEntry;
+  readingHira: string;
+  hvNorm: string;
+  romajiCompact: string;
+  viNormList: string[];
+  isFallbackKanjiEntry: boolean;
+}
+
 export interface LocalDictionaryCorpus {
   words: DictionaryWordEntry[];
+  indexedWords: IndexedLocalWord[];
   wordByKey: Map<string, DictionaryWordEntry>;
   kanjiDocs: KanjiSearchDocument[];
   kanjiDocMap: Map<string, KanjiSearchDocument>;
@@ -152,6 +162,19 @@ export function translatePosToVi(pos: string): string {
   if (clean.startsWith('Na-adjective')) return 'Tính từ -na';
   if (clean.startsWith('I-adjective')) return 'Tính từ -i';
   return clean;
+}
+
+export function translatePosListToVi(posList: string[], limit = 2): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const p of posList) {
+    const label = translatePosToVi(p);
+    if (!label || seen.has(label)) continue;
+    seen.add(label);
+    result.push(label);
+    if (result.length >= limit) break;
+  }
+  return result;
 }
 
 export function composeHanVietForWord(
@@ -296,8 +319,19 @@ export async function loadLocalDictionaryCorpus(): Promise<LocalDictionaryCorpus
       });
     }
 
+    const words = Array.from(wordByKey.values());
+    const indexedWords: IndexedLocalWord[] = words.map((entry) => ({
+      entry,
+      readingHira: katakanaToHiragana(entry.reading || ''),
+      hvNorm: normalizeVietnameseText(entry.hanViet || ''),
+      romajiCompact: (entry.romaji || '').toLowerCase().replace(/\s+/g, ''),
+      viNormList: entry.meaningsVi.map((m) => normalizeVietnameseText(m)).filter(Boolean),
+      isFallbackKanjiEntry: entry.id.startsWith('kanji-word:'),
+    }));
+
     const corpus: LocalDictionaryCorpus = {
-      words: Array.from(wordByKey.values()),
+      words,
+      indexedWords,
       wordByKey,
       kanjiDocs,
       kanjiDocMap,
@@ -333,6 +367,8 @@ export function searchLocalWords(
   const qHira = katakanaToHiragana(trimmed);
   const qKata = hiraganaToKatakana(qHira);
   const isJp = JAPANESE_REGEX.test(trimmed);
+  const qRomajiCompact = qLower.replace(/\s+/g, '');
+  const qLen = Array.from(trimmed).length;
   const romajiAsHira = !isJp && /^[a-z\-']+$/i.test(trimmed)
     ? romajiToKana(qLower, 'hiragana')
     : '';
@@ -341,13 +377,11 @@ export function searchLocalWords(
 
   const scored: DictionaryWordEntry[] = [];
 
-  for (const w of corpus.words) {
-    // Skip single-kanji fallback entries when user is clearly searching a multi-char non-kanji word
-    const isFallbackKanjiEntry = w.id.startsWith('kanji-word:');
-    const rHira = katakanaToHiragana(w.reading || '');
-    const hvNorm = normalizeVietnameseText(w.hanViet || '');
-    const romajiNorm = (w.romaji || '').toLowerCase().replace(/\s+/g, '');
-    const qRomajiCompact = qLower.replace(/\s+/g, '');
+  for (const item of corpus.indexedWords) {
+    const w = item.entry;
+    const rHira = item.readingHira;
+    const hvNorm = item.hvNorm;
+    const romajiNorm = item.romajiCompact;
 
     let score = 0;
 
@@ -375,11 +409,10 @@ export function searchLocalWords(
       if (hvNorm && hvNorm.includes(qNorm)) {
         score = 520;
       } else {
-        for (const vi of w.meaningsVi) {
-          const viNorm = normalizeVietnameseText(vi);
+        for (const viNorm of item.viNormList) {
           if (viNorm === qNorm) {
             score = Math.max(score, 760);
-          } else if (new RegExp(`(?:^|\\s)${escapeRegExp(qNorm)}(?:$|\\s)`).test(viNorm)) {
+          } else if (hasTokenBoundary(viNorm, qNorm)) {
             score = Math.max(score, 580);
           } else if (viNorm.includes(qNorm)) {
             score = Math.max(score, 440);
@@ -391,7 +424,7 @@ export function searchLocalWords(
     if (score <= 0) continue;
 
     // Slight boost for real multi-char compound words over single-char fallback entries
-    if (isFallbackKanjiEntry && Array.from(trimmed).length > 1) {
+    if (item.isFallbackKanjiEntry && qLen > 1) {
       score -= 120;
     }
     if (w.jlpt) score += 20;
@@ -409,8 +442,21 @@ export function searchLocalWords(
   return scored.slice(0, limit);
 }
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function hasTokenBoundary(haystack: string, needle: string): boolean {
+  const nLen = needle.length;
+  const hLen = haystack.length;
+  if (nLen === 0 || nLen > hLen) return false;
+  let from = 0;
+  while (from <= hLen - nLen) {
+    const idx = haystack.indexOf(needle, from);
+    if (idx === -1) return false;
+    const beforeOk = idx === 0 || haystack.charCodeAt(idx - 1) === 32;
+    const afterIdx = idx + nLen;
+    const afterOk = afterIdx === hLen || haystack.charCodeAt(afterIdx) === 32;
+    if (beforeOk && afterOk) return true;
+    from = idx + 1;
+  }
+  return false;
 }
 
 export async function fetchOnlineDictionaryWords(
@@ -436,7 +482,7 @@ export async function fetchOnlineDictionaryWords(
     signal,
   });
   if (!res.ok) {
-    throw new Error('Không thể kết nối từ điển mở.');
+    throw new Error('Không thể tải dữ liệu tra cứu.');
   }
   const data = await res.json();
   const items: DictionaryProxyItem[] = Array.isArray(data?.items) ? data.items : [];

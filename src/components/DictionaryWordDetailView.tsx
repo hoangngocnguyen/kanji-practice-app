@@ -1,23 +1,24 @@
 import React, { useMemo, useState } from 'react';
 import {
   BookMarked,
-  Check,
   ChevronDown,
   ChevronUp,
-  Copy,
   FolderPlus,
   Loader2,
   PenTool,
   PlayCircle,
+  Repeat1,
+  RotateCcw,
   Volume2,
 } from 'lucide-react';
 import {
   DictionaryWordEntry,
-  translatePosToVi,
+  translatePosListToVi,
 } from '../services/dictionaryService';
 import { KanjiSearchDocument } from '../services/kanjiReverseSearchService';
 import { KanjiSvgView } from './KanjiSvgView';
 import { KanjiGridOverlay } from './KanjiGridOverlay';
+import { InteractiveKanjiText } from './vocab/InteractiveKanjiText';
 import { speakJapanese } from '../utils/speech';
 import { japaneseToFullRomaji } from '../utils/romajiConverter';
 
@@ -33,6 +34,8 @@ interface DictionaryWordDetailViewProps {
   onInspectKanji: (doc: KanjiSearchDocument) => void;
 }
 
+type StrokeAnimMode = 'off' | 'once' | 'infinite';
+
 export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> = ({
   activeWord,
   otherWords,
@@ -47,8 +50,9 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
   const [showFurigana, setShowFurigana] = useState(true);
   const [showRomaji, setShowRomaji] = useState(false);
   const [expandEnSenses, setExpandEnSenses] = useState(false);
-  const [copiedWord, setCopiedWord] = useState(false);
-  const [replayKeys, setReplayKeys] = useState<Record<string, number>>({});
+  const [animStateMap, setAnimStateMap] = useState<
+    Record<string, { animKey: number; mode: StrokeAnimMode }>
+  >({});
 
   const constituentKanjiDocs = useMemo<KanjiSearchDocument[]>(() => {
     return activeWord.kanjiChars
@@ -56,185 +60,299 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
       .filter((d): d is KanjiSearchDocument => Boolean(d));
   }, [activeWord.kanjiChars, kanjiDocMap]);
 
-  const handleCopyWord = async () => {
-    try {
-      await navigator.clipboard?.writeText(activeWord.word);
-      setCopiedWord(true);
-      window.setTimeout(() => setCopiedWord(false), 1600);
-    } catch {}
-  };
-
-  const hasKanjiInWord = activeWord.reading && activeWord.reading !== activeWord.word;
+  const hasKanjiInWord = Boolean(activeWord.reading && activeWord.reading !== activeWord.word);
   const visibleEnSenses = expandEnSenses
     ? activeWord.sensesEn
     : activeWord.sensesEn.slice(0, activeWord.meaningsVi.length > 0 ? 2 : 5);
 
+  const uniqueHeaderPos = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const pos of activeWord.partsOfSpeech) {
+      const clean = pos.trim();
+      if (!clean || seen.has(clean)) continue;
+      seen.add(clean);
+      list.push(clean);
+      if (list.length >= 2) break;
+    }
+    return list;
+  }, [activeWord.partsOfSpeech]);
+
+  const handleToggleStrokeReplay = (e: React.MouseEvent, kanjiChar: string) => {
+    e.stopPropagation();
+    setAnimStateMap((prev) => {
+      const curr = prev[kanjiChar] || { animKey: 0, mode: 'off' as StrokeAnimMode };
+      const nextMode: StrokeAnimMode = curr.mode === 'once' ? 'infinite' : 'once';
+      return {
+        ...prev,
+        [kanjiChar]: {
+          animKey: curr.animKey + 1,
+          mode: nextMode,
+        },
+      };
+    });
+  };
+
   const renderKanjiCard = (doc: KanjiSearchDocument, compact = false) => {
-    const animKey = replayKeys[doc.kanji] || 0;
+    const animState = animStateMap[doc.kanji] || { animKey: 0, mode: 'off' as StrokeAnimMode };
     const hex = (doc.kanji.codePointAt(0) ?? doc.kanji.charCodeAt(0))
       .toString(16)
       .toLowerCase()
       .padStart(5, '0');
     const svgUrl = `https://cdn.jsdelivr.net/gh/kanjivg/kanjivg/kanji/${hex}.svg`;
     const primaryMeaning = (doc.meanings || [])[0] || '';
+    const hasLevel = Boolean(doc.level && doc.level !== 'EXT');
 
-    return (
-      <div
-        key={doc.kanji}
-        className={`rounded-2xl border border-slate-200/90 hover:border-teal-300 bg-white p-3 transition-colors flex flex-col gap-2.5 ${
-          compact ? 'w-[152px] shrink-0' : ''
-        }`}
-      >
-        <div className="flex items-start justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => onInspectKanji(doc)}
-            className="relative w-16 h-16 rounded-xl bg-slate-50 border border-slate-200/80 overflow-hidden flex items-center justify-center shrink-0 cursor-pointer group"
-            title={`Xem chi tiết & luyện viết chữ ${doc.kanji}`}
-          >
-            <KanjiGridOverlay type="tian" />
-            <KanjiSvgView
-              svgUrl={svgUrl}
-              kanji={doc.kanji}
-              className="relative z-10 w-14 h-14 object-contain"
-              loopMode={animKey > 0 ? 'once' : 'off'}
-              animKey={animKey}
-            />
-          </button>
-
-          <div className="min-w-0 flex-1 space-y-0.5">
+    if (compact) {
+      // Mobile horizontal scroll card: large crisp SVG + corner replay icon + unboxed info
+      return (
+        <div
+          key={doc.kanji}
+          className="w-[144px] shrink-0 rounded-2xl border border-slate-200/90 hover:border-teal-300 bg-white p-2.5 flex flex-col items-center gap-2 transition-colors"
+        >
+          <div className="relative w-24 h-24 shrink-0">
             <button
               type="button"
               onClick={() => onInspectKanji(doc)}
-              className="text-left block w-full cursor-pointer group"
+              className="w-full h-full rounded-xl bg-slate-50 border border-slate-200/80 overflow-hidden flex items-center justify-center cursor-pointer relative group"
+              title={`Xem chi tiết & luyện viết chữ ${doc.kanji}`}
+              aria-label={`Xem chi tiết chữ ${doc.kanji}`}
             >
-              <div className="flex items-baseline gap-1.5 flex-wrap">
-                <span className="font-kanji text-xl font-black text-slate-900 group-hover:text-teal-700 leading-none">
-                  {doc.kanji}
-                </span>
-                {doc.level && doc.level !== 'EXT' && (
-                  <span className="text-[10px] font-bold text-teal-800 bg-teal-50 border border-teal-200 px-1.5 py-0.5 rounded tabular-nums">
-                    {doc.level}
-                  </span>
-                )}
-              </div>
-              <div className="text-[11px] font-extrabold text-teal-800 uppercase mt-1 truncate">
-                {doc.hanViet || '—'}
-              </div>
-              <div className="text-[11px] text-slate-500 tabular-nums">
-                {doc.strokeCount > 0 ? `${doc.strokeCount} nét` : ''}
-                {primaryMeaning ? ` · ${primaryMeaning}` : ''}
-              </div>
+              <KanjiGridOverlay type="tian" />
+              <KanjiSvgView
+                svgUrl={svgUrl}
+                kanji={doc.kanji}
+                className="relative z-10 w-[86px] h-[86px] object-contain"
+                loopMode={animState.mode}
+                animKey={animState.animKey}
+              />
+            </button>
+
+            <button
+              type="button"
+              onClick={(e) => handleToggleStrokeReplay(e, doc.kanji)}
+              className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-white border border-slate-200 shadow-xs text-slate-500 hover:text-teal-700 hover:border-teal-300 flex items-center justify-center cursor-pointer z-20 transition-colors"
+              title={
+                animState.mode === 'infinite'
+                  ? 'Đang lặp nét · Bấm để phát 1 lần'
+                  : 'Phát nét viết SVG'
+              }
+              aria-label={`Phát nét viết chữ ${doc.kanji}`}
+            >
+              {animState.mode === 'infinite' ? (
+                <Repeat1 className="w-3.5 h-3.5 text-teal-700" />
+              ) : animState.mode === 'once' ? (
+                <RotateCcw className="w-3.5 h-3.5 text-teal-700" />
+              ) : (
+                <PlayCircle className="w-3.5 h-3.5" />
+              )}
             </button>
           </div>
-        </div>
 
-        <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() =>
-              setReplayKeys((prev) => ({ ...prev, [doc.kanji]: (prev[doc.kanji] || 0) + 1 }))
-            }
-            className="flex-1 min-h-[30px] px-2 py-1 rounded-lg bg-slate-50 hover:bg-teal-50 border border-slate-200 text-[11px] font-semibold text-slate-700 hover:text-teal-800 inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
-            title="Phát hoạt ảnh nét viết"
+            onClick={() => onInspectKanji(doc)}
+            className="w-full text-center cursor-pointer min-w-0 space-y-0.5"
           >
-            <PlayCircle className="w-3.5 h-3.5 shrink-0" />
-            <span>Nét viết</span>
+            <div className="flex items-baseline justify-center gap-1.5">
+              <span className="text-xs font-extrabold text-teal-800 uppercase truncate">
+                {doc.hanViet || doc.kanji}
+              </span>
+              {hasLevel && (
+                <span className="text-[11px] font-semibold text-slate-500 tabular-nums shrink-0">
+                  {doc.level}
+                </span>
+              )}
+            </div>
+            <div className="text-[11px] text-slate-500 truncate tabular-nums">
+              {doc.strokeCount > 0 ? `${doc.strokeCount} nét` : ''}
+              {doc.strokeCount > 0 && primaryMeaning ? ' · ' : ''}
+              {primaryMeaning}
+            </div>
           </button>
 
           <button
             type="button"
             onClick={() => onSaveKanji(doc)}
-            className="min-h-[30px] px-2 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-200 text-[11px] font-bold text-teal-800 inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+            className="w-full min-h-[34px] px-2.5 py-1 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
             title={`Lưu chữ ${doc.kanji} vào thư mục Kanji SRS`}
           >
             <FolderPlus className="w-3.5 h-3.5 shrink-0" />
             <span>Lưu</span>
           </button>
         </div>
+      );
+    }
+
+    // Desktop right-column card: dominant large SVG stroke diagram + corner replay icon
+    return (
+      <div
+        key={doc.kanji}
+        className="py-3.5 first:pt-1 last:pb-1 flex items-center gap-4 group"
+      >
+        <div className="relative w-28 h-28 shrink-0">
+          <button
+            type="button"
+            onClick={() => onInspectKanji(doc)}
+            className="w-full h-full rounded-2xl bg-slate-50 hover:bg-teal-50/40 border border-slate-200/90 hover:border-teal-300 overflow-hidden flex items-center justify-center cursor-pointer relative transition-colors"
+            title={`Xem chi tiết & luyện viết chữ ${doc.kanji}`}
+            aria-label={`Xem nét viết chữ ${doc.kanji}`}
+          >
+            <KanjiGridOverlay type="tian" />
+            <KanjiSvgView
+              svgUrl={svgUrl}
+              kanji={doc.kanji}
+              className="relative z-10 w-[102px] h-[102px] object-contain"
+              loopMode={animState.mode}
+              animKey={animState.animKey}
+            />
+          </button>
+
+          <button
+            type="button"
+            onClick={(e) => handleToggleStrokeReplay(e, doc.kanji)}
+            className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-white border border-slate-200 shadow-xs text-slate-500 hover:text-teal-700 hover:border-teal-300 flex items-center justify-center cursor-pointer z-20 transition-colors"
+            title={
+              animState.mode === 'infinite'
+                ? 'Đang lặp nét · Bấm để phát 1 lần'
+                : 'Phát nét viết SVG'
+            }
+            aria-label={`Phát nét viết chữ ${doc.kanji}`}
+          >
+            {animState.mode === 'infinite' ? (
+              <Repeat1 className="w-3.5 h-3.5 text-teal-700" />
+            ) : animState.mode === 'once' ? (
+              <RotateCcw className="w-3.5 h-3.5 text-teal-700" />
+            ) : (
+              <PlayCircle className="w-3.5 h-3.5" />
+            )}
+          </button>
+        </div>
+
+        <div className="min-w-0 flex-1 flex flex-col justify-between gap-2.5 self-stretch py-0.5">
+          <button
+            type="button"
+            onClick={() => onInspectKanji(doc)}
+            className="text-left block w-full cursor-pointer space-y-1 min-w-0"
+          >
+            <div className="flex items-baseline gap-2 flex-wrap">
+              <span className="font-kanji text-2xl font-black text-slate-900 group-hover:text-teal-700 leading-none transition-colors">
+                {doc.kanji}
+              </span>
+              <span className="text-xs font-extrabold text-teal-800 uppercase tracking-tight">
+                {doc.hanViet || '—'}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500 tabular-nums">
+              {hasLevel && <span className="font-semibold text-slate-700">{doc.level}</span>}
+              {hasLevel && doc.strokeCount > 0 && <span aria-hidden="true">·</span>}
+              {doc.strokeCount > 0 && <span>{doc.strokeCount} nét</span>}
+            </div>
+
+            {primaryMeaning && (
+              <div className="text-xs sm:text-[13px] font-medium text-slate-700 line-clamp-2 leading-snug">
+                {primaryMeaning}
+              </div>
+            )}
+          </button>
+
+          <div>
+            <button
+              type="button"
+              onClick={() => onSaveKanji(doc)}
+              className="min-h-[34px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+              title={`Lưu chữ ${doc.kanji} vào thư mục Kanji SRS`}
+            >
+              <FolderPlus className="w-3.5 h-3.5 shrink-0" />
+              <span>Lưu chữ</span>
+            </button>
+          </div>
+        </div>
       </div>
     );
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.85fr)_minmax(290px,1fr)] gap-4 sm:gap-5 items-start">
-      {/* LEFT PRIMARY COLUMN: Word Hero + Structured Meanings + Clean Examples */}
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.85fr)_minmax(310px,1fr)] gap-4 sm:gap-5 items-start">
+      {/* LEFT PRIMARY COLUMN: Word Hero + Meanings + Examples + Related Words */}
       <div className="space-y-4 min-w-0">
-        {/* Word Hero Card */}
-        <section className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 shadow-xs space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-            <div className="space-y-2 min-w-0">
-              <div className="flex items-baseline flex-wrap gap-x-3 gap-y-1">
+        {/* Word Hero + Meanings */}
+        <section className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 shadow-xs space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3.5">
+            <div className="space-y-1.5 min-w-0 flex-1">
+              {/* Furigana stacked cleanly above clickable Kanji headline */}
+              {hasKanjiInWord && showFurigana && (
+                <div className="text-sm sm:text-base font-semibold text-teal-700 leading-none select-none pl-0.5">
+                  {activeWord.reading}
+                </div>
+              )}
+
+              <div className="flex items-center flex-wrap gap-x-2.5 gap-y-1.5">
                 <h2 className="font-kanji text-4xl sm:text-5xl font-black text-slate-900 tracking-tight leading-tight">
-                  {hasKanjiInWord && showFurigana ? (
-                    <ruby>
-                      {activeWord.word}
-                      <rt className="text-sm sm:text-base font-semibold text-teal-700 tracking-normal select-none">
-                        {activeWord.reading}
-                      </rt>
-                    </ruby>
-                  ) : (
-                    activeWord.word
-                  )}
+                  <InteractiveKanjiText
+                    text={activeWord.word}
+                    stripCloze={false}
+                    contextCharsOverride={activeWord.kanjiChars}
+                    kanjiClassName="hover:text-teal-700 hover:bg-teal-50/80 rounded-lg px-0.5 transition-colors cursor-pointer underline decoration-teal-200/80 decoration-2 underline-offset-4"
+                  />
                 </h2>
 
-                {activeWord.jlpt && (
-                  <span className="text-xs font-extrabold text-teal-800 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-lg tabular-nums">
-                    {activeWord.jlpt}
-                  </span>
-                )}
+                <button
+                  type="button"
+                  onClick={() => speakJapanese(activeWord.reading || activeWord.word)}
+                  className="w-10 h-10 rounded-full hover:bg-teal-50 text-teal-700 hover:text-teal-900 inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600/40"
+                  title="Nghe phát âm tiếng Nhật"
+                  aria-label="Nghe phát âm tiếng Nhật"
+                >
+                  <Volume2 className="w-5 h-5" />
+                </button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm">
+              {/* Clean unboxed reading & metadata line */}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm text-slate-500">
                 {activeWord.hanViet && (
                   <span className="font-extrabold text-teal-800 uppercase tracking-tight">
                     {activeWord.hanViet}
                   </span>
                 )}
                 {hasKanjiInWord && !showFurigana && (
-                  <span className="text-slate-600 font-medium">{activeWord.reading}</span>
+                  <>
+                    {activeWord.hanViet && <span className="text-slate-300" aria-hidden="true">·</span>}
+                    <span className="text-slate-700 font-medium">{activeWord.reading}</span>
+                  </>
                 )}
                 {activeWord.romaji && (
-                  <span className="text-slate-400 font-medium">/{activeWord.romaji}/</span>
+                  <>
+                    {(activeWord.hanViet || (hasKanjiInWord && !showFurigana)) && (
+                      <span className="text-slate-300" aria-hidden="true">·</span>
+                    )}
+                    <span className="text-slate-500 font-medium">/{activeWord.romaji}/</span>
+                  </>
                 )}
-                {activeWord.partsOfSpeech.length > 0 && (
-                  <span className="text-slate-500">
-                    · {activeWord.partsOfSpeech.slice(0, 2).join(', ')}
-                  </span>
+                {activeWord.jlpt && (
+                  <>
+                    {(activeWord.hanViet || activeWord.romaji || (hasKanjiInWord && !showFurigana)) && (
+                      <span className="text-slate-300" aria-hidden="true">·</span>
+                    )}
+                    <span className="font-bold text-slate-700 tabular-nums">{activeWord.jlpt}</span>
+                  </>
+                )}
+                {uniqueHeaderPos.length > 0 && (
+                  <>
+                    <span className="text-slate-300" aria-hidden="true">·</span>
+                    <span>{uniqueHeaderPos.join(', ')}</span>
+                  </>
                 )}
               </div>
             </div>
 
-            {/* Primary Actions */}
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => speakJapanese(activeWord.reading || activeWord.word)}
-                className="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-700 hover:text-teal-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                title="Nghe phát âm tiếng Nhật"
-              >
-                <Volume2 className="w-4 h-4 text-teal-700 shrink-0" />
-                <span>Nghe</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleCopyWord}
-                className="min-h-[40px] px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                title="Sao chép từ"
-              >
-                {copiedWord ? (
-                  <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-                ) : (
-                  <Copy className="w-4 h-4 shrink-0" />
-                )}
-                <span className="hidden sm:inline">{copiedWord ? 'Đã chép' : 'Chép'}</span>
-              </button>
-
+            {/* Single Primary Action */}
+            <div className="shrink-0 sm:pt-1">
               <button
                 type="button"
                 onClick={() => onSaveVocab(activeWord)}
-                className="flex-1 sm:flex-none justify-center min-h-[40px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs"
+                className="w-full sm:w-auto justify-center min-h-[42px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs transition-colors"
               >
                 <BookMarked className="w-4 h-4 shrink-0" />
                 <span>Lưu từ vựng</span>
@@ -244,33 +362,33 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
 
           {/* Mobile horizontal Kanji stroke strip directly below Hero */}
           {constituentKanjiDocs.length > 0 && (
-            <div className="lg:hidden pt-3 border-t border-slate-100 space-y-2">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+            <div className="lg:hidden pt-4 border-t border-slate-100 space-y-2.5">
+              <div className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
                 <PenTool className="w-3.5 h-3.5 text-teal-700" />
                 <span>Kanji trong từ ({constituentKanjiDocs.length})</span>
               </div>
-              <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1 -mx-1 px-1">
+              <div className="flex items-stretch gap-3 overflow-x-auto pb-1 -mx-1 px-1 snap-x">
                 {constituentKanjiDocs.map((doc) => renderKanjiCard(doc, true))}
               </div>
             </div>
           )}
 
-          {/* Meanings Section */}
-          <div className="pt-3 border-t border-slate-100 space-y-3">
+          {/* Meanings Section (clean, zero source labels) */}
+          <div className="pt-4 border-t border-slate-100 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <h3 className="text-xs font-bold text-slate-500 tracking-wide">
                 Nghĩa &amp; cách dùng
               </h3>
               {isLoadingOnline && (
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-teal-700">
                   <Loader2 className="w-3 h-3 animate-spin" />
-                  Đang bổ sung JMdict...
+                  Đang tải thêm...
                 </span>
               )}
             </div>
 
             {activeWord.meaningsVi.length > 0 && (
-              <ol className="space-y-1.5 text-sm sm:text-base text-slate-900">
+              <ol className="space-y-1.5 text-[15px] sm:text-base text-slate-900">
                 {activeWord.meaningsVi.map((m, idx) => (
                   <li key={idx} className="flex items-baseline gap-2.5 leading-relaxed">
                     <span className="text-xs font-extrabold text-teal-700 tabular-nums shrink-0">
@@ -286,42 +404,36 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
               <div
                 className={`space-y-2 ${
                   activeWord.meaningsVi.length > 0
-                    ? 'pt-2.5 border-t border-dashed border-slate-200'
+                    ? 'pt-3 border-t border-slate-100'
                     : ''
                 }`}
               >
-                {activeWord.meaningsVi.length > 0 && (
-                  <div className="text-[11px] font-semibold text-slate-400">
-                    Bổ sung chi tiết từ JMdict (tiếng Anh)
-                  </div>
-                )}
-
                 <ol className="space-y-2">
-                  {visibleEnSenses.map((sense, idx) => (
-                    <li key={idx} className="space-y-0.5 text-sm text-slate-700">
-                      <div className="flex items-baseline gap-2 leading-relaxed">
-                        <span className="text-xs font-bold text-slate-400 tabular-nums shrink-0">
-                          {idx + 1}.
-                        </span>
-                        <div>
-                          {sense.partsOfSpeech.length > 0 && (
-                            <span className="text-[11px] font-semibold text-teal-700 mr-2">
-                              {sense.partsOfSpeech
-                                .slice(0, 2)
-                                .map(translatePosToVi)
-                                .join(' · ')}
-                            </span>
-                          )}
-                          <span className="font-medium text-slate-800">
-                            {sense.glosses.join('; ')}
+                  {visibleEnSenses.map((sense, idx) => {
+                    const dedupedPos = translatePosListToVi(sense.partsOfSpeech, 2);
+                    return (
+                      <li key={idx} className="space-y-0.5 text-sm text-slate-700">
+                        <div className="flex items-baseline gap-2 leading-relaxed">
+                          <span className="text-xs font-bold text-slate-400 tabular-nums shrink-0">
+                            {idx + 1}.
                           </span>
+                          <div className="min-w-0">
+                            {dedupedPos.length > 0 && (
+                              <span className="text-xs font-semibold text-teal-700 mr-2">
+                                {dedupedPos.join(' · ')}
+                              </span>
+                            )}
+                            <span className="font-medium text-slate-800">
+                              {sense.glosses.join('; ')}
+                            </span>
+                          </div>
                         </div>
-                      </div>
-                      {sense.info && (
-                        <div className="pl-5 text-xs text-slate-500">{sense.info}</div>
-                      )}
-                    </li>
-                  ))}
+                        {sense.info && (
+                          <div className="pl-5 text-xs text-slate-500">{sense.info}</div>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ol>
 
                 {activeWord.sensesEn.length > (activeWord.meaningsVi.length > 0 ? 2 : 5) && (
@@ -349,16 +461,14 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
             )}
 
             {activeWord.otherForms && activeWord.otherForms.length > 0 && (
-              <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                <span className="font-semibold">Cách viết khác:</span>
+              <div className="pt-3 border-t border-slate-100 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 text-xs text-slate-500">
+                <span className="font-semibold text-slate-600">Cách viết khác:</span>
                 {activeWord.otherForms.map((alt, i) => (
-                  <span
-                    key={i}
-                    className="font-kanji text-slate-700 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-lg"
-                  >
-                    {alt.word}
+                  <span key={i} className="inline-flex items-baseline gap-1">
+                    {i > 0 && <span className="text-slate-300 mr-1.5" aria-hidden="true">·</span>}
+                    <span className="font-kanji font-semibold text-slate-800">{alt.word}</span>
                     {alt.reading && alt.reading !== alt.word && (
-                      <span className="text-slate-400 ml-1">({alt.reading})</span>
+                      <span className="text-slate-400">({alt.reading})</span>
                     )}
                   </span>
                 ))}
@@ -371,17 +481,17 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
         {activeWord.examples.length > 0 && (
           <section className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 shadow-xs space-y-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <h3 className="text-xs font-bold text-slate-500 tracking-wide">
                 Câu ví dụ ({activeWord.examples.length})
               </h3>
-              <div className="flex items-center gap-2 text-[11px] font-semibold">
+              <div className="inline-flex items-center gap-1 p-0.5 bg-slate-100 rounded-lg text-[11px] font-semibold">
                 <button
                   type="button"
                   onClick={() => setShowFurigana((v) => !v)}
-                  className={`px-2.5 py-1 rounded-lg border cursor-pointer transition-colors ${
+                  className={`px-2.5 py-1 rounded-md cursor-pointer transition-colors ${
                     showFurigana
-                      ? 'bg-teal-50 border-teal-200 text-teal-800'
-                      : 'bg-slate-50 border-slate-200 text-slate-500'
+                      ? 'bg-white text-teal-800 shadow-2xs'
+                      : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
                   Furigana
@@ -389,10 +499,10 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                 <button
                   type="button"
                   onClick={() => setShowRomaji((v) => !v)}
-                  className={`px-2.5 py-1 rounded-lg border cursor-pointer transition-colors ${
+                  className={`px-2.5 py-1 rounded-md cursor-pointer transition-colors ${
                     showRomaji
-                      ? 'bg-teal-50 border-teal-200 text-teal-800'
-                      : 'bg-slate-50 border-slate-200 text-slate-500'
+                      ? 'bg-white text-teal-800 shadow-2xs'
+                      : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
                   Romaji
@@ -405,7 +515,11 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                 <div key={idx} className="py-3 first:pt-1 last:pb-1 flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="font-kanji text-base sm:text-lg text-slate-900 leading-relaxed">
-                      {ex.jp}
+                      <InteractiveKanjiText
+                        text={ex.jp}
+                        stripCloze={false}
+                        kanjiClassName="hover:text-teal-700 hover:bg-teal-50/70 rounded px-0.5 transition-colors cursor-pointer"
+                      />
                     </p>
                     {showFurigana && ex.kana && (
                       <p className="text-xs text-teal-700 leading-snug">{ex.kana}</p>
@@ -425,7 +539,7 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                   <button
                     type="button"
                     onClick={() => speakJapanese(ex.jp)}
-                    className="w-9 h-9 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-500 hover:text-teal-700 flex items-center justify-center shrink-0 cursor-pointer"
+                    className="w-9 h-9 rounded-full hover:bg-teal-50 text-slate-400 hover:text-teal-700 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
                     title="Nghe câu ví dụ"
                     aria-label="Nghe câu ví dụ"
                   >
@@ -436,36 +550,14 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
             </div>
           </section>
         )}
-      </div>
 
-      {/* RIGHT SECONDARY COLUMN (Sticky on Desktop): Constituent Kanji Strokes + Other Matches */}
-      <aside className="space-y-4 lg:sticky lg:top-[76px]">
-        {/* Constituent Kanji Stroke Cards (Desktop) */}
-        {constituentKanjiDocs.length > 0 && (
-          <div className="hidden lg:block bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                <PenTool className="w-3.5 h-3.5 text-teal-700" />
-                <span>Kanji trong từ</span>
-              </h3>
-              <span className="text-[11px] font-semibold text-slate-400 tabular-nums">
-                {constituentKanjiDocs.length} chữ
-              </span>
-            </div>
-
-            <div className="space-y-2.5">
-              {constituentKanjiDocs.map((doc) => renderKanjiCard(doc, false))}
-            </div>
-          </div>
-        )}
-
-        {/* Other Matching Words */}
+        {/* Related Vocabulary moved to the LEFT primary column */}
         {otherWords.length > 0 && (
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs space-y-2.5">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <section className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 shadow-xs space-y-3">
+            <h3 className="text-xs font-bold text-slate-500 tracking-wide">
               Từ vựng liên quan ({otherWords.length})
             </h3>
-            <div className="divide-y divide-slate-100 max-h-[340px] overflow-y-auto overscroll-contain -mx-1 px-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 divide-y divide-slate-100 sm:divide-y-0">
               {otherWords.slice(0, 14).map((w) => {
                 const isSelected = w.id === activeWord.id;
                 const gloss =
@@ -475,27 +567,27 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                     key={w.id}
                     type="button"
                     onClick={() => onSelectWord(w)}
-                    className={`w-full py-2 px-2 rounded-xl text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                    className={`w-full py-2.5 sm:px-2.5 sm:border-b sm:border-slate-100 text-left flex items-baseline justify-between gap-3 transition-colors cursor-pointer sm:rounded-lg ${
                       isSelected ? 'bg-teal-50 text-teal-900' : 'hover:bg-slate-50'
                     }`}
                   >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline gap-1.5">
-                        <span className="font-kanji text-sm font-extrabold text-slate-900 truncate">
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-baseline gap-2 flex-wrap">
+                        <span className="font-kanji text-[15px] font-bold text-slate-900 truncate">
                           {w.word}
                         </span>
                         {w.reading && w.reading !== w.word && (
-                          <span className="text-[11px] text-teal-700 truncate">
+                          <span className="text-xs text-teal-700 truncate">
                             {w.reading}
                           </span>
                         )}
                       </div>
                       {gloss && (
-                        <div className="text-[11px] text-slate-500 truncate">{gloss}</div>
+                        <div className="text-xs text-slate-500 truncate">{gloss}</div>
                       )}
                     </div>
                     {w.jlpt && (
-                      <span className="text-[10px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded shrink-0 tabular-nums">
+                      <span className="text-[11px] font-semibold text-slate-400 shrink-0 tabular-nums">
                         {w.jlpt}
                       </span>
                     )}
@@ -503,16 +595,37 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                 );
               })}
             </div>
+          </section>
+        )}
+      </div>
+
+      {/* RIGHT SECONDARY COLUMN (Sticky on Desktop): Focused solely on large Kanji strokes */}
+      <aside className="hidden lg:block space-y-4 lg:sticky lg:top-[76px]">
+        {constituentKanjiDocs.length > 0 && (
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs space-y-2">
+            <div className="flex items-center justify-between gap-2 pb-1">
+              <h3 className="text-xs font-bold text-slate-500 tracking-wide inline-flex items-center gap-1.5">
+                <PenTool className="w-3.5 h-3.5 text-teal-700" />
+                <span>Kanji trong từ</span>
+              </h3>
+              <span className="text-xs font-medium text-slate-400 tabular-nums">
+                {constituentKanjiDocs.length} chữ
+              </span>
+            </div>
+
+            <div className="divide-y divide-slate-100">
+              {constituentKanjiDocs.map((doc) => renderKanjiCard(doc, false))}
+            </div>
           </div>
         )}
 
         {/* Related Kanji Fallback when word has no Kanji (e.g., kana-only) */}
         {constituentKanjiDocs.length === 0 && relatedKanji.length > 0 && (
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs space-y-2.5">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs space-y-2">
+            <h3 className="text-xs font-bold text-slate-500 tracking-wide pb-1">
               Kanji gợi ý
             </h3>
-            <div className="space-y-2.5">
+            <div className="divide-y divide-slate-100">
               {relatedKanji.slice(0, 3).map((doc) => renderKanjiCard(doc, false))}
             </div>
           </div>
