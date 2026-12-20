@@ -28,6 +28,7 @@ import {
   AutocompleteItem,
   SearchAutocompleteDropdown,
 } from './SearchAutocompleteDropdown';
+import { SearchHistoryDropdown } from './SearchHistoryDropdown';
 import {
   DictionaryWordEntry,
   LocalDictionaryCorpus,
@@ -38,6 +39,11 @@ import {
   searchLocalWords,
 } from '../services/dictionaryService';
 import { KanjiSearchDocument } from '../services/kanjiReverseSearchService';
+import {
+  SearchHistoryItem,
+  getSearchHistoryUrl,
+  useSearchHistory,
+} from '../services/searchHistoryService';
 
 interface HeaderProps {
   onOpenMobileMenu?: () => void;
@@ -80,6 +86,12 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
   const [isLoadingOnlineSuggest, setIsLoadingOnlineSuggest] = useState<boolean>(false);
   const [activeSuggestIdx, setActiveSuggestIdx] = useState<number>(-1);
   const corpusRequestedRef = useRef<boolean>(false);
+  const {
+    items: searchHistory,
+    recordItem: recordSearchHistory,
+    removeItem: removeSearchHistory,
+    clearAll: clearSearchHistory,
+  } = useSearchHistory();
 
   const [isAvatarMenuOpen, setIsAvatarMenuOpen] = useState(false);
   const [avatarMenuTab, setAvatarMenuTab] = useState<'account' | 'notifications'>('account');
@@ -120,6 +132,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
   useEffect(() => {
     if (isMobileSearchOpen) {
       ensureCorpusLoaded();
+      setIsSearchFocused(true);
       mobileSearchInputRef.current?.focus();
     }
   }, [isMobileSearchOpen]);
@@ -176,8 +189,18 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
     setActiveSuggestIdx(-1);
   }, [headerSearchQuery]);
 
-  const showDesktopDropdown = isSearchFocused && headerSearchQuery.trim().length > 0;
-  const showMobileDropdown = isMobileSearchOpen && headerSearchQuery.trim().length > 0;
+  const visibleHeaderHistory = React.useMemo(
+    () => searchHistory.slice(0, 8),
+    [searchHistory]
+  );
+
+  const hasQueryText = headerSearchQuery.trim().length > 0;
+  const showDesktopDropdown = isSearchFocused && hasQueryText;
+  const showDesktopHistory =
+    isSearchFocused && !hasQueryText && visibleHeaderHistory.length > 0;
+  const showMobileDropdown = isMobileSearchOpen && hasQueryText;
+  const showMobileHistory =
+    isMobileSearchOpen && !hasQueryText && visibleHeaderHistory.length > 0;
 
   // Close search autocomplete on outside click
   useEffect(() => {
@@ -196,26 +219,62 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
     return () => document.removeEventListener('mousedown', onPointerDown);
   }, [isSearchFocused]);
 
+  const handleSelectHistoryItem = (item: SearchHistoryItem) => {
+    setIsSearchFocused(false);
+    setIsMobileSearchOpen(false);
+    setActiveSuggestIdx(-1);
+    setHeaderSearchQuery(item.label);
+    recordSearchHistory(item);
+    navigate(getSearchHistoryUrl(item));
+  };
+
   const handleSelectSuggestion = (item: AutocompleteItem) => {
     setIsSearchFocused(false);
     setIsMobileSearchOpen(false);
     setActiveSuggestIdx(-1);
     if (item.kind === 'word') {
-      const pick = `${item.entry.word}|${item.entry.reading}`;
-      setHeaderSearchQuery(item.entry.word);
+      const e = item.entry;
+      const pick = `${e.word}|${e.reading}`;
+      const subtext = [
+        e.hanViet,
+        e.meaningsVi[0] || e.sensesEn[0]?.glosses.slice(0, 2).join(', ') || '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      recordSearchHistory({
+        type: 'word',
+        label: e.word,
+        reading: e.reading,
+        subtext,
+        pick,
+      });
+      setHeaderSearchQuery(e.word);
       navigate(
-        `/search?q=${encodeURIComponent(item.entry.word)}&mode=vocab&pick=${encodeURIComponent(pick)}`
+        `/search?q=${encodeURIComponent(e.word)}&mode=vocab&pick=${encodeURIComponent(pick)}`
       );
     } else {
-      setHeaderSearchQuery(item.doc.kanji);
-      navigate(`/search?q=${encodeURIComponent(item.doc.kanji)}&mode=kanji`);
+      const d = item.doc;
+      const subtext = [d.hanViet, (d.meanings || []).slice(0, 2).join(', ')]
+        .filter(Boolean)
+        .join(' · ');
+      recordSearchHistory({
+        type: 'kanji',
+        label: d.kanji,
+        subtext,
+      });
+      setHeaderSearchQuery(d.kanji);
+      navigate(`/search?q=${encodeURIComponent(d.kanji)}&mode=kanji`);
     }
   };
 
   const handleHeaderSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (activeSuggestIdx >= 0 && autocompleteItems[activeSuggestIdx]) {
+    if (hasQueryText && activeSuggestIdx >= 0 && autocompleteItems[activeSuggestIdx]) {
       handleSelectSuggestion(autocompleteItems[activeSuggestIdx]);
+      return;
+    }
+    if (!hasQueryText && activeSuggestIdx >= 0 && visibleHeaderHistory[activeSuggestIdx]) {
+      handleSelectHistoryItem(visibleHeaderHistory[activeSuggestIdx]);
       return;
     }
     const trimmed = headerSearchQuery.trim();
@@ -223,6 +282,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
     setIsMobileSearchOpen(false);
     setActiveSuggestIdx(-1);
     if (trimmed) {
+      recordSearchHistory({ type: 'query', label: trimmed });
       navigate(`/search?q=${encodeURIComponent(trimmed)}`);
     } else {
       navigate('/search');
@@ -236,13 +296,16 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
       setActiveSuggestIdx(-1);
       return;
     }
-    if (autocompleteItems.length === 0) return;
+    const activeCount = hasQueryText
+      ? autocompleteItems.length
+      : visibleHeaderHistory.length;
+    if (activeCount === 0) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActiveSuggestIdx((prev) => (prev + 1) % autocompleteItems.length);
+      setActiveSuggestIdx((prev) => (prev + 1) % activeCount);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setActiveSuggestIdx((prev) => (prev <= 0 ? autocompleteItems.length - 1 : prev - 1));
+      setActiveSuggestIdx((prev) => (prev <= 0 ? activeCount - 1 : prev - 1));
     }
   };
 
@@ -380,6 +443,24 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                 </button>
               </div>
 
+              {showDesktopHistory && (
+                <SearchHistoryDropdown
+                  items={searchHistory}
+                  selectedIndex={activeSuggestIdx}
+                  onSelect={handleSelectHistoryItem}
+                  onHoverIndex={setActiveSuggestIdx}
+                  onRemove={(id) => {
+                    removeSearchHistory(id);
+                    setActiveSuggestIdx(-1);
+                  }}
+                  onClearAll={() => {
+                    clearSearchHistory();
+                    setActiveSuggestIdx(-1);
+                  }}
+                  className="absolute left-0 right-0 top-full mt-1.5"
+                />
+              )}
+
               {showDesktopDropdown && (
                 <SearchAutocompleteDropdown
                   query={headerSearchQuery}
@@ -391,7 +472,10 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                   onSubmitRaw={() => {
                     const trimmed = headerSearchQuery.trim();
                     setIsSearchFocused(false);
-                    if (trimmed) navigate(`/search?q=${encodeURIComponent(trimmed)}`);
+                    if (trimmed) {
+                      recordSearchHistory({ type: 'query', label: trimmed });
+                      navigate(`/search?q=${encodeURIComponent(trimmed)}`);
+                    }
                   }}
                   className="absolute left-0 right-0 top-full mt-1.5"
                 />
@@ -823,6 +907,24 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
               </button>
             </form>
 
+            {showMobileHistory && (
+              <SearchHistoryDropdown
+                items={searchHistory}
+                selectedIndex={activeSuggestIdx}
+                onSelect={handleSelectHistoryItem}
+                onHoverIndex={setActiveSuggestIdx}
+                onRemove={(id) => {
+                  removeSearchHistory(id);
+                  setActiveSuggestIdx(-1);
+                }}
+                onClearAll={() => {
+                  clearSearchHistory();
+                  setActiveSuggestIdx(-1);
+                }}
+                className="absolute left-3 right-3 top-full mt-1"
+              />
+            )}
+
             {showMobileDropdown && (
               <SearchAutocompleteDropdown
                 query={headerSearchQuery}
@@ -834,7 +936,10 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                 onSubmitRaw={() => {
                   const trimmed = headerSearchQuery.trim();
                   setIsMobileSearchOpen(false);
-                  if (trimmed) navigate(`/search?q=${encodeURIComponent(trimmed)}`);
+                  if (trimmed) {
+                    recordSearchHistory({ type: 'query', label: trimmed });
+                    navigate(`/search?q=${encodeURIComponent(trimmed)}`);
+                  }
                 }}
                 className="absolute left-3 right-3 top-full mt-1"
               />
@@ -862,7 +967,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
         onSelectKanji={(kanji) => {
           setHeaderSearchQuery(kanji);
           setIsMobileSearchOpen(false);
-          navigate(`/search?q=${encodeURIComponent(kanji)}`);
+          recordSearchHistory({ type: 'kanji', label: kanji });
+          navigate(`/search?q=${encodeURIComponent(kanji)}&mode=kanji`);
         }}
       />
     </>

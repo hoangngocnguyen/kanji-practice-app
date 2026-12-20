@@ -1,0 +1,187 @@
+import React, { useEffect, useState } from 'react';
+import { BookMarked, Clock, PenTool, Search, Trash2, X } from 'lucide-react';
+import { SearchHistoryItem } from '../services/searchHistoryService';
+
+interface SearchHistoryDropdownProps {
+  items: SearchHistoryItem[];
+  selectedIndex: number;
+  maxItems?: number;
+  onSelect: (item: SearchHistoryItem) => void;
+  onHoverIndex: (index: number) => void;
+  onRemove: (id: string) => void;
+  onClearAll: () => void;
+  className?: string;
+}
+
+function renderTypeIcon(type: SearchHistoryItem['type']) {
+  if (type === 'word') {
+    return <BookMarked className="w-3.5 h-3.5 text-teal-700 shrink-0" />;
+  }
+  if (type === 'kanji') {
+    return <PenTool className="w-3.5 h-3.5 text-teal-700 shrink-0" />;
+  }
+  return <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />;
+}
+
+export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
+  items,
+  selectedIndex,
+  maxItems = 8,
+  onSelect,
+  onHoverIndex,
+  onRemove,
+  onClearAll,
+  className = '',
+}) => {
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  useEffect(() => {
+    if (!confirmClear) return;
+    const timer = window.setTimeout(() => setConfirmClear(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [confirmClear]);
+
+  const visibleItems = items.slice(0, maxItems);
+  if (visibleItems.length === 0) return null;
+
+  return (
+    <div
+      role="listbox"
+      aria-label="Tra cứu gần đây"
+      className={`bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-100 ${className}`}
+    >
+      {/* Header Row */}
+      <div className="px-3.5 py-2 border-b border-slate-100 flex items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
+          <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <span>Tra cứu gần đây</span>
+          <span className="text-slate-400 font-medium tabular-nums">
+            ({items.length})
+          </span>
+        </span>
+
+        {confirmClear ? (
+          <div className="flex items-center gap-2 text-[11px] shrink-0">
+            <button
+              type="button"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setConfirmClear(false);
+                onClearAll();
+              }}
+              className="font-bold text-rose-600 hover:text-rose-800 cursor-pointer whitespace-nowrap"
+            >
+              Xác nhận xóa
+            </button>
+            <span className="text-slate-300" aria-hidden="true">·</span>
+            <button
+              type="button"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setConfirmClear(false);
+              }}
+              className="font-medium text-slate-500 hover:text-slate-700 cursor-pointer whitespace-nowrap"
+            >
+              Hủy
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setConfirmClear(true);
+            }}
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-rose-600 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+          >
+            <Trash2 className="w-3 h-3 shrink-0" />
+            <span>Xóa tất cả</span>
+          </button>
+        )}
+      </div>
+
+      {/* History Rows */}
+      <div className="max-h-[min(60dvh,360px)] overflow-y-auto overscroll-contain py-1">
+        {visibleItems.map((item, idx) => {
+          const isSelected = idx === selectedIndex;
+          const showReading =
+            item.type === 'word' && item.reading && item.reading !== item.label;
+
+          return (
+            <div
+              key={item.id}
+              role="option"
+              aria-selected={isSelected}
+              onMouseEnter={() => onHoverIndex(idx)}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                onSelect(item);
+              }}
+              className={`min-h-[42px] px-3.5 py-2 flex items-center justify-between gap-2.5 cursor-pointer transition-colors ${
+                isSelected ? 'bg-teal-50' : 'hover:bg-slate-50'
+              }`}
+            >
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                {renderTypeIcon(item.type)}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline gap-2 min-w-0">
+                    <span
+                      className={`text-sm font-bold text-slate-900 truncate ${
+                        item.type !== 'query' ? 'font-kanji' : ''
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+                    {showReading && (
+                      <span className="text-xs text-teal-700 truncate shrink-0">
+                        {item.reading}
+                      </span>
+                    )}
+                  </div>
+                  {item.subtext && (
+                    <div className="text-[11px] text-slate-500 truncate">
+                      {item.subtext}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onRemove(item.id);
+                }}
+                aria-label={`Xóa "${item.label}" khỏi lịch sử`}
+                title="Xóa khỏi lịch sử"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 shrink-0 cursor-pointer transition-colors"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Keyboard hint bar (desktop) */}
+      <div className="hidden sm:flex items-center gap-3 px-3.5 py-1.5 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500">
+        <span>
+          <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">↑↓</kbd>{' '}
+          Chọn
+        </span>
+        <span>
+          <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">Enter</kbd>{' '}
+          Mở lại
+        </span>
+        <span>
+          <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">Esc</kbd>{' '}
+          Đóng
+        </span>
+      </div>
+    </div>
+  );
+};

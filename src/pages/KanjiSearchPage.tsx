@@ -22,6 +22,8 @@ import {
   ArrowRight,
   PenLine,
   BookMarked,
+  Clock,
+  Trash2,
 } from 'lucide-react';
 import { KanjiDetail } from '../types/kanji';
 import { useKanji } from '../context/KanjiContext';
@@ -35,8 +37,14 @@ import {
   AutocompleteItem,
   SearchAutocompleteDropdown,
 } from '../components/SearchAutocompleteDropdown';
+import { SearchHistoryDropdown } from '../components/SearchHistoryDropdown';
 import { DictionaryWordDetailView } from '../components/DictionaryWordDetailView';
 import { QuickSaveVocabModal } from '../components/vocab/QuickSaveVocabModal';
+import {
+  SearchHistoryItem,
+  getSearchHistoryUrl,
+  useSearchHistory,
+} from '../services/searchHistoryService';
 import {
   StaticSentencePair,
   loadKanjiSentencesStatic,
@@ -238,6 +246,22 @@ export const KanjiSearchPage: React.FC = () => {
 
   // Quick Save Vocab Modal state
   const [vocabModalEntry, setVocabModalEntry] = useState<DictionaryWordEntry | null>(null);
+
+  // Client-side search history state (max 50 items in localStorage)
+  const {
+    items: searchHistory,
+    recordItem: recordSearchHistory,
+    removeItem: removeSearchHistory,
+    clearAll: clearSearchHistory,
+  } = useSearchHistory();
+  const [showAllHistory, setShowAllHistory] = useState<boolean>(false);
+  const [confirmClearHistory, setConfirmClearHistory] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!confirmClearHistory) return;
+    const timer = window.setTimeout(() => setConfirmClearHistory(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [confirmClearHistory]);
 
   usePageLoadingIndicator('kanji-search', isLoadingIndex);
 
@@ -482,16 +506,59 @@ export const KanjiSearchPage: React.FC = () => {
     ];
   }, [queryInput, dictCorpus, autoOnlineWords]);
 
+  const visibleDropdownHistory = useMemo(
+    () => searchHistory.slice(0, 8),
+    [searchHistory]
+  );
+
+  const hasOmniboxText = queryInput.trim().length > 0;
+  const showOmniboxHistory =
+    isInputFocused && !hasOmniboxText && visibleDropdownHistory.length > 0;
+
+  const handleSelectHistoryItem = useCallback(
+    (item: SearchHistoryItem) => {
+      setIsInputFocused(false);
+      setActiveSuggestIdx(-1);
+      setQueryInput(item.label);
+      recordSearchHistory(item);
+      navigate(getSearchHistoryUrl(item));
+    },
+    [recordSearchHistory, navigate]
+  );
+
   const handleSelectAutocomplete = useCallback(
     (item: AutocompleteItem) => {
       if (item.kind === 'word') {
-        const pick = `${item.entry.word}|${item.entry.reading}`;
-        commitQueryToUrl(item.entry.word, 'vocab', pick);
+        const e = item.entry;
+        const pick = `${e.word}|${e.reading}`;
+        const subtext = [
+          e.hanViet,
+          e.meaningsVi[0] || e.sensesEn[0]?.glosses.slice(0, 2).join(', ') || '',
+        ]
+          .filter(Boolean)
+          .join(' · ');
+        recordSearchHistory({
+          type: 'word',
+          label: e.word,
+          reading: e.reading,
+          subtext,
+          pick,
+        });
+        commitQueryToUrl(e.word, 'vocab', pick);
       } else {
-        commitQueryToUrl(item.doc.kanji, 'kanji');
+        const d = item.doc;
+        const subtext = [d.hanViet, (d.meanings || []).slice(0, 2).join(', ')]
+          .filter(Boolean)
+          .join(' · ');
+        recordSearchHistory({
+          type: 'kanji',
+          label: d.kanji,
+          subtext,
+        });
+        commitQueryToUrl(d.kanji, 'kanji');
       }
     },
-    [commitQueryToUrl]
+    [commitQueryToUrl, recordSearchHistory]
   );
 
   const handleSwitchScopeTab = useCallback(
@@ -510,6 +577,19 @@ export const KanjiSearchPage: React.FC = () => {
   const handleSelectWordEntry = useCallback(
     (entry: DictionaryWordEntry) => {
       const pick = `${entry.word}|${entry.reading}`;
+      const subtext = [
+        entry.hanViet,
+        entry.meaningsVi[0] || entry.sensesEn[0]?.glosses.slice(0, 2).join(', ') || '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      recordSearchHistory({
+        type: 'word',
+        label: entry.word,
+        reading: entry.reading,
+        subtext,
+        pick,
+      });
       setSelectedWordKey(pick);
       if (urlQuery.trim()) {
         setSearchParams(
@@ -519,11 +599,19 @@ export const KanjiSearchPage: React.FC = () => {
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [urlQuery, setSearchParams]
+    [urlQuery, setSearchParams, recordSearchHistory]
   );
 
   const handleOpenPractice = useCallback(
     (doc: KanjiSearchDocument) => {
+      const subtext = [doc.hanViet, (doc.meanings || []).slice(0, 2).join(', ')]
+        .filter(Boolean)
+        .join(' · ');
+      recordSearchHistory({
+        type: 'kanji',
+        label: doc.kanji,
+        subtext,
+      });
       const contextList = visibleResults.slice(0, 60).map((r) => r.doc.kanji);
       const prefilledMap: Record<string, KanjiDetail> = {};
       visibleResults.slice(0, 60).forEach((r) => {
@@ -535,7 +623,7 @@ export const KanjiSearchPage: React.FC = () => {
       }
       openKanjiPracticeModal(doc.kanji, contextList, prefilledMap);
     },
-    [visibleResults, openKanjiPracticeModal]
+    [visibleResults, openKanjiPracticeModal, recordSearchHistory]
   );
 
   const handleCopyKanjiChar = useCallback(
@@ -673,9 +761,17 @@ export const KanjiSearchPage: React.FC = () => {
           ref={searchFormRef}
           onSubmit={(e) => {
             e.preventDefault();
-            if (activeSuggestIdx >= 0 && autocompleteItems[activeSuggestIdx]) {
+            if (hasOmniboxText && activeSuggestIdx >= 0 && autocompleteItems[activeSuggestIdx]) {
               handleSelectAutocomplete(autocompleteItems[activeSuggestIdx]);
               return;
+            }
+            if (!hasOmniboxText && activeSuggestIdx >= 0 && visibleDropdownHistory[activeSuggestIdx]) {
+              handleSelectHistoryItem(visibleDropdownHistory[activeSuggestIdx]);
+              return;
+            }
+            const trimmed = queryInput.trim();
+            if (trimmed) {
+              recordSearchHistory({ type: 'query', label: trimmed });
             }
             commitQueryToUrl(queryInput, scopeTab === 'all' ? undefined : scopeTab);
           }}
@@ -698,13 +794,16 @@ export const KanjiSearchPage: React.FC = () => {
                   setActiveSuggestIdx(-1);
                   return;
                 }
-                if (autocompleteItems.length === 0) return;
+                const activeCount = hasOmniboxText
+                  ? autocompleteItems.length
+                  : visibleDropdownHistory.length;
+                if (activeCount === 0) return;
                 if (e.key === 'ArrowDown') {
                   e.preventDefault();
-                  setActiveSuggestIdx((prev) => (prev + 1) % autocompleteItems.length);
+                  setActiveSuggestIdx((prev) => (prev + 1) % activeCount);
                 } else if (e.key === 'ArrowUp') {
                   e.preventDefault();
-                  setActiveSuggestIdx((prev) => (prev <= 0 ? autocompleteItems.length - 1 : prev - 1));
+                  setActiveSuggestIdx((prev) => (prev <= 0 ? activeCount - 1 : prev - 1));
                 }
               }}
               placeholder="Nhập từ tiếng Nhật, romaji (sensei), Hán-Việt hoặc nghĩa tiếng Việt..."
@@ -743,7 +842,25 @@ export const KanjiSearchPage: React.FC = () => {
             <Search className="w-4 h-4" />
           </button>
 
-          {isInputFocused && queryInput.trim().length > 0 && (
+          {showOmniboxHistory && (
+            <SearchHistoryDropdown
+              items={searchHistory}
+              selectedIndex={activeSuggestIdx}
+              onSelect={handleSelectHistoryItem}
+              onHoverIndex={setActiveSuggestIdx}
+              onRemove={(id) => {
+                removeSearchHistory(id);
+                setActiveSuggestIdx(-1);
+              }}
+              onClearAll={() => {
+                clearSearchHistory();
+                setActiveSuggestIdx(-1);
+              }}
+              className="absolute left-0 right-0 top-full mt-1.5"
+            />
+          )}
+
+          {isInputFocused && hasOmniboxText && (
             <SearchAutocompleteDropdown
               query={queryInput}
               items={autocompleteItems}
@@ -751,7 +868,13 @@ export const KanjiSearchPage: React.FC = () => {
               isLoadingOnline={isLoadingAutoOnline}
               onSelect={handleSelectAutocomplete}
               onHoverIndex={setActiveSuggestIdx}
-              onSubmitRaw={() => commitQueryToUrl(queryInput)}
+              onSubmitRaw={() => {
+                const trimmed = queryInput.trim();
+                if (trimmed) {
+                  recordSearchHistory({ type: 'query', label: trimmed });
+                }
+                commitQueryToUrl(queryInput);
+              }}
               className="absolute left-0 right-0 top-full mt-1.5"
             />
           )}
@@ -760,7 +883,10 @@ export const KanjiSearchPage: React.FC = () => {
         <HandwritingSearchModal
           isOpen={isHandwritingOpen}
           onClose={() => setIsHandwritingOpen(false)}
-          onSelectKanji={(kanji) => commitQueryToUrl(kanji, 'kanji')}
+          onSelectKanji={(kanji) => {
+            recordSearchHistory({ type: 'kanji', label: kanji });
+            commitQueryToUrl(kanji, 'kanji');
+          }}
         />
 
         {/* Scope Tabs (when a query is active) */}
@@ -958,41 +1084,173 @@ export const KanjiSearchPage: React.FC = () => {
           </button>
         </div>
       ) : !urlQuery.trim() ? (
-        /* Zero-State Suggestions */
-        <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 sm:p-8 space-y-5">
-          <div className="max-w-xl space-y-1.5">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900">
-              Tra từ vựng đầy đủ &amp; chữ Kanji trong một thanh tìm kiếm
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-              Gõ trực tiếp từ tiếng Nhật (<span className="font-kanji font-semibold text-slate-700">先生</span>,{' '}
-              <span className="font-kanji font-semibold text-slate-700">食べる</span>,{' '}
-              <span className="font-kanji font-semibold text-slate-700">ありがとう</span>), romaji (
-              <span className="font-semibold text-slate-700">sensei</span>), Hán-Việt hoặc nghĩa tiếng Việt.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-            {SUGGESTED_QUERIES.map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                onClick={() => commitQueryToUrl(item.label, item.mode)}
-                className="text-left p-3 sm:p-3.5 rounded-xl bg-slate-50/80 hover:bg-teal-50/70 border border-slate-200/80 hover:border-teal-300 transition-all cursor-pointer group"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-kanji text-sm font-bold text-slate-800 group-hover:text-teal-800 truncate">
-                    “{item.label}”
+        /* Zero-State: Recent Search History + Suggested Queries */
+        <div className="space-y-4">
+          {searchHistory.length > 0 && (
+            <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-6 space-y-3">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                <h2 className="text-sm sm:text-base font-bold text-slate-900 inline-flex items-center gap-2 min-w-0">
+                  <Clock className="w-4 h-4 text-slate-400 shrink-0" />
+                  <span className="truncate">Tra cứu gần đây</span>
+                  <span className="text-xs font-medium text-slate-400 tabular-nums shrink-0">
+                    ({searchHistory.length})
                   </span>
-                  <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-teal-700 shrink-0" />
+                </h2>
+
+                {confirmClearHistory ? (
+                  <div className="flex items-center gap-2 text-xs shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearSearchHistory();
+                        setConfirmClearHistory(false);
+                        setShowAllHistory(false);
+                      }}
+                      className="font-bold text-rose-600 hover:text-rose-800 cursor-pointer whitespace-nowrap"
+                    >
+                      Xác nhận xóa
+                    </button>
+                    <span className="text-slate-300" aria-hidden="true">·</span>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmClearHistory(false)}
+                      className="font-medium text-slate-500 hover:text-slate-700 cursor-pointer whitespace-nowrap"
+                    >
+                      Hủy
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClearHistory(true)}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-rose-600 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>Xóa tất cả</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="divide-y divide-slate-100 sm:divide-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-1.5">
+                {(showAllHistory ? searchHistory : searchHistory.slice(0, 12)).map((item) => {
+                  const showReading =
+                    item.type === 'word' && item.reading && item.reading !== item.label;
+                  return (
+                    <div
+                      key={item.id}
+                      onClick={() => handleSelectHistoryItem(item)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          handleSelectHistoryItem(item);
+                        }
+                      }}
+                      className="min-h-[44px] px-2.5 py-2 sm:rounded-xl hover:bg-slate-50 flex items-center justify-between gap-2 cursor-pointer transition-colors group"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        {item.type === 'word' ? (
+                          <BookMarked className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                        ) : item.type === 'kanji' ? (
+                          <PenTool className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                        ) : (
+                          <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-baseline gap-1.5 min-w-0">
+                            <span
+                              className={`text-sm font-bold text-slate-900 group-hover:text-teal-800 truncate ${
+                                item.type !== 'query' ? 'font-kanji' : ''
+                              }`}
+                            >
+                              {item.label}
+                            </span>
+                            {showReading && (
+                              <span className="text-xs text-teal-700 truncate shrink-0">
+                                {item.reading}
+                              </span>
+                            )}
+                          </div>
+                          {item.subtext && (
+                            <div className="text-[11px] text-slate-500 truncate">
+                              {item.subtext}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeSearchHistory(item.id);
+                        }}
+                        aria-label={`Xóa "${item.label}" khỏi lịch sử`}
+                        title="Xóa khỏi lịch sử"
+                        className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 shrink-0 cursor-pointer transition-colors"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {searchHistory.length > 12 && (
+                <div className="pt-1 text-center">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllHistory((v) => !v)}
+                    className="text-xs font-bold text-teal-700 hover:text-teal-900 cursor-pointer tabular-nums"
+                  >
+                    {showAllHistory
+                      ? 'Thu gọn danh sách'
+                      : `Xem tất cả ${searchHistory.length} mục`}
+                  </button>
                 </div>
-                <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">
-                  {item.hint}
-                </div>
-              </button>
-            ))}
-          </div>
-        </section>
+              )}
+            </section>
+          )}
+
+          <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 sm:p-8 space-y-5">
+            <div className="max-w-xl space-y-1.5">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900">
+                Tra từ vựng đầy đủ &amp; chữ Kanji trong một thanh tìm kiếm
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                Gõ trực tiếp từ tiếng Nhật (<span className="font-kanji font-semibold text-slate-700">先生</span>,{' '}
+                <span className="font-kanji font-semibold text-slate-700">食べる</span>,{' '}
+                <span className="font-kanji font-semibold text-slate-700">ありがとう</span>), romaji (
+                <span className="font-semibold text-slate-700">sensei</span>), Hán-Việt hoặc nghĩa tiếng Việt.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+              {SUGGESTED_QUERIES.map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => {
+                    recordSearchHistory({ type: 'query', label: item.label });
+                    commitQueryToUrl(item.label, item.mode);
+                  }}
+                  className="text-left p-3 sm:p-3.5 rounded-xl bg-slate-50/80 hover:bg-teal-50/70 border border-slate-200/80 hover:border-teal-300 transition-all cursor-pointer group"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-kanji text-sm font-bold text-slate-800 group-hover:text-teal-800 truncate">
+                      “{item.label}”
+                    </span>
+                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-teal-700 shrink-0" />
+                  </div>
+                  <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">
+                    {item.hint}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+        </div>
       ) : effectiveView === 'vocab' ? (
         /* Vocabulary 2-Column Detail View */
         activeWord && dictCorpus ? (
