@@ -24,6 +24,20 @@ import { FollowListModal } from './auth/FollowListModal';
 import { HeaderStreakControl } from './HeaderStreakControl';
 import { HandwritingSearchModal } from './HandwritingSearchModal';
 import { NotificationListView } from './NotificationListView';
+import {
+  AutocompleteItem,
+  SearchAutocompleteDropdown,
+} from './SearchAutocompleteDropdown';
+import {
+  DictionaryWordEntry,
+  LocalDictionaryCorpus,
+  buildQuickKanjiSuggestions,
+  fetchOnlineDictionaryWords,
+  loadLocalDictionaryCorpus,
+  mergeLocalAndOnlineWords,
+  searchLocalWords,
+} from '../services/dictionaryService';
+import { KanjiSearchDocument } from '../services/kanjiReverseSearchService';
 
 interface HeaderProps {
   onOpenMobileMenu?: () => void;
@@ -56,6 +70,16 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
   );
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState<boolean>(false);
   const mobileSearchInputRef = useRef<HTMLInputElement | null>(null);
+  const desktopSearchRef = useRef<HTMLFormElement | null>(null);
+  const mobileSearchBoxRef = useRef<HTMLDivElement | null>(null);
+
+  // Lazy unified dictionary autocomplete state
+  const [dictCorpus, setDictCorpus] = useState<LocalDictionaryCorpus | null>(null);
+  const [isSearchFocused, setIsSearchFocused] = useState<boolean>(false);
+  const [onlineSuggestions, setOnlineSuggestions] = useState<DictionaryWordEntry[]>([]);
+  const [isLoadingOnlineSuggest, setIsLoadingOnlineSuggest] = useState<boolean>(false);
+  const [activeSuggestIdx, setActiveSuggestIdx] = useState<number>(-1);
+  const corpusRequestedRef = useRef<boolean>(false);
 
   const [isAvatarMenuOpen, setIsAvatarMenuOpen] = useState(false);
   const [avatarMenuTab, setAvatarMenuTab] = useState<'account' | 'notifications'>('account');
@@ -66,6 +90,16 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
   const menuContainerRef = useRef<HTMLDivElement | null>(null);
   const bellContainerRef = useRef<HTMLDivElement | null>(null);
 
+  const ensureCorpusLoaded = () => {
+    if (corpusRequestedRef.current) return;
+    corpusRequestedRef.current = true;
+    loadLocalDictionaryCorpus()
+      .then((c) => setDictCorpus(c))
+      .catch(() => {
+        corpusRequestedRef.current = false;
+      });
+  };
+
   useEffect(() => {
     setAvatarLoadError(false);
   }, [avatarUrl]);
@@ -75,6 +109,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
     setIsAvatarMenuOpen(false);
     setIsBellPopoverOpen(false);
     setIsMobileSearchOpen(false);
+    setIsSearchFocused(false);
+    setActiveSuggestIdx(-1);
     if (location.pathname === '/search') {
       setHeaderSearchQuery(searchParams.get('q') || '');
     }
@@ -83,18 +119,130 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
   // Focus mobile search input when expanded
   useEffect(() => {
     if (isMobileSearchOpen) {
+      ensureCorpusLoaded();
       mobileSearchInputRef.current?.focus();
     }
   }, [isMobileSearchOpen]);
 
+  // Debounced Jisho enrichment for header autocomplete
+  useEffect(() => {
+    const trimmed = headerSearchQuery.trim();
+    if ((!isSearchFocused && !isMobileSearchOpen) || trimmed.length < 2 || !dictCorpus) {
+      setOnlineSuggestions([]);
+      setIsLoadingOnlineSuggest(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setIsLoadingOnlineSuggest(true);
+    const timer = window.setTimeout(() => {
+      fetchOnlineDictionaryWords(trimmed, controller.signal)
+        .then((items) => {
+          if (controller.signal.aborted) return;
+          const local = searchLocalWords(dictCorpus, trimmed, 6);
+          const merged = mergeLocalAndOnlineWords(local, items, dictCorpus);
+          setOnlineSuggestions(merged.slice(0, 5));
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setOnlineSuggestions([]);
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setIsLoadingOnlineSuggest(false);
+        });
+    }, 300);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [headerSearchQuery, isSearchFocused, isMobileSearchOpen, dictCorpus]);
+
+  // Build grouped autocomplete suggestions (Words + Kanji)
+  const autocompleteItems = React.useMemo<AutocompleteItem[]>(() => {
+    const trimmed = headerSearchQuery.trim();
+    if (!trimmed || !dictCorpus) return [];
+    const wordList =
+      onlineSuggestions.length > 0
+        ? onlineSuggestions.slice(0, 4)
+        : searchLocalWords(dictCorpus, trimmed, 4);
+    const kanjiList: KanjiSearchDocument[] = buildQuickKanjiSuggestions(dictCorpus, trimmed, 3);
+    return [
+      ...wordList.map((entry): AutocompleteItem => ({ kind: 'word', entry })),
+      ...kanjiList.map((doc): AutocompleteItem => ({ kind: 'kanji', doc })),
+    ];
+  }, [headerSearchQuery, dictCorpus, onlineSuggestions]);
+
+  useEffect(() => {
+    setActiveSuggestIdx(-1);
+  }, [headerSearchQuery]);
+
+  const showDesktopDropdown = isSearchFocused && headerSearchQuery.trim().length > 0;
+  const showMobileDropdown = isMobileSearchOpen && headerSearchQuery.trim().length > 0;
+
+  // Close search autocomplete on outside click
+  useEffect(() => {
+    if (!isSearchFocused) return;
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        desktopSearchRef.current &&
+        !desktopSearchRef.current.contains(target) &&
+        (!mobileSearchBoxRef.current || !mobileSearchBoxRef.current.contains(target))
+      ) {
+        setIsSearchFocused(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [isSearchFocused]);
+
+  const handleSelectSuggestion = (item: AutocompleteItem) => {
+    setIsSearchFocused(false);
+    setIsMobileSearchOpen(false);
+    setActiveSuggestIdx(-1);
+    if (item.kind === 'word') {
+      const pick = `${item.entry.word}|${item.entry.reading}`;
+      setHeaderSearchQuery(item.entry.word);
+      navigate(
+        `/search?q=${encodeURIComponent(item.entry.word)}&mode=vocab&pick=${encodeURIComponent(pick)}`
+      );
+    } else {
+      setHeaderSearchQuery(item.doc.kanji);
+      navigate(`/search?q=${encodeURIComponent(item.doc.kanji)}&mode=kanji`);
+    }
+  };
+
   const handleHeaderSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (activeSuggestIdx >= 0 && autocompleteItems[activeSuggestIdx]) {
+      handleSelectSuggestion(autocompleteItems[activeSuggestIdx]);
+      return;
+    }
     const trimmed = headerSearchQuery.trim();
+    setIsSearchFocused(false);
     setIsMobileSearchOpen(false);
+    setActiveSuggestIdx(-1);
     if (trimmed) {
       navigate(`/search?q=${encodeURIComponent(trimmed)}`);
     } else {
       navigate('/search');
+    }
+  };
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, isMobile = false) => {
+    if (e.key === 'Escape') {
+      if (isMobile) setIsMobileSearchOpen(false);
+      setIsSearchFocused(false);
+      setActiveSuggestIdx(-1);
+      return;
+    }
+    if (autocompleteItems.length === 0) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveSuggestIdx((prev) => (prev + 1) % autocompleteItems.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveSuggestIdx((prev) => (prev <= 0 ? autocompleteItems.length - 1 : prev - 1));
     }
   };
 
@@ -170,28 +318,42 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
             </NavLink>
           </div>
 
-          {/* Center (Desktop): Inline Search by Meaning / Han-Viet */}
+          {/* Center (Desktop): Inline Omnibox Search (Vocab / Kanji / Romaji / Meaning) */}
           <form
+            ref={desktopSearchRef}
             onSubmit={handleHeaderSearchSubmit}
             className="hidden md:flex items-center flex-1 max-w-md mx-2 lg:mx-4"
             role="search"
-            aria-label="Tìm Kanji theo nghĩa hoặc Hán-Việt"
+            aria-label="Tra cứu từ vựng, Kanji, romaji hoặc nghĩa"
           >
             <div className="relative w-full flex items-center">
               <Search className="w-4 h-4 absolute left-3 text-slate-400 pointer-events-none" />
               <input
                 type="text"
                 value={headerSearchQuery}
-                onChange={(e) => setHeaderSearchQuery(e.target.value)}
-                placeholder="Tìm Kanji theo nghĩa, Hán-Việt (vd: nam, con trai)..."
-                aria-label="Tìm Kanji theo nghĩa hoặc Hán-Việt"
+                onFocus={() => {
+                  ensureCorpusLoaded();
+                  setIsSearchFocused(true);
+                }}
+                onChange={(e) => {
+                  ensureCorpusLoaded();
+                  setHeaderSearchQuery(e.target.value);
+                  setIsSearchFocused(true);
+                }}
+                onKeyDown={(e) => handleSearchKeyDown(e, false)}
+                placeholder="Tra từ vựng, Kanji, romaji, nghĩa..."
+                aria-label="Tra cứu từ vựng, Kanji, romaji hoặc nghĩa"
+                autoComplete="off"
                 className="w-full h-9 pl-9 pr-24 text-xs bg-slate-100/80 hover:bg-slate-100 focus:bg-white text-slate-800 rounded-xl border border-slate-200/90 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 transition-all"
               />
               <div className="absolute right-1 flex items-center gap-0.5">
                 {headerSearchQuery && (
                   <button
                     type="button"
-                    onClick={() => setHeaderSearchQuery('')}
+                    onClick={() => {
+                      setHeaderSearchQuery('');
+                      setActiveSuggestIdx(-1);
+                    }}
                     className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
                     title="Xóa từ khóa"
                     aria-label="Xóa từ khóa"
@@ -211,12 +373,29 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                 <button
                   type="submit"
                   className="p-1.5 text-teal-700 hover:bg-teal-50 rounded-lg transition-colors cursor-pointer flex items-center justify-center"
-                  title="Đi tới trang tìm kiếm Kanji"
-                  aria-label="Tìm kiếm Kanji"
+                  title="Đi tới trang tra cứu từ điển"
+                  aria-label="Tìm kiếm"
                 >
                   <Search className="w-4 h-4" />
                 </button>
               </div>
+
+              {showDesktopDropdown && (
+                <SearchAutocompleteDropdown
+                  query={headerSearchQuery}
+                  items={autocompleteItems}
+                  selectedIndex={activeSuggestIdx}
+                  isLoadingOnline={isLoadingOnlineSuggest}
+                  onSelect={handleSelectSuggestion}
+                  onHoverIndex={setActiveSuggestIdx}
+                  onSubmitRaw={() => {
+                    const trimmed = headerSearchQuery.trim();
+                    setIsSearchFocused(false);
+                    if (trimmed) navigate(`/search?q=${encodeURIComponent(trimmed)}`);
+                  }}
+                  className="absolute left-0 right-0 top-full mt-1.5"
+                />
+              )}
             </div>
           </form>
 
@@ -581,7 +760,10 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
 
         {/* Mobile Expandable Quick Search Row */}
         {isMobileSearchOpen && (
-          <div className="md:hidden border-t border-slate-200/80 bg-white px-3 py-2.5 animate-in fade-in slide-in-from-top-1 duration-150">
+          <div
+            ref={mobileSearchBoxRef}
+            className="md:hidden relative border-t border-slate-200/80 bg-white px-3 py-2.5 animate-in fade-in slide-in-from-top-1 duration-150"
+          >
             <form
               onSubmit={handleHeaderSearchSubmit}
               className="flex items-center gap-2"
@@ -593,18 +775,27 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                   ref={mobileSearchInputRef}
                   type="text"
                   value={headerSearchQuery}
-                  onChange={(e) => setHeaderSearchQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Escape') setIsMobileSearchOpen(false);
+                  onFocus={() => {
+                    ensureCorpusLoaded();
+                    setIsSearchFocused(true);
                   }}
-                  placeholder="Nhập nghĩa hoặc Hán-Việt (vd: nam, con trai)..."
-                  aria-label="Tìm Kanji theo nghĩa hoặc Hán-Việt"
+                  onChange={(e) => {
+                    ensureCorpusLoaded();
+                    setHeaderSearchQuery(e.target.value);
+                  }}
+                  onKeyDown={(e) => handleSearchKeyDown(e, true)}
+                  placeholder="Từ vựng, Kanji, romaji, nghĩa..."
+                  aria-label="Tra cứu từ vựng, Kanji, romaji hoặc nghĩa"
+                  autoComplete="off"
                   className="w-full h-10 pl-9 pr-8 text-sm bg-slate-50 focus:bg-white text-slate-900 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700"
                 />
                 {headerSearchQuery && (
                   <button
                     type="button"
-                    onClick={() => setHeaderSearchQuery('')}
+                    onClick={() => {
+                      setHeaderSearchQuery('');
+                      setActiveSuggestIdx(-1);
+                    }}
                     className="p-1 text-slate-400 hover:text-slate-700 absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
                     aria-label="Xóa từ khóa"
                   >
@@ -631,6 +822,23 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                 Tìm
               </button>
             </form>
+
+            {showMobileDropdown && (
+              <SearchAutocompleteDropdown
+                query={headerSearchQuery}
+                items={autocompleteItems}
+                selectedIndex={activeSuggestIdx}
+                isLoadingOnline={isLoadingOnlineSuggest}
+                onSelect={handleSelectSuggestion}
+                onHoverIndex={setActiveSuggestIdx}
+                onSubmitRaw={() => {
+                  const trimmed = headerSearchQuery.trim();
+                  setIsMobileSearchOpen(false);
+                  if (trimmed) navigate(`/search?q=${encodeURIComponent(trimmed)}`);
+                }}
+                className="absolute left-3 right-3 top-full mt-1"
+              />
+            )}
           </div>
         )}
       </header>

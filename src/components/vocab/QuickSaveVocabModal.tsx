@@ -1,0 +1,267 @@
+import React, { useEffect, useState } from 'react';
+import { BookMarked, Check, Folder, Plus, X } from 'lucide-react';
+import { useVocab } from '../../context/VocabContext';
+import { DictionaryWordEntry } from '../../services/dictionaryService';
+
+interface QuickSaveVocabModalProps {
+  isOpen: boolean;
+  entry: DictionaryWordEntry | null;
+  onClose: () => void;
+  onSaved?: (info: { folderName: string; created: boolean }) => void;
+}
+
+export const QuickSaveVocabModal: React.FC<QuickSaveVocabModalProps> = ({
+  isOpen,
+  entry,
+  onClose,
+  onSaved,
+}) => {
+  const { folders, addCard, createFolder } = useVocab();
+
+  const [mode, setMode] = useState<'existing' | 'new'>('existing');
+  const [selectedFolderId, setSelectedFolderId] = useState<string>('');
+  const [newFolderName, setNewFolderName] = useState<string>('Từ vựng tra cứu');
+  const [meaningInput, setMeaningInput] = useState<string>('');
+  const [hanVietInput, setHanVietInput] = useState<string>('');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || !entry) return;
+    const defaultMeaning =
+      entry.meaningsVi.join('; ') ||
+      entry.sensesEn
+        .slice(0, 2)
+        .map((s) => s.glosses.slice(0, 3).join(', '))
+        .join('; ');
+    setMeaningInput(defaultMeaning);
+    setHanVietInput(entry.hanViet || '');
+    setErrorMsg(null);
+
+    if (folders.length > 0) {
+      setMode('existing');
+      setSelectedFolderId((prev) =>
+        prev && folders.some((f) => f.id === prev) ? prev : folders[0].id
+      );
+    } else {
+      setMode('new');
+      setNewFolderName('Từ vựng tra cứu');
+    }
+  }, [isOpen, entry, folders]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, onClose]);
+
+  if (!isOpen || !entry) return null;
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanMeaning = meaningInput.trim();
+    if (!cleanMeaning) {
+      setErrorMsg('Vui lòng nhập nghĩa cho thẻ từ vựng.');
+      return;
+    }
+
+    let targetFolderId = selectedFolderId;
+    let targetFolderName = folders.find((f) => f.id === selectedFolderId)?.name || '';
+
+    if (mode === 'new' || !targetFolderId) {
+      const cleanName = newFolderName.trim();
+      if (!cleanName) {
+        setErrorMsg('Vui lòng nhập tên thư mục từ vựng mới.');
+        return;
+      }
+      const createdFolder = createFolder(cleanName, null, 'Lưu nhanh từ trang tra cứu từ điển');
+      if (!createdFolder) {
+        setErrorMsg('Không thể tạo thư mục mới. Vui lòng thử lại.');
+        return;
+      }
+      targetFolderId = createdFolder.id;
+      targetFolderName = createdFolder.name;
+    }
+
+    const firstEx = entry.examples[0];
+    const result = addCard(targetFolderId, {
+      word: entry.word,
+      reading: entry.reading || entry.word,
+      meaning: cleanMeaning,
+      hanViet: hanVietInput.trim() || undefined,
+      partOfSpeech: entry.partsOfSpeech[0] || undefined,
+      examples: firstEx
+        ? [
+            {
+              jp: firstEx.jp,
+              kana: firstEx.kana || '',
+              vi: firstEx.vi || '',
+            },
+          ]
+        : undefined,
+    });
+
+    if (!result.card) {
+      setErrorMsg('Không thể lưu thẻ vào thư mục đã chọn.');
+      return;
+    }
+
+    onSaved?.({ folderName: targetFolderName, created: result.created });
+    onClose();
+  };
+
+  return (
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Lưu từ vựng vào bộ thẻ SRS"
+    >
+      <form
+        onSubmit={handleSave}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+      >
+        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
+              <BookMarked className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm font-extrabold text-slate-900 truncate">
+                Lưu vào Từ vựng SRS
+              </h3>
+              <p className="text-xs text-slate-500 truncate">
+                <span className="font-kanji font-bold text-slate-800">{entry.word}</span>
+                {entry.reading && entry.reading !== entry.word && ` · ${entry.reading}`}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer"
+            aria-label="Đóng"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="p-4 sm:p-5 space-y-4">
+          {errorMsg && (
+            <div className="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+              {errorMsg}
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-700">
+              Nghĩa thẻ (có thể chỉnh sang tiếng Việt)
+            </label>
+            <input
+              type="text"
+              value={meaningInput}
+              onChange={(e) => setMeaningInput(e.target.value)}
+              placeholder="Ví dụ: Giáo viên, thầy cô"
+              className="w-full h-10 px-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 text-sm text-slate-900"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-700">Âm Hán-Việt</label>
+            <input
+              type="text"
+              value={hanVietInput}
+              onChange={(e) => setHanVietInput(e.target.value)}
+              placeholder="Ví dụ: TIÊN SINH"
+              className="w-full h-10 px-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 text-sm text-slate-900 uppercase"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-700">Chọn thư mục</span>
+              <div className="inline-flex p-0.5 rounded-lg bg-slate-100 text-[11px] font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setMode('existing')}
+                  disabled={folders.length === 0}
+                  className={`px-2.5 py-1 rounded-md cursor-pointer disabled:opacity-40 ${
+                    mode === 'existing' ? 'bg-white text-teal-800 shadow-2xs' : 'text-slate-600'
+                  }`}
+                >
+                  Có sẵn
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode('new')}
+                  className={`px-2.5 py-1 rounded-md cursor-pointer ${
+                    mode === 'new' ? 'bg-white text-teal-800 shadow-2xs' : 'text-slate-600'
+                  }`}
+                >
+                  Tạo mới
+                </button>
+              </div>
+            </div>
+
+            {mode === 'existing' && folders.length > 0 ? (
+              <div className="max-h-40 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
+                {folders.map((folder) => {
+                  const selected = folder.id === selectedFolderId;
+                  return (
+                    <button
+                      key={folder.id}
+                      type="button"
+                      onClick={() => setSelectedFolderId(folder.id)}
+                      className={`w-full px-3 py-2.5 text-left text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                        selected ? 'bg-teal-50 text-teal-900' : 'text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-2 min-w-0">
+                        <Folder className={`w-4 h-4 shrink-0 ${selected ? 'text-teal-700' : 'text-slate-400'}`} />
+                        <span className="truncate">{folder.name}</span>
+                      </span>
+                      {selected && <Check className="w-4 h-4 text-teal-700 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="relative">
+                <Plus className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={newFolderName}
+                  onChange={(e) => setNewFolderName(e.target.value)}
+                  placeholder="Tên thư mục mới..."
+                  className="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 text-sm text-slate-900"
+                />
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="px-4 sm:px-5 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer"
+          >
+            Hủy
+          </button>
+          <button
+            type="submit"
+            className="min-h-[38px] px-4 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <BookMarked className="w-3.5 h-3.5" />
+            <span>Lưu từ vựng</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+};

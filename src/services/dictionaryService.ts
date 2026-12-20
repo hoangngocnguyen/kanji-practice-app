@@ -1,0 +1,540 @@
+import {
+  KanjiSearchDocument,
+  loadUnifiedKanjiSearchIndex,
+  normalizeVietnameseText,
+  searchKanjiReverse,
+} from './kanjiReverseSearchService';
+import {
+  StaticSentencePair,
+  loadKanjiSentencesStatic,
+} from './kanjiLevelService';
+import {
+  hiraganaToKatakana,
+  kanaToRomaji,
+  katakanaToHiragana,
+  romajiToKana,
+} from '../utils/romajiConverter';
+
+export interface DictionarySenseGroup {
+  glosses: string[];
+  partsOfSpeech: string[];
+  info?: string;
+}
+
+export interface DictionaryExampleItem {
+  jp: string;
+  kana?: string;
+  vi?: string;
+}
+
+export interface DictionaryWordEntry {
+  id: string;
+  word: string;
+  reading: string;
+  romaji: string;
+  hanViet: string;
+  jlpt: string;
+  isCommon: boolean;
+  source: 'local' | 'jisho' | 'hybrid';
+  meaningsVi: string[];
+  sensesEn: DictionarySenseGroup[];
+  partsOfSpeech: string[];
+  examples: DictionaryExampleItem[];
+  otherForms?: Array<{ word: string; reading: string }>;
+  kanjiChars: string[];
+  matchScore: number;
+}
+
+export interface LocalDictionaryCorpus {
+  words: DictionaryWordEntry[];
+  wordByKey: Map<string, DictionaryWordEntry>;
+  kanjiDocs: KanjiSearchDocument[];
+  kanjiDocMap: Map<string, KanjiSearchDocument>;
+  sentencesByKanji: Record<string, StaticSentencePair[]>;
+}
+
+export type QueryKind = 'kanji_single' | 'japanese' | 'romaji' | 'vi_meaning' | 'empty';
+
+interface StaticCompoundRaw {
+  w?: string;
+  r?: string;
+  hv?: string;
+  m?: string;
+}
+
+interface DictionaryProxyItem {
+  slug: string;
+  word: string;
+  reading: string;
+  isCommon: boolean;
+  jlpt: string;
+  senses: DictionarySenseGroup[];
+  otherForms: Array<{ word: string; reading: string }>;
+}
+
+const KANJI_CHAR_REGEX = /[\u4e00-\u9faf\u3400-\u4dbf]/;
+const JAPANESE_REGEX = /[\u3040-\u30ff\u4e00-\u9faf\u3400-\u4dbf]/;
+const KANA_ONLY_REGEX = /^[\u3040-\u30ffー・\s]+$/;
+
+const POS_VI_MAP: Record<string, string> = {
+  Noun: 'Danh từ',
+  'Suru verb': 'Động từ する',
+  'Godan verb': 'Động từ nhóm I',
+  'Ichidan verb': 'Động từ nhóm II',
+  'Intransitive verb': 'Tự động từ',
+  'Transitive verb': 'Tha động từ',
+  'I-adjective (keiyoushi)': 'Tính từ -i',
+  'Na-adjective (keiyodoshi)': 'Tính từ -na',
+  'No-adjective': 'Tính từ の',
+  Adverb: 'Phó từ',
+  Expression: 'Cụm từ / Biểu hiện',
+  Pronoun: 'Đại từ',
+  Conjunction: 'Liên từ',
+  Particle: 'Trợ từ',
+  Counter: 'Lượng từ',
+  Prefix: 'Tiền tố',
+  Suffix: 'Hậu tố',
+  'Interjection (kandoushi)': 'Thán từ',
+};
+
+let corpusPromise: Promise<LocalDictionaryCorpus> | null = null;
+let cachedCorpus: LocalDictionaryCorpus | null = null;
+
+const ONLINE_CACHE_TTL_MS = 1000 * 60 * 30;
+const onlineWordCache = new Map<string, { expiresAt: number; items: DictionaryProxyItem[] }>();
+
+export function extractKanjiChars(text: string): string[] {
+  const seen = new Set<string>();
+  const chars: string[] = [];
+  for (const ch of text || '') {
+    if (KANJI_CHAR_REGEX.test(ch) && !seen.has(ch)) {
+      seen.add(ch);
+      chars.push(ch);
+    }
+  }
+  return chars;
+}
+
+export function detectQueryKind(raw: string): QueryKind {
+  const trimmed = raw.trim();
+  if (!trimmed) return 'empty';
+  const chars = Array.from(trimmed);
+  if (chars.length === 1 && KANJI_CHAR_REGEX.test(chars[0])) {
+    return 'kanji_single';
+  }
+  if (JAPANESE_REGEX.test(trimmed)) {
+    return 'japanese';
+  }
+  const hasViDiacritics = /[ăâđêôơưàáạảãèéẹẻẽìíịỉĩòóọỏõùúụủũỳýỵỷỹ]/i.test(trimmed);
+  if (hasViDiacritics) {
+    return 'vi_meaning';
+  }
+  // Short plain ASCII string without spaces or with only Japanese romaji syllables likely Romaji
+  const ascii = trimmed.toLowerCase();
+  if (/^[a-z\-'\s]+$/.test(ascii) && !ascii.includes(' ')) {
+    const converted = romajiToKana(ascii, 'hiragana');
+    if (KANA_ONLY_REGEX.test(converted) && converted.length > 0 && !/[a-z]/.test(converted)) {
+      return 'romaji';
+    }
+  }
+  return 'vi_meaning';
+}
+
+export function translatePosToVi(pos: string): string {
+  const clean = String(pos || '').trim();
+  if (!clean) return '';
+  if (POS_VI_MAP[clean]) return POS_VI_MAP[clean];
+  if (clean.startsWith('Godan verb')) return 'Động từ nhóm I';
+  if (clean.startsWith('Ichidan verb')) return 'Động từ nhóm II';
+  if (clean.startsWith('Suru verb')) return 'Động từ する';
+  if (clean.startsWith('Noun')) return 'Danh từ';
+  if (clean.startsWith('Adverb')) return 'Phó từ';
+  if (clean.startsWith('Na-adjective')) return 'Tính từ -na';
+  if (clean.startsWith('I-adjective')) return 'Tính từ -i';
+  return clean;
+}
+
+export function composeHanVietForWord(
+  word: string,
+  kanjiDocMap: Map<string, KanjiSearchDocument>
+): string {
+  const kanjiChars = extractKanjiChars(word);
+  if (kanjiChars.length === 0) return '';
+  const parts: string[] = [];
+  for (const ch of kanjiChars) {
+    const doc = kanjiDocMap.get(ch);
+    const hv = doc?.hanViet?.split(/[,;/]/)[0]?.trim();
+    if (hv) parts.push(hv.toUpperCase());
+  }
+  return parts.join(' ');
+}
+
+function getExamplesForWord(
+  word: string,
+  sentencesByKanji: Record<string, StaticSentencePair[]>,
+  limit = 4
+): DictionaryExampleItem[] {
+  const chars = extractKanjiChars(word);
+  const found: DictionaryExampleItem[] = [];
+  const seenJp = new Set<string>();
+
+  for (const ch of chars) {
+    const pool = sentencesByKanji[ch];
+    if (!Array.isArray(pool)) continue;
+    for (const sent of pool) {
+      if (!sent?.jp || seenJp.has(sent.jp)) continue;
+      if (sent.jp.includes(word)) {
+        seenJp.add(sent.jp);
+        found.push({ jp: sent.jp, kana: sent.kana, vi: sent.vi });
+        if (found.length >= limit) return found;
+      }
+    }
+  }
+
+  return found;
+}
+
+function buildWordKey(word: string, reading: string): string {
+  return `${word.trim()}|${katakanaToHiragana((reading || word).trim())}`;
+}
+
+export async function loadLocalDictionaryCorpus(): Promise<LocalDictionaryCorpus> {
+  if (cachedCorpus) return cachedCorpus;
+  if (corpusPromise) return corpusPromise;
+
+  corpusPromise = (async () => {
+    const [kanjiDocs, compoundsRaw, sentencesRaw] = await Promise.all([
+      loadUnifiedKanjiSearchIndex(),
+      fetch('/data/kanji_compounds_static.json')
+        .then((r) => (r.ok ? r.json() : {}))
+        .catch(() => ({} as Record<string, StaticCompoundRaw[]>)),
+      loadKanjiSentencesStatic().catch(() => ({} as Record<string, StaticSentencePair[]>)),
+    ]);
+
+    const kanjiDocMap = new Map<string, KanjiSearchDocument>();
+    for (const doc of kanjiDocs) {
+      kanjiDocMap.set(doc.kanji, doc);
+    }
+
+    const wordByKey = new Map<string, DictionaryWordEntry>();
+
+    // Index all static JP-VI compounds from public/data/kanji_compounds_static.json
+    for (const [kanjiKey, list] of Object.entries(compoundsRaw || {})) {
+      if (!Array.isArray(list)) continue;
+      const parentDoc = kanjiDocMap.get(kanjiKey);
+      for (const item of list) {
+        const word = String(item?.w || '').trim();
+        const reading = String(item?.r || word).trim();
+        const meaning = String(item?.m || '').trim();
+        if (!word) continue;
+
+        const key = buildWordKey(word, reading);
+        const existing = wordByKey.get(key);
+        if (existing) {
+          if (meaning && !existing.meaningsVi.includes(meaning)) {
+            existing.meaningsVi.push(meaning);
+          }
+          if (!existing.hanViet && item?.hv) {
+            existing.hanViet = String(item.hv).trim().toUpperCase();
+          }
+          continue;
+        }
+
+        const kanjiChars = extractKanjiChars(word);
+        const computedHv =
+          String(item?.hv || '').trim().toUpperCase() ||
+          composeHanVietForWord(word, kanjiDocMap);
+        const romaji = reading ? kanaToRomaji(reading) : '';
+
+        wordByKey.set(key, {
+          id: `local:${key}`,
+          word,
+          reading,
+          romaji,
+          hanViet: computedHv,
+          jlpt: parentDoc?.level && parentDoc.level !== 'EXT' ? parentDoc.level : '',
+          isCommon: true,
+          source: 'local',
+          meaningsVi: meaning ? [meaning] : [],
+          sensesEn: [],
+          partsOfSpeech: [],
+          examples: [],
+          kanjiChars,
+          matchScore: 0,
+        });
+      }
+    }
+
+    // Also include single Kanji meanings as standalone dictionary candidates when helpful
+    for (const doc of kanjiDocs) {
+      const firstKun = (doc.kun || [])[0]?.replace(/\./g, '') || '';
+      const firstOn = (doc.on || [])[0] || '';
+      const reading = firstKun || katakanaToHiragana(firstOn) || '';
+      const key = buildWordKey(doc.kanji, reading);
+      if (wordByKey.has(key)) continue;
+      const viMeanings = (doc.meanings || [])
+        .map((m) => m.trim())
+        .filter(Boolean)
+        .slice(0, 3);
+      if (viMeanings.length === 0) continue;
+
+      wordByKey.set(key, {
+        id: `kanji-word:${doc.kanji}`,
+        word: doc.kanji,
+        reading,
+        romaji: reading ? kanaToRomaji(reading) : '',
+        hanViet: doc.hanViet ? doc.hanViet.split(/[,;/]/)[0].trim().toUpperCase() : '',
+        jlpt: doc.level && doc.level !== 'EXT' ? doc.level : '',
+        isCommon: doc.level !== 'EXT',
+        source: 'local',
+        meaningsVi: viMeanings,
+        sensesEn: [],
+        partsOfSpeech: [],
+        examples: [],
+        kanjiChars: [doc.kanji],
+        matchScore: 0,
+      });
+    }
+
+    const corpus: LocalDictionaryCorpus = {
+      words: Array.from(wordByKey.values()),
+      wordByKey,
+      kanjiDocs,
+      kanjiDocMap,
+      sentencesByKanji: sentencesRaw || {},
+    };
+    cachedCorpus = corpus;
+    return corpus;
+  })();
+
+  return corpusPromise;
+}
+
+export function attachExamplesToWord(
+  entry: DictionaryWordEntry,
+  sentencesByKanji: Record<string, StaticSentencePair[]>,
+  limit = 5
+): DictionaryWordEntry {
+  if (entry.examples && entry.examples.length > 0) return entry;
+  const examples = getExamplesForWord(entry.word, sentencesByKanji, limit);
+  return { ...entry, examples };
+}
+
+export function searchLocalWords(
+  corpus: LocalDictionaryCorpus,
+  rawQuery: string,
+  limit = 24
+): DictionaryWordEntry[] {
+  const trimmed = rawQuery.trim();
+  if (!trimmed) return [];
+
+  const qLower = trimmed.toLowerCase();
+  const qNorm = normalizeVietnameseText(trimmed);
+  const qHira = katakanaToHiragana(trimmed);
+  const qKata = hiraganaToKatakana(qHira);
+  const isJp = JAPANESE_REGEX.test(trimmed);
+  const romajiAsHira = !isJp && /^[a-z\-']+$/i.test(trimmed)
+    ? romajiToKana(qLower, 'hiragana')
+    : '';
+  const romajiCleanHira =
+    romajiAsHira && !/[a-z]/i.test(romajiAsHira) ? romajiAsHira : '';
+
+  const scored: DictionaryWordEntry[] = [];
+
+  for (const w of corpus.words) {
+    // Skip single-kanji fallback entries when user is clearly searching a multi-char non-kanji word
+    const isFallbackKanjiEntry = w.id.startsWith('kanji-word:');
+    const rHira = katakanaToHiragana(w.reading || '');
+    const hvNorm = normalizeVietnameseText(w.hanViet || '');
+    const romajiNorm = (w.romaji || '').toLowerCase().replace(/\s+/g, '');
+    const qRomajiCompact = qLower.replace(/\s+/g, '');
+
+    let score = 0;
+
+    if (w.word === trimmed) {
+      score = 1000;
+    } else if (w.reading === trimmed || rHira === qHira || w.reading === qKata) {
+      score = 920;
+    } else if (romajiCleanHira && (rHira === romajiCleanHira || w.reading === romajiCleanHira)) {
+      score = 900;
+    } else if (qRomajiCompact.length >= 2 && romajiNorm === qRomajiCompact) {
+      score = 860;
+    } else if (qNorm && hvNorm && hvNorm === qNorm) {
+      score = 820;
+    } else if (w.word.startsWith(trimmed) || rHira.startsWith(qHira)) {
+      score = 720;
+    } else if (romajiCleanHira && rHira.startsWith(romajiCleanHira)) {
+      score = 700;
+    } else if (qRomajiCompact.length >= 2 && romajiNorm.startsWith(qRomajiCompact)) {
+      score = 640;
+    } else if (w.word.includes(trimmed) || (qHira.length >= 2 && rHira.includes(qHira))) {
+      score = 560;
+    } else if (romajiCleanHira && romajiCleanHira.length >= 2 && rHira.includes(romajiCleanHira)) {
+      score = 540;
+    } else if (qNorm && qNorm.length >= 2) {
+      if (hvNorm && hvNorm.includes(qNorm)) {
+        score = 520;
+      } else {
+        for (const vi of w.meaningsVi) {
+          const viNorm = normalizeVietnameseText(vi);
+          if (viNorm === qNorm) {
+            score = Math.max(score, 760);
+          } else if (new RegExp(`(?:^|\\s)${escapeRegExp(qNorm)}(?:$|\\s)`).test(viNorm)) {
+            score = Math.max(score, 580);
+          } else if (viNorm.includes(qNorm)) {
+            score = Math.max(score, 440);
+          }
+        }
+      }
+    }
+
+    if (score <= 0) continue;
+
+    // Slight boost for real multi-char compound words over single-char fallback entries
+    if (isFallbackKanjiEntry && Array.from(trimmed).length > 1) {
+      score -= 120;
+    }
+    if (w.jlpt) score += 20;
+    if (w.meaningsVi.length > 0) score += 10;
+
+    scored.push({ ...w, matchScore: score });
+  }
+
+  scored.sort((a, b) => {
+    if (b.matchScore !== a.matchScore) return b.matchScore - a.matchScore;
+    if (a.word.length !== b.word.length) return a.word.length - b.word.length;
+    return a.word.localeCompare(b.word);
+  });
+
+  return scored.slice(0, limit);
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export async function fetchOnlineDictionaryWords(
+  rawQuery: string,
+  signal?: AbortSignal
+): Promise<DictionaryProxyItem[]> {
+  const trimmed = rawQuery.trim();
+  if (!trimmed) return [];
+
+  // Convert plain romaji into kana if helpful so Jisho matches cleanly (e.g. sensei -> せんせい)
+  const kind = detectQueryKind(trimmed);
+  const queryToSend =
+    kind === 'romaji' ? romajiToKana(trimmed.toLowerCase(), 'hiragana') || trimmed : trimmed;
+
+  const key = queryToSend.toLowerCase();
+  const cached = onlineWordCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.items;
+  }
+
+  const res = await fetch(`/api/dictionary?q=${encodeURIComponent(queryToSend)}`, {
+    method: 'GET',
+    signal,
+  });
+  if (!res.ok) {
+    throw new Error('Không thể kết nối từ điển mở.');
+  }
+  const data = await res.json();
+  const items: DictionaryProxyItem[] = Array.isArray(data?.items) ? data.items : [];
+
+  onlineWordCache.set(key, {
+    expiresAt: Date.now() + ONLINE_CACHE_TTL_MS,
+    items,
+  });
+  return items;
+}
+
+export function mergeLocalAndOnlineWords(
+  localWords: DictionaryWordEntry[],
+  onlineItems: DictionaryProxyItem[],
+  corpus: LocalDictionaryCorpus
+): DictionaryWordEntry[] {
+  const merged = new Map<string, DictionaryWordEntry>();
+
+  for (const lw of localWords) {
+    const key = buildWordKey(lw.word, lw.reading);
+    merged.set(key, { ...lw });
+  }
+
+  onlineItems.forEach((item, idx) => {
+    const key = buildWordKey(item.word, item.reading);
+    const existingLocal = merged.get(key) || corpus.wordByKey.get(key);
+    const posSet = new Set<string>();
+    for (const s of item.senses) {
+      for (const p of s.partsOfSpeech) {
+        const viPos = translatePosToVi(p);
+        if (viPos) posSet.add(viPos);
+      }
+    }
+
+    if (existingLocal) {
+      merged.set(key, {
+        ...existingLocal,
+        source: existingLocal.meaningsVi.length > 0 ? 'hybrid' : 'jisho',
+        jlpt: existingLocal.jlpt || item.jlpt,
+        isCommon: existingLocal.isCommon || item.isCommon,
+        sensesEn: item.senses,
+        partsOfSpeech: Array.from(posSet).slice(0, 4),
+        otherForms: item.otherForms,
+        matchScore: Math.max(existingLocal.matchScore, 880 - idx * 10),
+      });
+      return;
+    }
+
+    const kanjiChars = extractKanjiChars(item.word);
+    const hanViet = composeHanVietForWord(item.word, corpus.kanjiDocMap);
+    const romaji = item.reading ? kanaToRomaji(item.reading) : '';
+
+    merged.set(key, {
+      id: `jisho:${item.slug}:${key}`,
+      word: item.word,
+      reading: item.reading,
+      romaji,
+      hanViet,
+      jlpt: item.jlpt,
+      isCommon: item.isCommon,
+      source: 'jisho',
+      meaningsVi: [],
+      sensesEn: item.senses,
+      partsOfSpeech: Array.from(posSet).slice(0, 4),
+      examples: [],
+      otherForms: item.otherForms,
+      kanjiChars,
+      matchScore: (item.isCommon ? 780 : 660) - idx * 12,
+    });
+  });
+
+  return Array.from(merged.values()).sort((a, b) => {
+    if (b.matchScore !== a.matchScore) return b.matchScore - a.matchScore;
+    if (a.isCommon !== b.isCommon) return a.isCommon ? -1 : 1;
+    return a.word.length - b.word.length;
+  });
+}
+
+export function buildQuickKanjiSuggestions(
+  corpus: LocalDictionaryCorpus,
+  rawQuery: string,
+  limit = 4
+): KanjiSearchDocument[] {
+  const trimmed = rawQuery.trim();
+  if (!trimmed) return [];
+
+  // If the query contains explicit Kanji characters, prioritize those exact Kanji first
+  const exactChars = extractKanjiChars(trimmed);
+  if (exactChars.length > 0) {
+    const exactDocs = exactChars
+      .map((ch) => corpus.kanjiDocMap.get(ch))
+      .filter((d): d is KanjiSearchDocument => Boolean(d));
+    if (exactDocs.length > 0) return exactDocs.slice(0, limit);
+  }
+
+  return searchKanjiReverse(corpus.kanjiDocs, trimmed, {
+    level: 'all',
+    strokeRange: 'all',
+    limit,
+  }).map((r) => r.doc);
+}

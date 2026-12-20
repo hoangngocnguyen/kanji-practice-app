@@ -21,6 +21,8 @@ import {
   Repeat1,
   ArrowRight,
   PenLine,
+  BookMarked,
+  Sparkles,
 } from 'lucide-react';
 import { KanjiDetail } from '../types/kanji';
 import { useKanji } from '../context/KanjiContext';
@@ -30,6 +32,12 @@ import { KanjiSvgView } from '../components/KanjiSvgView';
 import { KanjiGridOverlay } from '../components/KanjiGridOverlay';
 import { AddKanjiToDeckModal } from '../components/AddKanjiToDeckModal';
 import { HandwritingSearchModal } from '../components/HandwritingSearchModal';
+import {
+  AutocompleteItem,
+  SearchAutocompleteDropdown,
+} from '../components/SearchAutocompleteDropdown';
+import { DictionaryWordDetailView } from '../components/DictionaryWordDetailView';
+import { QuickSaveVocabModal } from '../components/vocab/QuickSaveVocabModal';
 import {
   StaticSentencePair,
   loadKanjiSentencesStatic,
@@ -44,19 +52,30 @@ import {
   searchDocToKanjiItem,
   searchKanjiReverse,
 } from '../services/kanjiReverseSearchService';
+import {
+  DictionaryWordEntry,
+  LocalDictionaryCorpus,
+  attachExamplesToWord,
+  buildQuickKanjiSuggestions,
+  detectQueryKind,
+  fetchOnlineDictionaryWords,
+  loadLocalDictionaryCorpus,
+  mergeLocalAndOnlineWords,
+  searchLocalWords,
+} from '../services/dictionaryService';
 import { speakJapanese } from '../utils/speech';
 
 const BATCH_SIZE = 40;
 
-const SUGGESTED_QUERIES = [
-  { label: 'nam', hint: 'Nam giới / Phía nam' },
-  { label: 'con trai, đàn ông', hint: 'Nhiều cụm nghĩa' },
-  { label: 'nữ, con gái', hint: 'Phụ nữ' },
-  { label: 'học tập', hint: 'Giáo dục' },
-  { label: 'ánh sáng', hint: 'Tự nhiên' },
-  { label: 'nước', hint: 'Thủy / Ẩm' },
-  { label: 'bình yên', hint: 'An tĩnh' },
-  { label: 'mặt trời', hint: 'Nhật / Dương' },
+const SUGGESTED_QUERIES: Array<{ label: string; hint: string; mode?: 'all' | 'vocab' | 'kanji' }> = [
+  { label: '先生', hint: 'Giáo viên · Từ ghép', mode: 'vocab' },
+  { label: 'sensei', hint: 'Tra bằng Romaji', mode: 'vocab' },
+  { label: '食べる', hint: 'Động từ · có Kanji', mode: 'vocab' },
+  { label: 'ありがとう', hint: 'Từ thuần Kana', mode: 'vocab' },
+  { label: 'nam', hint: 'Nam giới / Phía nam', mode: 'kanji' },
+  { label: 'giáo viên', hint: 'Tìm ngược tiếng Việt', mode: 'all' },
+  { label: 'học tập', hint: 'Từ & Kanji liên quan', mode: 'all' },
+  { label: 'ánh sáng', hint: 'Tìm Kanji theo nghĩa', mode: 'kanji' },
 ];
 
 const LEVEL_FILTERS: Array<{ key: NonNullable<SearchFilterOptions['level']>; label: string }> = [
@@ -173,7 +192,9 @@ function HighlightedVietnameseText({
 export const KanjiSearchPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialQuery = searchParams.get('q') || '';
+  const urlQuery = searchParams.get('q') || '';
+  const urlModeParam = (searchParams.get('mode') || 'all') as 'all' | 'vocab' | 'kanji';
+  const urlPickParam = searchParams.get('pick') || '';
 
   const {
     inputText,
@@ -186,16 +207,38 @@ export const KanjiSearchPage: React.FC = () => {
     toggleCompareKanji,
   } = useKanji();
 
-  const [queryInput, setQueryInput] = useState<string>(initialQuery);
+  const [queryInput, setQueryInput] = useState<string>(urlQuery);
+  const [scopeTab, setScopeTab] = useState<'all' | 'vocab' | 'kanji'>(
+    urlModeParam === 'vocab' || urlModeParam === 'kanji' ? urlModeParam : 'all'
+  );
+  const [selectedWordKey, setSelectedWordKey] = useState<string>(urlPickParam);
+
   const [levelFilter, setLevelFilter] = useState<NonNullable<SearchFilterOptions['level']>>('all');
   const [strokeFilter, setStrokeFilter] = useState<NonNullable<SearchFilterOptions['strokeRange']>>('all');
   const [visibleLimit, setVisibleLimit] = useState<number>(BATCH_SIZE);
 
-  // Corpus data
+  // Unified local corpus data
+  const [dictCorpus, setDictCorpus] = useState<LocalDictionaryCorpus | null>(null);
   const [searchDocs, setSearchDocs] = useState<KanjiSearchDocument[]>([]);
   const [staticSentences, setStaticSentences] = useState<Record<string, StaticSentencePair[]>>({});
   const [isLoadingIndex, setIsLoadingIndex] = useState<boolean>(true);
   const [indexError, setIndexError] = useState<string | null>(null);
+
+  // Online dictionary enrichment state (for committed URL query)
+  const [onlineWordsRaw, setOnlineWordsRaw] = useState<
+    Awaited<ReturnType<typeof fetchOnlineDictionaryWords>>
+  >([]);
+  const [isLoadingOnline, setIsLoadingOnline] = useState<boolean>(false);
+
+  // Omnibox autocomplete state
+  const [isInputFocused, setIsInputFocused] = useState<boolean>(false);
+  const [autoOnlineWords, setAutoOnlineWords] = useState<DictionaryWordEntry[]>([]);
+  const [isLoadingAutoOnline, setIsLoadingAutoOnline] = useState<boolean>(false);
+  const [activeSuggestIdx, setActiveSuggestIdx] = useState<number>(-1);
+  const searchFormRef = useRef<HTMLFormElement | null>(null);
+
+  // Quick Save Vocab Modal state
+  const [vocabModalEntry, setVocabModalEntry] = useState<DictionaryWordEntry | null>(null);
 
   usePageLoadingIndicator('kanji-search', isLoadingIndex);
 
@@ -219,30 +262,36 @@ export const KanjiSearchPage: React.FC = () => {
   const [feedbackNotice, setFeedbackNotice] = useState<string | null>(null);
   const menuWrapperRef = useRef<HTMLDivElement | null>(null);
 
-  // Sync local input when URL ?q= changes (from Header search bar or browser back/forward)
+  // Sync local state when URL params change (from Header search bar or browser back/forward)
   useEffect(() => {
-    const urlQ = searchParams.get('q') || '';
-    setQueryInput(urlQ);
+    setQueryInput(urlQuery);
+    setScopeTab(
+      urlModeParam === 'vocab' || urlModeParam === 'kanji' ? urlModeParam : 'all'
+    );
+    setSelectedWordKey(urlPickParam);
     setVisibleLimit(BATCH_SIZE);
-  }, [searchParams]);
+    setActiveSuggestIdx(-1);
+  }, [urlQuery, urlModeParam, urlPickParam]);
 
-  // Load 3,000+ Kanji unified index and static 0ms sentences once
+  // Load unified local corpus (3,000+ Kanji + static JP-VI compounds + static sentences) once
   useEffect(() => {
     let mounted = true;
     setIsLoadingIndex(true);
     Promise.all([
+      loadLocalDictionaryCorpus(),
       loadUnifiedKanjiSearchIndex(),
       loadKanjiSentencesStatic().catch(() => ({})),
     ])
-      .then(([docs, sentences]) => {
+      .then(([corpus, docs, sentences]) => {
         if (!mounted) return;
+        setDictCorpus(corpus);
         setSearchDocs(docs);
         setStaticSentences(sentences);
         setIndexError(null);
       })
       .catch((err) => {
         if (!mounted) return;
-        setIndexError(err?.message || 'Không thể tải kho dữ liệu tìm kiếm Kanji.');
+        setIndexError(err?.message || 'Không thể tải kho dữ liệu tìm kiếm.');
       })
       .finally(() => {
         if (mounted) setIsLoadingIndex(false);
@@ -251,6 +300,77 @@ export const KanjiSearchPage: React.FC = () => {
       mounted = false;
     };
   }, []);
+
+  // Fetch Jisho/JMdict enrichment for the committed URL query
+  useEffect(() => {
+    const trimmed = urlQuery.trim();
+    if (!trimmed || !dictCorpus) {
+      setOnlineWordsRaw([]);
+      setIsLoadingOnline(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setIsLoadingOnline(true);
+    fetchOnlineDictionaryWords(trimmed, controller.signal)
+      .then((items) => {
+        if (!controller.signal.aborted) setOnlineWordsRaw(items);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setOnlineWordsRaw([]);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoadingOnline(false);
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [urlQuery, dictCorpus]);
+
+  // Debounced Jisho enrichment for live omnibox autocomplete
+  useEffect(() => {
+    const trimmed = queryInput.trim();
+    if (!isInputFocused || trimmed.length < 2 || !dictCorpus) {
+      setAutoOnlineWords([]);
+      setIsLoadingAutoOnline(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setIsLoadingAutoOnline(true);
+    const timer = window.setTimeout(() => {
+      fetchOnlineDictionaryWords(trimmed, controller.signal)
+        .then((items) => {
+          if (controller.signal.aborted) return;
+          const local = searchLocalWords(dictCorpus, trimmed, 6);
+          setAutoOnlineWords(mergeLocalAndOnlineWords(local, items, dictCorpus).slice(0, 5));
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setAutoOnlineWords([]);
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setIsLoadingAutoOnline(false);
+        });
+    }, 280);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [queryInput, isInputFocused, dictCorpus]);
+
+  // Close omnibox dropdown on outside click
+  useEffect(() => {
+    if (!isInputFocused) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (searchFormRef.current && !searchFormRef.current.contains(e.target as Node)) {
+        setIsInputFocused(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    return () => document.removeEventListener('mousedown', handlePointerDown);
+  }, [isInputFocused]);
 
   // Close 3-dots dropdown on outside click or Escape
   useEffect(() => {
@@ -279,12 +399,17 @@ export const KanjiSearchPage: React.FC = () => {
   }, []);
 
   const commitQueryToUrl = useCallback(
-    (nextQuery: string) => {
-      const cleaned = nextQuery;
-      setQueryInput(cleaned);
+    (nextQuery: string, nextMode?: 'all' | 'vocab' | 'kanji', nextPick?: string) => {
+      const cleaned = nextQuery.trim();
+      setQueryInput(nextQuery);
+      setIsInputFocused(false);
+      setActiveSuggestIdx(-1);
       setVisibleLimit(BATCH_SIZE);
-      if (cleaned.trim()) {
-        setSearchParams({ q: cleaned.trim() }, { replace: true });
+      if (cleaned) {
+        const params: Record<string, string> = { q: cleaned };
+        if (nextMode && nextMode !== 'all') params.mode = nextMode;
+        if (nextPick) params.pick = nextPick;
+        setSearchParams(params, { replace: false });
       } else {
         setSearchParams({}, { replace: true });
       }
@@ -292,19 +417,110 @@ export const KanjiSearchPage: React.FC = () => {
     [setSearchParams]
   );
 
-  // Instant 0ms search execution
+  // Instant 0ms Kanji reverse search for committed query
   const results = useMemo<KanjiSearchResult[]>(() => {
-    if (!queryInput.trim() || searchDocs.length === 0) return [];
-    return searchKanjiReverse(searchDocs, queryInput, {
+    if (!urlQuery.trim() || searchDocs.length === 0) return [];
+    return searchKanjiReverse(searchDocs, urlQuery, {
       level: levelFilter,
       strokeRange: strokeFilter,
       limit: 300,
     });
-  }, [searchDocs, queryInput, levelFilter, strokeFilter]);
+  }, [searchDocs, urlQuery, levelFilter, strokeFilter]);
 
   const visibleResults = useMemo(
     () => results.slice(0, visibleLimit),
     [results, visibleLimit]
+  );
+
+  // Merged hybrid dictionary word results (local Vietnamese + Jisho/JMdict)
+  const wordResults = useMemo<DictionaryWordEntry[]>(() => {
+    const trimmed = urlQuery.trim();
+    if (!trimmed || !dictCorpus) return [];
+    const localMatches = searchLocalWords(dictCorpus, trimmed, 30);
+    const merged = mergeLocalAndOnlineWords(localMatches, onlineWordsRaw, dictCorpus);
+    return merged.map((w) => attachExamplesToWord(w, staticSentences, 5));
+  }, [urlQuery, dictCorpus, onlineWordsRaw, staticSentences]);
+
+  const activeWord = useMemo<DictionaryWordEntry | null>(() => {
+    if (wordResults.length === 0) return null;
+    if (selectedWordKey) {
+      const exact = wordResults.find(
+        (w) => `${w.word}|${w.reading}` === selectedWordKey || w.id === selectedWordKey
+      );
+      if (exact) return exact;
+    }
+    return wordResults[0];
+  }, [wordResults, selectedWordKey]);
+
+  const otherWords = useMemo<DictionaryWordEntry[]>(() => {
+    if (!activeWord) return [];
+    return wordResults.filter((w) => w.id !== activeWord.id);
+  }, [wordResults, activeWord]);
+
+  const queryKind = useMemo(() => detectQueryKind(urlQuery), [urlQuery]);
+
+  // Decide which view is primary under "Tất cả"
+  const effectiveView: 'vocab' | 'kanji' = useMemo(() => {
+    if (scopeTab === 'vocab') return 'vocab';
+    if (scopeTab === 'kanji') return 'kanji';
+    if (queryKind === 'kanji_single') return 'kanji';
+    if (wordResults.length > 0 || isLoadingOnline) return 'vocab';
+    return 'kanji';
+  }, [scopeTab, queryKind, wordResults.length, isLoadingOnline]);
+
+  // Autocomplete items for the main /search omnibox
+  const autocompleteItems = useMemo<AutocompleteItem[]>(() => {
+    const trimmed = queryInput.trim();
+    if (!trimmed || !dictCorpus) return [];
+    const words =
+      autoOnlineWords.length > 0
+        ? autoOnlineWords.slice(0, 5)
+        : searchLocalWords(dictCorpus, trimmed, 5);
+    const kanjis = buildQuickKanjiSuggestions(dictCorpus, trimmed, 3);
+    return [
+      ...words.map((entry): AutocompleteItem => ({ kind: 'word', entry })),
+      ...kanjis.map((doc): AutocompleteItem => ({ kind: 'kanji', doc })),
+    ];
+  }, [queryInput, dictCorpus, autoOnlineWords]);
+
+  const handleSelectAutocomplete = useCallback(
+    (item: AutocompleteItem) => {
+      if (item.kind === 'word') {
+        const pick = `${item.entry.word}|${item.entry.reading}`;
+        commitQueryToUrl(item.entry.word, 'vocab', pick);
+      } else {
+        commitQueryToUrl(item.doc.kanji, 'kanji');
+      }
+    },
+    [commitQueryToUrl]
+  );
+
+  const handleSwitchScopeTab = useCallback(
+    (nextTab: 'all' | 'vocab' | 'kanji') => {
+      setScopeTab(nextTab);
+      if (urlQuery.trim()) {
+        const params: Record<string, string> = { q: urlQuery.trim() };
+        if (nextTab !== 'all') params.mode = nextTab;
+        if (nextTab === 'vocab' && selectedWordKey) params.pick = selectedWordKey;
+        setSearchParams(params, { replace: true });
+      }
+    },
+    [urlQuery, selectedWordKey, setSearchParams]
+  );
+
+  const handleSelectWordEntry = useCallback(
+    (entry: DictionaryWordEntry) => {
+      const pick = `${entry.word}|${entry.reading}`;
+      setSelectedWordKey(pick);
+      if (urlQuery.trim()) {
+        setSearchParams(
+          { q: urlQuery.trim(), mode: 'vocab', pick },
+          { replace: true }
+        );
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [urlQuery, setSearchParams]
   );
 
   const handleOpenPractice = useCallback(
@@ -428,18 +644,18 @@ export const KanjiSearchPage: React.FC = () => {
   return (
     <div className="w-full space-y-5 pb-10 animate-in fade-in duration-200">
       {/* Top Search Header Card */}
-      <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-6 space-y-4">
+      <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-6 space-y-3.5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
             <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-              Tra cứu Kanji theo Nghĩa &amp; Hán-Việt
+              Tra cứu Từ vựng &amp; Kanji
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              Tìm ngược từ nghĩa tiếng Việt, nhiều cụm từ cách nhau bằng dấu phẩy hoặc âm Hán-Việt không dấu trên kho{' '}
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Tra nhanh bằng Kanji, Hiragana, Katakana, Romaji, Hán-Việt hoặc nghĩa tiếng Việt trên{' '}
               <span className="font-semibold text-slate-700 tabular-nums">
                 {searchDocs.length > 0 ? searchDocs.length.toLocaleString('vi-VN') : '3.000+'}
               </span>{' '}
-              chữ Hán.
+              chữ Hán &amp; từ điển mở JMdict.
             </p>
           </div>
           {feedbackNotice && (
@@ -453,24 +669,49 @@ export const KanjiSearchPage: React.FC = () => {
           )}
         </div>
 
-        {/* Main Search Form */}
+        {/* Main Omnibox Search Form with Grouped Autocomplete */}
         <form
+          ref={searchFormRef}
           onSubmit={(e) => {
             e.preventDefault();
-            commitQueryToUrl(queryInput);
+            if (activeSuggestIdx >= 0 && autocompleteItems[activeSuggestIdx]) {
+              handleSelectAutocomplete(autocompleteItems[activeSuggestIdx]);
+              return;
+            }
+            commitQueryToUrl(queryInput, scopeTab === 'all' ? undefined : scopeTab);
           }}
-          className="flex items-center gap-0"
+          className="relative flex items-center gap-0"
         >
           <div className="relative flex-1">
             <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             <input
               type="text"
               value={queryInput}
-              onChange={(e) => commitQueryToUrl(e.target.value)}
-              placeholder="Nhập nghĩa hoặc Hán-Việt (vd: nam, con trai, đàn ông, ánh sáng...)"
-              aria-label="Tìm kiếm Kanji theo nghĩa hoặc âm Hán-Việt"
-              autoFocus
-              className="w-full h-10 pl-10 pr-9 text-[14px]! bg-slate-50 focus:bg-white text-slate-900 rounded-l-xl rounded-r-none border border-r-0 border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 focus:relative focus:z-10 font-medium transition-all"
+              onFocus={() => setIsInputFocused(true)}
+              onChange={(e) => {
+                setQueryInput(e.target.value);
+                setIsInputFocused(true);
+                setActiveSuggestIdx(-1);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  setIsInputFocused(false);
+                  setActiveSuggestIdx(-1);
+                  return;
+                }
+                if (autocompleteItems.length === 0) return;
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  setActiveSuggestIdx((prev) => (prev + 1) % autocompleteItems.length);
+                } else if (e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  setActiveSuggestIdx((prev) => (prev <= 0 ? autocompleteItems.length - 1 : prev - 1));
+                }
+              }}
+              placeholder="Nhập từ tiếng Nhật, romaji (sensei), Hán-Việt hoặc nghĩa tiếng Việt..."
+              aria-label="Tra cứu từ vựng, Kanji, romaji hoặc nghĩa"
+              autoComplete="off"
+              className="w-full h-11 pl-10 pr-9 text-[14px]! bg-slate-50 focus:bg-white text-slate-900 rounded-l-xl rounded-r-none border border-r-0 border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 focus:relative focus:z-10 font-medium transition-all"
             />
             {queryInput && (
               <button
@@ -487,7 +728,7 @@ export const KanjiSearchPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsHandwritingOpen(true)}
-            className="h-10 px-3 bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-l-0 border-slate-200 transition-colors cursor-pointer shrink-0 flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap"
+            className="h-11 px-3 bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-l-0 border-slate-200 transition-colors cursor-pointer shrink-0 flex items-center justify-center gap-1.5 text-xs font-semibold whitespace-nowrap"
             title="Vẽ tay để tìm chữ Kanji"
             aria-label="Vẽ tay tìm Kanji"
           >
@@ -496,97 +737,168 @@ export const KanjiSearchPage: React.FC = () => {
           </button>
           <button
             type="submit"
-            className="h-10 w-10 sm:w-11 bg-teal-700 hover:bg-teal-800 text-white rounded-r-xl rounded-l-none border border-teal-700 transition-colors cursor-pointer shrink-0 flex items-center justify-center shadow-xs"
-            title="Tìm Kanji"
-            aria-label="Tìm Kanji"
+            className="h-11 w-11 sm:w-12 bg-teal-700 hover:bg-teal-800 text-white rounded-r-xl rounded-l-none border border-teal-700 transition-colors cursor-pointer shrink-0 flex items-center justify-center shadow-xs"
+            title="Tìm kiếm"
+            aria-label="Tìm kiếm"
           >
             <Search className="w-4 h-4" />
           </button>
+
+          {isInputFocused && queryInput.trim().length > 0 && (
+            <SearchAutocompleteDropdown
+              query={queryInput}
+              items={autocompleteItems}
+              selectedIndex={activeSuggestIdx}
+              isLoadingOnline={isLoadingAutoOnline}
+              onSelect={handleSelectAutocomplete}
+              onHoverIndex={setActiveSuggestIdx}
+              onSubmitRaw={() => commitQueryToUrl(queryInput)}
+              className="absolute left-0 right-0 top-full mt-1.5"
+            />
+          )}
         </form>
 
         <HandwritingSearchModal
           isOpen={isHandwritingOpen}
           onClose={() => setIsHandwritingOpen(false)}
-          onSelectKanji={(kanji) => commitQueryToUrl(kanji)}
+          onSelectKanji={(kanji) => commitQueryToUrl(kanji, 'kanji')}
         />
 
-        {/* Filter Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
-          {/* Level segmented buttons */}
-          <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/70">
-            {LEVEL_FILTERS.map((lv) => (
+        {/* Scope Tabs (when a query is active) */}
+        {urlQuery.trim() && (
+          <div className="flex items-center justify-between gap-2 flex-wrap pt-1 border-t border-slate-100">
+            <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/70 overflow-x-auto">
               <button
-                key={lv.key}
                 type="button"
-                onClick={() => {
-                  setLevelFilter(lv.key);
-                  setVisibleLimit(BATCH_SIZE);
-                }}
-                className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-                  levelFilter === lv.key
-                    ? 'bg-white text-teal-800 shadow-2xs font-bold'
+                onClick={() => handleSwitchScopeTab('all')}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                  scopeTab === 'all'
+                    ? 'bg-white text-teal-800 shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                {lv.label}
+                Tất cả
               </button>
-            ))}
+              <button
+                type="button"
+                onClick={() => handleSwitchScopeTab('vocab')}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
+                  scopeTab === 'vocab'
+                    ? 'bg-white text-teal-800 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <BookMarked className="w-3.5 h-3.5 shrink-0" />
+                <span>Từ vựng</span>
+                <span className="tabular-nums text-[11px] font-semibold opacity-75">
+                  ({wordResults.length})
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSwitchScopeTab('kanji')}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 ${
+                  scopeTab === 'kanji'
+                    ? 'bg-white text-teal-800 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>Kanji</span>
+                <span className="tabular-nums text-[11px] font-semibold opacity-75">
+                  ({results.length})
+                </span>
+              </button>
+            </div>
+
+            {isLoadingOnline && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-teal-700">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>Đang tra thêm từ điển mở...</span>
+              </span>
+            )}
           </div>
+        )}
 
-          {/* Secondary options */}
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={strokeFilter}
-              onChange={(e) => {
-                setStrokeFilter(e.target.value as NonNullable<SearchFilterOptions['strokeRange']>);
-                setVisibleLimit(BATCH_SIZE);
-              }}
-              aria-label="Lọc theo số nét"
-              className="h-9 px-2.5 text-xs font-semibold bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:border-teal-700 cursor-pointer"
-            >
-              <option value="all">Mọi số nét</option>
-              <option value="1-6">1 – 6 nét</option>
-              <option value="7-12">7 – 12 nét</option>
-              <option value="13+">13+ nét</option>
-            </select>
+        {/* Filter Toolbar (only shown when viewing Kanji results) */}
+        {(!urlQuery.trim() || effectiveView === 'kanji') && (
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
+            {/* Level segmented buttons */}
+            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/70 overflow-x-auto max-w-full">
+              {LEVEL_FILTERS.map((lv) => (
+                <button
+                  key={lv.key}
+                  type="button"
+                  onClick={() => {
+                    setLevelFilter(lv.key);
+                    setVisibleLimit(BATCH_SIZE);
+                  }}
+                  className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    levelFilter === lv.key
+                      ? 'bg-white text-teal-800 shadow-2xs font-bold'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {lv.label}
+                </button>
+              ))}
+            </div>
 
-            <button
-              type="button"
-              onClick={() => setIncludeGrid((v) => !v)}
-              className={`h-9 px-2.5 text-xs font-semibold rounded-xl border flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
-                includeGrid
-                  ? 'bg-teal-50 border-teal-600 text-teal-900'
-                  : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-600'
-              }`}
-              title="Hiện lưới chữ Điền khi xem và tải ảnh PNG"
-            >
-              <Grid className="w-3.5 h-3.5" />
-              <span>Kèm lưới</span>
-            </button>
+            {/* Secondary options */}
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={strokeFilter}
+                onChange={(e) => {
+                  setStrokeFilter(e.target.value as NonNullable<SearchFilterOptions['strokeRange']>);
+                  setVisibleLimit(BATCH_SIZE);
+                }}
+                aria-label="Lọc theo số nét"
+                className="h-9 px-2.5 text-xs font-semibold bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:border-teal-700 cursor-pointer"
+              >
+                <option value="all">Mọi số nét</option>
+                <option value="1-6">1 – 6 nét</option>
+                <option value="7-12">7 – 12 nét</option>
+                <option value="13+">13+ nét</option>
+              </select>
 
-            <button
-              type="button"
-              onClick={() => {
-                setIsSelectMode((v) => !v);
-                if (isSelectMode) setSelectedChars([]);
-              }}
-              className={`h-9 px-3 text-xs font-semibold rounded-xl border flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
-                isSelectMode
-                  ? 'bg-amber-500 text-white border-amber-600'
-                  : 'bg-white hover:bg-teal-50 text-teal-800 border-teal-300'
-              }`}
-            >
-              <CheckSquare className="w-3.5 h-3.5" />
-              <span>{isSelectMode ? 'Đang chọn nhiều' : 'Chọn tạo bộ thẻ'}</span>
-              {selectedChars.length > 0 && (
-                <span className="tabular-nums font-bold">({selectedChars.length})</span>
-              )}
-            </button>
+              <button
+                type="button"
+                onClick={() => setIncludeGrid((v) => !v)}
+                className={`h-9 px-2.5 text-xs font-semibold rounded-xl border flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                  includeGrid
+                    ? 'bg-teal-50 border-teal-600 text-teal-900'
+                    : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-600'
+                }`}
+                title="Hiện lưới chữ Điền khi xem và tải ảnh PNG"
+              >
+                <Grid className="w-3.5 h-3.5" />
+                <span>Kèm lưới</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsSelectMode((v) => !v);
+                  if (isSelectMode) setSelectedChars([]);
+                }}
+                className={`h-9 px-3 text-xs font-semibold rounded-xl border flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                  isSelectMode
+                    ? 'bg-amber-500 text-white border-amber-600'
+                    : 'bg-white hover:bg-teal-50 text-teal-800 border-teal-300'
+                }`}
+              >
+                <CheckSquare className="w-3.5 h-3.5" />
+                <span>{isSelectMode ? 'Đang chọn nhiều' : 'Chọn tạo bộ thẻ'}</span>
+                {selectedChars.length > 0 && (
+                  <span className="tabular-nums font-bold">({selectedChars.length})</span>
+                )}
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Batch selection action bar when active */}
-        {isSelectMode && (
+        {isSelectMode && effectiveView === 'kanji' && (
           <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-amber-50/80 border border-amber-200/80 rounded-xl text-xs">
             <div className="flex items-center gap-3 text-amber-900 font-medium">
               <span className="tabular-nums">
@@ -632,7 +944,7 @@ export const KanjiSearchPage: React.FC = () => {
         )}
       </section>
 
-      {/* Main Content Area: Loading / Prompt / Empty / Results */}
+      {/* Main Content Area: Loading / Prompt / Vocab Detail / Kanji Results / Empty */}
       {isLoadingIndex ? (
         <KanjiSearchResultsSkeleton />
       ) : indexError ? (
@@ -646,69 +958,176 @@ export const KanjiSearchPage: React.FC = () => {
             Tải lại trang
           </button>
         </div>
-      ) : !queryInput.trim() ? (
+      ) : !urlQuery.trim() ? (
         /* Zero-State Suggestions */
-        <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 sm:p-8 space-y-5">
+        <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 sm:p-8 space-y-5">
           <div className="max-w-xl space-y-1.5">
             <h2 className="text-base sm:text-lg font-bold text-slate-900">
-              Bắt đầu tra cứu theo nghĩa hoặc âm Hán-Việt
+              Tra từ vựng đầy đủ &amp; chữ Kanji trong một thanh tìm kiếm
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-              Bạn có thể gõ tiếng Việt có dấu hoặc không dấu, tra 1 âm Hán-Việt (như{' '}
-              <span className="font-semibold text-slate-700">nam</span> để tìm cả{' '}
-              <span className="font-kanji font-bold text-slate-800">男</span> lẫn{' '}
-              <span className="font-kanji font-bold text-slate-800">南</span>), hoặc liệt kê nhiều
-              từ đồng nghĩa cách nhau bằng dấu phẩy.
+              Gõ trực tiếp từ tiếng Nhật (<span className="font-kanji font-semibold text-slate-700">先生</span>,{' '}
+              <span className="font-kanji font-semibold text-slate-700">食べる</span>,{' '}
+              <span className="font-kanji font-semibold text-slate-700">ありがとう</span>), romaji (
+              <span className="font-semibold text-slate-700">sensei</span>), Hán-Việt hoặc nghĩa tiếng Việt.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
             {SUGGESTED_QUERIES.map((item) => (
               <button
                 key={item.label}
                 type="button"
-                onClick={() => commitQueryToUrl(item.label)}
-                className="text-left p-3.5 rounded-xl bg-slate-50/80 hover:bg-teal-50/70 border border-slate-200/80 hover:border-teal-300 transition-all cursor-pointer group"
+                onClick={() => commitQueryToUrl(item.label, item.mode)}
+                className="text-left p-3 sm:p-3.5 rounded-xl bg-slate-50/80 hover:bg-teal-50/70 border border-slate-200/80 hover:border-teal-300 transition-all cursor-pointer group"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-bold text-slate-800 group-hover:text-teal-800">
+                  <span className="font-kanji text-sm font-bold text-slate-800 group-hover:text-teal-800 truncate">
                     “{item.label}”
                   </span>
                   <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-teal-700 shrink-0" />
                 </div>
-                <div className="text-xs text-slate-500 mt-0.5">{item.hint}</div>
+                <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">
+                  {item.hint}
+                </div>
               </button>
             ))}
           </div>
         </section>
+      ) : effectiveView === 'vocab' ? (
+        /* Vocabulary 2-Column Detail View */
+        activeWord && dictCorpus ? (
+          <div className="space-y-4">
+            <DictionaryWordDetailView
+              activeWord={activeWord}
+              otherWords={otherWords}
+              relatedKanji={results.map((r) => r.doc)}
+              kanjiDocMap={dictCorpus.kanjiDocMap}
+              isLoadingOnline={isLoadingOnline}
+              onSelectWord={handleSelectWordEntry}
+              onSaveVocab={(entry) => setVocabModalEntry(entry)}
+              onSaveKanji={(doc) => handleOpenAddDeckSingle(doc)}
+              onInspectKanji={(doc) => handleOpenPractice(doc)}
+            />
+
+            {results.length > 0 && (
+              <div className="flex justify-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => handleSwitchScopeTab('kanji')}
+                  className="min-h-[40px] px-4 py-2 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-xs font-bold text-teal-800 inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Xem đầy đủ {results.length} chữ Kanji liên quan →</span>
+                </button>
+              </div>
+            )}
+          </div>
+        ) : isLoadingOnline ? (
+          <KanjiSearchResultsSkeleton />
+        ) : (
+          <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-10 sm:p-14 text-center space-y-3">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center font-kanji text-2xl text-slate-500">
+              無
+            </div>
+            <h2 className="text-base sm:text-lg font-bold text-slate-800">
+              Chưa tìm thấy từ vựng cho “{urlQuery.trim()}”
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
+              Hãy thử chuyển sang tab Kanji, gõ romaji/hiragana không dấu cách, hoặc tra từ tiếng Nhật gốc.
+            </p>
+            {results.length > 0 && (
+              <button
+                type="button"
+                onClick={() => handleSwitchScopeTab('kanji')}
+                className="px-4 py-2 bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold rounded-xl cursor-pointer transition-colors"
+              >
+                Xem {results.length} kết quả Kanji
+              </button>
+            )}
+          </section>
+        )
       ) : results.length === 0 ? (
-        /* No Result State */
+        /* No Result State (Kanji) */
         <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-10 sm:p-14 text-center space-y-3">
           <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center font-kanji text-2xl text-slate-500">
             無
           </div>
           <h2 className="text-base sm:text-lg font-bold text-slate-800">
-            Không tìm thấy chữ Kanji phù hợp cho “{queryInput.trim()}”
+            Không tìm thấy chữ Kanji phù hợp cho “{urlQuery.trim()}”
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
-            Hãy thử rút gọn từ khóa, bỏ bớt bộ lọc cấp độ / số nét, hoặc tách các từ đồng nghĩa bằng dấu phẩy.
+            Hãy thử rút gọn từ khóa, bỏ bớt bộ lọc cấp độ / số nét, hoặc chuyển sang tab Từ vựng.
           </p>
-          {(levelFilter !== 'all' || strokeFilter !== 'all') && (
-            <button
-              type="button"
-              onClick={() => {
-                setLevelFilter('all');
-                setStrokeFilter('all');
-              }}
-              className="px-4 py-2 bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold rounded-xl cursor-pointer transition-colors"
-            >
-              Đặt lại bộ lọc về Tất cả
-            </button>
-          )}
+          <div className="flex items-center justify-center gap-2 flex-wrap">
+            {(levelFilter !== 'all' || strokeFilter !== 'all') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setLevelFilter('all');
+                  setStrokeFilter('all');
+                }}
+                className="px-4 py-2 bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold rounded-xl cursor-pointer transition-colors"
+              >
+                Đặt lại bộ lọc về Tất cả
+              </button>
+            )}
+            {wordResults.length > 0 && (
+              <button
+                type="button"
+                onClick={() => handleSwitchScopeTab('vocab')}
+                className="px-4 py-2 bg-white hover:bg-teal-50 text-teal-800 border border-teal-300 text-xs font-bold rounded-xl cursor-pointer transition-colors"
+              >
+                Xem {wordResults.length} từ vựng tìm thấy
+              </button>
+            )}
+          </div>
         </section>
       ) : (
-        /* Results List */
+        /* Kanji Results List */
         <section className="space-y-3">
+          {/* Quick Compound Words Strip when viewing a Kanji */}
+          {wordResults.length > 0 && (
+            <div className="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-4 space-y-2.5 shadow-2xs">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 inline-flex items-center gap-1.5">
+                  <BookMarked className="w-3.5 h-3.5 text-teal-700" />
+                  <span>Từ vựng chứa “{urlQuery.trim()}”</span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => handleSwitchScopeTab('vocab')}
+                  className="text-xs font-bold text-teal-700 hover:text-teal-900 cursor-pointer whitespace-nowrap"
+                >
+                  Xem chi tiết ({wordResults.length}) →
+                </button>
+              </div>
+              <div className="flex items-stretch gap-2 overflow-x-auto pb-1">
+                {wordResults.slice(0, 8).map((w) => (
+                  <button
+                    key={w.id}
+                    type="button"
+                    onClick={() => handleSelectWordEntry(w)}
+                    className="min-w-[138px] max-w-[180px] shrink-0 text-left px-3 py-2 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200/80 hover:border-teal-300 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="font-kanji text-sm font-extrabold text-slate-900 truncate">
+                        {w.word}
+                      </span>
+                      {w.reading && w.reading !== w.word && (
+                        <span className="text-[11px] text-teal-700 truncate">
+                          {w.reading}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-slate-600 truncate mt-0.5">
+                      {w.meaningsVi[0] || w.sensesEn[0]?.glosses.slice(0, 2).join(', ') || ''}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {/* Result Summary Metadata */}
           <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500">
             <div className="tabular-nums">
@@ -1101,6 +1520,20 @@ export const KanjiSearchPage: React.FC = () => {
           showTempNotice(`Đã thêm ${addedCount} chữ vào bộ thẻ "${folderName}".`);
           setIsSelectMode(false);
           setSelectedChars([]);
+        }}
+      />
+
+      {/* Quick Save Vocabulary Card Modal (/vocab) */}
+      <QuickSaveVocabModal
+        isOpen={Boolean(vocabModalEntry)}
+        entry={vocabModalEntry}
+        onClose={() => setVocabModalEntry(null)}
+        onSaved={({ folderName, created }) => {
+          showTempNotice(
+            created
+              ? `Đã lưu từ vựng vào thư mục "${folderName}".`
+              : `Đã cập nhật từ vựng trong thư mục "${folderName}".`
+          );
         }}
       />
     </div>

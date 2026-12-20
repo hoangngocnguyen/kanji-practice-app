@@ -1,0 +1,239 @@
+import React from 'react';
+import { BookMarked, Loader2, Search, Sparkles } from 'lucide-react';
+import { DictionaryWordEntry } from '../services/dictionaryService';
+import { KanjiSearchDocument } from '../services/kanjiReverseSearchService';
+
+export type AutocompleteItem =
+  | { kind: 'word'; entry: DictionaryWordEntry }
+  | { kind: 'kanji'; doc: KanjiSearchDocument };
+
+interface SearchAutocompleteDropdownProps {
+  query: string;
+  items: AutocompleteItem[];
+  selectedIndex: number;
+  isLoadingOnline?: boolean;
+  onSelect: (item: AutocompleteItem) => void;
+  onHoverIndex: (index: number) => void;
+  onSubmitRaw: () => void;
+  className?: string;
+}
+
+export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProps> = ({
+  query,
+  items,
+  selectedIndex,
+  isLoadingOnline = false,
+  onSelect,
+  onHoverIndex,
+  onSubmitRaw,
+  className = '',
+}) => {
+  const words = items
+    .map((item, idx) => ({ item, idx }))
+    .filter((x): x is { item: { kind: 'word'; entry: DictionaryWordEntry }; idx: number } => x.item.kind === 'word');
+
+  const kanjis = items
+    .map((item, idx) => ({ item, idx }))
+    .filter((x): x is { item: { kind: 'kanji'; doc: KanjiSearchDocument }; idx: number } => x.item.kind === 'kanji');
+
+  if (!query.trim()) return null;
+
+  return (
+    <div
+      role="listbox"
+      aria-label="Gợi ý tra cứu từ điển"
+      className={`bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-100 ${className}`}
+    >
+      <div className="max-h-[min(68dvh,420px)] overflow-y-auto overscroll-contain divide-y divide-slate-100">
+        {words.length > 0 && (
+          <div className="py-1.5">
+            <div className="px-3.5 py-1 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <span className="inline-flex items-center gap-1">
+                <BookMarked className="w-3 h-3 text-teal-600" />
+                Từ vựng
+              </span>
+              {isLoadingOnline && (
+                <span className="inline-flex items-center gap-1 text-teal-600 normal-case font-medium">
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  Đang mở rộng...
+                </span>
+              )}
+            </div>
+
+            {words.map(({ item, idx }) => {
+              const e = item.entry;
+              const isSelected = idx === selectedIndex;
+              const primaryMeaning =
+                e.meaningsVi[0] ||
+                e.sensesEn[0]?.glosses.slice(0, 3).join(', ') ||
+                '';
+              const isEnglishOnly = e.meaningsVi.length === 0 && e.sensesEn.length > 0;
+
+              return (
+                <button
+                  key={e.id}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  onMouseEnter={() => onHoverIndex(idx)}
+                  onMouseDown={(ev) => {
+                    ev.preventDefault();
+                    onSelect(item);
+                  }}
+                  className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                    isSelected ? 'bg-teal-50' : 'hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex items-baseline gap-2 flex-wrap">
+                      <span className="font-kanji text-base font-extrabold text-slate-900">
+                        {e.word}
+                      </span>
+                      {e.reading && e.reading !== e.word && (
+                        <span className="text-xs font-medium text-teal-700">
+                          {e.reading}
+                        </span>
+                      )}
+                      {e.hanViet && (
+                        <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight">
+                          {e.hanViet}
+                        </span>
+                      )}
+                    </div>
+                    {primaryMeaning && (
+                      <div className="text-xs text-slate-600 truncate flex items-center gap-1.5">
+                        {isEnglishOnly && (
+                          <span className="text-[10px] font-bold text-slate-400 uppercase shrink-0">
+                            EN
+                          </span>
+                        )}
+                        <span className="truncate">{primaryMeaning}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  {e.jlpt && (
+                    <span className="text-[11px] font-bold text-teal-800 bg-teal-50 border border-teal-200 px-1.5 py-0.5 rounded-md shrink-0 tabular-nums">
+                      {e.jlpt}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {kanjis.length > 0 && (
+          <div className="py-1.5">
+            <div className="px-3.5 py-1 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <Sparkles className="w-3 h-3 text-teal-600" />
+              Kanji
+            </div>
+
+            {kanjis.map(({ item, idx }) => {
+              const d = item.doc;
+              const isSelected = idx === selectedIndex;
+              const meaning = (d.meanings || []).slice(0, 3).join(', ');
+              return (
+                <button
+                  key={d.kanji}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  onMouseEnter={() => onHoverIndex(idx)}
+                  onMouseDown={(ev) => {
+                    ev.preventDefault();
+                    onSelect(item);
+                  }}
+                  className={`w-full px-3.5 py-2 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                    isSelected ? 'bg-teal-50' : 'hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200 font-kanji text-xl font-black text-teal-800 flex items-center justify-center shrink-0">
+                      {d.kanji}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="text-xs font-extrabold text-slate-900 uppercase">
+                          {d.hanViet || d.kanji}
+                        </span>
+                        {d.strokeCount > 0 && (
+                          <span className="text-[11px] text-slate-400 tabular-nums">
+                            {d.strokeCount} nét
+                          </span>
+                        )}
+                      </div>
+                      {meaning && (
+                        <div className="text-xs text-slate-600 truncate">{meaning}</div>
+                      )}
+                    </div>
+                  </div>
+
+                  {d.level && d.level !== 'EXT' && (
+                    <span className="text-[11px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded-md shrink-0 tabular-nums">
+                      {d.level}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {items.length === 0 && (
+          <div className="px-4 py-4 text-xs text-slate-500 flex items-center justify-between gap-2">
+            {isLoadingOnline ? (
+              <span className="inline-flex items-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin text-teal-700" />
+                Đang tra cứu từ điển mở...
+              </span>
+            ) : (
+              <button
+                type="button"
+                onMouseDown={(ev) => {
+                  ev.preventDefault();
+                  onSubmitRaw();
+                }}
+                className="w-full text-left flex items-center gap-2 text-slate-700 hover:text-teal-800 font-medium cursor-pointer"
+              >
+                <Search className="w-4 h-4 text-teal-700 shrink-0" />
+                <span>
+                  Tìm kiếm đầy đủ cho <strong className="text-slate-900">&ldquo;{query.trim()}&rdquo;</strong>
+                </span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Crisp keyboard hint bar (desktop) */}
+      <div className="hidden sm:flex items-center justify-between px-3.5 py-2 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500">
+        <div className="flex items-center gap-3">
+          <span>
+            <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">↑↓</kbd>{' '}
+            Chọn
+          </span>
+          <span>
+            <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">Enter</kbd>{' '}
+            Xem chi tiết
+          </span>
+          <span>
+            <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">Esc</kbd>{' '}
+            Đóng
+          </span>
+        </div>
+        <button
+          type="button"
+          onMouseDown={(ev) => {
+            ev.preventDefault();
+            onSubmitRaw();
+          }}
+          className="text-teal-700 hover:text-teal-900 font-semibold cursor-pointer"
+        >
+          Xem tất cả →
+        </button>
+      </div>
+    </div>
+  );
+};

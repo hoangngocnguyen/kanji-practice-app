@@ -19,6 +19,7 @@ import mnemonicsHandler from './api/mnemonics.js';
 import ogHandler from './api/og.js';
 import jlptExamsHandler from './api/jlpt-exams.js';
 import jlptMediaHandler from './api/jlpt-media.js';
+import dictionaryHandler from './api/dictionary.js';
 // import jlptAiHandler from './api/jlpt-ai.js';
 import { formatSafeServerError } from './api/_lib/errorFormatter.js';
 import { applySecurityHeaders, enforceRateLimit } from './api/_lib/security.js';
@@ -97,6 +98,7 @@ async function startServer() {
   mountHandler('/api/mnemonics', mnemonicsHandler, compactApiJsonParser);
   mountHandler('/api/jlpt-exams', jlptExamsHandler, largeSyncJsonParser);
   mountHandler('/api/jlpt-media', jlptMediaHandler, jlptMediaJsonParser);
+  mountHandler('/api/dictionary', dictionaryHandler, compactApiJsonParser);
   // mountHandler('/api/jlpt-ai', jlptAiHandler, translateApiJsonParser);
   mountHandler('/api/og', ogHandler, compactApiJsonParser);
   mountHandler('/api/auth/callback', authCallbackHandler, compactApiJsonParser);
