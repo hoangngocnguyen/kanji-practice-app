@@ -17,6 +17,7 @@ import {
 import { speakJapanese } from '../utils/speech';
 import { KanjiGridOverlay } from './KanjiGridOverlay';
 import { fetchKanjiSvg, saveKanjiSvgToCache } from '../utils/kanji';
+import { useTheme } from '../context/ThemeContext';
 
 export const DEFAULT_STROKE_SPEED_KEY = 'kanji_setting_default_stroke_speed';
 export const STROKE_SPEED_OPTIONS = [0.5, 0.75, 1.0, 1.5, 2.0] as const;
@@ -48,6 +49,28 @@ export const MAZII_STROKE_COLORS = [
   '#ca8a04', // Stroke 10: Golden Yellow
 ];
 
+const DARK_INK_COLORS = new Set([
+  '#0f172a',
+  '#1e293b',
+  '#111827',
+  '#171717',
+  '#000000',
+  '#000',
+]);
+
+/**
+ * Automatically lifts dark ink strokes (#0f172a / #1e293b / black) to crisp
+ * light ink on dark surfaces without modifying saved user preferences.
+ */
+export function adaptStrokeColorForTheme(color: string, isDark: boolean): string {
+  if (!isDark) return color;
+  const normalized = (color || '').trim().toLowerCase();
+  if (DARK_INK_COLORS.has(normalized)) {
+    return '#e2e8f0';
+  }
+  return color;
+}
+
 interface StrokeItem {
   id: string;
   d: string;
@@ -78,6 +101,7 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
   onToggleGrid,
   isTabActive = true,
 }) => {
+  const { isDark } = useTheme();
   const [strokes, setStrokes] = useState<StrokeItem[]>([]);
   const [strokeNumbers, setStrokeNumbers] = useState<StrokeNumber[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -416,22 +440,26 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
     setRetryNonce((prev) => prev + 1);
   };
 
-  // Helper to get stroke color based on mode (Mazii multi-color vs single color)
+  // Helper to get stroke color based on mode (Mazii multi-color vs single color, theme-adapted)
   const getStrokeColor = (index: number, isCurrent = false) => {
     if (colorMode === 'multi') {
-      return MAZII_STROKE_COLORS[index % MAZII_STROKE_COLORS.length];
+      return adaptStrokeColorForTheme(
+        MAZII_STROKE_COLORS[index % MAZII_STROKE_COLORS.length],
+        isDark
+      );
     }
-    return isCurrent ? singleColor : '#1e293b';
+    const base = isCurrent ? singleColor : '#1e293b';
+    return adaptStrokeColorForTheme(base, isDark);
   };
 
   if (loading) {
     return (
       <div
         style={{ maxWidth: size, maxHeight: size }}
-        className="w-full aspect-square flex flex-col items-center justify-center bg-slate-50 rounded-2xl border border-slate-200 mx-auto"
+        className="w-full aspect-square flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 mx-auto"
       >
         <div className="w-8 h-8 border-3 border-teal-700 border-t-transparent rounded-full animate-spin"></div>
-        <span className="text-xs text-slate-500 mt-3 font-medium">Đang tải hoạt ảnh nét...</span>
+        <span className="text-xs text-slate-500 dark:text-slate-400 mt-3 font-medium">Đang tải hoạt ảnh nét...</span>
       </div>
     );
   }
@@ -440,20 +468,20 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
     return (
       <div
         style={{ maxWidth: size, maxHeight: size }}
-        className="w-full aspect-square flex flex-col items-center justify-center gap-3 bg-rose-50/50 rounded-2xl border border-rose-200 text-rose-700 p-5 text-center mx-auto"
+        className="w-full aspect-square flex flex-col items-center justify-center gap-3 bg-rose-50/50 dark:bg-rose-950/45 rounded-2xl border border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-400 p-5 text-center mx-auto"
       >
         <div className="space-y-1">
           <p className="text-xs font-bold">
             Chưa tải được hoạt ảnh nét cho chữ &ldquo;{kanji}&rdquo;
           </p>
-          <p className="text-[11px] text-rose-600/85 leading-relaxed">
+          <p className="text-[11px] text-rose-600/85 dark:text-rose-400 leading-relaxed">
             {error || 'Dữ liệu nét vẽ tạm thời chưa phản hồi. Hãy bấm tải lại.'}
           </p>
         </div>
         <button
           type="button"
           onClick={handleRetryLoad}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 shadow-2xs text-xs font-bold transition-all cursor-pointer active:scale-95 min-h-[36px]"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-[#131c2e] hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-700 dark:text-rose-400 border border-rose-300 dark:border-rose-700/80 shadow-2xs text-xs font-bold transition-all cursor-pointer active:scale-95 min-h-[36px]"
           title="Tải lại hoạt ảnh nét vẽ"
           aria-label="Tải lại hoạt ảnh nét vẽ"
         >
@@ -470,7 +498,7 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
   return (
     <div className="flex flex-col items-center select-none w-full max-w-sm mx-auto">
       {/* Top Banner Status */}
-      <div className="w-full flex items-center justify-between text-xs px-2.5 py-1.5 mb-2 bg-slate-100/80 rounded-xl font-medium text-slate-600">
+      <div className="w-full flex items-center justify-between text-xs px-2.5 py-1.5 mb-2 bg-slate-100/80 dark:bg-slate-800 rounded-xl font-medium text-slate-600 dark:text-slate-300">
         <div className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full animate-ping" style={{ backgroundColor: getStrokeColor(currentStrokeIdx, true) }} />
           <span>
@@ -479,7 +507,7 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
         </div>
         <button
           onClick={() => speakJapanese(kanji)}
-          className="inline-flex items-center gap-1 text-slate-600 hover:text-teal-800 font-semibold cursor-pointer px-1.5 py-0.5 rounded hover:bg-white"
+          className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 font-semibold cursor-pointer px-1.5 py-0.5 rounded hover:bg-white dark:hover:bg-[#131c2e]"
           title="Nghe phát âm chuẩn tiếng Nhật"
         >
           <Volume2 className="w-3.5 h-3.5 text-teal-600" />
@@ -489,7 +517,7 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
 
       {/* SVG Canvas Box */}
       <div
-        className="relative w-full aspect-square bg-white rounded-2xl border-2 border-slate-200 shadow-sm flex items-center justify-center overflow-hidden mx-auto"
+        className="relative w-full aspect-square bg-white dark:bg-[#131c2e] rounded-2xl border-2 border-slate-200 dark:border-slate-700/80 shadow-sm flex items-center justify-center overflow-hidden mx-auto"
         style={{ maxWidth: size, maxHeight: size }}
       >
         {/* Practice Grid */}
@@ -549,9 +577,17 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
               {strokeNumbers.map((num, i) => {
                 // Chỉ hiện số nét cho các nét đã hoặc đang vẽ
                 if (i <= currentStrokeIdx) {
-                  const numColor = colorMode === 'multi'
-                    ? MAZII_STROKE_COLORS[i % MAZII_STROKE_COLORS.length]
-                    : (i === currentStrokeIdx ? singleColor : '#94a3b8');
+                  const numColor =
+                    colorMode === 'multi'
+                      ? adaptStrokeColorForTheme(
+                          MAZII_STROKE_COLORS[i % MAZII_STROKE_COLORS.length],
+                          isDark
+                        )
+                      : i === currentStrokeIdx
+                        ? adaptStrokeColorForTheme(singleColor, isDark)
+                        : isDark
+                          ? '#94a3b8'
+                          : '#94a3b8';
 
                   return (
                     <text
@@ -575,19 +611,19 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
         </svg>
 
         {/* Step Indicator Pill Bottom Corner */}
-        <div className="absolute bottom-3 right-3 bg-white/90 backdrop-blur-xs px-2.5 py-1 rounded-full border border-slate-200 text-[11px] font-mono font-bold text-slate-700 shadow-2xs">
+        <div className="absolute bottom-3 right-3 bg-white/90 dark:bg-[#131c2e] backdrop-blur-xs px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700/80 text-[11px] font-mono font-bold text-slate-700 dark:text-slate-200 shadow-2xs">
           {Math.round(((currentStrokeIdx + currentProgress) / total) * 100)}%
         </div>
       </div>
 
       {/* Animation Player Controls */}
-      <div className="w-full mt-3 bg-slate-100/90 rounded-xl p-2.5 border border-slate-200/80 shadow-2xs space-y-2">
+      <div className="w-full mt-3 bg-slate-100/90 dark:bg-slate-800 rounded-xl p-2.5 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs space-y-2">
         {/* Main playback buttons */}
         <div className="flex items-center justify-center gap-2">
           {/* Replay */}
           <button
             onClick={handleReplay}
-            className="p-2 rounded-xl text-slate-600 hover:text-teal-800 hover:bg-white transition-all cursor-pointer"
+            className="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 hover:bg-white dark:hover:bg-[#131c2e] transition-all cursor-pointer"
             title="Vẽ lại từ đầu"
           >
             <RotateCcw className="w-4 h-4" />
@@ -597,7 +633,7 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
           <button
             onClick={handlePrevStroke}
             disabled={currentStrokeIdx === 0}
-            className="p-2 rounded-xl text-slate-600 hover:text-teal-800 hover:bg-white transition-all disabled:opacity-30 cursor-pointer"
+            className="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 hover:bg-white dark:hover:bg-[#131c2e] transition-all disabled:opacity-30 cursor-pointer"
             title="Lùi về nét trước"
           >
             <SkipBack className="w-4 h-4" />
@@ -617,7 +653,7 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
           <button
             onClick={handleNextStroke}
             disabled={currentStrokeIdx >= total - 1}
-            className="p-2 rounded-xl text-slate-600 hover:text-teal-800 hover:bg-white transition-all disabled:opacity-30 cursor-pointer"
+            className="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 hover:bg-white dark:hover:bg-[#131c2e] transition-all disabled:opacity-30 cursor-pointer"
             title="Tiến sang nét sau"
           >
             <SkipForward className="w-4 h-4" />
@@ -626,7 +662,7 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
           {/* Speed Toggle */}
           <button
             onClick={handleSpeedChange}
-            className="px-2.5 py-1.5 rounded-xl bg-white text-slate-700 font-mono text-xs font-bold border border-slate-200 hover:border-teal-300 hover:text-teal-800 transition-all cursor-pointer shadow-2xs"
+            className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#131c2e] text-slate-700 dark:text-slate-200 font-mono text-xs font-bold border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 hover:text-teal-800 dark:hover:text-teal-300 transition-all cursor-pointer shadow-2xs"
             title="Thay đổi tốc độ phát"
           >
             {speed}x
@@ -634,22 +670,22 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
         </div>
 
         {/* Sub toggles: Grid, Numbers, Continuous Loop & Color Mode Config */}
-        <div className="flex items-center justify-between border-t border-slate-200/60 pt-2 px-1 text-xs text-slate-600 gap-1.5 flex-wrap">
+        <div className="flex items-center justify-between border-t border-slate-200/60 dark:border-slate-700/80 pt-2 px-1 text-xs text-slate-600 dark:text-slate-300 gap-1.5 flex-wrap">
           {/* Loop toggle */}
           <button
             onClick={handleToggleLoop}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-2xs active:scale-95 ${
               isLooping
-                ? 'bg-teal-50 text-teal-950 border-2 border-teal-600 ring-2 ring-teal-500/20 shadow-xs'
-                : 'bg-slate-100 text-slate-600 border border-slate-300 hover:bg-slate-200'
+                ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-950 dark:text-teal-100 border-2 border-teal-600 ring-2 ring-teal-500/20 shadow-xs'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700'
             }`}
             title="Nhấp để Bật/Tắt chế độ tự động vẽ lặp lại liên tục"
           >
-            <Repeat className={`w-3.5 h-3.5 ${isLooping ? 'text-teal-700 animate-spin-slow' : 'text-slate-400'}`} />
+            <Repeat className={`w-3.5 h-3.5 ${isLooping ? 'text-teal-700 dark:text-teal-400 animate-spin-slow' : 'text-slate-400'}`} />
             <span>Vẽ liên tục</span>
             <span
               className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
-                isLooping ? 'bg-teal-700 text-white shadow-2xs' : 'bg-slate-200 text-slate-500'
+                isLooping ? 'bg-teal-700 text-white shadow-2xs' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
               }`}
             >
               {isLooping ? '✓ BẬT' : '○ TẮT'}
@@ -661,18 +697,18 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
             onClick={() => setShowColorConfig(!showColorConfig)}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-2xs active:scale-95 ${
               showColorConfig || colorMode === 'multi'
-                ? 'bg-teal-50 text-teal-950 border-2 border-teal-600 ring-2 ring-teal-500/20 shadow-xs'
-                : 'bg-slate-100 text-slate-600 border border-slate-300 hover:bg-slate-200'
+                ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-950 dark:text-teal-100 border-2 border-teal-600 ring-2 ring-teal-500/20 shadow-xs'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700'
             }`}
             title="Nhấp để cấu hình chế độ màu nét vẽ (Đa màu kiểu Mazii hoặc Đơn màu)"
           >
-            <Palette className={`w-3.5 h-3.5 ${showColorConfig || colorMode === 'multi' ? 'text-teal-700' : 'text-slate-400'}`} />
+            <Palette className={`w-3.5 h-3.5 ${showColorConfig || colorMode === 'multi' ? 'text-teal-700 dark:text-teal-400' : 'text-slate-400'}`} />
             <span>Màu nét</span>
             <span
               className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
                 showColorConfig || colorMode === 'multi'
                   ? 'bg-teal-700 text-white shadow-2xs'
-                  : 'bg-slate-200 text-slate-500'
+                  : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
               }`}
             >
               {colorMode === 'multi' ? 'Đa màu' : 'Đơn màu'}
@@ -685,16 +721,16 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
               onClick={handleToggleGrid}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-2xs active:scale-95 ${
                 showGrid
-                  ? 'bg-teal-50 text-teal-950 border-2 border-teal-600 ring-2 ring-teal-500/20'
-                  : 'bg-slate-100 text-slate-600 border border-slate-300 hover:bg-slate-200'
+                  ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-950 dark:text-teal-100 border-2 border-teal-600 ring-2 ring-teal-500/20'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
               title="Nhấp để Bật/Tắt đường lưới ô nét đứt"
             >
-              <Grid className={`w-3.5 h-3.5 ${showGrid ? 'text-teal-700' : 'text-slate-400'}`} />
+              <Grid className={`w-3.5 h-3.5 ${showGrid ? 'text-teal-700 dark:text-teal-400' : 'text-slate-400'}`} />
               <span>Lưới ô</span>
               <span
                 className={`px-1 py-0.2 rounded text-[9px] font-black ${
-                  showGrid ? 'bg-teal-700 text-white' : 'bg-slate-200 text-slate-500'
+                  showGrid ? 'bg-teal-700 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
                 }`}
               >
                 {showGrid ? '✓' : '○'}
@@ -706,16 +742,16 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
               onClick={() => setShowNumbers(!showNumbers)}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-2xs active:scale-95 ${
                 showNumbers
-                  ? 'bg-teal-50 text-teal-950 border-2 border-teal-600 ring-2 ring-teal-500/20'
-                  : 'bg-slate-100 text-slate-600 border border-slate-300 hover:bg-slate-200'
+                  ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-950 dark:text-teal-100 border-2 border-teal-600 ring-2 ring-teal-500/20'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
               title="Nhấp để Bật/Tắt số thứ tự nét 1, 2, 3"
             >
-              <Hash className={`w-3.5 h-3.5 ${showNumbers ? 'text-teal-700' : 'text-slate-400'}`} />
+              <Hash className={`w-3.5 h-3.5 ${showNumbers ? 'text-teal-700 dark:text-teal-400' : 'text-slate-400'}`} />
               <span>Số nét</span>
               <span
                 className={`px-1 py-0.2 rounded text-[9px] font-black ${
-                  showNumbers ? 'bg-teal-700 text-white' : 'bg-slate-200 text-slate-500'
+                  showNumbers ? 'bg-teal-700 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
                 }`}
               >
                 {showNumbers ? '✓' : '○'}
@@ -726,9 +762,9 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
 
         {/* Color configuration panel dropdown */}
         {showColorConfig && (
-          <div className="w-full bg-white rounded-2xl p-3 border border-slate-200 shadow-sm space-y-2.5 text-xs animate-in fade-in duration-150">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-              <span className="font-bold text-slate-800 flex items-center gap-1.5">
+          <div className="w-full bg-white dark:bg-[#131c2e] rounded-2xl p-3 border border-slate-200 dark:border-slate-700/80 shadow-sm space-y-2.5 text-xs animate-in fade-in duration-150">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+              <span className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
                 <Palette className="w-3.5 h-3.5 text-teal-600" />
                 <span>Cấu hình màu sắc nét vẽ Kanji:</span>
               </span>
@@ -750,8 +786,8 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
                 }}
                 className={`p-2 rounded-xl border text-left flex flex-col gap-1.5 transition-all cursor-pointer ${
                   colorMode === 'multi'
-                    ? 'bg-teal-50/80 border-teal-500 ring-2 ring-teal-500/20 font-bold text-teal-950'
-                    : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                    ? 'bg-teal-50/80 dark:bg-teal-950/60 border-teal-500 ring-2 ring-teal-500/20 font-bold text-teal-950 dark:text-teal-100'
+                    : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -773,8 +809,8 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
                 }}
                 className={`p-2 rounded-xl border text-left flex flex-col gap-1.5 transition-all cursor-pointer ${
                   colorMode === 'single'
-                    ? 'bg-teal-50/80 border-teal-500 ring-2 ring-teal-500/20 font-bold text-teal-950'
-                    : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                    ? 'bg-teal-50/80 dark:bg-teal-950/60 border-teal-500 ring-2 ring-teal-500/20 font-bold text-teal-950 dark:text-teal-100'
+                    : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -782,16 +818,16 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
                   {colorMode === 'single' && <Check className="w-3.5 h-3.5 text-teal-600" />}
                 </div>
                 <div className="flex items-center gap-1.5 mt-0.5">
-                  <span className="w-3 h-3 rounded-full border border-slate-300" style={{ backgroundColor: singleColor }} />
-                  <span className="text-[10px] text-slate-500 font-mono">1 màu cố định</span>
+                  <span className="w-3 h-3 rounded-full border border-slate-300 dark:border-slate-600" style={{ backgroundColor: singleColor }} />
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">1 màu cố định</span>
                 </div>
               </button>
             </div>
 
             {/* Single color swatches palette if single color mode is active */}
             {colorMode === 'single' && (
-              <div className="pt-2 border-t border-slate-100 space-y-1.5">
-                <span className="text-[11px] font-semibold text-slate-500">Chọn màu đơn cho nét vẽ:</span>
+              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Chọn màu đơn cho nét vẽ:</span>
                 <div className="flex items-center gap-2 flex-wrap">
                   {[
                     { color: '#dc2626', label: 'Đỏ chu sa' },

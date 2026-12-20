@@ -123,19 +123,19 @@ export const QuickSaveVocabModal: React.FC<QuickSaveVocabModalProps> = ({
       <form
         onSubmit={handleSave}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        className="w-full max-w-md bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
       >
-        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 text-teal-700 dark:text-teal-400 flex items-center justify-center shrink-0">
               <BookMarked className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-extrabold text-slate-900 truncate">
+              <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 truncate">
                 Lưu vào Từ vựng SRS
               </h3>
-              <p className="text-xs text-slate-500 truncate">
-                <span className="font-kanji font-bold text-slate-800">{entry.word}</span>
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                <span className="font-kanji font-bold text-slate-800 dark:text-slate-100">{entry.word}</span>
                 {entry.reading && entry.reading !== entry.word && ` · ${entry.reading}`}
               </p>
             </div>
@@ -144,7 +144,7 @@ export const QuickSaveVocabModal: React.FC<QuickSaveVocabModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center cursor-pointer"
             aria-label="Đóng"
           >
             <X className="w-4 h-4" />
@@ -153,13 +153,13 @@ export const QuickSaveVocabModal: React.FC<QuickSaveVocabModalProps> = ({
 
         <div className="p-4 sm:p-5 space-y-4">
           {errorMsg && (
-            <div className="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+            <div className="px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-400 text-xs font-medium">
               {errorMsg}
             </div>
           )}
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700">
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
               Nghĩa thẻ (có thể chỉnh sang tiếng Việt)
             </label>
             <input
@@ -167,31 +167,31 @@ export const QuickSaveVocabModal: React.FC<QuickSaveVocabModalProps> = ({
               value={meaningInput}
               onChange={(e) => setMeaningInput(e.target.value)}
               placeholder="Ví dụ: Giáo viên, thầy cô"
-              className="w-full h-10 px-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 text-sm text-slate-900"
+              className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 text-sm text-slate-900 dark:text-slate-100"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700">Âm Hán-Việt</label>
+            <label className="text-xs font-bold text-slate-700 dark:text-slate-200">Âm Hán-Việt</label>
             <input
               type="text"
               value={hanVietInput}
               onChange={(e) => setHanVietInput(e.target.value)}
               placeholder="Ví dụ: TIÊN SINH"
-              className="w-full h-10 px-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 text-sm text-slate-900 uppercase"
+              className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 text-sm text-slate-900 dark:text-slate-100 uppercase"
             />
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-700">Chọn thư mục</span>
-              <div className="inline-flex p-0.5 rounded-lg bg-slate-100 text-[11px] font-semibold">
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-200">Chọn thư mục</span>
+              <div className="inline-flex p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold">
                 <button
                   type="button"
                   onClick={() => setMode('existing')}
                   disabled={folders.length === 0}
                   className={`px-2.5 py-1 rounded-md cursor-pointer disabled:opacity-40 ${
-                    mode === 'existing' ? 'bg-white text-teal-800 shadow-2xs' : 'text-slate-600'
+                    mode === 'existing' ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs' : 'text-slate-600 dark:text-slate-300'
                   }`}
                 >
                   Có sẵn
@@ -200,7 +200,7 @@ export const QuickSaveVocabModal: React.FC<QuickSaveVocabModalProps> = ({
                   type="button"
                   onClick={() => setMode('new')}
                   className={`px-2.5 py-1 rounded-md cursor-pointer ${
-                    mode === 'new' ? 'bg-white text-teal-800 shadow-2xs' : 'text-slate-600'
+                    mode === 'new' ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs' : 'text-slate-600 dark:text-slate-300'
                   }`}
                 >
                   Tạo mới
@@ -209,7 +209,7 @@ export const QuickSaveVocabModal: React.FC<QuickSaveVocabModalProps> = ({
             </div>
 
             {mode === 'existing' && folders.length > 0 ? (
-              <div className="max-h-40 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
+              <div className="max-h-40 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700/80 divide-y divide-slate-100 dark:divide-slate-800">
                 {folders.map((folder) => {
                   const selected = folder.id === selectedFolderId;
                   return (
@@ -218,14 +218,14 @@ export const QuickSaveVocabModal: React.FC<QuickSaveVocabModalProps> = ({
                       type="button"
                       onClick={() => setSelectedFolderId(folder.id)}
                       className={`w-full px-3 py-2.5 text-left text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition-colors ${
-                        selected ? 'bg-teal-50 text-teal-900' : 'text-slate-700 hover:bg-slate-50'
+                        selected ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-900 dark:text-teal-200' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70'
                       }`}
                     >
                       <span className="inline-flex items-center gap-2 min-w-0">
-                        <Folder className={`w-4 h-4 shrink-0 ${selected ? 'text-teal-700' : 'text-slate-400'}`} />
+                        <Folder className={`w-4 h-4 shrink-0 ${selected ? 'text-teal-700 dark:text-teal-400' : 'text-slate-400'}`} />
                         <span className="truncate">{folder.name}</span>
                       </span>
-                      {selected && <Check className="w-4 h-4 text-teal-700 shrink-0" />}
+                      {selected && <Check className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />}
                     </button>
                   );
                 })}
@@ -238,18 +238,18 @@ export const QuickSaveVocabModal: React.FC<QuickSaveVocabModalProps> = ({
                   value={newFolderName}
                   onChange={(e) => setNewFolderName(e.target.value)}
                   placeholder="Tên thư mục mới..."
-                  className="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 text-sm text-slate-900"
+                  className="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 text-sm text-slate-900 dark:text-slate-100"
                 />
               </div>
             )}
           </div>
         </div>
 
-        <div className="px-4 sm:px-5 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+        <div className="px-4 sm:px-5 py-3 bg-slate-50 dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer"
+            className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
           >
             Hủy
           </button>

@@ -266,14 +266,14 @@ export const FriendStreaksSection: React.FC = () => {
 
   if (!user) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-8 text-center space-y-3">
-        <div className="w-11 h-11 rounded-2xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center mx-auto">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-8 text-center space-y-3">
+        <div className="w-11 h-11 rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 text-teal-700 dark:text-teal-400 flex items-center justify-center mx-auto">
           <Users className="w-5 h-5" />
         </div>
-        <h2 className="text-base font-bold text-slate-900">
+        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
           Đăng nhập để nối Streak cùng bạn bè
         </h2>
-        <p className="text-xs text-slate-500 max-w-md mx-auto">
+        <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
           Kết nối tối đa 6 người bạn học Kanji mỗi ngày, nhắc nhau ôn tập và dùng Băng Streak bảo vệ chuỗi ngày khi cần.
         </p>
         <button
@@ -289,8 +289,8 @@ export const FriendStreaksSection: React.FC = () => {
 
   if (loading && !hub) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-8 flex items-center justify-center gap-2 text-xs text-slate-500">
-        <Loader2 className="w-4 h-4 animate-spin text-teal-700" />
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-8 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <Loader2 className="w-4 h-4 animate-spin text-teal-700 dark:text-teal-400" />
         <span>Đang tải Streak Bạn Bè và kho Băng Streak...</span>
       </div>
     );
@@ -298,13 +298,13 @@ export const FriendStreaksSection: React.FC = () => {
 
   if (error) {
     return (
-      <div className="bg-white rounded-2xl border border-rose-200 p-6 text-center space-y-2.5">
-        <AlertCircle className="w-7 h-7 text-rose-600 mx-auto" />
-        <p className="text-xs font-semibold text-rose-800">{error}</p>
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-rose-200 dark:border-rose-800/70 p-6 text-center space-y-2.5">
+        <AlertCircle className="w-7 h-7 text-rose-600 dark:text-rose-400 mx-auto" />
+        <p className="text-xs font-semibold text-rose-800 dark:text-rose-300">{error}</p>
         <button
           type="button"
           onClick={() => void loadHub()}
-          className="px-4 py-2 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl cursor-pointer"
+          className="px-4 py-2 text-xs font-bold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/45 hover:bg-rose-100 border border-rose-200 dark:border-rose-800/70 rounded-xl cursor-pointer"
         >
           Thử lại
         </button>
@@ -314,14 +314,14 @@ export const FriendStreaksSection: React.FC = () => {
 
   if (hub && !hub.tableReady) {
     return (
-      <div className="bg-white rounded-2xl border border-amber-200 p-6 space-y-2 text-xs sm:text-sm text-amber-900">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-amber-200 dark:border-amber-800/70 p-6 space-y-2 text-xs sm:text-sm text-amber-900 dark:text-amber-200">
         <div className="flex items-center gap-2 font-bold text-base">
           <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
           <span>Chưa kích hoạt bảng Streak Bạn Bè trên Supabase</span>
         </div>
-        <p className="text-amber-800 leading-relaxed">
+        <p className="text-amber-800 dark:text-amber-300 leading-relaxed">
           Hãy chạy file migration{' '}
-          <code className="font-mono font-bold bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+          <code className="font-mono font-bold bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 rounded border border-amber-200 dark:border-amber-800/70">
             docs/supabase_friend_streak_notifications_migration.sql
           </code>{' '}
           trong Supabase SQL Editor để kích hoạt Băng Streak, Friend Streaks (tối đa 6 kết nối) và Hệ thống thông báo Realtime.
@@ -360,8 +360,8 @@ export const FriendStreaksSection: React.FC = () => {
         <div
           className={`px-4 py-3 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 ${
             feedback.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : 'bg-rose-50 border-rose-200 text-rose-800'
+              ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300'
+              : 'bg-rose-50 dark:bg-rose-950/45 border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-300'
           }`}
         >
           <span>{feedback.text}</span>
@@ -377,27 +377,27 @@ export const FriendStreaksSection: React.FC = () => {
       )}
 
       {/* 1. Streak Freeze Inventory Card */}
-      <div className="bg-white rounded-2xl border border-sky-200/90 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-sky-200/90 dark:border-sky-800/70 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5 min-w-0">
-          <div className="w-11 h-11 rounded-2xl bg-sky-50 border border-sky-200 text-sky-600 flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-sky-50 dark:bg-sky-950/45 border border-sky-200 dark:border-sky-800/70 text-sky-600 flex items-center justify-center shrink-0">
             <Snowflake className="w-6 h-6" />
           </div>
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm sm:text-base font-extrabold text-slate-900">
+              <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100">
                 Kho Băng Streak
               </h2>
-              <span className="text-xs font-extrabold text-sky-700 tabular-nums">
+              <span className="text-xs font-extrabold text-sky-700 dark:text-sky-300 tabular-nums">
                 {freeze.streakFreezes}/{freeze.maxFreezes} Băng
               </span>
             </div>
-            <p className="text-xs text-slate-500 leading-relaxed">
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
               Tự động kích hoạt khi bạn lỡ 1 ngày học để bảo toàn chuỗi. Học thêm 10 ngày liên tục để hồi lại +1 Băng (tối đa 2) hoặc dùng cứu bạn bè.
             </p>
           </div>
         </div>
 
-        <div className="sm:w-56 shrink-0 space-y-2 bg-sky-50/70 border border-sky-200/70 rounded-xl p-3">
+        <div className="sm:w-56 shrink-0 space-y-2 bg-sky-50/70 dark:bg-sky-950/45 border border-sky-200/70 dark:border-sky-800/70 rounded-xl p-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold text-sky-900">Kho trang bị</span>
             <div className="flex items-center gap-1.5">
@@ -407,7 +407,7 @@ export const FriendStreaksSection: React.FC = () => {
                   className={`w-6 h-6 rounded-lg border flex items-center justify-center ${
                     idx < freeze.streakFreezes
                       ? 'bg-sky-500 border-sky-600 text-white shadow-2xs'
-                      : 'bg-white border-sky-200 text-sky-200'
+                      : 'bg-white dark:bg-[#131c2e] border-sky-200 dark:border-sky-800/70 text-sky-200'
                   }`}
                 >
                   <Snowflake className="w-3.5 h-3.5" />
@@ -417,7 +417,7 @@ export const FriendStreaksSection: React.FC = () => {
           </div>
 
           <div className="space-y-1">
-            <div className="flex items-center justify-between text-[11px] text-sky-800 tabular-nums">
+            <div className="flex items-center justify-between text-[11px] text-sky-800 dark:text-sky-300 tabular-nums">
               <span>Tiến độ hồi băng</span>
               <span className="font-bold">
                 {freeze.streakFreezes >= freeze.maxFreezes
@@ -425,7 +425,7 @@ export const FriendStreaksSection: React.FC = () => {
                   : `${freeze.freezeRechargeDays}/${freeze.rechargeTarget} ngày`}
               </span>
             </div>
-            <div className="h-1.5 w-full bg-white rounded-full overflow-hidden border border-sky-200/70">
+            <div className="h-1.5 w-full bg-white dark:bg-[#131c2e] rounded-full overflow-hidden border border-sky-200/70 dark:border-sky-800/70">
               <div
                 className="h-full bg-sky-500 transition-all duration-200"
                 style={{
@@ -441,12 +441,12 @@ export const FriendStreaksSection: React.FC = () => {
 
       {/* 2. Incoming Invites */}
       {incomingInvites.length > 0 && (
-        <div className="bg-white rounded-2xl border border-orange-200 p-4 space-y-3">
+        <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-orange-200 p-4 space-y-3">
           <div className="flex items-center gap-2 text-xs font-extrabold text-orange-900">
             <UserPlus className="w-4 h-4 text-orange-500" />
             <span>Lời mời nối Streak đang chờ bạn ({incomingInvites.length})</span>
           </div>
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {incomingInvites.map((inv) => (
               <div
                 key={inv.id}
@@ -463,10 +463,10 @@ export const FriendStreaksSection: React.FC = () => {
                     textSizeClass="text-xs"
                   />
                   <div className="min-w-0">
-                    <div className="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                    <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
                       {inv.inviter.displayName}
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
                       Muốn cùng bạn giữ chuỗi Streak mỗi ngày
                     </div>
                   </div>
@@ -485,7 +485,7 @@ export const FriendStreaksSection: React.FC = () => {
                     type="button"
                     disabled={busyKey === `resp-${inv.id}-decline`}
                     onClick={() => void handleRespondInvite(inv.id, 'decline')}
-                    className="px-3 py-1.5 min-h-[38px] text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer disabled:opacity-50"
+                    className="px-3 py-1.5 min-h-[38px] text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer disabled:opacity-50"
                   >
                     Từ chối
                   </button>
@@ -497,16 +497,16 @@ export const FriendStreaksSection: React.FC = () => {
       )}
 
       {/* 3. Active Friend Streaks Grid (Max 6 Slots) */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 space-y-4">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+            <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Flame className="w-4 h-4 text-orange-500" />
               <span>
                 Streak Bạn Bè ({activePairs.length}/{maxSlots})
               </span>
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Cả hai cùng học mỗi ngày để tăng chuỗi chung. Tự bảo vệ bằng Băng hoặc dùng Băng của mình cứu bạn!
             </p>
           </div>
@@ -535,8 +535,8 @@ export const FriendStreaksSection: React.FC = () => {
                 key={pair.pairId}
                 className={`rounded-2xl border p-4 space-y-3 transition-colors ${
                   pair.isActiveToday
-                    ? 'border-orange-200 bg-orange-50/35'
-                    : 'border-slate-200 bg-white'
+                    ? 'border-orange-200 bg-orange-50/35 dark:bg-orange-950/45'
+                    : 'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e]'
                 }`}
               >
                 {/* Partner & Pair Flame */}
@@ -550,13 +550,13 @@ export const FriendStreaksSection: React.FC = () => {
                       avatarUrl={pair.partner.avatarUrl}
                       sizeClass="w-11 h-11"
                       textSizeClass="text-sm"
-                      className="border border-slate-200"
+                      className="border border-slate-200 dark:border-slate-700/80"
                     />
                     <div className="min-w-0">
-                      <div className="text-sm font-bold text-slate-900 group-hover:text-teal-800 truncate">
+                      <div className="text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-teal-800 truncate">
                         {pair.partner.displayName}
                       </div>
-                      <div className="text-[11px] text-slate-500 tabular-nums mt-0.5">
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
                         Streak cá nhân {pair.partner.currentStreak} ngày · Kỷ lục cặp{' '}
                         {pair.longestPairStreak}
                       </div>
@@ -568,8 +568,8 @@ export const FriendStreaksSection: React.FC = () => {
                       pair.isActiveToday
                         ? 'bg-orange-500 border-orange-500 text-white'
                         : pair.pairStreak > 0
-                        ? 'bg-amber-50 border-amber-200 text-amber-800'
-                        : 'bg-slate-100 border-slate-200 text-slate-600'
+                        ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/70 text-amber-800 dark:text-amber-300'
+                        : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300'
                     }`}
                   >
                     <Flame
@@ -586,10 +586,10 @@ export const FriendStreaksSection: React.FC = () => {
                   <div
                     className={`px-2.5 py-1.5 rounded-xl border flex items-center gap-1.5 ${
                       pair.viewerStudiedToday
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800 font-semibold'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300 font-semibold'
                         : pair.viewerFrozenToday
-                        ? 'bg-sky-50 border-sky-200 text-sky-800 font-semibold'
-                        : 'bg-slate-50 border-slate-200 text-slate-600'
+                        ? 'bg-sky-50 dark:bg-sky-950/45 border-sky-200 dark:border-sky-800/70 text-sky-800 dark:text-sky-300 font-semibold'
+                        : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300'
                     }`}
                   >
                     {pair.viewerStudiedToday ? (
@@ -612,10 +612,10 @@ export const FriendStreaksSection: React.FC = () => {
                   <div
                     className={`px-2.5 py-1.5 rounded-xl border flex items-center gap-1.5 ${
                       pair.partner.studiedToday
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800 font-semibold'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300 font-semibold'
                         : pair.partner.frozenToday
-                        ? 'bg-sky-50 border-sky-200 text-sky-800 font-semibold'
-                        : 'bg-amber-50/70 border-amber-200/80 text-amber-800'
+                        ? 'bg-sky-50 dark:bg-sky-950/45 border-sky-200 dark:border-sky-800/70 text-sky-800 dark:text-sky-300 font-semibold'
+                        : 'bg-amber-50/70 dark:bg-amber-950/40 border-amber-200/80 dark:border-amber-800/70 text-amber-800 dark:text-amber-300'
                     }`}
                   >
                     {pair.partner.studiedToday ? (
@@ -637,21 +637,21 @@ export const FriendStreaksSection: React.FC = () => {
                 </div>
 
                 {pair.rescueReason && (
-                  <p className="text-[11px] font-medium text-sky-800 bg-sky-50 border border-sky-200/80 rounded-xl px-2.5 py-1.5 flex items-center gap-1.5">
+                  <p className="text-[11px] font-medium text-sky-800 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/45 border border-sky-200/80 dark:border-sky-800/70 rounded-xl px-2.5 py-1.5 flex items-center gap-1.5">
                     <Shield className="w-3.5 h-3.5 text-sky-600 shrink-0" />
                     <span>{pair.rescueReason}</span>
                   </p>
                 )}
 
                 {/* Action Buttons */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
                   <div className="flex flex-wrap items-center gap-1.5">
                     {!pair.partner.studiedToday && !pair.partner.frozenToday && (
                       <button
                         type="button"
                         disabled={!pair.canNudge || busyKey === `nudge-${pair.pairId}`}
                         onClick={() => void handleNudge(pair)}
-                        className="px-2.5 py-1.5 min-h-[36px] text-xs font-bold rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-900 disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                        className="px-2.5 py-1.5 min-h-[36px] text-xs font-bold rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-900 dark:text-amber-200 disabled:opacity-50 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <BellRing className="w-3.5 h-3.5" />
                         <span>{pair.nudgedToday ? 'Đã nhắc hôm nay' : 'Nhắc học'}</span>
@@ -684,7 +684,7 @@ export const FriendStreaksSection: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setConfirmEndPairId(null)}
-                        className="px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
+                        className="px-2 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
                       >
                         Hủy
                       </button>
@@ -693,7 +693,7 @@ export const FriendStreaksSection: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setConfirmEndPairId(pair.pairId)}
-                      className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl cursor-pointer transition-colors"
+                      className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-xl cursor-pointer transition-colors"
                       title="Ngắt kết nối Streak"
                       aria-label="Ngắt kết nối Streak"
                     >
@@ -715,9 +715,9 @@ export const FriendStreaksSection: React.FC = () => {
                 setInviteTab('direct');
                 setIsInviteModalOpen(true);
               }}
-              className="rounded-2xl border-2 border-dashed border-slate-200 hover:border-teal-400 hover:bg-teal-50/40 p-5 min-h-[124px] flex flex-col items-center justify-center gap-2 text-slate-500 hover:text-teal-800 transition-colors cursor-pointer group"
+              className="rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700/80 hover:border-teal-400 hover:bg-teal-50/40 dark:hover:bg-teal-950/60 p-5 min-h-[124px] flex flex-col items-center justify-center gap-2 text-slate-500 dark:text-slate-400 hover:text-teal-800 dark:hover:text-teal-300 transition-colors cursor-pointer group"
             >
-              <div className="w-9 h-9 rounded-full bg-slate-100 group-hover:bg-teal-100 text-slate-500 group-hover:text-teal-700 flex items-center justify-center transition-colors">
+              <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 group-hover:bg-teal-100 text-slate-500 dark:text-slate-400 group-hover:text-teal-700 flex items-center justify-center transition-colors">
                 <Plus className="w-4 h-4" />
               </div>
               <span className="text-xs font-bold">Mời bạn nối Streak</span>
@@ -731,11 +731,11 @@ export const FriendStreaksSection: React.FC = () => {
 
       {/* 4. Outgoing Invites */}
       {outgoingInvites.length > 0 && (
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-4 space-y-2.5">
-          <h3 className="text-xs font-extrabold text-slate-700">
+        <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 space-y-2.5">
+          <h3 className="text-xs font-extrabold text-slate-700 dark:text-slate-200">
             Lời mời đã gửi ({outgoingInvites.length})
           </h3>
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {outgoingInvites.map((inv) => (
               <div
                 key={inv.id}
@@ -751,7 +751,7 @@ export const FriendStreaksSection: React.FC = () => {
                         textSizeClass="text-[11px]"
                       />
                       <div className="min-w-0">
-                        <div className="font-bold text-slate-900 truncate">
+                        <div className="font-bold text-slate-900 dark:text-slate-100 truncate">
                           {inv.invitee.displayName}
                         </div>
                         <div className="text-[11px] text-slate-400">Đang chờ chấp nhận</div>
@@ -759,11 +759,11 @@ export const FriendStreaksSection: React.FC = () => {
                     </>
                   ) : (
                     <>
-                      <div className="w-8 h-8 rounded-full bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 text-teal-700 dark:text-teal-400 flex items-center justify-center shrink-0">
                         <Link2 className="w-3.5 h-3.5" />
                       </div>
                       <div>
-                        <div className="font-bold text-slate-900">Link mời nhanh</div>
+                        <div className="font-bold text-slate-900 dark:text-slate-100">Link mời nhanh</div>
                         <div className="text-[11px] text-slate-400 font-mono">
                           /invite/streak/{inv.inviteCode}
                         </div>
@@ -776,7 +776,7 @@ export const FriendStreaksSection: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => void copyInviteUrl(inv.inviteCode, inv.id)}
-                    className="px-2.5 py-1.5 min-h-[34px] text-[11px] font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                    className="px-2.5 py-1.5 min-h-[34px] text-[11px] font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-lg inline-flex items-center gap-1 cursor-pointer"
                   >
                     {copiedKey === inv.id ? (
                       <>
@@ -794,7 +794,7 @@ export const FriendStreaksSection: React.FC = () => {
                     type="button"
                     disabled={busyKey === `resp-${inv.id}-cancel`}
                     onClick={() => void handleRespondInvite(inv.id, 'cancel')}
-                    className="px-2.5 py-1.5 min-h-[34px] text-[11px] font-semibold text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
+                    className="px-2.5 py-1.5 min-h-[34px] text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
                   >
                     Hủy
                   </button>
@@ -815,36 +815,36 @@ export const FriendStreaksSection: React.FC = () => {
           aria-label="Mời bạn nối Streak"
         >
           <div
-            className="w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-2xl border border-slate-200 shadow-2xl flex flex-col max-h-[85vh] overflow-hidden"
+            className="w-full sm:max-w-lg bg-white dark:bg-[#131c2e] rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl flex flex-col max-h-[85vh] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+            <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
               <div>
-                <h2 className="text-sm sm:text-base font-extrabold text-slate-900">
+                <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100">
                   Mời bạn nối Streak
                 </h2>
-                <p className="text-[11px] text-slate-500 tabular-nums">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                   Đang kết nối {activePairs.length}/{maxSlots} người bạn
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsInviteModalOpen(false)}
-                className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl cursor-pointer"
+                className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer"
                 aria-label="Đóng"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="px-4 pt-3 pb-2 border-b border-slate-100 grid grid-cols-2 gap-1.5">
+            <div className="px-4 pt-3 pb-2 border-b border-slate-100 dark:border-slate-800 grid grid-cols-2 gap-1.5">
               <button
                 type="button"
                 onClick={() => setInviteTab('direct')}
                 className={`py-2 text-xs font-bold rounded-xl border cursor-pointer transition-colors ${
                   inviteTab === 'direct'
-                    ? 'bg-teal-50 text-teal-800 border-teal-200'
-                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                    ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800/70'
+                    : 'bg-white dark:bg-[#131c2e] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/70'
                 }`}
               >
                 Mời trực tiếp bạn học
@@ -854,8 +854,8 @@ export const FriendStreaksSection: React.FC = () => {
                 onClick={() => setInviteTab('link')}
                 className={`py-2 text-xs font-bold rounded-xl border cursor-pointer transition-colors ${
                   inviteTab === 'link'
-                    ? 'bg-teal-50 text-teal-800 border-teal-200'
-                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                    ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800/70'
+                    : 'bg-white dark:bg-[#131c2e] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/70'
                 }`}
               >
                 Tạo link mời nhanh
@@ -872,16 +872,16 @@ export const FriendStreaksSection: React.FC = () => {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Tìm theo tên hiển thị..."
-                      className="w-full pl-9 pr-3 py-2.5 text-sm bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700"
+                      className="w-full pl-9 pr-3 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700"
                     />
                   </div>
 
                   {!searchQuery.trim() && followingList.length > 0 && (
                     <div className="space-y-1.5">
-                      <p className="text-[11px] font-bold text-slate-500">
+                      <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
                         Đang theo dõi
                       </p>
-                      <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden">
+                      <div className="border border-slate-200 dark:border-slate-700/80 rounded-xl divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
                         {followingList.slice(0, 6).map((person) => {
                           const isConnected = connectedPartnerIds.has(person.id);
                           const isPending = pendingInviteeIds.has(person.id);
@@ -897,7 +897,7 @@ export const FriendStreaksSection: React.FC = () => {
                                   sizeClass="w-8 h-8"
                                   textSizeClass="text-[11px]"
                                 />
-                                <span className="text-xs font-bold text-slate-900 truncate">
+                                <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
                                   {person.displayName}
                                 </span>
                               </div>
@@ -927,20 +927,20 @@ export const FriendStreaksSection: React.FC = () => {
                   )}
 
                   <div className="space-y-1.5">
-                    <p className="text-[11px] font-bold text-slate-500">
+                    <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
                       Thành viên cộng đồng
                     </p>
                     {searching ? (
-                      <div className="py-6 flex items-center justify-center gap-2 text-xs text-slate-500">
-                        <Loader2 className="w-4 h-4 animate-spin text-teal-700" />
+                      <div className="py-6 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                        <Loader2 className="w-4 h-4 animate-spin text-teal-700 dark:text-teal-400" />
                         <span>Đang tìm bạn học...</span>
                       </div>
                     ) : searchResults.length === 0 ? (
-                      <div className="py-6 text-center text-xs text-slate-500">
+                      <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
                         Không tìm thấy thành viên nào phù hợp.
                       </div>
                     ) : (
-                      <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden">
+                      <div className="border border-slate-200 dark:border-slate-700/80 rounded-xl divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
                         {searchResults.map((person) => {
                           const isConnected = connectedPartnerIds.has(person.id);
                           const isPending = pendingInviteeIds.has(person.id);
@@ -956,7 +956,7 @@ export const FriendStreaksSection: React.FC = () => {
                                   sizeClass="w-8 h-8"
                                   textSizeClass="text-[11px]"
                                 />
-                                <span className="text-xs font-bold text-slate-900 truncate">
+                                <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
                                   {person.displayName}
                                 </span>
                               </div>
@@ -990,7 +990,7 @@ export const FriendStreaksSection: React.FC = () => {
                 </>
               ) : (
                 <div className="space-y-3 py-2">
-                  <p className="text-xs text-slate-600 leading-relaxed">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                     Tạo liên kết mời nhanh (có hiệu lực 7 ngày) để gửi qua Zalo, Messenger hoặc nhóm học Kanji. Người đầu tiên bấm chấp nhận sẽ nối Streak cùng bạn.
                   </p>
 
@@ -1009,8 +1009,8 @@ export const FriendStreaksSection: React.FC = () => {
                       </span>
                     </button>
                   ) : (
-                    <div className="p-3 bg-teal-50/70 border border-teal-200 rounded-xl space-y-2.5">
-                      <div className="text-xs font-mono text-teal-950 break-all bg-white p-2.5 rounded-lg border border-teal-200/80">
+                    <div className="p-3 bg-teal-50/70 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 rounded-xl space-y-2.5">
+                      <div className="text-xs font-mono text-teal-950 dark:text-teal-100 break-all bg-white dark:bg-[#131c2e] p-2.5 rounded-lg border border-teal-200/80 dark:border-teal-800/70">
                         {generatedLink}
                       </div>
                       <button

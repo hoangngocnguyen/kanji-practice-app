@@ -22,18 +22,18 @@ export const NotificationBannerToast: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className="fixed top-[60px] left-3 right-3 sm:top-auto sm:left-auto sm:right-6 sm:bottom-6 sm:w-[360px] z-50 bg-white border border-teal-200 shadow-2xl rounded-2xl p-3 sm:p-3.5 flex items-start gap-2.5 sm:gap-3 animate-in fade-in slide-in-from-top-2 sm:slide-in-from-bottom-3 duration-150 print:hidden"
+      className="fixed top-[60px] left-3 right-3 sm:top-auto sm:left-auto sm:right-6 sm:bottom-6 sm:w-[360px] z-50 bg-white dark:bg-[#131c2e] border border-teal-200 dark:border-teal-800/70 shadow-2xl rounded-2xl p-3 sm:p-3.5 flex items-start gap-2.5 sm:gap-3 animate-in fade-in slide-in-from-top-2 sm:slide-in-from-bottom-3 duration-150 print:hidden"
     >
-      <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
+      <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 text-teal-700 dark:text-teal-400 flex items-center justify-center shrink-0">
         <BellRing className="w-4 h-4" />
       </div>
 
       <div className="min-w-0 flex-1 space-y-1">
-        <p className="text-xs font-extrabold text-slate-900 leading-snug">
+        <p className="text-xs font-extrabold text-slate-900 dark:text-slate-100 leading-snug">
           {banner.title}
         </p>
         {banner.body && (
-          <p className="text-[11px] text-slate-600 line-clamp-2 leading-snug">
+          <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2 leading-snug">
             {banner.body}
           </p>
         )}
@@ -49,7 +49,7 @@ export const NotificationBannerToast: React.FC = () => {
           <button
             type="button"
             onClick={dismissBanner}
-            className="px-2.5 py-1.5 min-h-[32px] text-[11px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg cursor-pointer transition-colors"
+            className="px-2.5 py-1.5 min-h-[32px] text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer transition-colors"
           >
             Đóng
           </button>
@@ -59,7 +59,7 @@ export const NotificationBannerToast: React.FC = () => {
       <button
         type="button"
         onClick={dismissBanner}
-        className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer shrink-0"
+        className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer shrink-0"
         aria-label="Đóng thông báo"
       >
         <X className="w-4 h-4" />

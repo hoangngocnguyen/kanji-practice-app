@@ -40,9 +40,9 @@ function getCellColorClass(
     case 2:
       return 'bg-teal-400 border-teal-500/20';
     case 1:
-      return 'bg-teal-200 border-teal-300/30';
+      return 'bg-teal-200 border-teal-300/30 dark:border-teal-700/80';
     default:
-      return 'bg-slate-100 border-slate-200/70';
+      return 'bg-slate-100 dark:bg-slate-800 border-slate-200/70 dark:border-slate-700/80';
   }
 }
 
@@ -154,21 +154,21 @@ export const StudyHeatmap365: React.FC<StudyHeatmap365Props> = ({
   }, [monthMarkers]);
 
   return (
-    <section className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 space-y-3">
+    <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 sm:p-5 space-y-3">
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <CalendarDays className="w-4 h-4 text-teal-700 shrink-0" />
-          <h2 className="text-sm font-extrabold text-slate-900 truncate">{title}</h2>
+          <CalendarDays className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
+          <h2 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 truncate">{title}</h2>
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-slate-500 tabular-nums">
+        <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
           <span>
-            <strong className="text-slate-900">{activeDaysCount}</strong> ngày học
+            <strong className="text-slate-900 dark:text-slate-100">{activeDaysCount}</strong> ngày học
           </span>
-          <span aria-hidden="true" className="text-slate-300">·</span>
+          <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
           <span>
-            <strong className="text-teal-800">{totalReviewsYear.toLocaleString('vi-VN')}</strong> lượt ôn
+            <strong className="text-teal-800 dark:text-teal-300">{totalReviewsYear.toLocaleString('vi-VN')}</strong> lượt ôn
           </span>
         </div>
       </div>
@@ -232,18 +232,18 @@ export const StudyHeatmap365: React.FC<StudyHeatmap365Props> = ({
       </div>
 
       {/* Bottom Interactive Inspection & Legend */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 text-[11px] text-slate-500">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
         <div className="tabular-nums min-h-[16px]">
           {hoveredCell ? (
             hoveredCell.isFrozen ? (
               <span>
-                <strong className="text-slate-800">{hoveredCell.label}</strong>:{' '}
-                <strong className="text-sky-700">Đã dùng Băng Streak bảo vệ</strong>
+                <strong className="text-slate-800 dark:text-slate-100">{hoveredCell.label}</strong>:{' '}
+                <strong className="text-sky-700 dark:text-sky-300">Đã dùng Băng Streak bảo vệ</strong>
               </span>
             ) : (
               <span>
-                <strong className="text-slate-800">{hoveredCell.label}</strong>:{' '}
-                <strong className="text-teal-800">{hoveredCell.reviewed}</strong> lượt ôn
+                <strong className="text-slate-800 dark:text-slate-100">{hoveredCell.label}</strong>:{' '}
+                <strong className="text-teal-800 dark:text-teal-300">{hoveredCell.reviewed}</strong> lượt ôn
               </span>
             )
           ) : (
@@ -257,8 +257,8 @@ export const StudyHeatmap365: React.FC<StudyHeatmap365Props> = ({
             <span>Băng</span>
           </span>
           <span>Ít</span>
-          <span className="w-[10px] h-[10px] rounded-[2px] bg-slate-100 border border-slate-200/70" />
-          <span className="w-[10px] h-[10px] rounded-[2px] bg-teal-200 border border-teal-300/30" />
+          <span className="w-[10px] h-[10px] rounded-[2px] bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/80" />
+          <span className="w-[10px] h-[10px] rounded-[2px] bg-teal-200 border border-teal-300/30 dark:border-teal-700/80" />
           <span className="w-[10px] h-[10px] rounded-[2px] bg-teal-400 border border-teal-500/20" />
           <span className="w-[10px] h-[10px] rounded-[2px] bg-teal-600 border border-teal-700/25" />
           <span className="w-[10px] h-[10px] rounded-[2px] bg-teal-800 border border-teal-900/30" />

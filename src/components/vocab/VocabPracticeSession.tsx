@@ -1090,9 +1090,9 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   if (sessionCards.length === 0) {
     return (
       <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl border border-slate-200 p-8 max-w-md w-full text-center space-y-4">
-          <BookOpen className="w-8 h-8 text-slate-300 mx-auto" />
-          <p className="text-sm font-bold text-slate-900">Không có thẻ từ vựng nào để ôn tập</p>
+        <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-8 max-w-md w-full text-center space-y-4">
+          <BookOpen className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
+          <p className="text-sm font-bold text-slate-900 dark:text-slate-100">Không có thẻ từ vựng nào để ôn tập</p>
           <button
             type="button"
             onClick={onExit}
@@ -1127,13 +1127,13 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
       <div
         className={`rounded-xl border px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs ${
           isHard
-            ? 'bg-rose-50/90 border-rose-200 text-rose-900'
-            : 'bg-emerald-50/90 border-emerald-200 text-emerald-900'
+            ? 'bg-rose-50/90 dark:bg-rose-950/45 border-rose-200 dark:border-rose-800/70 text-rose-900'
+            : 'bg-emerald-50/90 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-200'
         }`}
       >
         <div className="flex items-center gap-1.5 font-bold tabular-nums">
           {isHard ? (
-            <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+            <AlertTriangle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />
           ) : (
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
           )}
@@ -1148,7 +1148,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
         </div>
 
         <div className="flex items-center gap-1 text-[11px]">
-          <span className="text-slate-500 mr-0.5">Đổi mức:</span>
+          <span className="text-slate-500 dark:text-slate-400 mr-0.5">Đổi mức:</span>
           {(
             [
               { id: 'hard' as SrsRating, label: 'Khó' },
@@ -1169,7 +1169,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                       : opt.id === 'easy'
                       ? 'bg-emerald-700 text-white border-emerald-800'
                       : 'bg-teal-700 text-white border-teal-800'
-                    : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
+                    : 'bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700/80'
                 }`}
               >
                 {opt.label}
@@ -1187,16 +1187,16 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
       disabled={disabled}
       onClick={cycleImeMode}
       title="Nhấn để chuyển nhanh bộ gõ tiếng Nhật (hoặc chỉnh chi tiết trong Tùy chọn)"
-      className="text-xs font-medium text-slate-500 hover:text-teal-800 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-default whitespace-nowrap"
+      className="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-teal-800 dark:hover:text-teal-300 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-default whitespace-nowrap"
     >
-      Bộ gõ: <span className="font-semibold text-teal-800">{IME_LABELS[imeMode]}</span>
+      Bộ gõ: <span className="font-semibold text-teal-800 dark:text-teal-300">{IME_LABELS[imeMode]}</span>
     </button>
   );
 
   const renderImeSectionInPopover = () => (
     <div className="space-y-1.5">
-      <div className="text-xs font-semibold text-slate-700">Bộ gõ tiếng Nhật</div>
-      <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl">
+      <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">Bộ gõ tiếng Nhật</div>
+      <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
         {(
           [
             { id: 'off', label: 'Tắt' },
@@ -1211,15 +1211,15 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
             onClick={() => handleImeModeChange(opt.id)}
             className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
               imeMode === opt.id
-                ? 'bg-white text-teal-800 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             {opt.label}
           </button>
         ))}
       </div>
-      <p className="text-[11px] text-slate-500 leading-snug">
+      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
         {imeMode === 'hiragana' && 'Tự chuyển Romaji sang Hiragana · nhấn Space/Tab để chọn Kanji.'}
         {imeMode === 'katakana' && 'Tự chuyển Romaji sang Katakana khi gõ.'}
         {imeMode === 'kanji' && 'Gõ Romaji rồi nhấn Space/Tab để mở bảng chọn Kanji.'}
@@ -1232,22 +1232,22 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
   const dictationRateLabel = dictationRate === 0.7 ? '0.7x' : dictationRate === 1 ? '1.0x' : '0.85x';
 
   return (
-    <div className="fixed inset-0 z-50 w-screen h-[100dvh] bg-slate-50 flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 w-screen h-[100dvh] bg-slate-50 dark:bg-slate-900 flex flex-col overflow-hidden">
       {/* Focused Header: Exit + Title/Progress + Single Settings Button */}
-      <header className="relative shrink-0 bg-white border-b border-slate-200 px-3.5 sm:px-6 py-2.5 flex items-center justify-between gap-4">
+      <header className="relative shrink-0 bg-white dark:bg-[#131c2e] border-b border-slate-200 dark:border-slate-700/80 px-3.5 sm:px-6 py-2.5 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={onExit}
             aria-label="Thoát phiên ôn tập"
-            className="w-10 h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+            className="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
           <div className="min-w-0">
-            <h2 className="text-sm font-bold text-slate-900 truncate">{title}</h2>
-            <div className="text-xs text-slate-500 tabular-nums truncate">
-              <span className="font-semibold text-teal-800">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">{title}</h2>
+            <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums truncate">
+              <span className="font-semibold text-teal-800 dark:text-teal-300">
                 {isMixedSession
                   ? `Xáo trộn (${MODE_META[activeMode].label})`
                   : MODE_META[activeMode].label}
@@ -1255,14 +1255,14 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
               <span aria-hidden="true"> · </span>
               <span>
                 {isSingleFlashcardSession ? 'Lượt' : 'Câu'}{' '}
-                <strong className="text-slate-800">
+                <strong className="text-slate-800 dark:text-slate-100">
                   {Math.min(currentIndex + 1, activeStageLength)}
                 </strong>
                 /{activeStageLength}
               </span>
               <span aria-hidden="true"> · </span>
               <span>
-                Đúng <strong className="text-slate-800">{correctCount}</strong>/{attemptedCount}
+                Đúng <strong className="text-slate-800 dark:text-slate-100">{correctCount}</strong>/{attemptedCount}
               </span>
             </div>
           </div>
@@ -1278,11 +1278,11 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
               aria-haspopup="dialog"
               className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                 isSettingsOpen
-                  ? 'bg-teal-50 border-teal-300 text-teal-800'
-                  : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
+                  ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-300 dark:border-teal-700/80 text-teal-800 dark:text-teal-300'
+                  : 'bg-white dark:bg-[#131c2e] border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200'
               }`}
             >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+              <SlidersHorizontal className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
               <span>Tùy chọn</span>
             </button>
 
@@ -1290,14 +1290,14 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
               <div
                 role="dialog"
                 aria-label={`Tùy chọn chế độ ${MODE_META[activeMode].label}`}
-                className="absolute right-0 top-full mt-2 w-[min(340px,calc(100vw-24px))] bg-white rounded-2xl border border-slate-200 shadow-xl p-4 space-y-4 z-50"
+                className="absolute right-0 top-full mt-2 w-[min(340px,calc(100vw-24px))] bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-xl p-4 space-y-4 z-50"
               >
-                <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
+                <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-800">
                   <div>
-                    <div className="text-xs font-bold text-slate-900">
+                    <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
                       Tùy chọn · {MODE_META[activeMode].label}
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
                       {isMixedSession
                         ? `Đang xáo trộn ${configuredModes.length} hình thức`
                         : MODE_META[activeMode].shortDesc}
@@ -1307,7 +1307,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                     type="button"
                     onClick={() => setIsSettingsOpen(false)}
                     aria-label="Đóng tùy chọn"
-                    className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+                    className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -1317,8 +1317,8 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                   <div className="space-y-4">
                     {hasTwoWayCards && (
                       <div className="space-y-1.5">
-                        <div className="text-xs font-semibold text-slate-700">Chiều học thẻ</div>
-                        <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl">
+                        <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">Chiều học thẻ</div>
+                        <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
                           {(
                             [
                               { id: 'all', label: '2 chiều' },
@@ -1332,8 +1332,8 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                               onClick={() => handleDirectionFilterChange(dir.id)}
                               className={`px-2 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                                 directionFilter === dir.id
-                                  ? 'bg-white text-teal-800 shadow-2xs'
-                                  : 'text-slate-600 hover:text-slate-900'
+                                  ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs'
+                                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                               }`}
                             >
                               {dir.label}
@@ -1345,8 +1345,8 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
 
                     {isSingleFlashcardSession && (
                       <div className="space-y-1.5">
-                        <div className="text-xs font-semibold text-slate-700">Phạm vi thẻ ôn</div>
-                        <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl">
+                        <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">Phạm vi thẻ ôn</div>
+                        <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
                           <button
                             type="button"
                             disabled={dueCardCount === 0}
@@ -1357,8 +1357,8 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                             }}
                             className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed ${
                               preferDueTurns && dueCardCount > 0
-                                ? 'bg-white text-teal-800 shadow-2xs'
-                                : 'text-slate-600 hover:text-slate-900'
+                                ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs'
+                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                             }`}
                           >
                             Đến hạn ({dueCardCount})
@@ -1372,8 +1372,8 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                             }}
                             className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                               !preferDueTurns || dueCardCount === 0
-                                ? 'bg-white text-teal-800 shadow-2xs'
-                                : 'text-slate-600 hover:text-slate-900'
+                                ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs'
+                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                             }`}
                           >
                             Tất cả ({sessionCards.length})
@@ -1383,7 +1383,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                     )}
 
                     {!hasTwoWayCards && !isSingleFlashcardSession && (
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
                         Lật thẻ để xem nghĩa, ví dụ và tự chấm mức nhớ SRS (1 · 2 · 3).
                       </p>
                     )}
@@ -1392,8 +1392,8 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
 
                 {activeMode === 'quiz' && (
                   <div className="space-y-1.5">
-                    <div className="text-xs font-semibold text-slate-700">Kiểu câu hỏi trắc nghiệm</div>
-                    <div className="space-y-1 p-1 bg-slate-100 rounded-xl">
+                    <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">Kiểu câu hỏi trắc nghiệm</div>
+                    <div className="space-y-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
                       {(
                         [
                           { id: 'word-to-meaning', label: 'Từ vựng → Nghĩa tiếng Việt' },
@@ -1410,8 +1410,8 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                           }}
                           className={`w-full text-left px-3 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                             quizDirection === d.id
-                              ? 'bg-white text-teal-800 shadow-2xs'
-                              : 'text-slate-600 hover:text-slate-900'
+                              ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs'
+                              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                           }`}
                         >
                           {d.label}
@@ -1424,8 +1424,8 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                 {activeMode === 'cloze' && (
                   <div className="space-y-4">
                     <div className="space-y-1.5">
-                      <div className="text-xs font-semibold text-slate-700">Kiểu bài tập Cloze</div>
-                      <div className="space-y-1 p-1 bg-slate-100 rounded-xl">
+                      <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">Kiểu bài tập Cloze</div>
+                      <div className="space-y-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
                         {(
                           [
                             { id: 'mixed', label: 'Kết hợp Từ & Câu (khuyên dùng)' },
@@ -1442,8 +1442,8 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                             }}
                             className={`w-full text-left px-3 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                               clozeSubMode === sub.id
-                                ? 'bg-white text-teal-800 shadow-2xs'
-                                : 'text-slate-600 hover:text-slate-900'
+                                ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs'
+                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                             }`}
                           >
                             {sub.label}
@@ -1452,16 +1452,16 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                       </div>
                     </div>
 
-                    <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer select-none">
+                    <label className="flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-200 cursor-pointer select-none">
                       <input
                         type="checkbox"
                         checked={acceptKanaInCloze}
                         onChange={(e) => setAcceptKanaInCloze(e.target.checked)}
-                        className="mt-0.5 rounded border-slate-300 text-teal-700"
+                        className="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400"
                       />
                       <span>
-                        <strong className="block font-semibold text-slate-800">Chấp nhận gõ Kana</strong>
-                        <span className="text-[11px] text-slate-500">
+                        <strong className="block font-semibold text-slate-800 dark:text-slate-100">Chấp nhận gõ Kana</strong>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
                           Gõ đúng cách đọc Hiragana/Katakana vẫn được tính chính xác.
                         </span>
                       </span>
@@ -1474,8 +1474,8 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                 {activeMode === 'dictation' && (
                   <div className="space-y-4">
                     <div className="space-y-1.5">
-                      <div className="text-xs font-semibold text-slate-700">Nội dung nghe</div>
-                      <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl">
+                      <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">Nội dung nghe</div>
+                      <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
                         <button
                           type="button"
                           onClick={() => {
@@ -1484,8 +1484,8 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                           }}
                           className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                             dictationScope === 'word'
-                              ? 'bg-white text-teal-800 shadow-2xs'
-                              : 'text-slate-600 hover:text-slate-900'
+                              ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs'
+                              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                           }`}
                         >
                           Từ vựng
@@ -1504,9 +1504,9 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                           }
                           className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
                             dictationScope === 'sentence' && dictationSentenceExample
-                              ? 'bg-white text-teal-800 shadow-2xs cursor-pointer'
+                              ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs cursor-pointer'
                               : dictationSentenceExample
-                              ? 'text-slate-600 hover:text-slate-900 cursor-pointer'
+                              ? 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer'
                               : 'text-slate-400 opacity-55 cursor-not-allowed'
                           }`}
                         >
@@ -1516,8 +1516,8 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                     </div>
 
                     <div className="space-y-1.5">
-                      <div className="text-xs font-semibold text-slate-700">Tốc độ phát âm</div>
-                      <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl">
+                      <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">Tốc độ phát âm</div>
+                      <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
                         {(
                           [
                             { rate: 0.7, label: '0.7x Chậm' },
@@ -1531,8 +1531,8 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                             onClick={() => setDictationRate(r.rate)}
                             className={`px-2 py-1.5 text-xs font-semibold rounded-lg tabular-nums transition-colors cursor-pointer whitespace-nowrap ${
                               dictationRate === r.rate
-                                ? 'bg-white text-teal-800 shadow-2xs'
-                                : 'text-slate-600 hover:text-slate-900'
+                                ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs'
+                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                             }`}
                           >
                             {r.label}
@@ -1541,14 +1541,14 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                       </div>
                     </div>
 
-                    <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer select-none">
+                    <label className="flex items-center gap-2.5 text-xs text-slate-700 dark:text-slate-200 cursor-pointer select-none">
                       <input
                         type="checkbox"
                         checked={dictationAutoPlay}
                         onChange={(e) => setDictationAutoPlay(e.target.checked)}
-                        className="rounded border-slate-300 text-teal-700"
+                        className="rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400"
                       />
-                      <span className="font-semibold text-slate-800">
+                      <span className="font-semibold text-slate-800 dark:text-slate-100">
                         Tự động phát âm khi sang câu mới
                       </span>
                     </label>
@@ -1563,7 +1563,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
       </header>
 
       {/* Progress Bar */}
-      <div className="h-1 w-full bg-slate-200 shrink-0">
+      <div className="h-1 w-full bg-slate-200 dark:bg-slate-700 shrink-0">
         <div
           className="h-full bg-teal-600 transition-all duration-200"
           style={{ width: `${progressPct}%` }}
@@ -1579,15 +1579,15 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
         }
       >
         {isFinished ? (
-          <div className="w-full max-w-2xl bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-6 my-auto">
+          <div className="w-full max-w-2xl bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-6 sm:p-8 space-y-6 my-auto">
             <div className="text-center space-y-2">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-400 flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
-              <h3 className="text-xl font-extrabold text-slate-900">
+              <h3 className="text-xl font-extrabold text-slate-900 dark:text-slate-100">
                 Hoàn thành phiên ôn tập!
               </h3>
-              <p className="text-xs sm:text-sm text-slate-600 tabular-nums">
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 tabular-nums">
                 Hình thức{' '}
                 <strong>
                   {isMixedSession
@@ -1596,39 +1596,39 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                 </strong>{' '}
                 · Đã ôn <strong>{activeStageLength}</strong>{' '}
                 {isSingleFlashcardSession ? 'lượt' : 'câu'} · Độ chính xác{' '}
-                <strong className="text-teal-700">{accuracyPct}%</strong> ({correctCount}/
+                <strong className="text-teal-700 dark:text-teal-400">{accuracyPct}%</strong> ({correctCount}/
                 {attemptedCount})
               </p>
             </div>
 
             {missedCards.length > 0 && (
               <div className="space-y-2.5">
-                <div className="text-xs font-bold text-slate-700">
+                <div className="text-xs font-bold text-slate-700 dark:text-slate-200">
                   Các từ cần chú ý ôn lại ({missedCards.length}):
                 </div>
-                <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl max-h-60 overflow-y-auto">
+                <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl max-h-60 overflow-y-auto">
                   {missedCards.map((c) => (
                     <div
                       key={c.id}
                       className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
                     >
                       <div className="min-w-0">
-                        <span className="font-kanji text-base font-bold text-slate-900 mr-2">
+                        <span className="font-kanji text-base font-bold text-slate-900 dark:text-slate-100 mr-2">
                           <InteractiveKanjiText
                             text={c.word}
                             stripCloze={false}
-                            kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-2"
+                            kanjiClassName="hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-2"
                           />
                         </span>
                         {c.reading && (
-                          <span className="font-kanji text-teal-700 mr-2">({c.reading})</span>
+                          <span className="font-kanji text-teal-700 dark:text-teal-400 mr-2">({c.reading})</span>
                         )}
-                        <span className="text-slate-600">{c.meaning}</span>
+                        <span className="text-slate-600 dark:text-slate-300">{c.meaning}</span>
                       </div>
                       <button
                         type="button"
                         onClick={() => speakJapanese(c.reading || c.word)}
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-slate-100 cursor-pointer shrink-0"
+                        className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
                         title="Nghe phát âm"
                       >
                         <Volume2 className="w-4 h-4" />
@@ -1653,7 +1653,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
               <button
                 type="button"
                 onClick={handleRestartAll}
-                className="px-4 py-2.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl inline-flex items-center gap-1.5 cursor-pointer min-h-[42px] whitespace-nowrap"
+                className="px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl inline-flex items-center gap-1.5 cursor-pointer min-h-[42px] whitespace-nowrap"
               >
                 <RotateCw className="w-3.5 h-3.5" />
                 <span>Học lại từ đầu</span>
@@ -1661,15 +1661,15 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
               <button
                 type="button"
                 onClick={onExit}
-                className="px-4 py-2.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl cursor-pointer min-h-[42px] whitespace-nowrap"
+                className="px-4 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800/70 rounded-xl cursor-pointer min-h-[42px] whitespace-nowrap"
               >
                 Về danh sách
               </button>
             </div>
 
             {/* Quick follow-up mode switch */}
-            <div className="pt-4 border-t border-slate-100 text-center space-y-2.5">
-              <div className="text-xs font-medium text-slate-500">
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 text-center space-y-2.5">
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 Luyện tiếp bộ từ này với hình thức khác:
               </div>
               <div className="flex flex-wrap items-center justify-center gap-2">
@@ -1677,7 +1677,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                   <button
                     type="button"
                     onClick={() => switchModesFromSummary([...ALL_MODES], true)}
-                    className="px-3.5 py-2 text-xs font-semibold text-teal-800 bg-teal-50/70 hover:bg-teal-100 border border-teal-200 rounded-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-h-[40px]"
+                    className="px-3.5 py-2 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50/70 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap min-h-[40px]"
                   >
                     <Shuffle className="w-3.5 h-3.5" />
                     <span>Xáo trộn cả 4 hình thức</span>
@@ -1689,7 +1689,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                       key={nextM}
                       type="button"
                       onClick={() => switchModesFromSummary([nextM], false)}
-                      className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors cursor-pointer whitespace-nowrap min-h-[40px]"
+                      className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors cursor-pointer whitespace-nowrap min-h-[40px]"
                     >
                       {MODE_META[nextM].label}
                     </button>
@@ -1706,7 +1706,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                 type="button"
                 onClick={goPrev}
                 disabled={currentIndex <= 0}
-                className="hidden sm:flex self-center w-10 h-10 rounded-full bg-white border border-slate-200 hover:border-teal-300 hover:bg-teal-50 text-slate-600 hover:text-teal-800 disabled:opacity-30 disabled:pointer-events-none items-center justify-center shadow-2xs transition-all cursor-pointer shrink-0"
+                className="hidden sm:flex self-center w-10 h-10 rounded-full bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 disabled:opacity-30 disabled:pointer-events-none items-center justify-center shadow-2xs transition-all cursor-pointer shrink-0"
                 title="Thẻ trước (←)"
                 aria-label="Thẻ trước"
               >
@@ -1720,16 +1720,16 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                   if (cardPointer.shouldSuppressClick(e)) return;
                   setIsFlipped((f) => !f);
                 }}
-                className="flex-1 min-w-0 h-full bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5 lg:p-6 flex flex-col justify-between select-text selection:bg-teal-100 selection:text-teal-950 cursor-pointer transition-transform duration-150 overflow-hidden"
+                className="flex-1 min-w-0 h-full bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-sm p-3.5 sm:p-5 lg:p-6 flex flex-col justify-between select-text selection:bg-teal-100 selection:text-teal-950 cursor-pointer transition-transform duration-150 overflow-hidden"
               >
                 {/* Card Metadata Header */}
-                <div className="flex items-center justify-between text-xs text-slate-500 shrink-0 pb-2 border-b border-slate-100">
+                <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 shrink-0 pb-2 border-b border-slate-100 dark:border-slate-800">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="font-semibold text-teal-800 shrink-0">Thẻ Từ vựng</span>
+                    <span className="font-semibold text-teal-800 dark:text-teal-300 shrink-0">Thẻ Từ vựng</span>
                     {currentDirection === 'reverse' && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="font-semibold text-sky-700 shrink-0">
+                        <span className="font-semibold text-sky-700 dark:text-sky-300 shrink-0">
                           Chiều đảo (B → A)
                         </span>
                       </>
@@ -1748,7 +1748,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                         e.stopPropagation();
                         speakJapanese(currentCard.reading || currentCard.word);
                       }}
-                      className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-teal-700 hover:bg-teal-50 rounded-xl transition-colors cursor-pointer shrink-0"
+                      className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded-xl transition-colors cursor-pointer shrink-0"
                       title="Nghe phát âm tiếng Nhật"
                       aria-label="Nghe phát âm từ đang học"
                     >
@@ -1769,11 +1769,11 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                     currentDirection === 'reverse' ? (
                       <div className="text-center space-y-4 my-auto px-4 max-w-2xl mx-auto">
                         <div className="space-y-2">
-                          <div className="text-xs font-semibold text-slate-500">
+                          <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                             Nghĩa tiếng Việt
                             {currentCard.partOfSpeech ? ` · ${currentCard.partOfSpeech}` : ''}
                           </div>
-                          <div className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 leading-snug text-balance">
+                          <div className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-slate-100 leading-snug text-balance">
                             {currentCard.meaning}
                           </div>
                         </div>
@@ -1791,15 +1791,15 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                   e.stopPropagation();
                                   setShowReverseHint((v) => !v);
                                 }}
-                                className="px-3 py-1.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                                className="px-3 py-1.5 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                               >
-                                <HelpCircle className="w-3.5 h-3.5 text-teal-700" />
+                                <HelpCircle className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                                 <span>{showReverseHint ? 'Ẩn gợi ý' : 'Hiện gợi ý'}</span>
                               </button>
                               {showReverseHint && (
-                                <div className="text-xs sm:text-sm text-slate-600 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+                                <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
                                   {hintHanViet && (
-                                    <span className="font-bold text-teal-800 uppercase">
+                                    <span className="font-bold text-teal-800 dark:text-teal-300 uppercase">
                                       Hán-Việt: {hintHanViet}
                                     </span>
                                   )}
@@ -1807,7 +1807,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                     <span aria-hidden="true">·</span>
                                   )}
                                   {currentCard.reading && (
-                                    <span className="font-mono font-semibold text-slate-700">
+                                    <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
                                       Kana: {currentCard.reading}
                                     </span>
                                   )}
@@ -1824,7 +1824,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                     ) : (
                       <div className="text-center space-y-4 my-auto px-4">
                         <div
-                          className={`font-kanji font-black text-slate-900 tracking-wide leading-tight ${getFrontWordSizeClass(
+                          className={`font-kanji font-black text-slate-900 dark:text-slate-100 tracking-wide leading-tight ${getFrontWordSizeClass(
                             currentCard.word
                           )}`}
                         >
@@ -1841,19 +1841,19 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                         <div className="sm:h-full sm:min-h-0 sm:overflow-y-auto sm:border-r sm:border-slate-100 sm:pr-6 flex flex-col">
                           <div className="my-auto text-center space-y-2.5 py-2 w-full">
                             <div
-                              className={`font-kanji font-black text-teal-900 leading-tight break-words ${getBackWordSizeClass(
+                              className={`font-kanji font-black text-teal-900 dark:text-teal-200 leading-tight break-words ${getBackWordSizeClass(
                                 currentCard.word
                               )}`}
                             >
                               <InteractiveKanjiText
                                 text={currentCard.word}
                                 stripCloze={false}
-                                kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded-xl px-1 transition-colors cursor-pointer underline decoration-teal-300/80 decoration-2 underline-offset-4"
+                                kanjiClassName="hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded-xl px-1 transition-colors cursor-pointer underline decoration-teal-300/80 decoration-2 underline-offset-4"
                               />
                             </div>
 
                             {currentCard.reading && (
-                              <div className="font-mono text-sm sm:text-base lg:text-lg font-bold text-slate-700">
+                              <div className="font-mono text-sm sm:text-base lg:text-lg font-bold text-slate-700 dark:text-slate-200">
                                 {currentCard.reading}
                               </div>
                             )}
@@ -1864,7 +1864,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                 suggestWordHanViet(currentCard.word, enrichedDetails);
                               if (!displayHv) return null;
                               return (
-                                <div className="text-sm sm:text-base font-bold text-teal-700 uppercase">
+                                <div className="text-sm sm:text-base font-bold text-teal-700 dark:text-teal-400 uppercase">
                                   {displayHv}
                                 </div>
                               );
@@ -1878,7 +1878,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                             />
 
                             {currentCard.note && (
-                              <p className="text-xs sm:text-sm text-slate-600 max-w-sm mx-auto pt-1 leading-relaxed">
+                              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-sm mx-auto pt-1 leading-relaxed">
                                 {currentCard.note}
                               </p>
                             )}
@@ -1887,21 +1887,21 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
 
                         <div className="sm:h-full sm:min-h-0 sm:overflow-y-auto overscroll-contain sm:pl-6 sm:pr-2 flex flex-col">
                           <div className="sm:my-auto py-1 sm:py-3 space-y-3 sm:space-y-3.5 w-full max-w-3xl mx-auto">
-                            <div className="p-3.5 sm:p-4 rounded-xl bg-teal-50/60 border border-teal-100 text-center sm:text-left">
-                              <span className="text-[11px] font-semibold text-teal-800 block mb-1">
+                            <div className="p-3.5 sm:p-4 rounded-xl bg-teal-50/60 dark:bg-teal-950/60 border border-teal-100 dark:border-teal-800/70 text-center sm:text-left">
+                              <span className="text-[11px] font-semibold text-teal-800 dark:text-teal-300 block mb-1">
                                 Nghĩa tiếng Việt
                               </span>
-                              <p className="text-base sm:text-lg lg:text-xl font-bold text-slate-900 leading-snug">
+                              <p className="text-base sm:text-lg lg:text-xl font-bold text-slate-900 dark:text-slate-100 leading-snug">
                                 {currentCard.meaning}
                               </p>
                             </div>
 
                             {currentCard.examples.length > 0 && (
                               <div className="space-y-2 text-left">
-                                <div className="text-[11px] font-semibold text-slate-500">
+                                <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                                   Ví dụ áp dụng ({currentCard.examples.length})
                                 </div>
-                                <div className="rounded-xl bg-slate-50 border border-slate-200/80 divide-y divide-slate-200/70">
+                                <div className="rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 divide-y divide-slate-200/70 dark:divide-slate-700/80">
                                   {currentCard.examples.map((ex) => {
                                     const cleanJp = stripAnkiClozeTags(ex.jp);
                                     return (
@@ -1915,14 +1915,14 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                             e.stopPropagation();
                                             speakJapanese(cleanJp);
                                           }}
-                                          className="w-9 h-9 flex items-center justify-center text-slate-500 hover:text-teal-700 bg-white hover:bg-teal-50 border border-slate-200 rounded-lg cursor-pointer shrink-0 shadow-2xs transition-colors"
+                                          className="w-9 h-9 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 rounded-lg cursor-pointer shrink-0 shadow-2xs transition-colors"
                                           title="Nghe câu ví dụ"
                                           aria-label="Nghe câu ví dụ"
                                         >
                                           <Volume2 className="w-4 h-4" />
                                         </button>
                                         <div className="space-y-1 min-w-0 flex-1">
-                                          <p className="font-kanji text-sm sm:text-base font-medium text-slate-900 leading-relaxed break-words">
+                                          <p className="font-kanji text-sm sm:text-base font-medium text-slate-900 dark:text-slate-100 leading-relaxed break-words">
                                             <InteractiveKanjiText
                                               text={cleanJp}
                                               stripCloze={false}
@@ -1930,15 +1930,15 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                                 currentCard.word,
                                                 currentCard.reading || '',
                                               ]}
-                                              kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
+                                              kanjiClassName="hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
                                             />
                                           </p>
                                           {ex.kana && (
-                                            <p className="text-xs sm:text-[13px] font-kanji text-teal-800 font-semibold leading-snug">
+                                            <p className="text-xs sm:text-[13px] font-kanji text-teal-800 dark:text-teal-300 font-semibold leading-snug">
                                               {ex.kana}
                                             </p>
                                           )}
-                                          <p className="text-xs sm:text-sm text-slate-600 leading-snug">
+                                          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-snug">
                                             {ex.vi}
                                           </p>
                                         </div>
@@ -1956,7 +1956,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                 </div>
 
                 {/* Card Footer Hint */}
-                <div className="flex items-center justify-center text-[11px] text-slate-400 shrink-0 pt-1.5 border-t border-slate-100/80 select-none">
+                <div className="flex items-center justify-center text-[11px] text-slate-400 shrink-0 pt-1.5 border-t border-slate-100/80 dark:border-slate-800 select-none">
                   {isFlipped ? (
                     <span>Chọn mức đánh giá bên dưới (1 · 2 · 3)</span>
                   ) : (
@@ -1977,7 +1977,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                   }
                 }}
                 disabled={currentIndex >= activeStageLength - 1}
-                className="hidden sm:flex self-center w-10 h-10 rounded-full bg-white border border-slate-200 hover:border-teal-300 hover:bg-teal-50 text-slate-600 hover:text-teal-800 disabled:opacity-30 disabled:pointer-events-none items-center justify-center shadow-2xs transition-all cursor-pointer shrink-0"
+                className="hidden sm:flex self-center w-10 h-10 rounded-full bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 disabled:opacity-30 disabled:pointer-events-none items-center justify-center shadow-2xs transition-all cursor-pointer shrink-0"
                 title="Thẻ tiếp theo (→)"
                 aria-label="Thẻ tiếp theo"
               >
@@ -1992,7 +1992,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                   type="button"
                   onClick={goPrev}
                   disabled={currentIndex <= 0}
-                  className="flex-1 h-10 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 disabled:opacity-30 flex items-center justify-center gap-1"
+                  className="flex-1 h-10 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-600 dark:text-slate-300 disabled:opacity-30 flex items-center justify-center gap-1"
                 >
                   <ChevronLeft className="w-4 h-4" />
                   <span>Thẻ trước</span>
@@ -2006,7 +2006,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                     }
                   }}
                   disabled={currentIndex >= activeStageLength - 1}
-                  className="flex-1 h-10 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 disabled:opacity-30 flex items-center justify-center gap-1"
+                  className="flex-1 h-10 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-600 dark:text-slate-300 disabled:opacity-30 flex items-center justify-center gap-1"
                 >
                   <span>Thẻ sau</span>
                   <ChevronRight className="w-4 h-4" />
@@ -2018,13 +2018,13 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                   <button
                     type="button"
                     onClick={() => handleFlashcardRate('hard')}
-                    className="min-h-[48px] py-2 px-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-900 transition-colors cursor-pointer flex flex-col items-center justify-center"
+                    className="min-h-[48px] py-2 px-2 rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-50 dark:bg-rose-950/45 hover:bg-rose-100 text-rose-900 transition-colors cursor-pointer flex flex-col items-center justify-center"
                   >
                     <span className="flex items-center gap-1 text-xs sm:text-[13px] font-bold">
-                      <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
+                      <AlertTriangle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
                       <span>1. Khó</span>
                     </span>
-                    <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-rose-700">
+                    <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-rose-700 dark:text-rose-400">
                       {srsIntervals?.hard}
                     </span>
                   </button>
@@ -2032,13 +2032,13 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                   <button
                     type="button"
                     onClick={() => handleFlashcardRate('good')}
-                    className="min-h-[48px] py-2 px-2 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 transition-colors cursor-pointer flex flex-col items-center justify-center"
+                    className="min-h-[48px] py-2 px-2 rounded-xl border border-sky-200 dark:border-sky-800/70 bg-sky-50 dark:bg-sky-950/45 hover:bg-sky-100 text-sky-900 transition-colors cursor-pointer flex flex-col items-center justify-center"
                   >
                     <span className="flex items-center gap-1 text-xs sm:text-[13px] font-bold">
                       <ThumbsUp className="w-3.5 h-3.5 text-sky-600" />
                       <span>2. Tốt</span>
                     </span>
-                    <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-sky-700">
+                    <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-sky-700 dark:text-sky-300">
                       {srsIntervals?.good}
                     </span>
                   </button>
@@ -2046,13 +2046,13 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                   <button
                     type="button"
                     onClick={() => handleFlashcardRate('easy')}
-                    className="min-h-[48px] py-2 px-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 transition-colors cursor-pointer flex flex-col items-center justify-center"
+                    className="min-h-[48px] py-2 px-2 rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 text-emerald-900 dark:text-emerald-200 transition-colors cursor-pointer flex flex-col items-center justify-center"
                   >
                     <span className="flex items-center gap-1 text-xs sm:text-[13px] font-bold">
                       <Zap className="w-3.5 h-3.5 text-emerald-600" />
                       <span>3. Dễ</span>
                     </span>
-                    <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-emerald-700">
+                    <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
                       {srsIntervals?.easy}
                     </span>
                   </button>
@@ -2063,7 +2063,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                     type="button"
                     onClick={goPrev}
                     disabled={currentIndex <= 0}
-                    className="flex-1 h-10 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 disabled:opacity-30 flex items-center justify-center gap-1"
+                    className="flex-1 h-10 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-600 dark:text-slate-300 disabled:opacity-30 flex items-center justify-center gap-1"
                   >
                     <ChevronLeft className="w-4 h-4" />
                     <span>Thẻ trước</span>
@@ -2077,7 +2077,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                       }
                     }}
                     disabled={currentIndex >= activeStageLength - 1}
-                    className="flex-1 h-10 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 disabled:opacity-30 flex items-center justify-center gap-1"
+                    className="flex-1 h-10 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-600 dark:text-slate-300 disabled:opacity-30 flex items-center justify-center gap-1"
                   >
                     <span>Thẻ sau</span>
                     <ChevronRight className="w-4 h-4" />
@@ -2090,9 +2090,9 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
           <div className="w-full max-w-3xl space-y-4 my-auto">
             {/* MODE 2: QUIZ TRẮC NGHIỆM */}
             {activeMode === 'quiz' && (
-              <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 space-y-5">
-                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
-                  <span className="text-xs font-semibold text-slate-500">
+              <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 sm:p-7 space-y-5">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                     {quizDirection === 'word-to-meaning'
                       ? 'Chọn nghĩa tiếng Việt đúng cho từ'
                       : quizDirection === 'meaning-to-word'
@@ -2103,20 +2103,20 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                   <button
                     type="button"
                     onClick={() => speakJapanese(currentCard.reading || currentCard.word)}
-                    className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-teal-50 border border-slate-200 rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                    className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    <Volume2 className="w-3.5 h-3.5 text-teal-700" />
+                    <Volume2 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                     <span>Nghe</span>
                   </button>
                 </div>
 
                 {quizOptions.length < 2 ? (
-                  <div className="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-2 text-xs text-slate-600">
+                  <div className="p-6 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-center space-y-2 text-xs text-slate-600 dark:text-slate-300">
                     <p>Cần tối thiểu 2 từ vựng để tạo câu hỏi trắc nghiệm Quiz.</p>
                     <button
                       type="button"
                       onClick={() => switchModesFromSummary(['flashcard'], false)}
-                      className="px-3.5 py-2 font-bold text-teal-800 bg-teal-50 border border-teal-200 rounded-xl cursor-pointer"
+                      className="px-3.5 py-2 font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 rounded-xl cursor-pointer"
                     >
                       Chuyển sang Flashcard
                     </button>
@@ -2127,8 +2127,8 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                       <div
                         className={
                           quizDirection === 'meaning-to-word'
-                            ? 'text-xl sm:text-2xl font-extrabold text-slate-900'
-                            : 'font-kanji text-3xl sm:text-4xl font-black text-slate-900'
+                            ? 'text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100'
+                            : 'font-kanji text-3xl sm:text-4xl font-black text-slate-900 dark:text-slate-100'
                         }
                       >
                         {quizDirection === 'word-to-meaning'
@@ -2138,7 +2138,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                           : currentCard.reading || currentCard.word}
                       </div>
                       {quizDirection === 'reading-to-word' && currentCard.partOfSpeech && (
-                        <div className="text-xs text-slate-500">{currentCard.partOfSpeech}</div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400">{currentCard.partOfSpeech}</div>
                       )}
                     </div>
 
@@ -2150,14 +2150,14 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                           opt.subLabel ?? (isRevealed ? opt.revealedSubLabel : undefined);
 
                         let cardClass =
-                          'bg-slate-50/70 hover:bg-teal-50/60 border-slate-200 text-slate-800';
+                          'bg-slate-50/70 dark:bg-slate-900 hover:bg-teal-50/60 dark:hover:bg-teal-950/60 border-slate-200 dark:border-slate-700/80 text-slate-800 dark:text-slate-100';
                         if (isRevealed) {
                           if (opt.isCorrect) {
-                            cardClass = 'bg-emerald-50 border-emerald-500 text-emerald-900';
+                            cardClass = 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-900 dark:text-emerald-200';
                           } else if (isPicked && !opt.isCorrect) {
-                            cardClass = 'bg-rose-50 border-rose-400 text-rose-900';
+                            cardClass = 'bg-rose-50 dark:bg-rose-950/45 border-rose-400 text-rose-900';
                           } else {
-                            cardClass = 'bg-slate-50 border-slate-200 text-slate-400 opacity-75';
+                            cardClass = 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-400 opacity-75';
                           }
                         }
 
@@ -2170,7 +2170,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                             className={`p-3.5 rounded-xl border text-left transition-colors flex items-center justify-between gap-3 cursor-pointer disabled:cursor-default min-h-[56px] ${cardClass}`}
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
-                              <span className="w-6 h-6 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-500 flex items-center justify-center shrink-0 tabular-nums">
+                              <span className="w-6 h-6 rounded-lg bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-[11px] font-bold text-slate-500 dark:text-slate-400 flex items-center justify-center shrink-0 tabular-nums">
                                 {idx + 1}
                               </span>
                               <div className="min-w-0">
@@ -2189,7 +2189,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                             )}
                             {isRevealed && isPicked && !opt.isCorrect && (
-                              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                              <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                             )}
                           </button>
                         );
@@ -2197,14 +2197,14 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                     </div>
 
                     {selectedOptionId !== null && (
-                      <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
                         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                           <div className="space-y-1.5 text-xs min-w-0 flex-1">
-                            <div className="font-bold text-slate-900 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                            <div className="font-bold text-slate-900 dark:text-slate-100 flex flex-wrap items-center gap-x-1.5 gap-y-1">
                               <button
                                 type="button"
                                 onClick={() => speakJapanese(currentCard.reading || currentCard.word)}
-                                className="p-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 border border-slate-200 text-slate-600 hover:text-teal-700 cursor-pointer shrink-0 transition-colors"
+                                className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 cursor-pointer shrink-0 transition-colors"
                                 title="Nghe phát âm từ vựng"
                                 aria-label="Nghe phát âm từ vựng"
                               >
@@ -2214,11 +2214,11 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                 <InteractiveKanjiText
                                   text={currentCard.word}
                                   stripCloze={false}
-                                  kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
+                                  kanjiClassName="hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
                                 />
                               </span>
                               {currentCard.reading && (
-                                <span className="font-kanji text-teal-700">
+                                <span className="font-kanji text-teal-700 dark:text-teal-400">
                                   ({currentCard.reading})
                                 </span>
                               )}
@@ -2231,17 +2231,17 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                   onClick={() =>
                                     speakJapanese(stripAnkiClozeTags(currentCard.examples[0].jp))
                                   }
-                                  className="p-1.5 mt-0.5 rounded-lg bg-slate-50 hover:bg-teal-50 border border-slate-200 text-slate-600 hover:text-teal-700 cursor-pointer shrink-0 transition-colors"
+                                  className="p-1.5 mt-0.5 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 cursor-pointer shrink-0 transition-colors"
                                   title="Nghe câu ví dụ"
                                   aria-label="Nghe câu ví dụ"
                                 >
                                   <Volume2 className="w-3.5 h-3.5" />
                                 </button>
-                                <p className="text-slate-600 font-kanji leading-relaxed min-w-0">
+                                <p className="text-slate-600 dark:text-slate-300 font-kanji leading-relaxed min-w-0">
                                   <InteractiveKanjiText
                                     text={currentCard.examples[0].jp}
                                     highlightTargets={[currentCard.word, currentCard.reading || '']}
-                                    kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/60 underline-offset-2"
+                                    kanjiClassName="hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/60 underline-offset-2"
                                   />{' '}
                                   — <span className="font-sans">{currentCard.examples[0].vi}</span>
                                 </p>
@@ -2274,9 +2274,9 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
 
             {/* MODE 3: ĐIỀN TỪ & CLOZE HỢP NHẤT */}
             {activeMode === 'cloze' && (
-              <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 space-y-5">
-                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
-                  <span className="text-xs font-semibold text-slate-500">
+              <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 sm:p-7 space-y-5">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                     {effectiveClozeKind === 'word' && wordCloze
                       ? 'Đoán chữ còn thiếu trong từ'
                       : sentenceClozeHasExplicitSeg
@@ -2289,11 +2289,11 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                     onClick={() => setShowClozeHint((v) => !v)}
                     className={`px-3 py-1.5 text-xs font-semibold rounded-xl border inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                       showClozeHint
-                        ? 'bg-amber-50 border-amber-300 text-amber-900'
-                        : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                        ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700/80 text-amber-900 dark:text-amber-200'
+                        : 'bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200'
                     }`}
                   >
-                    <HelpCircle className="w-3.5 h-3.5 text-teal-700" />
+                    <HelpCircle className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                     <span>{showClozeHint ? 'Ẩn gợi ý' : 'Gợi ý'}</span>
                   </button>
                 </div>
@@ -2320,7 +2320,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                     }
                                     title={`Tra cứu chữ ${tok.char}`}
                                     aria-label={`Tra cứu chữ Kanji ${tok.char}`}
-                                    className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-400 flex items-center justify-center font-kanji text-3xl sm:text-4xl font-black text-slate-900 hover:text-teal-800 transition-colors cursor-pointer underline decoration-teal-300/70 decoration-2 underline-offset-4"
+                                    className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-400 flex items-center justify-center font-kanji text-3xl sm:text-4xl font-black text-slate-900 dark:text-slate-100 hover:text-teal-800 dark:hover:text-teal-300 transition-colors cursor-pointer underline decoration-teal-300/70 decoration-2 underline-offset-4"
                                   >
                                     {tok.char}
                                   </button>
@@ -2329,7 +2329,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                               return (
                                 <span
                                   key={tok.index}
-                                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center font-kanji text-3xl sm:text-4xl font-black text-slate-900"
+                                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 flex items-center justify-center font-kanji text-3xl sm:text-4xl font-black text-slate-900 dark:text-slate-100"
                                 >
                                   {tok.char}
                                 </span>
@@ -2348,8 +2348,8 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                   aria-label={`Tra cứu chữ Kanji ${tok.char}`}
                                   className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-2 border-dashed flex items-center justify-center font-kanji text-3xl sm:text-4xl font-black transition-colors cursor-pointer underline decoration-current/60 decoration-2 underline-offset-4 ${
                                     clozeResult === 'correct'
-                                      ? 'border-emerald-500 bg-emerald-50 hover:bg-emerald-100 text-emerald-800'
-                                      : 'border-rose-400 bg-rose-50 hover:bg-rose-100 text-rose-800'
+                                      ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-300'
+                                      : 'border-rose-400 bg-rose-50 dark:bg-rose-950/45 hover:bg-rose-100 text-rose-800 dark:text-rose-300'
                                   }`}
                                 >
                                   {tok.char}
@@ -2362,10 +2362,10 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                 key={tok.index}
                                 className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-2 border-dashed flex items-center justify-center font-kanji text-3xl sm:text-4xl font-black ${
                                   clozeResult === 'correct'
-                                    ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
+                                    ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300'
                                     : clozeResult === 'wrong'
-                                    ? 'border-rose-400 bg-rose-50 text-rose-800'
-                                    : 'border-teal-500 bg-teal-50/50 text-teal-700'
+                                    ? 'border-rose-400 bg-rose-50 dark:bg-rose-950/45 text-rose-800 dark:text-rose-300'
+                                    : 'border-teal-500 bg-teal-50/50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400'
                                 }`}
                               >
                                 {isWordClozeRevealed ? tok.char : '？'}
@@ -2376,18 +2376,18 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                       </div>
 
                       <div className="space-y-1.5">
-                        <p className="text-base sm:text-lg font-bold text-slate-900">
+                        <p className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
                           {currentCard.meaning}
                         </p>
                         {(clozeResult !== null || showClozeHint) && (
-                          <div className="flex items-center justify-center flex-wrap gap-2 text-xs text-slate-500">
+                          <div className="flex items-center justify-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400">
                             {clozeResult !== null && (
                               <button
                                 type="button"
                                 onClick={() =>
                                   speakJapanese(currentCard.reading || currentCard.word)
                                 }
-                                className="p-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 border border-slate-200 text-slate-600 hover:text-teal-700 cursor-pointer transition-colors"
+                                className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 cursor-pointer transition-colors"
                                 title="Nghe phát âm từ vựng"
                                 aria-label="Nghe phát âm từ vựng"
                               >
@@ -2396,13 +2396,13 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                             )}
                             {(currentCard.hanViet ||
                               suggestWordHanViet(currentCard.word, enrichedDetails)) && (
-                              <span className="font-bold uppercase text-slate-600">
+                              <span className="font-bold uppercase text-slate-600 dark:text-slate-300">
                                 {currentCard.hanViet ||
                                   suggestWordHanViet(currentCard.word, enrichedDetails)}
                               </span>
                             )}
                             {currentCard.reading && (
-                              <span className="font-kanji font-semibold text-teal-700">
+                              <span className="font-kanji font-semibold text-teal-700 dark:text-teal-400">
                                 · {currentCard.reading}
                               </span>
                             )}
@@ -2420,27 +2420,27 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                             label="Phân tích Kanji (bấm để tra cứu):"
                           />
                           {currentCard.examples[0] && (
-                            <div className="mx-auto max-w-xl p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-start gap-2 text-left text-xs">
+                            <div className="mx-auto max-w-xl p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 flex items-start gap-2 text-left text-xs">
                               <button
                                 type="button"
                                 onClick={() =>
                                   speakJapanese(stripAnkiClozeTags(currentCard.examples[0].jp))
                                 }
-                                className="p-1.5 rounded-lg bg-white hover:bg-teal-50 border border-slate-200 text-slate-600 hover:text-teal-700 cursor-pointer shrink-0 transition-colors"
+                                className="p-1.5 rounded-lg bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 cursor-pointer shrink-0 transition-colors"
                                 title="Nghe câu ví dụ"
                                 aria-label="Nghe câu ví dụ"
                               >
                                 <Volume2 className="w-3.5 h-3.5" />
                               </button>
                               <div className="min-w-0 space-y-0.5">
-                                <p className="font-kanji text-slate-800 leading-relaxed">
+                                <p className="font-kanji text-slate-800 dark:text-slate-100 leading-relaxed">
                                   <InteractiveKanjiText
                                     text={currentCard.examples[0].jp}
                                     highlightTargets={[currentCard.word, currentCard.reading || '']}
-                                    kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/60 underline-offset-2"
+                                    kanjiClassName="hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/60 underline-offset-2"
                                   />
                                 </p>
-                                <p className="text-slate-500">{currentCard.examples[0].vi}</p>
+                                <p className="text-slate-500 dark:text-slate-400">{currentCard.examples[0].vi}</p>
                               </div>
                             </div>
                           )}
@@ -2450,7 +2450,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
 
                     {/* Quick Character Chip Selection */}
                     <div className="space-y-2">
-                      <div className="text-xs font-medium text-slate-500 text-center">
+                      <div className="text-xs font-medium text-slate-500 dark:text-slate-400 text-center">
                         Chọn nhanh chữ còn thiếu hoặc gõ bên dưới:
                       </div>
                       <div className="flex flex-wrap items-center justify-center gap-2">
@@ -2458,14 +2458,14 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                           const isAns = ch === wordCloze.missingAnswer;
                           const isPicked = clozePickedChar === ch;
                           let cls =
-                            'bg-slate-50 hover:bg-teal-50 border-slate-200 hover:border-teal-400 text-slate-900';
+                            'bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border-slate-200 dark:border-slate-700/80 hover:border-teal-400 text-slate-900 dark:text-slate-100';
                           if (clozeResult !== null) {
                             if (isAns) {
-                              cls = 'bg-emerald-50 border-emerald-500 text-emerald-900';
+                              cls = 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-900 dark:text-emerald-200';
                             } else if (isPicked && !isAns) {
-                              cls = 'bg-rose-50 border-rose-400 text-rose-800';
+                              cls = 'bg-rose-50 dark:bg-rose-950/45 border-rose-400 text-rose-800 dark:text-rose-300';
                             } else {
-                              cls = 'bg-slate-50 border-slate-200 text-slate-400 opacity-60';
+                              cls = 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-400 opacity-60';
                             }
                           }
                           return (
@@ -2503,7 +2503,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                             onChange={typingIme.handleChange}
                             onKeyDown={typingIme.handleKeyDown}
                             placeholder="Gõ chữ còn thiếu hoặc cả từ..."
-                            className="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm font-kanji font-semibold focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 disabled:bg-slate-100"
+                            className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#131c2e] text-sm font-kanji font-semibold focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 disabled:bg-slate-100"
                           />
                           {typingIme.imeState.isOpen && (
                             <ImeCandidatePopover
@@ -2545,23 +2545,23 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                       (() => {
                         const sentenceKanjiContext = extractUniqueHanChars(activeExample.ex.jp);
                         return (
-                          <div className="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                          <div className="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 space-y-2.5">
                             <div className="flex items-start justify-between gap-3">
-                              <div className="font-kanji text-xl sm:text-2xl font-bold text-slate-900 leading-relaxed min-w-0 flex-1">
+                              <div className="font-kanji text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 leading-relaxed min-w-0 flex-1">
                                 <InteractiveKanjiText
                                   text={activeExample.seg.before}
                                   stripCloze={false}
                                   interactive={sentenceClozeRevealed}
                                   contextCharsOverride={sentenceKanjiContext}
-                                  kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
+                                  kanjiClassName="hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
                                 />
                                 <span
                                   className={`inline-flex items-center px-2.5 py-0.5 mx-1 rounded-lg border-2 ${
                                     sentenceClozeRevealed
                                       ? clozeResult === 'wrong'
-                                        ? 'border-rose-400 bg-rose-50 text-rose-800'
-                                        : 'border-emerald-500 bg-emerald-50 text-emerald-800'
-                                      : 'border-dashed border-teal-500 bg-white text-teal-700'
+                                        ? 'border-rose-400 bg-rose-50 dark:bg-rose-950/45 text-rose-800 dark:text-rose-300'
+                                        : 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300'
+                                      : 'border-dashed border-teal-500 bg-white dark:bg-[#131c2e] text-teal-700 dark:text-teal-400'
                                   }`}
                                 >
                                   {sentenceClozeRevealed ? (
@@ -2569,7 +2569,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                       text={activeExample.seg.answer}
                                       stripCloze={false}
                                       contextCharsOverride={sentenceKanjiContext}
-                                      kanjiClassName="hover:text-teal-800 hover:bg-white/70 rounded px-0.5 transition-colors cursor-pointer underline decoration-current/60 underline-offset-4"
+                                      kanjiClassName="hover:text-teal-800 dark:hover:text-teal-300 hover:bg-white/70 dark:hover:bg-slate-800/70 rounded px-0.5 transition-colors cursor-pointer underline decoration-current/60 underline-offset-4"
                                     />
                                   ) : clozeInput.trim() ? (
                                     clozeInput.trim()
@@ -2584,7 +2584,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                   stripCloze={false}
                                   interactive={sentenceClozeRevealed}
                                   contextCharsOverride={sentenceKanjiContext}
-                                  kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
+                                  kanjiClassName="hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
                                 />
                               </div>
 
@@ -2594,7 +2594,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                   onClick={() =>
                                     speakJapanese(stripAnkiClozeTags(activeExample.ex.jp))
                                   }
-                                  className="p-2 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 text-slate-600 hover:text-teal-700 cursor-pointer shrink-0 transition-colors"
+                                  className="p-2 rounded-xl bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 cursor-pointer shrink-0 transition-colors"
                                   title="Nghe câu ví dụ"
                                   aria-label="Nghe câu ví dụ"
                                 >
@@ -2603,27 +2603,27 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                               )}
                             </div>
 
-                            <p className="text-xs sm:text-sm text-slate-700">{activeExample.ex.vi}</p>
-                            <p className="text-xs text-slate-500">
-                              Từ mục tiêu: <strong className="text-slate-800">{currentCard.meaning}</strong>
+                            <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200">{activeExample.ex.vi}</p>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                              Từ mục tiêu: <strong className="text-slate-800 dark:text-slate-100">{currentCard.meaning}</strong>
                               {currentCard.partOfSpeech ? ` · ${currentCard.partOfSpeech}` : ''}
                             </p>
                           </div>
                         );
                       })()
                     ) : (
-                      <div className="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                        <div className="text-lg sm:text-xl font-extrabold text-slate-900">
+                      <div className="p-4 sm:p-5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 space-y-2">
+                        <div className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-slate-100">
                           {currentCard.meaning}
                         </div>
                         {currentCard.partOfSpeech && (
-                          <div className="text-xs text-slate-500">{currentCard.partOfSpeech}</div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400">{currentCard.partOfSpeech}</div>
                         )}
                       </div>
                     )}
 
                     {showClozeHint && (
-                      <div className="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex flex-wrap gap-x-4 gap-y-1">
+                      <div className="px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-900 dark:text-amber-200 flex flex-wrap gap-x-4 gap-y-1">
                         {currentCard.reading && (
                           <span>
                             Âm đọc: <strong className="font-kanji">{currentCard.reading}</strong>
@@ -2652,7 +2652,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                               onChange={typingIme.handleChange}
                               onKeyDown={typingIme.handleKeyDown}
                               placeholder="Gõ từ cần điền (Kanji hoặc Kana)..."
-                              className="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm font-kanji font-semibold focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
+                              className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#131c2e] text-sm font-kanji font-semibold focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
                               autoFocus
                             />
                             {typingIme.imeState.isOpen && (
@@ -2677,7 +2677,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                           <button
                             type="button"
                             onClick={() => setSentenceClozeRevealed(true)}
-                            className="px-4 h-11 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                            className="px-4 h-11 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             <span>Hiện đáp án</span>
@@ -2690,15 +2690,15 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                           <div
                             className={`p-3.5 rounded-xl border text-xs flex items-center justify-between gap-3 ${
                               clozeResult === 'correct'
-                                ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                                : 'bg-rose-50 border-rose-200 text-rose-900'
+                                ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-200'
+                                : 'bg-rose-50 dark:bg-rose-950/45 border-rose-200 dark:border-rose-800/70 text-rose-900'
                             }`}
                           >
                             <div className="flex items-center gap-2 min-w-0">
                               {clozeResult === 'correct' ? (
                                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                               ) : (
-                                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                                <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                               )}
                               <div className="min-w-0">
                                 <span className="font-bold mr-1.5">
@@ -2710,7 +2710,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                     <InteractiveKanjiText
                                       text={activeExample?.seg?.answer || currentCard.word}
                                       stripCloze={false}
-                                      kanjiClassName="hover:text-teal-800 hover:bg-white/70 rounded px-0.5 transition-colors cursor-pointer underline decoration-current/60 underline-offset-2"
+                                      kanjiClassName="hover:text-teal-800 dark:hover:text-teal-300 hover:bg-white/70 dark:hover:bg-slate-800/70 rounded px-0.5 transition-colors cursor-pointer underline decoration-current/60 underline-offset-2"
                                     />
                                   </strong>
                                   {currentCard.reading ? ` (${currentCard.reading})` : ''}
@@ -2726,7 +2726,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                     : currentCard.reading || currentCard.word
                                 )
                               }
-                              className="p-1.5 rounded-lg bg-white/80 hover:bg-white text-slate-700 cursor-pointer shrink-0"
+                              className="p-1.5 rounded-lg bg-white/80 dark:bg-[#131c2e] hover:bg-white dark:hover:bg-[#131c2e] text-slate-700 dark:text-slate-200 cursor-pointer shrink-0"
                               title="Nghe phát âm"
                             >
                               <Volume2 className="w-4 h-4" />
@@ -2734,22 +2734,22 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                           </div>
                         )}
 
-                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 space-y-2 text-xs">
                           <div className="flex items-center justify-between gap-3">
                             <div className="flex flex-wrap items-baseline gap-x-1.5">
-                              <strong className="font-kanji text-sm text-slate-900">
+                              <strong className="font-kanji text-sm text-slate-900 dark:text-slate-100">
                                 <InteractiveKanjiText
                                   text={currentCard.word}
                                   stripCloze={false}
-                                  kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-2"
+                                  kanjiClassName="hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-2"
                                 />
                               </strong>
                               {currentCard.reading && (
-                                <span className="font-kanji text-teal-700">
+                                <span className="font-kanji text-teal-700 dark:text-teal-400">
                                   ({currentCard.reading})
                                 </span>
                               )}
-                              <span className="text-slate-700">· {currentCard.meaning}</span>
+                              <span className="text-slate-700 dark:text-slate-200">· {currentCard.meaning}</span>
                             </div>
                             <button
                               type="button"
@@ -2760,7 +2760,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                     : currentCard.reading || currentCard.word
                                 )
                               }
-                              className="p-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-teal-700 cursor-pointer shrink-0"
+                              className="p-1.5 rounded-lg bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 cursor-pointer shrink-0"
                             >
                               <Volume2 className="w-4 h-4" />
                             </button>
@@ -2789,17 +2789,17 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                 {
                                   rating: 'hard' as SrsRating,
                                   label: 'Khó (Quên)',
-                                  cls: 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-200',
+                                  cls: 'bg-rose-50 dark:bg-rose-950/45 hover:bg-rose-100 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800/70',
                                 },
                                 {
                                   rating: 'good' as SrsRating,
                                   label: 'Nhớ tốt',
-                                  cls: 'bg-teal-50 hover:bg-teal-100 text-teal-800 border-teal-200',
+                                  cls: 'bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800/70',
                                 },
                                 {
                                   rating: 'easy' as SrsRating,
                                   label: 'Quá dễ',
-                                  cls: 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200',
+                                  cls: 'bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70',
                                 },
                               ] as const
                             ).map((b) => (
@@ -2826,9 +2826,9 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
 
             {/* MODE 4: NGHE CHÉP TỪ VỰNG / CÂU VÍ DỤ (DICTATION) */}
             {activeMode === 'dictation' && (
-              <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 space-y-5">
-                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
-                  <span className="text-xs font-semibold text-slate-500 tabular-nums">
+              <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 sm:p-7 space-y-5">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
                     {effectiveDictationScope === 'sentence' ? 'Nghe chép câu ví dụ' : 'Nghe chép từ vựng'}
                     <span aria-hidden="true"> · </span>
                     <span>{dictationRateLabel}</span>
@@ -2839,18 +2839,18 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                     onClick={() => setShowDictationHint((v) => !v)}
                     className={`px-3 py-1.5 text-xs font-semibold rounded-xl border inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
                       showDictationHint
-                        ? 'bg-amber-50 border-amber-300 text-amber-900'
-                        : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
+                        ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700/80 text-amber-900 dark:text-amber-200'
+                        : 'bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200'
                     }`}
                   >
-                    <HelpCircle className="w-3.5 h-3.5 text-teal-700" />
+                    <HelpCircle className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                     <span>{showDictationHint ? 'Ẩn gợi ý' : 'Gợi ý'}</span>
                   </button>
                 </div>
 
                 {/* Audio Prompt Stage */}
-                <div className="p-5 sm:p-6 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-4">
-                  <p className="text-xs text-slate-500">
+                <div className="p-5 sm:p-6 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-center space-y-4">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     {effectiveDictationScope === 'sentence'
                       ? 'Nghe câu tiếng Nhật và chép lại chính xác nội dung bạn nghe được:'
                       : 'Nghe phát âm và gõ lại từ tiếng Nhật (Kanji hoặc Kana):'}
@@ -2876,19 +2876,19 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                       <button
                         type="button"
                         onClick={() => playDictationAudio(0.7)}
-                        className="px-4 py-3 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        className="px-4 py-3 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                       >
-                        <Volume2 className="w-4 h-4 text-teal-700" />
+                        <Volume2 className="w-4 h-4 text-teal-700 dark:text-teal-400" />
                         <span>Nghe chậm (0.7x)</span>
                       </button>
                     )}
                   </div>
 
                   {showDictationHint && (
-                    <div className="mx-auto max-w-xl px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1 text-left">
+                    <div className="mx-auto max-w-xl px-4 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-900 dark:text-amber-200 space-y-1 text-left">
                       <div>
                         Nghĩa:{' '}
-                        <strong className="text-slate-900">
+                        <strong className="text-slate-900 dark:text-slate-100">
                           {effectiveDictationScope === 'sentence' && dictationSentenceExample
                             ? dictationSentenceExample.vi
                             : currentCard.meaning}
@@ -2903,7 +2903,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                             .join('')}
                           …
                         </strong>{' '}
-                        <span className="text-slate-600">
+                        <span className="text-slate-600 dark:text-slate-300">
                           (~{Array.from(dictationExpectedAnswer).length} ký tự
                           {effectiveDictationScope === 'word' && currentCard.reading
                             ? ` · Kana ${Array.from(currentCard.reading).length} chữ`
@@ -2919,7 +2919,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="text-[11px] text-slate-400">
-                      Nhấn <kbd className="font-mono font-semibold text-slate-500">R</kbd> để nghe lại
+                      Nhấn <kbd className="font-mono font-semibold text-slate-500 dark:text-slate-400">R</kbd> để nghe lại
                     </span>
                     {renderImeStatusToggle(dictationChecked !== null)}
                   </div>
@@ -2944,7 +2944,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                             ? 'Gõ lại câu tiếng Nhật bạn nghe được...'
                             : 'Gõ từ tiếng Nhật (Kanji hoặc Kana)...'
                         }
-                        className="w-full h-11 px-3.5 rounded-xl border border-slate-300 bg-white text-sm font-kanji font-semibold focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 disabled:bg-slate-100"
+                        className="w-full h-11 px-3.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#131c2e] text-sm font-kanji font-semibold focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 disabled:bg-slate-100"
                         autoFocus
                       />
 
@@ -2987,8 +2987,8 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                     <div
                       className={`p-4 rounded-xl border text-xs space-y-2 ${
                         dictationChecked === 'correct'
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                          : 'bg-rose-50 border-rose-200 text-rose-900'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-200'
+                          : 'bg-rose-50 dark:bg-rose-950/45 border-rose-200 dark:border-rose-800/70 text-rose-900'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-3">
@@ -2996,7 +2996,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                           {dictationChecked === 'correct' ? (
                             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                           ) : (
-                            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                            <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                           )}
                           <div className="space-y-1 min-w-0">
                             <div className="font-bold">
@@ -3004,26 +3004,26 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                 ? 'Chính xác! Bạn nghe chuẩn rồi.'
                                 : 'Chưa khớp. Hãy đối chiếu lại đáp án:'}
                             </div>
-                            <div className="text-sm font-kanji font-bold text-slate-900">
+                            <div className="text-sm font-kanji font-bold text-slate-900 dark:text-slate-100">
                               <InteractiveKanjiText
                                 text={dictationExpectedAnswer}
                                 stripCloze={false}
-                                kanjiClassName="hover:text-teal-800 hover:bg-white/70 rounded px-0.5 transition-colors cursor-pointer underline decoration-current/60 underline-offset-2"
+                                kanjiClassName="hover:text-teal-800 dark:hover:text-teal-300 hover:bg-white/70 dark:hover:bg-slate-800/70 rounded px-0.5 transition-colors cursor-pointer underline decoration-current/60 underline-offset-2"
                               />
                             </div>
                             {effectiveDictationScope === 'word' ? (
-                              <div className="text-slate-700">
+                              <div className="text-slate-700 dark:text-slate-200">
                                 {currentCard.reading && (
-                                  <span className="font-kanji font-semibold text-teal-800 mr-1.5">
+                                  <span className="font-kanji font-semibold text-teal-800 dark:text-teal-300 mr-1.5">
                                     {currentCard.reading}
                                   </span>
                                 )}
                                 <span>· {currentCard.meaning}</span>
                               </div>
                             ) : dictationSentenceExample ? (
-                              <div className="text-slate-700 space-y-0.5">
+                              <div className="text-slate-700 dark:text-slate-200 space-y-0.5">
                                 {dictationSentenceExample.kana && (
-                                  <div className="font-kanji text-teal-800 font-semibold">
+                                  <div className="font-kanji text-teal-800 dark:text-teal-300 font-semibold">
                                     {dictationSentenceExample.kana}
                                   </div>
                                 )}
@@ -3036,7 +3036,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                         <button
                           type="button"
                           onClick={() => playDictationAudio()}
-                          className="p-2 rounded-lg bg-white/80 hover:bg-white text-slate-700 cursor-pointer shrink-0"
+                          className="p-2 rounded-lg bg-white/80 dark:bg-[#131c2e] hover:bg-white dark:hover:bg-[#131c2e] text-slate-700 dark:text-slate-200 cursor-pointer shrink-0"
                           title="Nghe lại"
                         >
                           <Volume2 className="w-4 h-4" />

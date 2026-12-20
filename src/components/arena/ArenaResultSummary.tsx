@@ -64,18 +64,18 @@ export const ArenaResultSummary: React.FC<ArenaResultSummaryProps> = ({
   return (
     <div className="max-w-5xl mx-auto space-y-5 pb-10">
       {/* Winner Banner */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <div className="w-12 h-12 rounded-2xl bg-teal-700 text-white flex items-center justify-center shrink-0">
             <Trophy className="w-6 h-6" />
           </div>
           <div className="space-y-1">
-            <h1 className="text-xl font-extrabold text-slate-900">
+            <h1 className="text-xl font-extrabold text-slate-900 dark:text-slate-100">
               {winner
                 ? `${winner.displayName} giành chiến thắng!`
                 : 'Trận đấu đã kết thúc'}
             </h1>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 tabular-nums">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
               <span>{room.title}</span>
               <span aria-hidden="true">·</span>
               <span>Hạng của bạn: #{myRank || '-'}</span>
@@ -93,7 +93,7 @@ export const ArenaResultSummary: React.FC<ArenaResultSummaryProps> = ({
               type="button"
               disabled={savedMistakes}
               onClick={handleSaveMistakesToBank}
-              className="h-10 px-3.5 text-xs font-bold text-amber-900 bg-amber-50 hover:bg-amber-100 disabled:bg-emerald-50 disabled:text-emerald-800 border border-amber-200 disabled:border-emerald-200 rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="h-10 px-3.5 text-xs font-bold text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 disabled:bg-emerald-50 disabled:text-emerald-800 border border-amber-200 dark:border-amber-800/70 disabled:border-emerald-200 rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               {savedMistakes ? (
                 <Check className="w-4 h-4" />
@@ -123,7 +123,7 @@ export const ArenaResultSummary: React.FC<ArenaResultSummaryProps> = ({
           <button
             type="button"
             onClick={onBackToHub}
-            className="h-10 px-3.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="h-10 px-3.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Về sảnh</span>
@@ -133,8 +133,8 @@ export const ArenaResultSummary: React.FC<ArenaResultSummaryProps> = ({
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Final Standings */}
-        <section className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-          <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2.5">
+        <section className="lg:col-span-5 bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 space-y-3">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-2.5">
             Bảng xếp hạng chung cuộc
           </h2>
 
@@ -151,8 +151,8 @@ export const ArenaResultSummary: React.FC<ArenaResultSummaryProps> = ({
                   key={p.playerId}
                   className={`p-3 rounded-xl border flex items-center justify-between gap-3 ${
                     isMe
-                      ? 'bg-teal-50/80 border-teal-300'
-                      : 'bg-slate-50 border-slate-200'
+                      ? 'bg-teal-50/80 dark:bg-teal-950/60 border-teal-300 dark:border-teal-700/80'
+                      : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700/80'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -164,16 +164,16 @@ export const ArenaResultSummary: React.FC<ArenaResultSummaryProps> = ({
                           ? 'bg-slate-400 text-white'
                           : idx === 2
                           ? 'bg-amber-700 text-white'
-                          : 'bg-white border border-slate-200 text-slate-600'
+                          : 'bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300'
                       }`}
                     >
                       {idx + 1}
                     </span>
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-slate-900 truncate">
+                      <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
                         {p.displayName} {isMe ? '(Bạn)' : ''}
                       </div>
-                      <div className="flex items-center gap-2 text-[11px] text-slate-500 tabular-nums">
+                      <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                         <span>
                           {p.correctCount}/{room.questions.length} đúng ({acc}%)
                         </span>
@@ -187,7 +187,7 @@ export const ArenaResultSummary: React.FC<ArenaResultSummaryProps> = ({
                     </div>
                   </div>
 
-                  <span className="font-mono text-sm font-black text-teal-800 tabular-nums shrink-0">
+                  <span className="font-mono text-sm font-black text-teal-800 dark:text-teal-300 tabular-nums shrink-0">
                     {p.score}
                   </span>
                 </div>
@@ -197,8 +197,8 @@ export const ArenaResultSummary: React.FC<ArenaResultSummaryProps> = ({
         </section>
 
         {/* Per-Question Answer Review */}
-        <section className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-          <h2 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2.5">
+        <section className="lg:col-span-7 bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 space-y-3">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 border-b border-slate-100 dark:border-slate-800 pb-2.5">
             Chi tiết từng câu của bạn
           </h2>
 
@@ -211,22 +211,22 @@ export const ArenaResultSummary: React.FC<ArenaResultSummaryProps> = ({
               return (
                 <div
                   key={q.id}
-                  className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 flex items-start justify-between gap-3"
+                  className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-900 flex items-start justify-between gap-3"
                 >
                   <div className="flex items-start gap-3 min-w-0">
                     {isCorrect ? (
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                     ) : (
-                      <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                      <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                     )}
                     <div className="space-y-1 min-w-0">
-                      <div className="text-xs font-bold text-slate-900">
+                      <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
                         Câu {idx + 1}:{' '}
                         <span className="font-kanji text-sm">{q.promptPrimary}</span>
                       </div>
-                      <div className="text-[11px] text-slate-600">
+                      <div className="text-[11px] text-slate-600 dark:text-slate-300">
                         Đáp án đúng:{' '}
-                        <strong className="text-emerald-800">
+                        <strong className="text-emerald-800 dark:text-emerald-300">
                           {correctOpt?.label || q.kanji}
                         </strong>
                         {q.explanation ? ` · ${q.explanation}` : ''}
@@ -234,7 +234,7 @@ export const ArenaResultSummary: React.FC<ArenaResultSummaryProps> = ({
                     </div>
                   </div>
 
-                  <span className="font-mono text-xs font-bold text-slate-700 tabular-nums shrink-0">
+                  <span className="font-mono text-xs font-bold text-slate-700 dark:text-slate-200 tabular-nums shrink-0">
                     +{myAns?.pointsAwarded || 0}
                   </span>
                 </div>

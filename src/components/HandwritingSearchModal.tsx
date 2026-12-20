@@ -6,6 +6,7 @@ import {
   loadHandwritingIndex,
   recognizeHandwrittenKanji,
 } from '../services/handwritingService';
+import { useTheme } from '../context/ThemeContext';
 
 interface HandwritingSearchModalProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
   onClose,
   onSelectKanji,
 }) => {
+  const { isDark } = useTheme();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const strokesRef = useRef<Point[][]>([]);
   const activeStrokeRef = useRef<Point[]>([]);
@@ -65,7 +67,7 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
     if (!ctx) return;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = '#0f172a';
+    ctx.strokeStyle = isDark ? '#f1f5f9' : '#0f172a';
     ctx.lineWidth = 6.5;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -79,7 +81,13 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
       }
       ctx.stroke();
     }
-  }, []);
+  }, [isDark]);
+
+  useEffect(() => {
+    if (isOpen) {
+      redrawCanvas(strokesRef.current);
+    }
+  }, [isOpen, isDark, redrawCanvas]);
 
   const runRecognition = useCallback(async (strokes: Point[][]) => {
     if (strokes.length === 0) {
@@ -134,7 +142,7 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
 
     const ctx = canvasRef.current?.getContext('2d');
     if (ctx) {
-      ctx.strokeStyle = '#0f172a';
+      ctx.strokeStyle = isDark ? '#f1f5f9' : '#0f172a';
       ctx.lineWidth = e.pointerType === 'pen' ? 6 : 6.5;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
@@ -190,19 +198,19 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+        className="w-full max-w-2xl bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
       >
         {/* Header */}
-        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200 dark:border-slate-700/80 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 text-teal-700 dark:text-teal-400 flex items-center justify-center shrink-0">
               <PenLine className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm font-extrabold text-slate-900 truncate">
+              <h2 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 truncate">
                 Vẽ tay tìm Kanji
               </h2>
-              <p className="text-[11px] text-slate-500 truncate tabular-nums">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate tabular-nums">
                 {strokeCount > 0 ? `${strokeCount} nét đã vẽ` : 'Vẽ từng nét vào khung'}
               </p>
             </div>
@@ -211,7 +219,7 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-xl border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-50 flex items-center justify-center cursor-pointer shrink-0"
+            className="w-8 h-8 rounded-xl border border-slate-200 dark:border-slate-700/80 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/70 flex items-center justify-center cursor-pointer shrink-0"
             aria-label="Đóng"
           >
             <X className="w-4 h-4" />
@@ -222,7 +230,7 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
         <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-[248px_1fr] gap-4 items-start">
           {/* Left: 1:1 Drawing Pad + Undo/Clear */}
           <div className="flex flex-col items-center gap-2.5">
-            <div className="relative w-[220px] h-[220px] sm:w-[240px] sm:h-[240px] rounded-2xl border-2 border-slate-200 bg-slate-50/70 overflow-hidden shadow-inner">
+            <div className="relative w-[220px] h-[220px] sm:w-[240px] sm:h-[240px] rounded-2xl border-2 border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 overflow-hidden shadow-inner">
               {/* Crosshair guide lines */}
               <svg
                 viewBox="0 0 100 100"
@@ -258,7 +266,7 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
                 type="button"
                 onClick={handleUndo}
                 disabled={strokeCount === 0}
-                className="flex-1 py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 text-xs font-semibold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                className="flex-1 py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 disabled:opacity-40 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-not-allowed transition-colors"
               >
                 <Undo2 className="w-3.5 h-3.5" />
                 <span>Hoàn tác</span>
@@ -267,7 +275,7 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
                 type="button"
                 onClick={handleClear}
                 disabled={strokeCount === 0}
-                className="flex-1 py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 disabled:opacity-40 text-xs font-semibold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                className="flex-1 py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:border-rose-200 hover:text-rose-700 disabled:opacity-40 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-not-allowed transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Xóa</span>
@@ -278,9 +286,9 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
           {/* Right: Candidates Grid */}
           <div className="space-y-2.5 min-w-0">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-slate-700">Gợi ý gần nhất</span>
+              <span className="font-bold text-slate-700 dark:text-slate-200">Gợi ý gần nhất</span>
               {!isIndexReady && !loadError && (
-                <span className="inline-flex items-center gap-1 text-[11px] text-teal-700 font-medium">
+                <span className="inline-flex items-center gap-1 text-[11px] text-teal-700 dark:text-teal-400 font-medium">
                   <Loader2 className="w-3 h-3 animate-spin" />
                   Đang nạp...
                 </span>
@@ -288,11 +296,11 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
             </div>
 
             {loadError ? (
-              <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+              <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-xs text-rose-700 dark:text-rose-400">
                 {loadError}
               </div>
             ) : candidates.length === 0 ? (
-              <div className="h-[200px] sm:h-[240px] rounded-2xl border border-dashed border-slate-200 bg-slate-50/50 flex items-center justify-center p-4 text-center">
+              <div className="h-[200px] sm:h-[240px] rounded-2xl border border-dashed border-slate-200 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-900 flex items-center justify-center p-4 text-center">
                 <p className="text-xs text-slate-400">
                   Kết quả nhận diện chữ Kanji sẽ hiện ngay sau nét đầu tiên.
                 </p>
@@ -307,13 +315,13 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
                       onSelectKanji(cand.kanji);
                       onClose();
                     }}
-                    className="group p-2 rounded-xl border border-slate-200/90 hover:border-teal-600 bg-white hover:bg-teal-50/60 flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer active:scale-95"
+                    className="group p-2 rounded-xl border border-slate-200/90 dark:border-slate-700/80 hover:border-teal-600 bg-white dark:bg-[#131c2e] hover:bg-teal-50/60 dark:hover:bg-teal-950/60 flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer active:scale-95"
                     title={`${cand.kanji}${cand.hanViet ? ` (${cand.hanViet})` : ''}${cand.meaning ? ` — ${cand.meaning}` : ''}`}
                   >
-                    <span className="font-kanji font-bold text-2xl sm:text-3xl text-slate-900 group-hover:text-teal-800 leading-none">
+                    <span className="font-kanji font-bold text-2xl sm:text-3xl text-slate-900 dark:text-slate-100 group-hover:text-teal-800 leading-none">
                       {cand.kanji}
                     </span>
-                    <span className="text-[10px] font-bold text-teal-800 truncate max-w-full mt-1">
+                    <span className="text-[10px] font-bold text-teal-800 dark:text-teal-300 truncate max-w-full mt-1">
                       {cand.hanViet || '—'}
                     </span>
                     <span className="text-[10px] text-slate-400 tabular-nums">

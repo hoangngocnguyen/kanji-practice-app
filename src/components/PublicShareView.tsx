@@ -601,12 +601,12 @@ export const PublicShareView: React.FC = () => {
 
   if (error || !record) {
     return (
-      <div className="max-w-xl mx-auto bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-4">
-        <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto">
+      <div className="max-w-xl mx-auto bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-8 text-center space-y-4">
+        <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
           <AlertCircle className="w-6 h-6" />
         </div>
-        <h2 className="text-base font-bold text-slate-900">Không thể mở bộ bài chia sẻ</h2>
-        <p className="text-xs text-slate-600">{error}</p>
+        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Không thể mở bộ bài chia sẻ</h2>
+        <p className="text-xs text-slate-600 dark:text-slate-300">{error}</p>
         <Link
           to="/decks"
           className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-colors"
@@ -623,19 +623,19 @@ export const PublicShareView: React.FC = () => {
     const current = practiceCards[safeIdx];
     return (
       <div className="max-w-2xl mx-auto space-y-4">
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3">
+        <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => setIsPracticing(false)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-teal-800 cursor-pointer min-h-[36px] shrink-0"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 cursor-pointer min-h-[36px] shrink-0"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Quay lại bộ thẻ</span>
           </button>
-          <span className="text-xs font-semibold text-slate-800 truncate text-center">
+          <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate text-center">
             {practiceScope?.title || record.title}
           </span>
-          <span className="text-xs font-mono tabular-nums text-slate-500 shrink-0">
+          <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
             {safeIdx + 1} / {practiceCards.length}
           </span>
         </div>
@@ -647,10 +647,10 @@ export const PublicShareView: React.FC = () => {
             if (cardPointer.shouldSuppressClick(e)) return;
             setIsFlipped((f) => !f);
           }}
-          className="bg-white rounded-2xl border border-slate-200 shadow-sm min-h-[300px] p-6 sm:p-8 flex flex-col justify-between cursor-pointer select-text selection:bg-teal-100 selection:text-teal-950"
+          className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-sm min-h-[300px] p-6 sm:p-8 flex flex-col justify-between cursor-pointer select-text selection:bg-teal-100 selection:text-teal-950"
         >
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span className="font-semibold text-teal-800">
+          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span className="font-semibold text-teal-800 dark:text-teal-300">
               {current.type === 'vocab'
                 ? 'Thẻ Từ Vựng'
                 : current.type === 'kanji'
@@ -663,7 +663,7 @@ export const PublicShareView: React.FC = () => {
                 e.stopPropagation();
                 speakJapanese(current.reading || current.front);
               }}
-              className="p-2 text-slate-400 hover:text-teal-700 rounded-lg cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center"
+              className="p-2 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 rounded-lg cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center"
               title="Nghe phát âm"
               aria-label="Nghe phát âm"
             >
@@ -673,7 +673,7 @@ export const PublicShareView: React.FC = () => {
 
           {!isFlipped ? (
             <div className="py-10 text-center space-y-3">
-              <div className="font-kanji font-black text-5xl sm:text-6xl text-slate-900">
+              <div className="font-kanji font-black text-5xl sm:text-6xl text-slate-900 dark:text-slate-100">
                 {current.front}
               </div>
               <p className="text-xs text-slate-400 select-none">
@@ -682,21 +682,21 @@ export const PublicShareView: React.FC = () => {
             </div>
           ) : (
             <div className="py-6 text-center space-y-3">
-              <div className="font-kanji font-black text-4xl text-teal-900">{current.front}</div>
+              <div className="font-kanji font-black text-4xl text-teal-900 dark:text-teal-200">{current.front}</div>
               {current.hanViet && (
-                <div className="text-sm font-bold text-teal-700">{current.hanViet}</div>
+                <div className="text-sm font-bold text-teal-700 dark:text-teal-400">{current.hanViet}</div>
               )}
               {current.reading && (
-                <div className="font-mono text-sm text-slate-700">{current.reading}</div>
+                <div className="font-mono text-sm text-slate-700 dark:text-slate-200">{current.reading}</div>
               )}
-              <div className="text-base font-semibold text-slate-900 pt-1">
+              <div className="text-base font-semibold text-slate-900 dark:text-slate-100 pt-1">
                 {current.meaning || '—'}
               </div>
               {current.exampleJp && (
-                <div className="pt-2 border-t border-slate-100 max-w-md mx-auto text-xs space-y-0.5">
-                  <div className="font-kanji text-slate-800 font-medium">{current.exampleJp}</div>
+                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 max-w-md mx-auto text-xs space-y-0.5">
+                  <div className="font-kanji text-slate-800 dark:text-slate-100 font-medium">{current.exampleJp}</div>
                   {current.exampleVi && (
-                    <div className="text-slate-500">{current.exampleVi}</div>
+                    <div className="text-slate-500 dark:text-slate-400">{current.exampleVi}</div>
                   )}
                 </div>
               )}
@@ -717,7 +717,7 @@ export const PublicShareView: React.FC = () => {
               setCardIndex((i) => Math.max(0, i - 1));
               setIsFlipped(false);
             }}
-            className="flex-1 py-2.5 min-h-[44px] bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
+            className="flex-1 py-2.5 min-h-[44px] bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/70 disabled:opacity-40 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
             <span>Thẻ trước</span>
@@ -759,7 +759,7 @@ export const PublicShareView: React.FC = () => {
             <button
               type="button"
               onClick={backToFolderTree}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-teal-800 transition-colors cursor-pointer min-h-[36px]"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 transition-colors cursor-pointer min-h-[36px]"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Quay lại danh sách chủ đề</span>
@@ -770,7 +770,7 @@ export const PublicShareView: React.FC = () => {
                 type="button"
                 disabled={scopedVocab.length === 0}
                 onClick={() => startPracticeFolder(activeFolderId, true)}
-                className="px-3.5 py-2 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[36px]"
+                className="px-3.5 py-2 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[36px]"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
                 <span>Ôn Flashcard</span>
@@ -786,13 +786,13 @@ export const PublicShareView: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden">
-            <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 overflow-hidden">
+            <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-slate-900">
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
                   {activeVocabFolder?.name || record.title}
                 </h2>
-                <p className="text-xs text-slate-500 tabular-nums mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
                   {scopedVocab.length} từ vựng trong chủ đề này
                 </p>
               </div>
@@ -801,63 +801,63 @@ export const PublicShareView: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Lọc từ vựng, Kana, nghĩa..."
-                className="px-3 py-2 text-xs border border-slate-200 rounded-xl w-full sm:w-64 focus:outline-none focus:border-teal-600"
+                className="px-3 py-2 text-xs border border-slate-200 dark:border-slate-700/80 rounded-xl w-full sm:w-64 focus:outline-none focus:border-teal-600"
               />
             </div>
 
             {scopedVocab.length === 0 ? (
-              <div className="p-10 text-center text-xs text-slate-500">
+              <div className="p-10 text-center text-xs text-slate-500 dark:text-slate-400">
                 Không có từ vựng nào khớp.
               </div>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {scopedVocab.map((c) => {
                   const firstEx = c.examples?.[0];
                   return (
                     <div
                       key={c.id}
-                      className="p-4 flex items-start justify-between gap-3 hover:bg-slate-50/50 transition-colors"
+                      className="p-4 flex items-start justify-between gap-3 hover:bg-slate-50/50 dark:hover:bg-slate-800/70 transition-colors"
                     >
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-baseline gap-2">
-                          <span className="font-kanji font-bold text-lg text-slate-900">
+                          <span className="font-kanji font-bold text-lg text-slate-900 dark:text-slate-100">
                             <InteractiveKanjiText
                               text={c.word}
                               stripCloze={false}
-                              kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 decoration-2 underline-offset-4"
+                              kanjiClassName="hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 decoration-2 underline-offset-4"
                             />
                           </span>
                           {c.reading && (
-                            <span className="font-kanji text-xs text-teal-700 font-semibold">
+                            <span className="font-kanji text-xs text-teal-700 dark:text-teal-400 font-semibold">
                               {c.reading}
                             </span>
                           )}
                           {c.hanViet && (
-                            <span className="text-[11px] font-bold text-slate-500 uppercase">
+                            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">
                               {c.hanViet}
                             </span>
                           )}
-                          <span className="text-sm font-semibold text-slate-800">
+                          <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">
                             — {c.meaning}
                           </span>
                         </div>
                         {firstEx && (
-                          <div className="text-xs text-slate-600 space-y-0.5">
+                          <div className="text-xs text-slate-600 dark:text-slate-300 space-y-0.5">
                             <div className="font-kanji leading-relaxed">
                               <InteractiveKanjiText
                                 text={firstEx.jp}
                                 highlightTargets={[c.word, c.reading || '']}
-                                kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/60 underline-offset-2"
+                                kanjiClassName="hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/60 underline-offset-2"
                               />
                             </div>
-                            {firstEx.vi && <div className="text-slate-500">{firstEx.vi}</div>}
+                            {firstEx.vi && <div className="text-slate-500 dark:text-slate-400">{firstEx.vi}</div>}
                           </div>
                         )}
                       </div>
                       <button
                         type="button"
                         onClick={() => speakJapanese(c.reading || c.word)}
-                        className="p-2 rounded-lg text-slate-400 hover:text-teal-700 hover:bg-slate-100 cursor-pointer shrink-0"
+                        className="p-2 rounded-lg text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
                         title="Nghe phát âm"
                       >
                         <Volume2 className="w-4 h-4" />
@@ -878,15 +878,15 @@ export const PublicShareView: React.FC = () => {
           <button
             type="button"
             onClick={backToFolderTree}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-teal-800 transition-colors cursor-pointer min-h-[36px]"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 transition-colors cursor-pointer min-h-[36px]"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Quay lại danh sách thư mục</span>
           </button>
 
           <div className="flex items-center gap-2">
-            <span className="hidden sm:inline text-xs text-slate-500 truncate max-w-[260px]">
-              Bộ thẻ: <strong className="text-slate-800">{record.title}</strong>
+            <span className="hidden sm:inline text-xs text-slate-500 dark:text-slate-400 truncate max-w-[260px]">
+              Bộ thẻ: <strong className="text-slate-800 dark:text-slate-100">{record.title}</strong>
             </span>
             <button
               type="button"
@@ -919,10 +919,10 @@ export const PublicShareView: React.FC = () => {
 
   return (
     <div className="w-full space-y-5">
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 space-y-4">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 sm:p-6 space-y-4">
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
           <div className="space-y-2 min-w-0">
-            <div className="flex items-center flex-wrap gap-x-2 gap-y-1.5 text-xs text-teal-800 font-semibold">
+            <div className="flex items-center flex-wrap gap-x-2 gap-y-1.5 text-xs text-teal-800 dark:text-teal-300 font-semibold">
               <span className="inline-flex items-center gap-1.5">
                 {isVocabBundle ? (
                   <BookMarked className="w-4 h-4 shrink-0" />
@@ -935,12 +935,12 @@ export const PublicShareView: React.FC = () => {
               </span>
               {authorId && (
                 <>
-                  <span aria-hidden="true" className="text-slate-300">·</span>
+                  <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
                   <div className="inline-flex items-center flex-wrap gap-1.5">
-                    <span className="text-slate-500 font-normal">Tác giả:</span>
+                    <span className="text-slate-500 dark:text-slate-400 font-normal">Tác giả:</span>
                     <Link
                       to={`/u/${authorId}`}
-                      className="inline-flex items-center gap-1.5 font-bold text-slate-900 hover:text-teal-700 transition-colors"
+                      className="inline-flex items-center gap-1.5 font-bold text-slate-900 dark:text-slate-100 hover:text-teal-700 dark:hover:text-teal-300 transition-colors"
                     >
                       <UserAvatar
                         name={authorName}
@@ -953,7 +953,7 @@ export const PublicShareView: React.FC = () => {
                     {meta && (
                       <Link
                         to={`/u/${authorId}`}
-                        className="text-slate-400 hover:text-teal-700 font-normal tabular-nums"
+                        className="text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 font-normal tabular-nums"
                       >
                         ({meta.author.followersCount} người theo dõi)
                       </Link>
@@ -964,8 +964,8 @@ export const PublicShareView: React.FC = () => {
                         onClick={handleToggleFollow}
                         className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg border transition-colors inline-flex items-center gap-1 cursor-pointer whitespace-nowrap min-h-[30px] active:scale-95 ${
                           meta?.author.isFollowing
-                            ? 'bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100'
-                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-teal-300'
+                            ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800/70 hover:bg-teal-100 dark:hover:bg-teal-900/50'
+                            : 'bg-white dark:bg-[#131c2e] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:border-teal-300 dark:hover:border-teal-700'
                         }`}
                       >
                         {meta?.author.isFollowing ? (
@@ -986,11 +986,11 @@ export const PublicShareView: React.FC = () => {
               )}
             </div>
 
-            <h1 className="text-lg sm:text-xl font-bold text-slate-900 break-words">
+            <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 break-words">
               {record.title}
             </h1>
 
-            <div className="flex items-center flex-wrap gap-2 text-xs text-slate-500 tabular-nums">
+            <div className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
               {isVocabBundle ? (
                 <>
                   <span>{normalizedVocabFolders.length} thư mục</span>
@@ -1012,7 +1012,7 @@ export const PublicShareView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowLikers((v) => !v)}
-                className="inline-flex items-center gap-1 text-slate-600 hover:text-rose-600 font-medium cursor-pointer"
+                className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 hover:text-rose-600 font-medium cursor-pointer"
                 title="Xem danh sách người đã thích"
               >
                 <span>{likesCount} lượt thích</span>
@@ -1026,13 +1026,13 @@ export const PublicShareView: React.FC = () => {
               onClick={handleToggleLike}
               className={`px-3.5 py-2 text-xs font-semibold rounded-xl border transition-colors flex items-center gap-1.5 cursor-pointer tabular-nums whitespace-nowrap min-h-[40px] active:scale-95 ${
                 viewerLiked
-                  ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
-                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-rose-50/70 hover:text-rose-700'
+                  ? 'bg-rose-50 dark:bg-rose-950/45 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800/70 hover:bg-rose-100'
+                  : 'bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700/80 hover:bg-rose-50/70 dark:hover:bg-rose-950/50 hover:text-rose-700'
               }`}
             >
               <Heart
                 className={`w-3.5 h-3.5 ${
-                  viewerLiked ? 'fill-rose-500 text-rose-500' : 'text-slate-500'
+                  viewerLiked ? 'fill-rose-500 text-rose-500' : 'text-slate-500 dark:text-slate-400'
                 }`}
               />
               <span>{viewerLiked ? 'Đã thích' : 'Thích'}</span>
@@ -1043,7 +1043,7 @@ export const PublicShareView: React.FC = () => {
               type="button"
               disabled={allGuestCards.length === 0}
               onClick={startPracticeAll}
-              className="px-3.5 sm:px-4 py-2 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[40px] active:scale-95"
+              className="px-3.5 sm:px-4 py-2 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[40px] active:scale-95"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>Ôn toàn bộ</span>
@@ -1067,7 +1067,7 @@ export const PublicShareView: React.FC = () => {
         </div>
 
         {actionError && (
-          <div className="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center justify-between gap-2">
+          <div className="px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-xs text-rose-700 dark:text-rose-400 flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               <span>{actionError}</span>
@@ -1084,11 +1084,11 @@ export const PublicShareView: React.FC = () => {
 
         {/* Who liked this shared deck */}
         {(showLikers || likedBy.length > 0) && (
-          <div className="pt-3 border-t border-slate-100 space-y-2">
+          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
             <button
               type="button"
               onClick={() => setShowLikers((v) => !v)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer min-h-[32px]"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer min-h-[32px]"
             >
               <Users className="w-3.5 h-3.5 text-rose-500" />
               <span className="tabular-nums">
@@ -1104,7 +1104,7 @@ export const PublicShareView: React.FC = () => {
                   <Link
                     key={liker.id}
                     to={`/u/${liker.id}`}
-                    className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-200 text-xs transition-colors"
+                    className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-200 text-xs transition-colors"
                   >
                     <UserAvatar
                       name={liker.displayName}
@@ -1112,7 +1112,7 @@ export const PublicShareView: React.FC = () => {
                       sizeClass="w-5 h-5"
                       textSizeClass="text-[10px]"
                     />
-                    <span className="font-semibold text-slate-800">{liker.displayName}</span>
+                    <span className="font-semibold text-slate-800 dark:text-slate-100">{liker.displayName}</span>
                   </Link>
                 ))}
               </div>
@@ -1123,9 +1123,9 @@ export const PublicShareView: React.FC = () => {
 
       {/* Hierarchical Folder Structure Tree */}
       {isVocabBundle ? (
-        <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden">
-          <div className="p-3.5 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap">
-            <span className="text-xs font-bold text-slate-800">
+        <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 overflow-hidden">
+          <div className="p-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 flex-wrap">
+            <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
               Cấu trúc thư mục &amp; Xem nhanh từ vựng
             </span>
             <input
@@ -1133,28 +1133,28 @@ export const PublicShareView: React.FC = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm từ vựng, Kana, nghĩa..."
-              className="px-3 py-1.5 text-xs border border-slate-200 rounded-xl w-full sm:w-64 focus:outline-none focus:border-teal-600"
+              className="px-3 py-1.5 text-xs border border-slate-200 dark:border-slate-700/80 rounded-xl w-full sm:w-64 focus:outline-none focus:border-teal-600"
             />
           </div>
 
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {normalizedVocabFolders.map((vf) => {
               const count = getVocabCardsRecursive(vf.id).length;
               return (
                 <div
                   key={vf.id}
                   onClick={() => openFolderDetail(vf.id)}
-                  className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/80 cursor-pointer transition-colors"
+                  className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/80 dark:hover:bg-slate-800/70 cursor-pointer transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-xl bg-teal-50 border border-teal-100 text-teal-700 flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-100 dark:border-teal-800/70 text-teal-700 dark:text-teal-400 flex items-center justify-center shrink-0">
                       <Folder className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-slate-900 truncate">
+                      <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
                         {vf.name}
                       </div>
-                      <div className="text-xs text-slate-500 tabular-nums">
+                      <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                         {count} từ vựng
                       </div>
                     </div>
@@ -1164,7 +1164,7 @@ export const PublicShareView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => startPracticeFolder(vf.id, true)}
-                        className="px-2.5 py-1.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg cursor-pointer"
+                        className="px-2.5 py-1.5 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-lg cursor-pointer"
                       >
                         Ôn thử
                       </button>
@@ -1172,7 +1172,7 @@ export const PublicShareView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => openFolderDetail(vf.id)}
-                      className="p-1.5 text-slate-400 hover:text-teal-700 cursor-pointer"
+                      className="p-1.5 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 cursor-pointer"
                       aria-label={`Mở ${vf.name}`}
                     >
                       <ChevronRightIcon className="w-4 h-4" />
@@ -1184,11 +1184,11 @@ export const PublicShareView: React.FC = () => {
           </div>
 
           {normalizedVocabCards.length > 0 && (
-            <div className="border-t border-slate-200">
-              <div className="px-4 py-2.5 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <div className="border-t border-slate-200 dark:border-slate-700/80">
+              <div className="px-4 py-2.5 bg-slate-50/80 dark:bg-slate-900 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Danh sách từ vựng ({searchQuery.trim() ? normalizedVocabCards.filter((c) => doesVocabCardMatchQuery(c, searchQuery)).length : normalizedVocabCards.length})
               </div>
-              <div className="divide-y divide-slate-100 max-h-[540px] overflow-y-auto">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-[540px] overflow-y-auto">
                 {normalizedVocabCards
                   .filter((c) => (searchQuery.trim() ? doesVocabCardMatchQuery(c, searchQuery) : true))
                   .slice(0, 80)
@@ -1197,37 +1197,37 @@ export const PublicShareView: React.FC = () => {
                     return (
                       <div
                         key={c.id}
-                        className="px-4 py-3 flex items-start justify-between gap-3 hover:bg-slate-50/50"
+                        className="px-4 py-3 flex items-start justify-between gap-3 hover:bg-slate-50/50 dark:hover:bg-slate-800/70"
                       >
                         <div className="min-w-0 flex-1 space-y-0.5">
                           <div className="flex flex-wrap items-baseline gap-2">
-                            <span className="font-kanji font-bold text-base text-slate-900">
+                            <span className="font-kanji font-bold text-base text-slate-900 dark:text-slate-100">
                               <InteractiveKanjiText
                                 text={c.word}
                                 stripCloze={false}
-                                kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 decoration-2 underline-offset-4"
+                                kanjiClassName="hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 decoration-2 underline-offset-4"
                               />
                             </span>
                             {c.reading && (
-                              <span className="font-kanji text-xs text-teal-700 font-semibold">
+                              <span className="font-kanji text-xs text-teal-700 dark:text-teal-400 font-semibold">
                                 {c.reading}
                               </span>
                             )}
                             {c.hanViet && (
-                              <span className="text-[11px] font-bold text-slate-500 uppercase">
+                              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">
                                 {c.hanViet}
                               </span>
                             )}
-                            <span className="text-xs sm:text-sm text-slate-800 font-medium">
+                            <span className="text-xs sm:text-sm text-slate-800 dark:text-slate-100 font-medium">
                               — {c.meaning}
                             </span>
                           </div>
                           {firstEx && (
-                            <div className="text-xs text-slate-500 leading-relaxed">
+                            <div className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                               <InteractiveKanjiText
                                 text={firstEx.jp}
                                 highlightTargets={[c.word, c.reading || '']}
-                                kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/60 underline-offset-2"
+                                kanjiClassName="hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/60 underline-offset-2"
                               />{' '}
                               {firstEx.vi ? `— ${firstEx.vi}` : ''}
                             </div>
@@ -1236,7 +1236,7 @@ export const PublicShareView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => speakJapanese(c.reading || c.word)}
-                          className="p-1.5 text-slate-400 hover:text-teal-700 rounded-lg cursor-pointer shrink-0"
+                          className="p-1.5 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 rounded-lg cursor-pointer shrink-0"
                           title="Nghe phát âm"
                         >
                           <Volume2 className="w-4 h-4" />

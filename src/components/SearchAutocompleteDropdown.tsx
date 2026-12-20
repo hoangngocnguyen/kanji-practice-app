@@ -42,9 +42,9 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
     <div
       role="listbox"
       aria-label="Gợi ý tra cứu từ điển"
-      className={`bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-100 ${className}`}
+      className={`bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-100 ${className}`}
     >
-      <div className="max-h-[min(68dvh,420px)] overflow-y-auto overscroll-contain divide-y divide-slate-100">
+      <div className="max-h-[min(68dvh,420px)] overflow-y-auto overscroll-contain divide-y divide-slate-100 dark:divide-slate-800">
         {words.length > 0 && (
           <div className="py-1.5">
             <div className="px-3.5 py-1 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -81,27 +81,27 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
                     onSelect(item);
                   }}
                   className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
-                    isSelected ? 'bg-teal-50' : 'hover:bg-slate-50'
+                    isSelected ? 'bg-teal-50 dark:bg-teal-950/60' : 'hover:bg-slate-50 dark:hover:bg-slate-800/70'
                   }`}
                 >
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex items-baseline gap-2 flex-wrap">
-                      <span className="font-kanji text-base font-extrabold text-slate-900">
+                      <span className="font-kanji text-base font-extrabold text-slate-900 dark:text-slate-100">
                         {e.word}
                       </span>
                       {e.reading && e.reading !== e.word && (
-                        <span className="text-xs font-medium text-teal-700">
+                        <span className="text-xs font-medium text-teal-700 dark:text-teal-400">
                           {e.reading}
                         </span>
                       )}
                       {e.hanViet && (
-                        <span className="text-[11px] font-bold text-slate-500 uppercase tracking-tight">
+                        <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-tight">
                           {e.hanViet}
                         </span>
                       )}
                     </div>
                     {primaryMeaning && (
-                      <div className="text-xs text-slate-600 truncate flex items-center gap-1.5">
+                      <div className="text-xs text-slate-600 dark:text-slate-300 truncate flex items-center gap-1.5">
                         {isEnglishOnly && (
                           <span className="text-[10px] font-bold text-slate-400 uppercase shrink-0">
                             EN
@@ -113,7 +113,7 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
                   </div>
 
                   {e.jlpt && (
-                    <span className="text-[11px] font-bold text-teal-800 bg-teal-50 border border-teal-200 px-1.5 py-0.5 rounded-md shrink-0 tabular-nums">
+                    <span className="text-[11px] font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 px-1.5 py-0.5 rounded-md shrink-0 tabular-nums">
                       {e.jlpt}
                     </span>
                   )}
@@ -146,16 +146,16 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
                     onSelect(item);
                   }}
                   className={`w-full px-3.5 py-2 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
-                    isSelected ? 'bg-teal-50' : 'hover:bg-slate-50'
+                    isSelected ? 'bg-teal-50 dark:bg-teal-950/60' : 'hover:bg-slate-50 dark:hover:bg-slate-800/70'
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-200 font-kanji text-xl font-black text-teal-800 flex items-center justify-center shrink-0">
+                    <span className="w-9 h-9 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 font-kanji text-xl font-black text-teal-800 dark:text-teal-300 flex items-center justify-center shrink-0">
                       {d.kanji}
                     </span>
                     <div className="min-w-0">
                       <div className="flex items-baseline gap-1.5">
-                        <span className="text-xs font-extrabold text-slate-900 uppercase">
+                        <span className="text-xs font-extrabold text-slate-900 dark:text-slate-100 uppercase">
                           {d.hanViet || d.kanji}
                         </span>
                         {d.strokeCount > 0 && (
@@ -165,13 +165,13 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
                         )}
                       </div>
                       {meaning && (
-                        <div className="text-xs text-slate-600 truncate">{meaning}</div>
+                        <div className="text-xs text-slate-600 dark:text-slate-300 truncate">{meaning}</div>
                       )}
                     </div>
                   </div>
 
                   {d.level && d.level !== 'EXT' && (
-                    <span className="text-[11px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded-md shrink-0 tabular-nums">
+                    <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded-md shrink-0 tabular-nums">
                       {d.level}
                     </span>
                   )}
@@ -182,10 +182,10 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
         )}
 
         {items.length === 0 && (
-          <div className="px-4 py-4 text-xs text-slate-500 flex items-center justify-between gap-2">
+          <div className="px-4 py-4 text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between gap-2">
             {isLoadingOnline ? (
               <span className="inline-flex items-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin text-teal-700" />
+                <Loader2 className="w-4 h-4 animate-spin text-teal-700 dark:text-teal-400" />
                 Đang tìm kiếm...
               </span>
             ) : (
@@ -195,11 +195,11 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
                   ev.preventDefault();
                   onSubmitRaw();
                 }}
-                className="w-full text-left flex items-center gap-2 text-slate-700 hover:text-teal-800 font-medium cursor-pointer"
+                className="w-full text-left flex items-center gap-2 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 font-medium cursor-pointer"
               >
-                <Search className="w-4 h-4 text-teal-700 shrink-0" />
+                <Search className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
                 <span>
-                  Tìm kiếm đầy đủ cho <strong className="text-slate-900">&ldquo;{query.trim()}&rdquo;</strong>
+                  Tìm kiếm đầy đủ cho <strong className="text-slate-900 dark:text-slate-100">&ldquo;{query.trim()}&rdquo;</strong>
                 </span>
               </button>
             )}
@@ -208,18 +208,18 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
       </div>
 
       {/* Crisp keyboard hint bar (desktop) */}
-      <div className="hidden sm:flex items-center justify-between px-3.5 py-2 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500">
+      <div className="hidden sm:flex items-center justify-between px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
         <div className="flex items-center gap-3">
           <span>
-            <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">↑↓</kbd>{' '}
+            <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 font-mono text-[10px]">↑↓</kbd>{' '}
             Chọn
           </span>
           <span>
-            <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">Enter</kbd>{' '}
+            <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 font-mono text-[10px]">Enter</kbd>{' '}
             Xem chi tiết
           </span>
           <span>
-            <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">Esc</kbd>{' '}
+            <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 font-mono text-[10px]">Esc</kbd>{' '}
             Đóng
           </span>
         </div>
@@ -229,7 +229,7 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
             ev.preventDefault();
             onSubmitRaw();
           }}
-          className="text-teal-700 hover:text-teal-900 font-semibold cursor-pointer"
+          className="text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 font-semibold cursor-pointer"
         >
           Xem tất cả →
         </button>

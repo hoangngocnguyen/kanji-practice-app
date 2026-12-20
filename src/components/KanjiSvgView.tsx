@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { MAZII_STROKE_COLORS } from './StrokeAnimation';
+import { MAZII_STROKE_COLORS, adaptStrokeColorForTheme } from './StrokeAnimation';
 import { fetchKanjiSvg, sanitizeSvgDocument } from '../utils/kanji';
+import { useTheme } from '../context/ThemeContext';
 
 interface KanjiSvgViewProps {
   svgUrl: string;
@@ -39,6 +40,7 @@ export const KanjiSvgView: React.FC<KanjiSvgViewProps> = ({
   loopMode,
   animKey = 0,
 }) => {
+  const { isDark } = useTheme();
   const [coloredSvgText, setColoredSvgText] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
   const [hasError, setHasError] = useState<boolean>(false);
@@ -101,9 +103,14 @@ export const KanjiSvgView: React.FC<KanjiSvgViewProps> = ({
       let keyframesCss = '';
 
       paths.forEach((path, idx) => {
-        const strokeColor = monochrome
-          ? '#94a3b8'
-          : (colorMode === 'multi' ? MAZII_STROKE_COLORS[idx % MAZII_STROKE_COLORS.length] : singleColor);
+        const baseColor = monochrome
+          ? isDark
+            ? '#64748b'
+            : '#94a3b8'
+          : colorMode === 'multi'
+            ? MAZII_STROKE_COLORS[idx % MAZII_STROKE_COLORS.length]
+            : singleColor;
+        const strokeColor = monochrome ? baseColor : adaptStrokeColorForTheme(baseColor, isDark);
 
         path.setAttribute('stroke', strokeColor);
 
@@ -149,8 +156,13 @@ export const KanjiSvgView: React.FC<KanjiSvgViewProps> = ({
           textElements.forEach((textEl, idx) => {
             const numColor =
               colorMode === 'multi'
-                ? MAZII_STROKE_COLORS[idx % MAZII_STROKE_COLORS.length]
-                : '#475569';
+                ? adaptStrokeColorForTheme(
+                    MAZII_STROKE_COLORS[idx % MAZII_STROKE_COLORS.length],
+                    isDark
+                  )
+                : isDark
+                  ? '#94a3b8'
+                  : '#475569';
 
             textEl.setAttribute('fill', numColor);
 
@@ -258,11 +270,11 @@ export const KanjiSvgView: React.FC<KanjiSvgViewProps> = ({
       isCancelled = true;
       window.removeEventListener('kanji-svg-cached', handleSvgCached);
     };
-  }, [svgUrl, colorMode, singleColor, hex, monochrome, animate, activeMode, animKey]);
+  }, [svgUrl, colorMode, singleColor, hex, monochrome, animate, activeMode, animKey, isDark]);
 
   if (loading) {
     return (
-      <div className={`flex items-center justify-center bg-slate-50/50 rounded-xl ${className}`}>
+      <div className={`flex items-center justify-center bg-slate-50/50 dark:bg-slate-900 rounded-xl ${className}`}>
         <div className="w-5 h-5 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
       </div>
     );
@@ -271,15 +283,15 @@ export const KanjiSvgView: React.FC<KanjiSvgViewProps> = ({
   if (hasError || !coloredSvgText) {
     return (
       <div
-        className={`flex flex-col items-center justify-center text-center p-2 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 hover:bg-teal-50/50 transition-colors cursor-pointer ${className}`}
+        className={`flex flex-col items-center justify-center text-center p-2 rounded-xl border border-dashed border-slate-200 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-900 hover:bg-teal-50/50 dark:hover:bg-teal-950/60 transition-colors cursor-pointer ${className}`}
         style={style}
         onClick={onClick}
         title={title || `Click để xem chi tiết chữ ${kanji || ''}`}
       >
-        <span className="font-kanji font-bold text-3xl sm:text-4xl text-slate-800 leading-none">
+        <span className="font-kanji font-bold text-3xl sm:text-4xl text-slate-800 dark:text-slate-100 leading-none">
           {kanji || '字'}
         </span>
-        <span className="text-[10px] text-teal-700 font-semibold mt-1 flex items-center gap-0.5">
+        <span className="text-[10px] text-teal-700 dark:text-teal-400 font-semibold mt-1 flex items-center gap-0.5">
           Chi tiết
         </span>
       </div>

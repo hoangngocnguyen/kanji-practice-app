@@ -82,12 +82,12 @@ export const HeaderStreakControl: React.FC = () => {
   // Trigger button styling tuned for compact Header harmony (mobile & desktop)
   const triggerTone =
     metrics.currentStreak <= 0
-      ? 'bg-slate-100 hover:bg-slate-200/80 border-slate-200/90 text-slate-600'
+      ? 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 border-slate-200/90 dark:border-slate-700/80 text-slate-600 dark:text-slate-300'
       : !metrics.isStreakActiveToday
-      ? 'bg-amber-50 hover:bg-amber-100/80 border-amber-200 text-amber-800'
+      ? 'bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100/80 border-amber-200 dark:border-amber-800/70 text-amber-800 dark:text-amber-300'
       : metrics.currentStreak >= 30
-      ? 'bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-700'
-      : 'bg-orange-50 hover:bg-orange-100 border-orange-200 text-orange-700';
+      ? 'bg-rose-50 dark:bg-rose-950/45 hover:bg-rose-100 border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-400'
+      : 'bg-orange-50 dark:bg-orange-950/45 hover:bg-orange-100 border-orange-200 text-orange-700';
 
   const triggerIconTone =
     metrics.currentStreak <= 0
@@ -121,7 +121,7 @@ export const HeaderStreakControl: React.FC = () => {
         <div
           role="dialog"
           aria-label="Chi tiết chuỗi ngày học"
-          className="fixed inset-x-3 top-[60px] sm:inset-x-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-[356px] bg-white rounded-2xl border border-slate-200 shadow-2xl p-4 z-50 space-y-3.5 animate-in fade-in zoom-in-95 duration-100"
+          className="fixed inset-x-3 top-[60px] sm:inset-x-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-[356px] bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl p-4 z-50 space-y-3.5 animate-in fade-in zoom-in-95 duration-100"
         >
           {/* Streak Status Header */}
           <div className="flex items-start justify-between gap-3">
@@ -133,14 +133,14 @@ export const HeaderStreakControl: React.FC = () => {
               </div>
               <div className="min-w-0">
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-xl font-black text-slate-900 tabular-nums leading-none">
+                  <span className="text-xl font-black text-slate-900 dark:text-slate-100 tabular-nums leading-none">
                     {metrics.currentStreak}
                   </span>
-                  <span className="text-xs font-bold text-slate-700">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
                     ngày liên tục
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 tabular-nums mt-1 truncate">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-1 truncate">
                   {flame.label} · Kỷ lục {metrics.longestStreak} ngày
                 </p>
               </div>
@@ -148,14 +148,14 @@ export const HeaderStreakControl: React.FC = () => {
           </div>
 
           {/* Streak Freeze Shield Row */}
-          <div className="px-3 py-2 rounded-xl bg-sky-50/90 border border-sky-200/80 flex items-center justify-between gap-2 text-xs">
+          <div className="px-3 py-2 rounded-xl bg-sky-50/90 dark:bg-sky-950/45 border border-sky-200/80 dark:border-sky-800/70 flex items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 min-w-0">
               <Snowflake className="w-4 h-4 text-sky-600 shrink-0" />
               <div className="min-w-0">
                 <div className="font-bold text-sky-950 tabular-nums">
                   Băng Streak: {metrics.streakFreezes}/2
                 </div>
-                <div className="text-[10px] text-sky-800/80 tabular-nums truncate">
+                <div className="text-[10px] text-sky-800/80 dark:text-sky-300 tabular-nums truncate">
                   {metrics.streakFreezes >= 2
                     ? 'Kho băng đã đầy · Tự bảo vệ khi lỡ 1 ngày'
                     : `Hồi +1 băng sau ${10 - metrics.freezeRechargeDays} ngày học (${metrics.freezeRechargeDays}/10)`}
@@ -169,7 +169,7 @@ export const HeaderStreakControl: React.FC = () => {
                   className={`w-5 h-5 rounded-lg border flex items-center justify-center ${
                     idx < metrics.streakFreezes
                       ? 'bg-sky-500 border-sky-600 text-white'
-                      : 'bg-white border-sky-200 text-sky-200'
+                      : 'bg-white dark:bg-[#131c2e] border-sky-200 dark:border-sky-800/70 text-sky-200'
                   }`}
                 >
                   <Snowflake className="w-3 h-3" />
@@ -179,30 +179,30 @@ export const HeaderStreakControl: React.FC = () => {
           </div>
 
           {!metrics.isStreakActiveToday && metrics.currentStreak > 0 && (
-            <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200/80 text-[11px] font-semibold text-amber-800">
+            <div className="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/70 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
               Ôn ít nhất 1 thẻ hôm nay để giữ ngọn lửa chuỗi ngày!
             </div>
           )}
 
           {/* Daily Goal Bar + Quick Presets */}
-          <div className="space-y-2 pt-2 border-t border-slate-100">
+          <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
             <div className="flex items-center justify-between text-xs tabular-nums">
-              <span className="font-semibold text-slate-700 flex items-center gap-1.5">
+              <span className="font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
                 {metrics.todayReviewed >= metrics.dailyGoal ? (
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                 ) : (
-                  <Target className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                  <Target className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                 )}
                 <span>
                   Hôm nay: {metrics.todayReviewed}/{metrics.dailyGoal} thẻ
                 </span>
               </span>
-              <span className="font-extrabold text-teal-800">
+              <span className="font-extrabold text-teal-800 dark:text-teal-300">
                 {metrics.goalProgressPercent}%
               </span>
             </div>
 
-            <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+            <div className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
               <div
                 className={`h-full transition-all duration-200 rounded-full ${
                   metrics.todayReviewed >= metrics.dailyGoal
@@ -214,7 +214,7 @@ export const HeaderStreakControl: React.FC = () => {
             </div>
 
             <div className="flex items-center justify-between gap-2 pt-1">
-              <span className="text-[11px] font-medium text-slate-500 shrink-0">
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 shrink-0">
                 Mục tiêu ngày:
               </span>
               <div className="grid grid-cols-4 gap-1 flex-1 max-w-[205px]">
@@ -226,7 +226,7 @@ export const HeaderStreakControl: React.FC = () => {
                     className={`py-1 text-[11px] font-bold rounded-lg border cursor-pointer tabular-nums transition-colors ${
                       metrics.dailyGoal === g
                         ? 'bg-teal-700 text-white border-teal-800'
-                        : 'bg-slate-50 hover:bg-teal-50 text-slate-700 border-slate-200'
+                        : 'bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700/80'
                     }`}
                   >
                     {g}
@@ -237,8 +237,8 @@ export const HeaderStreakControl: React.FC = () => {
           </div>
 
           {/* 30-day Compact Activity Strip */}
-          <div className="pt-2 border-t border-slate-100 space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+            <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
               <span>Lịch sử 30 ngày gần nhất</span>
               <span>Tổng {metrics.totalReviewed} lượt</span>
             </div>
@@ -247,12 +247,12 @@ export const HeaderStreakControl: React.FC = () => {
                 const intensityClass = day.isFrozen
                   ? 'bg-sky-400 border-sky-500/50'
                   : day.reviewed === 0
-                  ? 'bg-slate-100 border-slate-200/70'
+                  ? 'bg-slate-100 dark:bg-slate-800 border-slate-200/70 dark:border-slate-700/80'
                   : day.metGoal
                   ? 'bg-emerald-500 border-emerald-600/30'
                   : day.reviewed >= Math.ceil(metrics.dailyGoal / 2)
                   ? 'bg-teal-500 border-teal-600/30'
-                  : 'bg-teal-200 border-teal-300/60';
+                  : 'bg-teal-200 border-teal-300/60 dark:border-teal-700/80';
                 return (
                   <div
                     key={day.dateKey}
@@ -273,16 +273,16 @@ export const HeaderStreakControl: React.FC = () => {
           </div>
 
           {/* Footer Actions */}
-          <div className="pt-2 border-t border-slate-100 flex items-center gap-2">
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
             <button
               type="button"
               onClick={() => {
                 setIsPopoverOpen(false);
                 navigate('/leaderboard?tab=friends');
               }}
-              className="flex-1 py-2 px-2.5 text-xs font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="flex-1 py-2 px-2.5 text-xs font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <Users className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+              <Users className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
               <span>Streak Bạn Bè</span>
             </button>
 
@@ -292,7 +292,7 @@ export const HeaderStreakControl: React.FC = () => {
                 setIsPopoverOpen(false);
                 navigate('/leaderboard');
               }}
-              className="py-2 px-2.5 text-xs font-bold text-orange-800 bg-orange-50 hover:bg-orange-100 border border-orange-200 rounded-xl transition-colors flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+              className="py-2 px-2.5 text-xs font-bold text-orange-800 bg-orange-50 dark:bg-orange-950/45 hover:bg-orange-100 border border-orange-200 rounded-xl transition-colors flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
             >
               <Trophy className="w-3.5 h-3.5 text-orange-500 shrink-0" />
               <span>BXH</span>

@@ -12,6 +12,7 @@ import { NotificationProvider } from './context/NotificationContext';
 import { DeckProvider } from './context/DeckContext';
 import { VocabProvider } from './context/VocabContext';
 import { LoadingProvider } from './context/LoadingContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { TopProgressBar } from './components/TopProgressBar';
 import { RouteMetaManager } from './components/RouteMetaManager';
 import { Header } from './components/Header';
@@ -183,8 +184,8 @@ function AppLayout() {
     <div
       className={
         examChromeHidden
-          ? 'h-[100dvh] w-full overflow-hidden bg-slate-50 text-slate-800 antialiased selection:bg-teal-700 selection:text-white relative'
-          : 'min-h-screen flex w-full bg-slate-50/70 text-slate-800 antialiased selection:bg-teal-700 selection:text-white relative'
+          ? 'h-[100dvh] w-full overflow-hidden bg-slate-50 dark:bg-[#0b1120] text-slate-800 dark:text-slate-100 antialiased selection:bg-teal-700 selection:text-white relative'
+          : 'min-h-screen flex w-full bg-slate-50/70 dark:bg-[#0b1120] text-slate-800 dark:text-slate-100 antialiased selection:bg-teal-700 selection:text-white relative'
       }
     >
       <ScrollToTop />
@@ -354,20 +355,22 @@ function AppLayout() {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <LoadingProvider>
-        <AuthProvider>
-          <NotificationProvider>
-            <KanjiProvider>
-              <VocabProvider>
-                <DeckProvider>
-                  <AppLayout />
-                </DeckProvider>
-              </VocabProvider>
-            </KanjiProvider>
-          </NotificationProvider>
-        </AuthProvider>
-      </LoadingProvider>
-    </BrowserRouter>
+    <ThemeProvider>
+      <BrowserRouter>
+        <LoadingProvider>
+          <AuthProvider>
+            <NotificationProvider>
+              <KanjiProvider>
+                <VocabProvider>
+                  <DeckProvider>
+                    <AppLayout />
+                  </DeckProvider>
+                </VocabProvider>
+              </KanjiProvider>
+            </NotificationProvider>
+          </AuthProvider>
+        </LoadingProvider>
+      </BrowserRouter>
+    </ThemeProvider>
   );
 }

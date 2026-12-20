@@ -256,14 +256,14 @@ export const InputSection: React.FC = () => {
   };
 
   return (
-    <section id="input-section" className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 shadow-xs p-5 sm:p-6 space-y-4 transition-all">
+    <section id="input-section" className="bg-white dark:bg-[#131c2e] rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-5 sm:p-6 space-y-4 transition-all">
       {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="p-1.5 bg-teal-50 text-teal-700 rounded-lg border border-teal-200/70 shrink-0">
-            <FileText className="w-4 h-4 text-teal-700" />
+          <div className="p-1.5 bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 rounded-lg border border-teal-200/70 dark:border-teal-800/70 shrink-0">
+            <FileText className="w-4 h-4 text-teal-700 dark:text-teal-400" />
           </div>
-          <h2 className="text-sm sm:text-base font-bold text-slate-800">
+          <h2 className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">
             Nhập văn bản tiếng Nhật
           </h2>
         </div>
@@ -305,8 +305,8 @@ export const InputSection: React.FC = () => {
             disabled={!inputText}
             className={`inline-flex items-center gap-1.5 px-3 h-9 text-xs font-semibold rounded-xl transition-all shrink-0 ${
               inputText
-                ? 'text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 cursor-pointer shadow-2xs active:scale-95'
-                : 'text-slate-400 bg-slate-100 border border-slate-200 cursor-not-allowed opacity-50'
+                ? 'text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/45 hover:bg-rose-100 border border-rose-200 dark:border-rose-800/70 cursor-pointer shadow-2xs active:scale-95'
+                : 'text-slate-400 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 cursor-not-allowed opacity-50'
             }`}
             title="Xóa trắng nội dung"
           >
@@ -319,19 +319,19 @@ export const InputSection: React.FC = () => {
       {/* Editor Controls Bar */}
       <div className="space-y-2">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-          <span className="text-slate-500 font-medium">
+          <span className="text-slate-500 dark:text-slate-400 font-medium">
             Nội dung văn bản:
           </span>
 
-          <div className="flex items-center flex-nowrap gap-2 overflow-x-auto no-scrollbar py-1 px-2.5 bg-slate-100/90 rounded-xl border border-slate-200 text-[13px] shrink-0">
-            <span className="text-slate-500 font-normal px-1 text-[12px] hidden sm:inline">
+          <div className="flex items-center flex-nowrap gap-2 overflow-x-auto no-scrollbar py-1 px-2.5 bg-slate-100/90 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700/80 text-[13px] shrink-0">
+            <span className="text-slate-500 dark:text-slate-400 font-normal px-1 text-[12px] hidden sm:inline">
               Bộ gõ:
             </span>
             <button
               type="button"
               onClick={() => setKanaMode('off')}
               className={`px-3 py-1 rounded-lg transition-all text-xs cursor-pointer whitespace-nowrap ${
-                kanaMode === 'off' ? 'bg-white text-slate-800 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-800'
+                kanaMode === 'off' ? 'bg-white dark:bg-[#131c2e] text-slate-800 dark:text-slate-100 shadow-2xs font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
               }`}
             >
               Tắt
@@ -340,7 +340,7 @@ export const InputSection: React.FC = () => {
               type="button"
               onClick={() => setKanaMode('kanji')}
               className={`px-3 py-1 rounded-lg transition-all text-xs cursor-pointer whitespace-nowrap ${
-                kanaMode === 'kanji' ? 'bg-teal-700 text-white shadow-2xs font-bold' : 'text-slate-600 hover:text-teal-900'
+                kanaMode === 'kanji' ? 'bg-teal-700 text-white shadow-2xs font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-teal-900 dark:hover:text-teal-200'
               }`}
               title="Gõ Romaji -> bấm Space hoặc Tab để chọn Kanji"
             >
@@ -350,7 +350,7 @@ export const InputSection: React.FC = () => {
               type="button"
               onClick={() => setKanaMode('hiragana')}
               className={`px-3 py-1 rounded-lg transition-all text-xs cursor-pointer whitespace-nowrap ${
-                kanaMode === 'hiragana' ? 'bg-teal-700 text-white shadow-2xs font-bold' : 'text-slate-600 hover:text-teal-900'
+                kanaMode === 'hiragana' ? 'bg-teal-700 text-white shadow-2xs font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-teal-900 dark:hover:text-teal-200'
               }`}
             >
               Hiragana
@@ -359,14 +359,14 @@ export const InputSection: React.FC = () => {
               type="button"
               onClick={() => setKanaMode('katakana')}
               className={`px-3 py-1 rounded-lg transition-all text-xs cursor-pointer whitespace-nowrap ${
-                kanaMode === 'katakana' ? 'bg-teal-700 text-white shadow-2xs font-bold' : 'text-slate-600 hover:text-teal-900'
+                kanaMode === 'katakana' ? 'bg-teal-700 text-white shadow-2xs font-bold' : 'text-slate-600 dark:text-slate-300 hover:text-teal-900 dark:hover:text-teal-200'
               }`}
             >
               Katakana
             </button>
 
             {/* Font size stepper */}
-            <div className="flex items-center gap-1 bg-slate-200/80 px-2 py-[3px] rounded-lg border border-slate-300/80 text-xs font-bold text-slate-700 ml-1 shrink-0">
+            <div className="flex items-center gap-1 bg-slate-200/80 dark:bg-slate-700 px-2 py-[3px] rounded-lg border border-slate-300/80 dark:border-slate-600 text-xs font-bold text-slate-700 dark:text-slate-200 ml-1 shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -375,12 +375,12 @@ export const InputSection: React.FC = () => {
                   handleChangeFontSize(sizes[Math.max(0, curIdx - 1)]);
                 }}
                 disabled={inputFontSize === 'sm'}
-                className="px-1.5 py-0.5 text-xs text-slate-700 disabled:opacity-30 cursor-pointer font-extrabold hover:text-teal-900 transition-colors"
+                className="px-1.5 py-0.5 text-xs text-slate-700 dark:text-slate-200 disabled:opacity-30 cursor-pointer font-extrabold hover:text-teal-900 dark:hover:text-teal-200 transition-colors"
                 title="Giảm cỡ chữ"
               >
                 A-
               </button>
-              <span className="px-1 text-xs text-teal-800 font-black">
+              <span className="px-1 text-xs text-teal-800 dark:text-teal-300 font-black">
                 {inputFontSize === 'sm' ? '12px' : inputFontSize === 'lg' ? '16px' : inputFontSize === 'xl' ? '18px' : '14px'}
               </span>
               <button
@@ -391,7 +391,7 @@ export const InputSection: React.FC = () => {
                   handleChangeFontSize(sizes[Math.min(sizes.length - 1, curIdx + 1)]);
                 }}
                 disabled={inputFontSize === 'xl'}
-                className="px-1.5 py-0.5 text-xs text-slate-700 disabled:opacity-30 cursor-pointer font-extrabold hover:text-teal-900 transition-colors"
+                className="px-1.5 py-0.5 text-xs text-slate-700 dark:text-slate-200 disabled:opacity-30 cursor-pointer font-extrabold hover:text-teal-900 dark:hover:text-teal-200 transition-colors"
                 title="Tăng cỡ chữ"
               >
                 A+
@@ -414,7 +414,7 @@ export const InputSection: React.FC = () => {
                 : "Dán đoạn văn tiếng Nhật hoặc bấm Ctrl+V để dán ảnh chụp màn hình vào đây..."
             }
             rows={5}
-            className={`w-full p-4 text-slate-800 placeholder-slate-400 bg-slate-50/70 rounded-xl border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 transition-all font-sans resize-y leading-relaxed shadow-inner min-h-[120px] ${
+            className={`w-full p-4 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 bg-slate-50/70 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:bg-white dark:focus:bg-[#1e293b] focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 dark:focus:border-teal-500 transition-all font-sans resize-y leading-relaxed shadow-inner min-h-[120px] ${
               inputFontSize === 'sm'
                 ? 'text-xs'
                 : inputFontSize === 'lg'
@@ -439,11 +439,11 @@ export const InputSection: React.FC = () => {
         </div>
 
         {/* Footer Statistics & Navigation to features */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-3 border-t border-slate-100">
-          <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
             <span>{inputText.length} ký tự</span>
             <span>·</span>
-            <span className="font-bold text-teal-800 bg-teal-50 px-2 py-0.5 rounded-full border border-teal-200">
+            <span className="font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 px-2 py-0.5 rounded-full border border-teal-200 dark:border-teal-800/70">
               {extractedKanjiList.length} chữ Kanji
             </span>
           </div>
@@ -453,7 +453,7 @@ export const InputSection: React.FC = () => {
               type="button"
               onClick={() => navigate('/romaji')}
               disabled={!inputText.trim()}
-              className="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <span>Xem Romaji</span>
             </button>
@@ -463,7 +463,7 @@ export const InputSection: React.FC = () => {
               type="button"
               onClick={() => navigate('/translate')}
               disabled={!inputText.trim()}
-              className="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <span>Dịch nghĩa</span>
             </button>

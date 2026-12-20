@@ -522,11 +522,11 @@ export const VocabDetailPage: React.FC = () => {
 
   if (!folder) {
     return (
-      <div className="max-w-xl mx-auto bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-4">
-        <Folder className="w-10 h-10 text-slate-300 mx-auto" />
+      <div className="max-w-xl mx-auto bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-10 text-center space-y-4">
+        <Folder className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto" />
         <div className="space-y-1">
-          <h2 className="text-base font-bold text-slate-900">Không tìm thấy thư mục từ vựng</h2>
-          <p className="text-xs text-slate-500">
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Không tìm thấy thư mục từ vựng</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Thư mục này có thể đã bị xóa hoặc đường dẫn không hợp lệ.
           </p>
         </div>
@@ -550,7 +550,7 @@ export const VocabDetailPage: React.FC = () => {
         <div className="flex items-center flex-wrap gap-1.5 text-xs">
           <Link
             to="/vocab"
-            className="inline-flex items-center gap-1.5 font-semibold text-slate-600 hover:text-teal-800 transition-colors"
+            className="inline-flex items-center gap-1.5 font-semibold text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Kho từ vựng</span>
@@ -559,11 +559,11 @@ export const VocabDetailPage: React.FC = () => {
             <React.Fragment key={crumb.id}>
               <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
               {idx === folderPath.length - 1 ? (
-                <span className="font-bold text-slate-900">{crumb.name}</span>
+                <span className="font-bold text-slate-900 dark:text-slate-100">{crumb.name}</span>
               ) : (
                 <Link
                   to={`/vocab/${crumb.id}`}
-                  className="font-medium text-slate-600 hover:text-teal-800"
+                  className="font-medium text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300"
                 >
                   {crumb.name}
                 </Link>
@@ -578,7 +578,7 @@ export const VocabDetailPage: React.FC = () => {
             setSubNameInput('');
             setIsCreateSubOpen(true);
           }}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-900 cursor-pointer"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 cursor-pointer"
         >
           <FolderPlus className="w-3.5 h-3.5" />
           <span>Thêm chủ đề con</span>
@@ -586,17 +586,17 @@ export const VocabDetailPage: React.FC = () => {
       </div>
 
       {/* Folder Summary & Practice Header */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 space-y-4">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 sm:p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
           <div className="space-y-1.5 min-w-0 flex-1">
             <div className="flex items-center flex-wrap gap-2.5">
-              <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
                 {folder.name}
               </h1>
               {linkedKanjiFolder ? (
                 <Link
                   to={`/decks/${linkedKanjiFolder.id}`}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg transition-colors"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-lg transition-colors"
                 >
                   <Link2 className="w-3 h-3" />
                   <span>Kanji: {linkedKanjiFolder.name}</span>
@@ -608,22 +608,22 @@ export const VocabDetailPage: React.FC = () => {
                   setLinkKanjiChoice(folder.linkedKanjiFolderId || '');
                   setIsLinkKanjiOpen(true);
                 }}
-                className="text-[11px] font-medium text-slate-500 hover:text-teal-700 underline cursor-pointer"
+                className="text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 underline cursor-pointer"
               >
                 {linkedKanjiFolder ? 'Đổi liên kết Kanji' : 'Liên kết bài Kanji'}
               </button>
             </div>
 
             {folder.description && (
-              <p className="text-xs text-slate-500 leading-relaxed">{folder.description}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{folder.description}</p>
             )}
 
-            <div className="flex items-center flex-wrap gap-2 text-xs text-slate-500 tabular-nums pt-0.5">
+            <div className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums pt-0.5">
               <span>{scopeCards.length} từ vựng</span>
               <span aria-hidden="true">·</span>
               <span>{exampleTotalCount} câu ví dụ</span>
               <span aria-hidden="true">·</span>
-              <span className={dueCards.length > 0 ? 'text-teal-700 font-semibold' : 'text-emerald-700 font-medium'}>
+              <span className={dueCards.length > 0 ? 'text-teal-700 dark:text-teal-400 font-semibold' : 'text-emerald-700 dark:text-emerald-400 font-medium'}>
                 {dueCards.length > 0 ? `${dueCards.length} đến hạn ôn` : 'Đã ôn xong hôm nay'}
               </span>
               {childFolders.length > 0 && (
@@ -655,17 +655,17 @@ export const VocabDetailPage: React.FC = () => {
 
         {/* Child Subfolders Strip */}
         {childFolders.length > 0 && (
-          <div className="pt-3 border-t border-slate-100 flex items-center flex-wrap gap-2">
-            <span className="text-[11px] font-semibold text-slate-500 mr-1">Chủ đề con:</span>
+          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center flex-wrap gap-2">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-1">Chủ đề con:</span>
             {childFolders.map((sub) => {
               const count = getCardsForFolderRecursive(sub.id).length;
               return (
                 <Link
                   key={sub.id}
                   to={`/vocab/${sub.id}`}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-xs font-semibold text-slate-700 hover:text-teal-800 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 transition-colors"
                 >
-                  <Folder className="w-3.5 h-3.5 text-teal-700" />
+                  <Folder className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                   <span>{sub.name}</span>
                   <span className="text-[11px] text-slate-400 tabular-nums">({count})</span>
                 </Link>
@@ -675,12 +675,12 @@ export const VocabDetailPage: React.FC = () => {
         )}
 
         {/* Utility Toolbar */}
-        <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setIsAddFormOpen((v) => !v)}
-              className="px-3.5 py-2 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="px-3.5 py-2 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Thêm từ mới</span>
@@ -689,9 +689,9 @@ export const VocabDetailPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsImportOpen(true)}
-              className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <Upload className="w-3.5 h-3.5 text-teal-700" />
+              <Upload className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
               <span>Nhập JSON / Text / Từ Kanji</span>
             </button>
           </div>
@@ -703,8 +703,8 @@ export const VocabDetailPage: React.FC = () => {
               onClick={() => triggerAnkiSync()}
               className={`px-3.5 py-2 text-xs font-semibold border rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60 ${
                 cloudUser
-                  ? 'text-teal-800 bg-teal-50/80 hover:bg-teal-100 border-teal-200'
-                  : 'text-slate-700 bg-slate-50 hover:bg-slate-100 border-slate-200'
+                  ? 'text-teal-800 dark:text-teal-300 bg-teal-50/80 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border-teal-200 dark:border-teal-800/70'
+                  : 'text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700/80'
               }`}
               title={
                 cloudUser
@@ -715,9 +715,9 @@ export const VocabDetailPage: React.FC = () => {
               <Cloud
                 className={`w-3.5 h-3.5 shrink-0 ${
                   isSyncing
-                    ? 'animate-spin text-teal-700'
+                    ? 'animate-spin text-teal-700 dark:text-teal-400'
                     : cloudUser
-                    ? 'text-teal-700'
+                    ? 'text-teal-700 dark:text-teal-400'
                     : 'text-slate-400'
                 }`}
               />
@@ -738,9 +738,9 @@ export const VocabDetailPage: React.FC = () => {
               type="button"
               disabled={isSyncing}
               onClick={() => openCloudInspector()}
-              className="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60"
+              className="px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60"
             >
-              <Eye className="w-3.5 h-3.5 text-teal-700" />
+              <Eye className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
               <span>Xem Cloud</span>
             </button>
 
@@ -748,18 +748,18 @@ export const VocabDetailPage: React.FC = () => {
               type="button"
               onClick={() => handleExportCsv(filteredCards)}
               disabled={filteredCards.length === 0}
-              className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 disabled:opacity-45 border border-slate-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-45 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" />
+              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
               <span>Xuất CSV</span>
             </button>
 
             <button
               type="button"
               onClick={handleExportFolderJson}
-              className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <Download className="w-3.5 h-3.5 text-slate-500" />
+              <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
               <span>Xuất JSON</span>
             </button>
 
@@ -768,12 +768,12 @@ export const VocabDetailPage: React.FC = () => {
               onClick={() => setIsShareOpen(true)}
               className={`px-3.5 py-2 text-xs font-semibold border rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                 folder.isPublic
-                  ? 'text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border-emerald-200'
-                  : 'text-slate-700 bg-slate-50 hover:bg-slate-100 border-slate-200'
+                  ? 'text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 border-emerald-200 dark:border-emerald-800/70'
+                  : 'text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700/80'
               }`}
               title="Chia sẻ bộ từ vựng công khai qua đường dẫn cộng đồng"
             >
-              <Share2 className="w-3.5 h-3.5 text-teal-700" />
+              <Share2 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
               <span>{folder.isPublic ? 'Đang chia sẻ' : 'Chia sẻ'}</span>
             </button>
           </div>
@@ -785,12 +785,12 @@ export const VocabDetailPage: React.FC = () => {
         <div
           className={`px-4 py-2.5 rounded-xl border text-xs font-medium flex items-center gap-2 ${
             toast.type === 'error'
-              ? 'bg-rose-50 border-rose-200 text-rose-800'
-              : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              ? 'bg-rose-50 dark:bg-rose-950/45 border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-300'
+              : 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300'
           }`}
         >
           {toast.type === 'error' ? (
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
           ) : (
             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
           )}
@@ -802,20 +802,20 @@ export const VocabDetailPage: React.FC = () => {
       {isAddFormOpen && (
         <form
           onSubmit={handleAddSingleWord}
-          className="bg-white rounded-2xl border border-teal-200 p-4 sm:p-5 space-y-4 shadow-xs"
+          className="bg-white dark:bg-[#131c2e] rounded-2xl border border-teal-200 dark:border-teal-800/70 p-4 sm:p-5 space-y-4 shadow-xs"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-900">Thêm từ vựng vào &ldquo;{folder.name}&rdquo;</h2>
+            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Thêm từ vựng vào &ldquo;{folder.name}&rdquo;</h2>
             <button
               type="button"
               onClick={() => setIsAddFormOpen(false)}
-              className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+              className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="pb-2.5 border-b border-slate-100">
+          <div className="pb-2.5 border-b border-slate-100 dark:border-slate-800">
             <CardStudyModeSelector
               value={newCardMode}
               onChange={setNewCardMode}
@@ -825,7 +825,7 @@ export const VocabDetailPage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
                 Từ vựng <span className="text-rose-500">*</span>
               </label>
               <input
@@ -837,12 +837,12 @@ export const VocabDetailPage: React.FC = () => {
                   setFormError(null);
                 }}
                 placeholder="Vd: 図書館"
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
+                className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:border-teal-600"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
                 Âm đọc (Kana)
               </label>
               <input
@@ -850,12 +850,12 @@ export const VocabDetailPage: React.FC = () => {
                 value={newReading}
                 onChange={(e) => setNewReading(e.target.value)}
                 placeholder="Vd: としょかん"
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
+                className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:border-teal-600"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
                 Nghĩa tiếng Việt <span className="text-rose-500">*</span>
               </label>
               <input
@@ -866,47 +866,47 @@ export const VocabDetailPage: React.FC = () => {
                   setFormError(null);
                 }}
                 placeholder="Vd: Thư viện"
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
+                className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:border-teal-600"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Từ loại</label>
+              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Từ loại</label>
               <input
                 type="text"
                 value={newPos}
                 onChange={(e) => setNewPos(e.target.value)}
                 placeholder="Vd: Danh từ / Động từ nhóm 3"
-                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
+                className="w-full px-3 py-2 text-xs border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:border-teal-600"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Hán-Việt</label>
+              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Hán-Việt</label>
               <input
                 type="text"
                 value={newHanViet}
                 onChange={(e) => setNewHanViet(e.target.value)}
                 placeholder="Vd: ĐỒ THƯ QUÁN"
-                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600 uppercase"
+                className="w-full px-3 py-2 text-xs border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:border-teal-600 uppercase"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">Ghi chú</label>
+              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Ghi chú</label>
               <input
                 type="text"
                 value={newNote}
                 onChange={(e) => setNewNote(e.target.value)}
                 placeholder="Cách dùng, từ trái nghĩa..."
-                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
+                className="w-full px-3 py-2 text-xs border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:border-teal-600"
               />
             </div>
           </div>
 
-          <div className="pt-2 border-t border-slate-100 space-y-2">
-            <div className="text-[11px] font-semibold text-slate-500">
-              Câu ví dụ đầu tiên (tùy chọn · hỗ trợ <code className="text-teal-700">{'{{c1::từ}}'}</code> cho Cloze)
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+            <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              Câu ví dụ đầu tiên (tùy chọn · hỗ trợ <code className="text-teal-700 dark:text-teal-400">{'{{c1::từ}}'}</code> cho Cloze)
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <input
@@ -914,32 +914,32 @@ export const VocabDetailPage: React.FC = () => {
                 value={newExJp}
                 onChange={(e) => setNewExJp(e.target.value)}
                 placeholder="Câu tiếng Nhật..."
-                className="px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
+                className="px-3 py-2 text-xs border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:border-teal-600"
               />
               <input
                 type="text"
                 value={newExKana}
                 onChange={(e) => setNewExKana(e.target.value)}
                 placeholder="Kana câu ví dụ (tùy chọn)..."
-                className="px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
+                className="px-3 py-2 text-xs border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:border-teal-600"
               />
               <input
                 type="text"
                 value={newExVi}
                 onChange={(e) => setNewExVi(e.target.value)}
                 placeholder="Nghĩa tiếng Việt câu ví dụ..."
-                className="px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
+                className="px-3 py-2 text-xs border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:border-teal-600"
               />
             </div>
           </div>
 
-          {formError && <p className="text-xs text-rose-600 font-medium">{formError}</p>}
+          {formError && <p className="text-xs text-rose-600 dark:text-rose-400 font-medium">{formError}</p>}
 
           <div className="flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={() => setIsAddFormOpen(false)}
-              className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer"
             >
               Đóng
             </button>
@@ -954,22 +954,22 @@ export const VocabDetailPage: React.FC = () => {
       )}
 
       {/* Search & Filter Strip */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-3.5 space-y-3">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-3.5 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-          <div className="flex-1 flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/60 focus-within:bg-white focus-within:border-teal-600">
+          <div className="flex-1 flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-900 focus-within:bg-white focus-within:border-teal-600">
             <Search className="w-4 h-4 text-slate-400 shrink-0" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm từ vựng, Kana, nghĩa tiếng Việt, Hán-Việt, câu ví dụ..."
-              className="flex-1 text-xs sm:text-sm bg-transparent focus:outline-none text-slate-800 placeholder:text-slate-400"
+              className="flex-1 text-xs sm:text-sm bg-transparent focus:outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="text-xs text-slate-400 hover:text-slate-700 cursor-pointer"
+                className="text-xs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
               >
                 Xóa
               </button>
@@ -977,7 +977,7 @@ export const VocabDetailPage: React.FC = () => {
           </div>
 
           <div className="flex items-center flex-wrap gap-2">
-            <div className="inline-flex p-1 bg-slate-100 rounded-xl">
+            <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
               {(
                 [
                   { id: 'all', label: `Tất cả (${scopeCards.length})` },
@@ -994,8 +994,8 @@ export const VocabDetailPage: React.FC = () => {
                   onClick={() => setFilterTab(tab.id)}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                     filterTab === tab.id
-                      ? 'bg-white text-slate-900 shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100 shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   {tab.label}
@@ -1009,8 +1009,8 @@ export const VocabDetailPage: React.FC = () => {
                 onClick={() => setIncludeSubfolders((v) => !v)}
                 className={`px-3 py-2 text-xs font-semibold rounded-xl border transition-colors cursor-pointer whitespace-nowrap ${
                   includeSubfolders
-                    ? 'bg-teal-50 border-teal-200 text-teal-800'
-                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                    ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-200 dark:border-teal-800/70 text-teal-800 dark:text-teal-300'
+                    : 'bg-white dark:bg-[#131c2e] border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70'
                 }`}
               >
                 {includeSubfolders ? 'Gồm cả thư mục con' : 'Chỉ thư mục này'}
@@ -1021,8 +1021,8 @@ export const VocabDetailPage: React.FC = () => {
 
         {/* Bulk Action Bar */}
         {selectedIds.size > 0 && (
-          <div className="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-teal-800 tabular-nums">
+          <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-teal-800 dark:text-teal-300 tabular-nums">
               Đã chọn {selectedIds.size} từ vựng
             </span>
             <div className="flex flex-wrap items-center gap-2">
@@ -1032,9 +1032,9 @@ export const VocabDetailPage: React.FC = () => {
                   const updated = bulkUpdateCardMode(Array.from(selectedIds), 'both');
                   notify(`Đã bật ôn 2 chiều cho ${updated} từ vựng.`);
                 }}
-                className="px-3 py-1.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1.5 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl flex items-center gap-1.5 cursor-pointer"
               >
-                <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700" />
+                <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                 <span>Bật 2 chiều</span>
               </button>
 
@@ -1044,7 +1044,7 @@ export const VocabDetailPage: React.FC = () => {
                   const updated = bulkUpdateCardMode(Array.from(selectedIds), 'one-way');
                   notify(`Đã đổi ${updated} từ vựng về ôn 1 chiều.`);
                 }}
-                className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl flex items-center gap-1.5 cursor-pointer"
               >
                 <span>Đổi về 1 chiều</span>
               </button>
@@ -1052,9 +1052,9 @@ export const VocabDetailPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleExportCsv(selectedCardList)}
-                className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl flex items-center gap-1.5 cursor-pointer"
               >
-                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700" />
+                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                 <span>Xuất CSV đã chọn</span>
               </button>
 
@@ -1066,9 +1066,9 @@ export const VocabDetailPage: React.FC = () => {
                     setMoveTargetFolderId(firstOther?.id || folder.id);
                     setIsMoveCardsOpen(true);
                   }}
-                  className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl flex items-center gap-1.5 cursor-pointer"
                 >
-                  <FolderInput className="w-3.5 h-3.5 text-teal-700" />
+                  <FolderInput className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                   <span>Chuyển thư mục</span>
                 </button>
               )}
@@ -1081,7 +1081,7 @@ export const VocabDetailPage: React.FC = () => {
                   setSelectedIds(new Set());
                   notify(`Đã xóa ${count} từ vựng.`);
                 }}
-                className="px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/45 hover:bg-rose-100 border border-rose-200 dark:border-rose-800/70 rounded-xl flex items-center gap-1.5 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Xóa đã chọn</span>
@@ -1092,17 +1092,17 @@ export const VocabDetailPage: React.FC = () => {
       </div>
 
       {/* Vocab Cards List / Table */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 overflow-visible">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 overflow-visible">
         {filteredCards.length === 0 ? (
           <div className="py-14 px-4 text-center space-y-3">
-            <BookOpen className="w-9 h-9 text-slate-300 mx-auto" />
+            <BookOpen className="w-9 h-9 text-slate-300 dark:text-slate-600 mx-auto" />
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-slate-700">
+              <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                 {scopeCards.length === 0
                   ? 'Chưa có từ vựng nào trong chủ đề này'
                   : 'Không tìm thấy từ vựng phù hợp bộ lọc'}
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 {scopeCards.length === 0
                   ? 'Bạn có thể thêm từng từ, dán JSON từ AI, hoặc lấy nhanh các từ ghép từ bài Kanji.'
                   : 'Thử xóa từ khóa tìm kiếm hoặc chuyển sang tab Tất cả.'}
@@ -1121,7 +1121,7 @@ export const VocabDetailPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsImportOpen(true)}
-                  className="px-4 py-2 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl cursor-pointer inline-flex items-center gap-1.5"
+                  className="px-4 py-2 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl cursor-pointer inline-flex items-center gap-1.5"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   <span>Nhập JSON / Text</span>
@@ -1135,13 +1135,13 @@ export const VocabDetailPage: React.FC = () => {
             <div className="hidden md:block">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500 [&>th:first-child]:rounded-tl-2xl [&>th:last-child]:rounded-tr-2xl">
+                  <tr className="border-b border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 [&>th:first-child]:rounded-tl-2xl [&>th:last-child]:rounded-tr-2xl">
                     <th className="py-3 pl-4 pr-2 w-10">
                       <input
                         type="checkbox"
                         checked={allFilteredSelected}
                         onChange={toggleSelectAllFiltered}
-                        className="rounded border-slate-300 text-teal-700 focus:ring-teal-600 cursor-pointer"
+                        className="rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400 focus:ring-teal-600 cursor-pointer"
                         aria-label="Chọn tất cả"
                       />
                     </th>
@@ -1152,7 +1152,7 @@ export const VocabDetailPage: React.FC = () => {
                     <th className="py-3 pl-3 pr-4 text-right">Thao tác</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
                   {filteredCards.map((card) => {
                     const isTwoWay = card.cardMode === 'both';
                     const isFwdDue = (card.srsState?.dueAt || 0) <= now;
@@ -1169,7 +1169,7 @@ export const VocabDetailPage: React.FC = () => {
                         key={card.id}
                         onClick={() => setActiveCardId(card.id)}
                         className={`transition-colors cursor-pointer ${
-                          isChecked ? 'bg-teal-50/60' : 'hover:bg-slate-50/80'
+                          isChecked ? 'bg-teal-50/60 dark:bg-teal-950/60' : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/70'
                         }`}
                       >
                         <td
@@ -1180,7 +1180,7 @@ export const VocabDetailPage: React.FC = () => {
                             type="checkbox"
                             checked={isChecked}
                             onChange={() => toggleSelect(card.id)}
-                            className="mt-1 rounded border-slate-300 text-teal-700 focus:ring-teal-600 cursor-pointer"
+                            className="mt-1 rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400 focus:ring-teal-600 cursor-pointer"
                           />
                         </td>
                         <td className="py-3.5 px-3 align-top">
@@ -1191,24 +1191,24 @@ export const VocabDetailPage: React.FC = () => {
                                 e.stopPropagation();
                                 speakJapanese(card.word);
                               }}
-                              className="p-1.5 mt-0.5 rounded-lg bg-slate-100 hover:bg-teal-100 text-slate-600 hover:text-teal-800 transition-colors shrink-0 cursor-pointer"
+                              className="p-1.5 mt-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 transition-colors shrink-0 cursor-pointer"
                               title="Nghe phát âm"
                             >
                               <Volume2 className="w-3.5 h-3.5" />
                             </button>
                             <div className="min-w-0">
-                              <div className="font-kanji text-base font-bold text-slate-900">
+                              <div className="font-kanji text-base font-bold text-slate-900 dark:text-slate-100">
                                 <InteractiveKanjiText
                                   text={card.word}
                                   stripCloze={false}
-                                  kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 decoration-2 underline-offset-4"
+                                  kanjiClassName="hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 decoration-2 underline-offset-4"
                                 />
                               </div>
                               {card.reading && (
-                                <div className="text-xs text-slate-500">{card.reading}</div>
+                                <div className="text-xs text-slate-500 dark:text-slate-400">{card.reading}</div>
                               )}
                               {originName && (
-                                <div className="text-[11px] text-teal-700 mt-0.5">
+                                <div className="text-[11px] text-teal-700 dark:text-teal-400 mt-0.5">
                                   Bài: {originName}
                                 </div>
                               )}
@@ -1216,17 +1216,17 @@ export const VocabDetailPage: React.FC = () => {
                           </div>
                         </td>
                         <td className="py-3.5 px-3 align-top max-w-[260px]">
-                          <div className="text-xs sm:text-[13px] font-semibold text-slate-900 leading-snug">
+                          <div className="text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-slate-100 leading-snug">
                             {card.meaning}
                           </div>
                           {(card.partOfSpeech || resolvedHanViet) && (
-                            <div className="text-[11px] text-slate-500 mt-0.5 flex flex-wrap gap-x-1.5">
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap gap-x-1.5">
                               {resolvedHanViet && (
                                 <span
                                   className={
                                     card.hanViet
-                                      ? 'font-semibold text-slate-600 uppercase'
-                                      : 'font-medium text-slate-500 uppercase'
+                                      ? 'font-semibold text-slate-600 dark:text-slate-300 uppercase'
+                                      : 'font-medium text-slate-500 dark:text-slate-400 uppercase'
                                   }
                                 >
                                   {resolvedHanViet}
@@ -1240,18 +1240,18 @@ export const VocabDetailPage: React.FC = () => {
                         <td className="py-3.5 px-3 align-top max-w-[360px]">
                           {firstEx ? (
                             <div className="space-y-0.5">
-                              <div className="text-xs text-slate-800 font-medium line-clamp-2 leading-relaxed">
+                              <div className="text-xs text-slate-800 dark:text-slate-100 font-medium line-clamp-2 leading-relaxed">
                                 <InteractiveKanjiText
                                   text={firstEx.jp}
                                   highlightTargets={[card.word, card.reading || '']}
-                                  kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/60 underline-offset-2"
+                                  kanjiClassName="hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/60 underline-offset-2"
                                 />
                               </div>
-                              <div className="text-[11px] text-slate-500 line-clamp-1">
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
                                 {firstEx.vi}
                               </div>
                               {card.examples.length > 1 && (
-                                <div className="text-[11px] font-semibold text-teal-700">
+                                <div className="text-[11px] font-semibold text-teal-700 dark:text-teal-400">
                                   +{card.examples.length - 1} câu ví dụ khác
                                 </div>
                               )}
@@ -1263,11 +1263,11 @@ export const VocabDetailPage: React.FC = () => {
                         <td className="py-3.5 px-3 align-top whitespace-nowrap tabular-nums">
                           {isTwoWay ? (
                             <div className="space-y-0.5 text-xs">
-                              <div className="font-semibold text-teal-700">2 chiều</div>
-                              <div className={isFwdDue ? 'text-amber-700 font-semibold' : 'text-emerald-700'}>
+                              <div className="font-semibold text-teal-700 dark:text-teal-400">2 chiều</div>
+                              <div className={isFwdDue ? 'text-amber-700 font-semibold' : 'text-emerald-700 dark:text-emerald-400'}>
                                 Thuận: {isFwdDue ? 'Đến hạn' : formatIntervalLabel(card.srsState.intervalMinutes)}
                               </div>
-                              <div className={isRevDue ? 'text-amber-700 font-semibold' : 'text-emerald-700'}>
+                              <div className={isRevDue ? 'text-amber-700 font-semibold' : 'text-emerald-700 dark:text-emerald-400'}>
                                 Đảo:{' '}
                                 {isRevDue
                                   ? 'Đến hạn'
@@ -1280,7 +1280,7 @@ export const VocabDetailPage: React.FC = () => {
                               <span>Đến hạn ôn</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                               <span>Ôn sau {formatIntervalLabel(card.srsState.intervalMinutes)}</span>
                             </span>
                           )}
@@ -1297,8 +1297,8 @@ export const VocabDetailPage: React.FC = () => {
                               }
                               className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
                                 openRowMenuId === card.id
-                                  ? 'bg-slate-100 border-slate-300 text-slate-900'
-                                  : 'bg-white border-transparent hover:border-slate-200 hover:bg-slate-100 text-slate-500 hover:text-slate-800'
+                                  ? 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100'
+                                  : 'bg-white dark:bg-[#131c2e] border-transparent hover:border-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
                               }`}
                               title="Thao tác từ vựng"
                               aria-label="Thao tác từ vựng"
@@ -1308,16 +1308,16 @@ export const VocabDetailPage: React.FC = () => {
 
                             {openRowMenuId === card.id && (
                               <div className="absolute right-0 top-full pt-1 z-30">
-                                <div className="w-52 bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 text-xs">
+                                <div className="w-52 bg-white dark:bg-[#131c2e] rounded-xl border border-slate-200 dark:border-slate-700/80 shadow-xl py-1.5 text-xs">
                                   <button
                                     type="button"
                                     onClick={() => {
                                       setOpenRowMenuId(null);
                                       setActiveCardId(card.id);
                                     }}
-                                    className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer font-medium"
+                                    className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer font-medium"
                                   >
-                                    <BookOpen className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                                    <BookOpen className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                                     <span>Xem chi tiết &amp; Sửa</span>
                                   </button>
 
@@ -1333,15 +1333,15 @@ export const VocabDetailPage: React.FC = () => {
                                           : `Đã đổi "${card.word}" về ôn 1 chiều.`
                                       );
                                     }}
-                                    className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+                                    className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                                   >
-                                    <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                                    <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                                     <span>
                                       {isTwoWay ? 'Đổi về 1 chiều (A → B)' : 'Bật ôn 2 chiều (A ↔ B)'}
                                     </span>
                                   </button>
 
-                                  <div className="my-1 border-t border-slate-100" />
+                                  <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
 
                                   <button
                                     type="button"
@@ -1350,7 +1350,7 @@ export const VocabDetailPage: React.FC = () => {
                                       deleteCard(card.id);
                                       notify(`Đã xóa "${card.word}".`);
                                     }}
-                                    className="w-full px-3.5 py-2 text-left text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 cursor-pointer"
+                                    className="w-full px-3.5 py-2 text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center gap-2.5 cursor-pointer"
                                   >
                                     <Trash2 className="w-3.5 h-3.5 shrink-0" />
                                     <span>Xóa từ này</span>
@@ -1368,7 +1368,7 @@ export const VocabDetailPage: React.FC = () => {
             </div>
 
             {/* Mobile Card List */}
-            <div className="md:hidden divide-y divide-slate-100">
+            <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
               {filteredCards.map((card) => {
                 const isTwoWay = card.cardMode === 'both';
                 const isFwdDue = (card.srsState?.dueAt || 0) <= now;
@@ -1382,7 +1382,7 @@ export const VocabDetailPage: React.FC = () => {
                     key={card.id}
                     onClick={() => setActiveCardId(card.id)}
                     className={`p-4 space-y-2 cursor-pointer ${
-                      isChecked ? 'bg-teal-50/60' : 'hover:bg-slate-50/60'
+                      isChecked ? 'bg-teal-50/60 dark:bg-teal-950/60' : 'hover:bg-slate-50/60 dark:hover:bg-slate-800/70'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -1392,27 +1392,27 @@ export const VocabDetailPage: React.FC = () => {
                           checked={isChecked}
                           onChange={() => toggleSelect(card.id)}
                           onClick={(e) => e.stopPropagation()}
-                          className="mt-1.5 rounded border-slate-300 text-teal-700"
+                          className="mt-1.5 rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400"
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline gap-2 flex-wrap">
-                            <span className="font-kanji text-lg font-bold text-slate-900">
+                            <span className="font-kanji text-lg font-bold text-slate-900 dark:text-slate-100">
                               <InteractiveKanjiText
                                 text={card.word}
                                 stripCloze={false}
-                                kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 decoration-2 underline-offset-4"
+                                kanjiClassName="hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 decoration-2 underline-offset-4"
                               />
                             </span>
                             {card.reading && (
-                              <span className="text-xs text-slate-500">{card.reading}</span>
+                              <span className="text-xs text-slate-500 dark:text-slate-400">{card.reading}</span>
                             )}
                             {resolvedHanViet && (
-                              <span className="text-[11px] font-semibold text-slate-500 uppercase">
+                              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase">
                                 · {resolvedHanViet}
                               </span>
                             )}
                           </div>
-                          <div className="text-xs font-semibold text-teal-800 mt-0.5">
+                          <div className="text-xs font-semibold text-teal-800 dark:text-teal-300 mt-0.5">
                             {card.meaning}
                           </div>
                         </div>
@@ -1422,7 +1422,7 @@ export const VocabDetailPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => speakJapanese(card.word)}
-                          className="p-2 rounded-lg bg-slate-100 text-slate-600 cursor-pointer"
+                          className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
                           aria-label="Nghe phát âm"
                         >
                           <Volume2 className="w-4 h-4" />
@@ -1435,8 +1435,8 @@ export const VocabDetailPage: React.FC = () => {
                             }
                             className={`p-2 rounded-lg border transition-colors cursor-pointer ${
                               openRowMenuId === card.id
-                                ? 'bg-slate-100 border-slate-300 text-slate-900'
-                                : 'bg-white border-transparent hover:border-slate-200 hover:bg-slate-100 text-slate-500'
+                                ? 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100'
+                                : 'bg-white dark:bg-[#131c2e] border-transparent hover:border-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400'
                             }`}
                             aria-label="Thao tác từ vựng"
                           >
@@ -1445,16 +1445,16 @@ export const VocabDetailPage: React.FC = () => {
 
                           {openRowMenuId === card.id && (
                             <div className="absolute right-0 top-full pt-1 z-30">
-                              <div className="w-52 bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 text-xs">
+                              <div className="w-52 bg-white dark:bg-[#131c2e] rounded-xl border border-slate-200 dark:border-slate-700/80 shadow-xl py-1.5 text-xs">
                                 <button
                                   type="button"
                                   onClick={() => {
                                     setOpenRowMenuId(null);
                                     setActiveCardId(card.id);
                                   }}
-                                  className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer font-medium"
+                                  className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer font-medium"
                                 >
-                                  <BookOpen className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                                  <BookOpen className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                                   <span>Xem chi tiết &amp; Sửa</span>
                                 </button>
 
@@ -1470,15 +1470,15 @@ export const VocabDetailPage: React.FC = () => {
                                         : `Đã đổi "${card.word}" về ôn 1 chiều.`
                                     );
                                   }}
-                                  className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+                                  className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                                 >
-                                  <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                                  <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                                   <span>
                                     {isTwoWay ? 'Đổi về 1 chiều (A → B)' : 'Bật ôn 2 chiều (A ↔ B)'}
                                   </span>
                                 </button>
 
-                                <div className="my-1 border-t border-slate-100" />
+                                <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
 
                                 <button
                                   type="button"
@@ -1487,7 +1487,7 @@ export const VocabDetailPage: React.FC = () => {
                                     deleteCard(card.id);
                                     notify(`Đã xóa "${card.word}".`);
                                   }}
-                                  className="w-full px-3.5 py-2 text-left text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 cursor-pointer"
+                                  className="w-full px-3.5 py-2 text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center gap-2.5 cursor-pointer"
                                 >
                                   <Trash2 className="w-3.5 h-3.5 shrink-0" />
                                   <span>Xóa từ này</span>
@@ -1500,30 +1500,30 @@ export const VocabDetailPage: React.FC = () => {
                     </div>
 
                     {firstEx && (
-                      <div className="pl-6 text-xs text-slate-600 space-y-0.5">
+                      <div className="pl-6 text-xs text-slate-600 dark:text-slate-300 space-y-0.5">
                         <div className="line-clamp-2 leading-relaxed">
                           <InteractiveKanjiText
                             text={firstEx.jp}
                             highlightTargets={[card.word, card.reading || '']}
-                            kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/60 underline-offset-2"
+                            kanjiClassName="hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/60 underline-offset-2"
                           />
                         </div>
-                        <div className="text-[11px] text-slate-500 line-clamp-1">{firstEx.vi}</div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">{firstEx.vi}</div>
                       </div>
                     )}
 
-                    <div className="pl-6 flex items-center flex-wrap gap-2 text-[11px] text-slate-500 tabular-nums">
+                    <div className="pl-6 flex items-center flex-wrap gap-2 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                       <span>{card.examples.length} ví dụ</span>
                       <span>·</span>
                       {isTwoWay ? (
                         <>
-                          <span className="font-semibold text-teal-700">2 chiều</span>
+                          <span className="font-semibold text-teal-700 dark:text-teal-400">2 chiều</span>
                           <span>·</span>
-                          <span className={isFwdDue ? 'text-amber-700 font-semibold' : 'text-emerald-700'}>
+                          <span className={isFwdDue ? 'text-amber-700 font-semibold' : 'text-emerald-700 dark:text-emerald-400'}>
                             Thuận: {isFwdDue ? 'Đến hạn' : formatIntervalLabel(card.srsState.intervalMinutes)}
                           </span>
                           <span>·</span>
-                          <span className={isRevDue ? 'text-amber-700 font-semibold' : 'text-emerald-700'}>
+                          <span className={isRevDue ? 'text-amber-700 font-semibold' : 'text-emerald-700 dark:text-emerald-400'}>
                             Đảo:{' '}
                             {isRevDue
                               ? 'Đến hạn'
@@ -1531,7 +1531,7 @@ export const VocabDetailPage: React.FC = () => {
                           </span>
                         </>
                       ) : (
-                        <span className={isFwdDue ? 'text-amber-700 font-semibold' : 'text-emerald-700'}>
+                        <span className={isFwdDue ? 'text-amber-700 font-semibold' : 'text-emerald-700 dark:text-emerald-400'}>
                           {isFwdDue ? 'Đến hạn ôn' : `Ôn sau ${formatIntervalLabel(card.srsState.intervalMinutes)}`}
                         </span>
                       )}
@@ -1547,13 +1547,13 @@ export const VocabDetailPage: React.FC = () => {
       {/* Create Subfolder Modal */}
       {isCreateSubOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-sm p-5 space-y-4">
+          <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl w-full max-w-sm p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900">Thêm chủ đề con</h3>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Thêm chủ đề con</h3>
               <button
                 type="button"
                 onClick={() => setIsCreateSubOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+                className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1575,13 +1575,13 @@ export const VocabDetailPage: React.FC = () => {
                 value={subNameInput}
                 onChange={(e) => setSubNameInput(e.target.value)}
                 placeholder="Tên chủ đề con..."
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
+                className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:border-teal-600"
               />
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsCreateSubOpen(false)}
-                  className="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+                  className="px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer"
                 >
                   Hủy
                 </button>
@@ -1600,24 +1600,24 @@ export const VocabDetailPage: React.FC = () => {
       {/* Link Kanji Folder Modal */}
       {isLinkKanjiOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md p-5 space-y-4">
+          <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl w-full max-w-md p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900">Liên kết thư mục Kanji cùng chủ đề</h3>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Liên kết thư mục Kanji cùng chủ đề</h3>
               <button
                 type="button"
                 onClick={() => setIsLinkKanjiOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+                className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Gắn liên kết nhanh sang bài Kanji tương ứng để đối chiếu chữ Hán khi học chủ đề này mà vẫn giữ riêng lộ trình SRS.
             </p>
             <select
               value={linkKanjiChoice}
               onChange={(e) => setLinkKanjiChoice(e.target.value)}
-              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-teal-600"
+              className="w-full px-3 py-2 text-xs border border-slate-200 dark:border-slate-700/80 rounded-xl bg-white dark:bg-[#131c2e] focus:outline-none focus:border-teal-600"
             >
               <option value="">-- Không liên kết --</option>
               {kanjiFolderOptions.map((opt) => (
@@ -1630,7 +1630,7 @@ export const VocabDetailPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsLinkKanjiOpen(false)}
-                className="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+                className="px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer"
               >
                 Hủy
               </button>
@@ -1655,15 +1655,15 @@ export const VocabDetailPage: React.FC = () => {
       {/* Move Selected Cards Modal */}
       {isMoveCardsOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md p-5 space-y-4">
+          <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl w-full max-w-md p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 Chuyển {selectedIds.size} từ vựng sang thư mục khác
               </h3>
               <button
                 type="button"
                 onClick={() => setIsMoveCardsOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+                className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1671,7 +1671,7 @@ export const VocabDetailPage: React.FC = () => {
             <select
               value={moveTargetFolderId}
               onChange={(e) => setMoveTargetFolderId(e.target.value)}
-              className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-teal-600"
+              className="w-full px-3 py-2 text-xs border border-slate-200 dark:border-slate-700/80 rounded-xl bg-white dark:bg-[#131c2e] focus:outline-none focus:border-teal-600"
             >
               {folders
                 .filter((f) => f.id !== folder.id)
@@ -1687,7 +1687,7 @@ export const VocabDetailPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsMoveCardsOpen(false)}
-                className="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
+                className="px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer"
               >
                 Hủy
               </button>

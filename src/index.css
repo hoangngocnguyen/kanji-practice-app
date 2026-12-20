@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* 1. MẪU MẶC ĐỊNH & HỆ THỐNG BIẾN MÀU ĐA DẠNG (JAPANESE TRADITIONAL & MODERN PALETTE) */
 :root {
@@ -70,11 +71,59 @@
   --radius-badge-val: 0.5rem;    /* 8px: Badge âm đọc, JLPT, chip nhỏ */
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+.dark {
+  --background: #0b1120;
+  --foreground: #f1f5f9;
+
+  /* Primary Brand: Brighter Teal for strong dark-mode contrast */
+  --color-primary-val: #14b8a6;
+  --color-primary-hover-val: #0d9488;
+  --color-primary-light-val: #0f2e2e;
+  --color-primary-contrast-val: #042f2e;
+
+  /* Accent: Warm Amber adjusted for dark slate */
+  --color-accent-val: #f59e0b;
+  --color-accent-hover-val: #d97706;
+  --color-accent-light-val: #2f2412;
+
+  /* Extended Traditional Palette */
+  --color-vermilion-val: #f87171;
+  --color-vermilion-light-val: #33191b;
+  --color-purple-val: #818cf8;
+  --color-purple-light-val: #1e2240;
+  --color-emerald-val: #34d399;
+  --color-emerald-light-val: #0d2b24;
+  --color-sky-val: #38bdf8;
+  --color-sky-light-val: #0f273a;
+  --color-blue-val: #60a5fa;
+  --color-blue-light-val: #162642;
+
+  /* Surface & Border Tokens (Slate blue-black <= 12% delta) */
+  --color-surface-bg-val: #0b1120;
+  --color-surface-card-val: #131c2e;
+  --color-surface-border-val: #263349;
+  --color-surface-hover-val: #1e293b;
+  --color-surface-active-val: #263349;
+
+  /* Text Tokens */
+  --color-text-main-val: #f1f5f9;
+  --color-text-sub-val: #94a3b8;
+  --color-text-muted-val: #64748b;
+  --color-text-disabled-val: #475569;
+
+  /* Status Tokens */
+  --color-success-val: #34d399;
+  --color-success-bg-val: #0d2b24;
+  --color-warning-val: #fbbf24;
+  --color-warning-bg-val: #2f2412;
+  --color-error-val: #f87171;
+  --color-error-bg-val: #33191b;
+  --color-info-val: #38bdf8;
+  --color-info-bg-val: #0f273a;
+
+  /* Interactive Controls */
+  --color-ring-val: #14b8a6;
+  --shadow-color-val: rgba(2, 6, 23, 0.55);
 }
 
 /* 2. TAILWIND V4 THEME CONFIG */
@@ -184,6 +233,16 @@
   background: #94a3b8;
 }
 
+.dark ::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
 /* Touch & Mobile UX Optimizations */
 @media (max-width: 640px) {
   input, textarea, select {
@@ -207,6 +266,10 @@
   background-color: #e2e8f0;
 }
 
+.dark .lk-shimmer {
+  background-color: #1e293b;
+}
+
 .lk-shimmer::after {
   content: "";
   position: absolute;
@@ -219,6 +282,15 @@
   );
   transform: translateX(-100%);
   animation: lk-shimmer-slide 1.3s ease-in-out infinite;
+}
+
+.dark .lk-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(148, 163, 184, 0.16) 50%,
+    transparent 100%
+  );
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -445,6 +517,49 @@
   border-top: 1px solid #e2e8f0;
   margin-top: 1rem;
   margin-bottom: 1rem;
+}
+
+/* Dark mode Markdown typography */
+.dark .markdown-body h1,
+.dark .markdown-body h2,
+.dark .markdown-body h3,
+.dark .markdown-body h4,
+.dark .markdown-body strong {
+  color: #f1f5f9;
+}
+
+.dark .markdown-body p,
+.dark .markdown-body ul,
+.dark .markdown-body ol {
+  color: #cbd5e1;
+}
+
+.dark .markdown-body li::marker {
+  color: #2dd4bf;
+}
+
+.dark .markdown-body blockquote {
+  border-left-color: #14b8a6;
+  background-color: #0f2e2e;
+  color: #cbd5e1;
+}
+
+.dark .markdown-body code:not(pre code) {
+  background-color: #1e293b;
+  color: #5eead4;
+  border-color: #334155;
+}
+
+.dark .markdown-body a {
+  color: #2dd4bf;
+}
+
+.dark .markdown-body a:hover {
+  color: #5eead4;
+}
+
+.dark .markdown-body hr {
+  border-top-color: #263349;
 }
 
 

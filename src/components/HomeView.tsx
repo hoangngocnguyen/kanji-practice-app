@@ -226,7 +226,7 @@ export const HomeView: React.FC = () => {
       path: '/kanji',
       badge: 'Chấm điểm AI',
       color: 'from-teal-500 to-emerald-600',
-      bgLight: 'bg-teal-50 text-teal-800 border-teal-200',
+      bgLight: 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800/70',
     },
     {
       title: 'Thư mục & Flashcard SRS',
@@ -235,7 +235,7 @@ export const HomeView: React.FC = () => {
       path: '/decks',
       badge: 'SRS thông minh',
       color: 'from-emerald-500 to-teal-700',
-      bgLight: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+      bgLight: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70',
     },
     {
       title: 'Kho Từ vựng & Cloze Anki',
@@ -254,7 +254,7 @@ export const HomeView: React.FC = () => {
       path: '/arena',
       badge: 'Trực tuyến',
       color: 'from-amber-500 to-orange-600',
-      bgLight: 'bg-amber-50 text-amber-800 border-amber-200',
+      bgLight: 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/70',
     },
     */
     {
@@ -264,7 +264,7 @@ export const HomeView: React.FC = () => {
       path: '/leaderboard',
       badge: 'Cộng đồng',
       color: 'from-rose-500 to-red-600',
-      bgLight: 'bg-rose-50 text-rose-800 border-rose-200',
+      bgLight: 'bg-rose-50 dark:bg-rose-950/45 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800/70',
     },
     {
       title: 'Kho Kanji N5 - N1 & Jōyō',
@@ -273,7 +273,7 @@ export const HomeView: React.FC = () => {
       path: '/levels',
       badge: 'JLPT Chuẩn',
       color: 'from-blue-500 to-indigo-600',
-      bgLight: 'bg-blue-50 text-blue-800 border-blue-200',
+      bgLight: 'bg-blue-50 dark:bg-blue-950/45 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-800/70',
     },
     {
       title: 'Luyện thi thử JLPT N5–N1',
@@ -282,7 +282,7 @@ export const HomeView: React.FC = () => {
       path: '/luyen-thi',
       badge: 'Thi thử Offline',
       color: 'from-teal-600 to-cyan-700',
-      bgLight: 'bg-teal-50 text-teal-800 border-teal-200',
+      bgLight: 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800/70',
     },
     {
       title: 'Tra cứu, Vẽ tay & OCR',
@@ -300,20 +300,20 @@ export const HomeView: React.FC = () => {
       path: '/extension',
       badge: 'v3.1.0',
       color: 'from-slate-700 to-slate-900',
-      bgLight: 'bg-slate-100 text-slate-800 border-slate-300',
+      bgLight: 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-300 dark:border-slate-600',
     },
   ];
 
   return (
     <div className="w-full space-y-5 sm:space-y-8 pb-8 sm:pb-12">
       {/* Today Command Strip */}
-      <section className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-3 sm:space-y-4">
+      <section className="bg-white dark:bg-[#131c2e] rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-700/80 p-4 sm:p-6 shadow-xs space-y-3 sm:space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
           <div className="space-y-0.5">
-            <div className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-teal-700">
+            <div className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
               Hôm nay
             </div>
-            <h2 className="text-base sm:text-xl font-bold text-slate-900 leading-snug">
+            <h2 className="text-base sm:text-xl font-bold text-slate-900 dark:text-slate-100 leading-snug">
               {profile?.displayName
                 ? `Chào ${profile.displayName}, sẵn sàng ôn nhé!`
                 : 'Nhịp học & thẻ cần ôn'}
@@ -335,21 +335,21 @@ export const HomeView: React.FC = () => {
             </Link>
             <Link
               to="/vocab"
-              className="min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-700 hover:text-teal-800 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+              className="min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
-              <BookMarked className="w-4 h-4 text-teal-700 shrink-0" />
+              <BookMarked className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
               <span>Từ vựng</span>
             </Link>
             <Link
               to="/luyen-thi"
-              className="min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-700 hover:text-teal-800 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+              className="min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
-              <ClipboardCheck className="w-4 h-4 text-teal-700 shrink-0" />
+              <ClipboardCheck className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
               <span>Thi JLPT</span>
             </Link>
             <Link
               to="/leaderboard"
-              className="min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 text-slate-700 hover:text-amber-900 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+              className="min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-amber-50 dark:hover:bg-amber-950/50 border border-slate-200 dark:border-slate-700/80 hover:border-amber-300 text-slate-700 dark:text-slate-200 hover:text-amber-900 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
               <Flame className="w-4 h-4 text-amber-600 shrink-0" />
               <span>Streak</span>
@@ -361,9 +361,9 @@ export const HomeView: React.FC = () => {
           {/* 1. Streak & Freeze */}
           <Link
             to="/leaderboard"
-            className="rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-amber-300 p-3 sm:p-4 transition-colors space-y-1.5 sm:space-y-2 min-w-0"
+            className="rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 hover:bg-white dark:hover:bg-[#131c2e] hover:border-amber-300 p-3 sm:p-4 transition-colors space-y-1.5 sm:space-y-2 min-w-0"
           >
-            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-slate-500">
+            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">
               <span className="truncate">
                 <span className="sm:hidden">Streak</span>
                 <span className="hidden sm:inline">Chuỗi lửa Streak</span>
@@ -375,16 +375,16 @@ export const HomeView: React.FC = () => {
               />
             </div>
             <div className="flex items-baseline justify-between gap-1 flex-wrap">
-              <span className="text-lg sm:text-2xl font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
+              <span className="text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums whitespace-nowrap">
                 {streakMetrics.currentStreak} ngày
               </span>
-              <span className="inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-semibold text-sky-700 bg-sky-50 border border-sky-200 px-1.5 sm:px-2 py-0.5 rounded-lg tabular-nums whitespace-nowrap">
+              <span className="inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-semibold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/45 border border-sky-200 dark:border-sky-800/70 px-1.5 sm:px-2 py-0.5 rounded-lg tabular-nums whitespace-nowrap">
                 <Snowflake className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
                 {streakMetrics.streakFreezes}
                 <span className="hidden sm:inline"> băng</span>
               </span>
             </div>
-            <div className="text-[10px] sm:text-[11px] text-slate-500 truncate">
+            <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">
               {streakMetrics.isStreakActiveToday
                 ? 'Đã giữ lửa hôm nay'
                 : streakMetrics.currentStreak > 0
@@ -396,24 +396,24 @@ export const HomeView: React.FC = () => {
           {/* 2. Daily Goal */}
           <Link
             to="/profile"
-            className="rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-teal-300 p-3 sm:p-4 transition-colors space-y-1.5 sm:space-y-2 min-w-0"
+            className="rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 hover:bg-white dark:hover:bg-[#131c2e] hover:border-teal-300 dark:hover:border-teal-700 p-3 sm:p-4 transition-colors space-y-1.5 sm:space-y-2 min-w-0"
           >
-            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-slate-500">
+            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">
               <span className="truncate">
                 <span className="sm:hidden">Mục tiêu</span>
                 <span className="hidden sm:inline">Mục tiêu hôm nay</span>
               </span>
-              <Target className="w-4 h-4 text-teal-700 shrink-0" />
+              <Target className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
             </div>
             <div className="flex items-baseline justify-between gap-1">
-              <span className="text-lg sm:text-2xl font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
+              <span className="text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums whitespace-nowrap">
                 {streakMetrics.todayReviewed}/{streakMetrics.dailyGoal}
               </span>
-              <span className="text-[11px] sm:text-xs font-bold text-teal-700 tabular-nums shrink-0">
+              <span className="text-[11px] sm:text-xs font-bold text-teal-700 dark:text-teal-400 tabular-nums shrink-0">
                 {streakMetrics.goalProgressPercent}%
               </span>
             </div>
-            <div className="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
+            <div className="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
               <div
                 className="h-full bg-teal-600 rounded-full transition-all duration-300"
                 style={{ width: `${streakMetrics.goalProgressPercent}%` }}
@@ -424,25 +424,25 @@ export const HomeView: React.FC = () => {
           {/* 3. Due Cards Combined */}
           <Link
             to={primaryReviewPath}
-            className="rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-teal-300 p-3 sm:p-4 transition-colors space-y-1.5 sm:space-y-2 min-w-0"
+            className="rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 hover:bg-white dark:hover:bg-[#131c2e] hover:border-teal-300 dark:hover:border-teal-700 p-3 sm:p-4 transition-colors space-y-1.5 sm:space-y-2 min-w-0"
           >
-            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-slate-500">
+            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">
               <span className="truncate">
                 <span className="sm:hidden">Đến hạn</span>
                 <span className="hidden sm:inline">Thẻ đến hạn hôm nay</span>
               </span>
-              <Layers className="w-4 h-4 text-teal-700 shrink-0" />
+              <Layers className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
             </div>
             <div className="flex items-baseline justify-between gap-1">
-              <span className="text-lg sm:text-2xl font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
+              <span className="text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums whitespace-nowrap">
                 {totalDueCount}
-                <span className="text-xs sm:text-base font-bold text-slate-600 ml-1">thẻ</span>
+                <span className="text-xs sm:text-base font-bold text-slate-600 dark:text-slate-300 ml-1">thẻ</span>
               </span>
-              <span className="hidden sm:inline text-[11px] font-semibold text-teal-700 whitespace-nowrap">
+              <span className="hidden sm:inline text-[11px] font-semibold text-teal-700 dark:text-teal-400 whitespace-nowrap">
                 {totalDueCount > 0 ? 'Sẵn sàng ôn' : 'Đã xong'}
               </span>
             </div>
-            <div className="text-[10px] sm:text-[11px] text-slate-500 tabular-nums truncate">
+            <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 tabular-nums truncate">
               {kanjiDueCount} Kanji · {vocabDueCount} Từ vựng
             </div>
           </Link>
@@ -452,11 +452,11 @@ export const HomeView: React.FC = () => {
             to={kanjiMistakeCount >= vocabMistakeCount ? '/decks' : '/vocab?mistakes=1'}
             className={`rounded-2xl border p-3 sm:p-4 transition-colors space-y-1.5 sm:space-y-2 min-w-0 ${
               totalMistakeCount > 0
-                ? 'border-amber-200 bg-amber-50/60 hover:bg-amber-50 hover:border-amber-300'
-                : 'border-slate-200 bg-slate-50/70 hover:bg-white hover:border-teal-300'
+                ? 'border-amber-200 dark:border-amber-800/70 bg-amber-50/60 dark:bg-amber-950/40 hover:bg-amber-50 dark:hover:bg-amber-950/50 hover:border-amber-300'
+                : 'border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 hover:bg-white dark:hover:bg-[#131c2e] hover:border-teal-300 dark:hover:border-teal-700'
             }`}
           >
-            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-slate-600">
+            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300">
               <span className="truncate">
                 <span className="sm:hidden">Hay sai</span>
                 <span className="hidden sm:inline">Kho hay sai cần củng cố</span>
@@ -468,15 +468,15 @@ export const HomeView: React.FC = () => {
               />
             </div>
             <div className="flex items-baseline justify-between gap-1">
-              <span className="text-lg sm:text-2xl font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
+              <span className="text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums whitespace-nowrap">
                 {totalMistakeCount}
-                <span className="text-xs sm:text-base font-bold text-slate-600 ml-1">mục</span>
+                <span className="text-xs sm:text-base font-bold text-slate-600 dark:text-slate-300 ml-1">mục</span>
               </span>
-              <span className="hidden sm:inline text-[11px] font-semibold text-amber-800 whitespace-nowrap">
+              <span className="hidden sm:inline text-[11px] font-semibold text-amber-800 dark:text-amber-300 whitespace-nowrap">
                 {totalMistakeCount > 0 ? 'Ôn lại ngay' : 'Ổn định'}
               </span>
             </div>
-            <div className="text-[10px] sm:text-[11px] text-slate-600 tabular-nums truncate">
+            <div className="text-[10px] sm:text-[11px] text-slate-600 dark:text-slate-300 tabular-nums truncate">
               {kanjiMistakeCount} Kanji · {vocabMistakeCount} Từ vựng
             </div>
           </Link>
@@ -484,20 +484,20 @@ export const HomeView: React.FC = () => {
       </section>
 
       {/* Hero Section */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-teal-50/90 via-emerald-50/40 to-white rounded-2xl sm:rounded-3xl border border-teal-200/80 p-4 sm:p-10 lg:p-12 text-slate-900 shadow-sm">
+      <div className="relative overflow-hidden bg-gradient-to-br from-teal-50/90 via-emerald-50/40 to-white rounded-2xl sm:rounded-3xl border border-teal-200/80 dark:border-teal-800/70 p-4 sm:p-10 lg:p-12 text-slate-900 dark:text-slate-100 shadow-sm">
         <div className="absolute -right-20 -bottom-20 w-96 h-96 bg-teal-200/30 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute right-1/3 top-0 w-64 h-64 bg-emerald-200/20 rounded-full blur-2xl pointer-events-none" />
 
         <div className="relative z-10 max-w-3xl space-y-3 sm:space-y-5">
-          <div className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-100 border border-teal-300 text-teal-800 text-xs font-bold">
+          <div className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-100 dark:bg-teal-900/50 border border-teal-300 dark:border-teal-700/80 text-teal-800 dark:text-teal-300 text-xs font-bold">
             <span>Nền tảng học tiếng Nhật &amp; Luyện viết Kanji toàn diện</span>
           </div>
 
-          <h1 className="text-xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 leading-tight">
+          <h1 className="text-xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100 leading-tight">
             Chinh phục Chữ Hán &amp; Từ vựng tiếng Nhật thông minh
           </h1>
 
-          <p className="text-slate-600 text-xs sm:text-base leading-relaxed">
+          <p className="text-slate-600 dark:text-slate-300 text-xs sm:text-base leading-relaxed">
             Luyện viết chuẩn thứ tự nét có chấm điểm AI, ghi nhớ vĩnh viễn với Flashcard SRS và duy trì chuỗi lửa học tập cùng bạn bè.
           </p>
 
@@ -512,24 +512,24 @@ export const HomeView: React.FC = () => {
 
             <Link
               to="/decks"
-              className="flex-1 sm:flex-none justify-center min-h-[40px] px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-800 text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs whitespace-nowrap"
+              className="flex-1 sm:flex-none justify-center min-h-[40px] px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 text-slate-800 dark:text-slate-100 text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs whitespace-nowrap"
             >
-              <BookOpen className="w-4 h-4 text-teal-700 shrink-0" />
+              <BookOpen className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
               <span>Thư mục SRS</span>
             </Link>
 
             <Link
               to="/vocab"
-              className="hidden sm:flex justify-center px-5 py-3 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-800 text-sm font-semibold transition-all items-center gap-2 cursor-pointer shadow-2xs whitespace-nowrap"
+              className="hidden sm:flex justify-center px-5 py-3 rounded-xl bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 text-slate-800 dark:text-slate-100 text-sm font-semibold transition-all items-center gap-2 cursor-pointer shadow-2xs whitespace-nowrap"
             >
-              <BookMarked className="w-4 h-4 text-teal-700 shrink-0" />
+              <BookMarked className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
               <span>Kho từ vựng &amp; Cloze</span>
             </Link>
 
             {/* [DISABLED]
             <Link
               to="/arena"
-              className="w-full sm:w-auto justify-center px-5 py-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer"
+              className="w-full sm:w-auto justify-center px-5 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer"
             >
               <Swords className="w-4 h-4 text-amber-700" />
               <span>Đấu trường Kanji</span>
@@ -541,7 +541,7 @@ export const HomeView: React.FC = () => {
 
       {/* Success Toast Notification */}
       {successMsg && (
-        <div className="px-4 py-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
+        <div className="px-4 py-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>{successMsg}</span>
         </div>
@@ -551,10 +551,10 @@ export const HomeView: React.FC = () => {
       <div className="space-y-3 sm:space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-base sm:text-xl font-bold text-slate-900 tracking-tight">
+            <h2 className="text-base sm:text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
               Khám phá chức năng chính
             </h2>
-            <p className="hidden sm:block text-sm text-slate-500">
+            <p className="hidden sm:block text-sm text-slate-500 dark:text-slate-400">
               Điều hướng nhanh đến các công cụ học tập chuyên sâu
             </p>
           </div>
@@ -567,7 +567,7 @@ export const HomeView: React.FC = () => {
               <Link
                 key={idx}
                 to={card.path}
-                className="group bg-white rounded-2xl border border-slate-200/90 hover:border-teal-300 p-3 sm:p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between cursor-pointer space-y-2.5 sm:space-y-4 min-w-0"
+                className="group bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 p-3 sm:p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between cursor-pointer space-y-2.5 sm:space-y-4 min-w-0"
               >
                 <div className="space-y-2 sm:space-y-3">
                   <div className="flex items-center justify-between gap-1.5">
@@ -580,16 +580,16 @@ export const HomeView: React.FC = () => {
                   </div>
 
                   <div className="space-y-1">
-                    <h3 className="text-xs sm:text-base font-bold text-slate-900 group-hover:text-teal-700 transition-colors leading-snug line-clamp-2 sm:line-clamp-none">
+                    <h3 className="text-xs sm:text-base font-bold text-slate-900 dark:text-slate-100 group-hover:text-teal-700 transition-colors leading-snug line-clamp-2 sm:line-clamp-none">
                       {card.title}
                     </h3>
-                    <p className="text-[11px] sm:text-xs text-slate-500 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
+                    <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
                       {card.desc}
                     </p>
                   </div>
                 </div>
 
-                <div className="hidden sm:flex pt-3 border-t border-slate-100 items-center justify-between text-xs font-semibold text-teal-700 group-hover:translate-x-1 transition-transform">
+                <div className="hidden sm:flex pt-3 border-t border-slate-100 dark:border-slate-800 items-center justify-between text-xs font-semibold text-teal-700 dark:text-teal-400 group-hover:translate-x-1 transition-transform">
                   <span>Trải nghiệm ngay</span>
                   <ArrowRight className="w-4 h-4" />
                 </div>
@@ -600,13 +600,13 @@ export const HomeView: React.FC = () => {
       </div>
 
       {/* Announcements & Feature Updates Section */}
-      <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 space-y-6 shadow-xs">
+      <div className="bg-white dark:bg-[#131c2e] rounded-3xl border border-slate-200/90 dark:border-slate-700/80 p-6 sm:p-8 space-y-6 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center text-xs font-bold text-teal-700 uppercase tracking-wider mb-1">
+            <div className="inline-flex items-center text-xs font-bold text-teal-700 dark:text-teal-400 uppercase tracking-wider mb-1">
               <span>Bảng tin &amp; Thông báo</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
               Tin tức & Cập nhật tính năng mới
             </h2>
           </div>
@@ -624,7 +624,7 @@ export const HomeView: React.FC = () => {
         </div>
 
         {postsNotice && isAdmin && (
-          <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
+          <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
             <div className="flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
               <span>{postsNotice}</span>
@@ -635,18 +635,18 @@ export const HomeView: React.FC = () => {
         {loadingPosts ? (
           <div className="py-12 text-center text-xs text-slate-400">Đang tải bảng tin...</div>
         ) : posts.length === 0 ? (
-          <div className="py-12 text-center text-xs text-slate-500">Chưa có thông báo nào.</div>
+          <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">Chưa có thông báo nào.</div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {posts.map((post) => (
               <div
                 key={post.id}
                 onClick={() => setActivePost(post)}
-                className="group bg-slate-50/70 hover:bg-white rounded-2xl border border-slate-200/80 hover:border-teal-300 p-5 sm:p-6 transition-all cursor-pointer flex flex-col justify-between space-y-4 shadow-2xs hover:shadow-md"
+                className="group bg-slate-50/70 dark:bg-slate-900 hover:bg-white dark:hover:bg-[#131c2e] rounded-2xl border border-slate-200/80 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 p-5 sm:p-6 transition-all cursor-pointer flex flex-col justify-between space-y-4 shadow-2xs hover:shadow-md"
               >
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span className="font-semibold text-teal-800 px-2.5 py-1 bg-teal-50 rounded-lg border border-teal-200">
+                  <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                    <span className="font-semibold text-teal-800 dark:text-teal-300 px-2.5 py-1 bg-teal-50 dark:bg-teal-950/60 rounded-lg border border-teal-200 dark:border-teal-800/70">
                       {post.category}
                     </span>
                     <div className="flex items-center gap-2">
@@ -660,7 +660,7 @@ export const HomeView: React.FC = () => {
                             type="button"
                             onClick={(e) => handleStartEdit(post, e)}
                             title="Chỉnh sửa bài viết"
-                            className="p-1 rounded-lg bg-white border border-slate-200 hover:border-teal-400 hover:text-teal-700 text-slate-500 transition-colors cursor-pointer shadow-2xs"
+                            className="p-1 rounded-lg bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 hover:border-teal-400 hover:text-teal-700 dark:hover:text-teal-300 text-slate-500 dark:text-slate-400 transition-colors cursor-pointer shadow-2xs"
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
@@ -668,7 +668,7 @@ export const HomeView: React.FC = () => {
                             type="button"
                             onClick={(e) => handleDeletePost(post.id, e)}
                             title="Xóa bài viết"
-                            className="p-1 rounded-lg bg-white border border-slate-200 hover:border-rose-400 hover:text-rose-600 text-slate-500 transition-colors cursor-pointer shadow-2xs"
+                            className="p-1 rounded-lg bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 hover:border-rose-400 hover:text-rose-600 text-slate-500 dark:text-slate-400 transition-colors cursor-pointer shadow-2xs"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -677,22 +677,22 @@ export const HomeView: React.FC = () => {
                     </div>
                   </div>
 
-                  <h3 className="text-base sm:text-lg font-bold text-slate-900 group-hover:text-teal-800 transition-colors">
+                  <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 group-hover:text-teal-800 transition-colors">
                     {post.title}
                   </h3>
 
-                  <p className="text-xs sm:text-sm text-slate-600 line-clamp-2 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
                     {stripMarkdown(post.summary || post.content)}
                   </p>
                 </div>
 
-                <div className="pt-4 border-t border-slate-200/60 flex items-center justify-between text-xs font-semibold">
-                  <span className="text-slate-500 flex items-center gap-1">
+                <div className="pt-4 border-t border-slate-200/60 dark:border-slate-700/80 flex items-center justify-between text-xs font-semibold">
+                  <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1">
                     <User className="w-3.5 h-3.5 text-slate-400" />
                     {post.author_name || 'Ban Quản Trị'}
                   </span>
 
-                  <span className="text-teal-700 group-hover:translate-x-1 transition-transform flex items-center gap-1">
+                  <span className="text-teal-700 dark:text-teal-400 group-hover:translate-x-1 transition-transform flex items-center gap-1">
                     <span>Đọc tiếp</span>
                     <ChevronRight className="w-4 h-4" />
                   </span>
@@ -706,18 +706,18 @@ export const HomeView: React.FC = () => {
       {/* Full Post Reader Modal */}
       {activePost && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 sm:p-8 space-y-6 relative animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-white dark:bg-[#131c2e] rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 sm:p-8 space-y-6 relative animate-in fade-in zoom-in-95 duration-200">
             <button
               type="button"
               onClick={() => setActivePost(null)}
-              className="absolute right-4 top-4 w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors cursor-pointer"
+              className="absolute right-4 top-4 w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
 
             <div className="space-y-3 pr-8">
-              <div className="flex items-center gap-2 text-xs text-slate-500">
-                <span className="font-semibold text-teal-800 px-2.5 py-1 bg-teal-50 rounded-lg border border-teal-200">
+              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <span className="font-semibold text-teal-800 dark:text-teal-300 px-2.5 py-1 bg-teal-50 dark:bg-teal-950/60 rounded-lg border border-teal-200 dark:border-teal-800/70">
                   {activePost.category}
                 </span>
                 <span>·</span>
@@ -728,30 +728,30 @@ export const HomeView: React.FC = () => {
                 <span>Tác giả: {activePost.author_name || 'Ban Quản Trị'}</span>
               </div>
 
-              <h2 className="text-xl sm:text-2xl font-bold text-slate-900 leading-snug">
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 leading-snug">
                 {activePost.title}
               </h2>
             </div>
 
-            <div className="pt-3 border-t border-slate-100">
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
               <MarkdownRenderer content={activePost.content} />
             </div>
 
-            <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+            <div className="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-800">
               {isAdmin ? (
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => handleStartEdit(activePost)}
-                    className="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
+                    className="px-3.5 py-2 rounded-xl bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-teal-800 dark:text-teal-300 text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Pencil className="w-4 h-4 text-teal-700" />
+                    <Pencil className="w-4 h-4 text-teal-700 dark:text-teal-400" />
                     <span>Sửa bài viết</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDeletePost(activePost.id)}
-                    className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
+                    className="px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/45 hover:bg-rose-100 text-rose-700 dark:text-rose-400 text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                     <span>Xóa bài viết</span>
@@ -774,9 +774,9 @@ export const HomeView: React.FC = () => {
       {/* Admin Post Modal (Tạo mới & Chỉnh sửa) */}
       {isPostModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-xl w-full shadow-2xl p-6 sm:p-8 space-y-6 relative animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-white dark:bg-[#131c2e] rounded-3xl max-w-xl w-full shadow-2xl p-6 sm:p-8 space-y-6 relative animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-slate-900">
+              <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
                 {editingPost ? 'Chỉnh sửa bài viết' : 'Đăng bài viết & Thông báo mới'}
               </h3>
               <button
@@ -785,14 +785,14 @@ export const HomeView: React.FC = () => {
                   setIsPostModalOpen(false);
                   setEditingPost(null);
                 }}
-                className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {errorMsg && (
-              <div className="px-3 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
+              <div className="px-3 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-xs text-rose-700 dark:text-rose-400 flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{errorMsg}</span>
               </div>
@@ -800,24 +800,24 @@ export const HomeView: React.FC = () => {
 
             <form onSubmit={handleSavePost} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700">Tiêu đề bài viết</label>
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-200">Tiêu đề bài viết</label>
                 <input
                   type="text"
                   value={postTitle}
                   onChange={(e) => setPostTitle(e.target.value)}
                   placeholder="Nhập tiêu đề thông báo / tính năng..."
-                  className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
+                  className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
                   required
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700">Danh mục</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200">Danh mục</label>
                   <select
                     value={postCategory}
                     onChange={(e) => setPostCategory(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20"
                   >
                     <option value="Tính năng mới">Tính năng mới</option>
                     <option value="Thông báo">Thông báo</option>
@@ -827,28 +827,28 @@ export const HomeView: React.FC = () => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700">Tóm tắt ngắn</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200">Tóm tắt ngắn</label>
                   <input
                     type="text"
                     value={postSummary}
                     onChange={(e) => setPostSummary(e.target.value)}
                     placeholder="Mô tả ngắn gọn..."
-                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-700">Nội dung chi tiết (Markdown)</label>
-                  <div className="inline-flex p-0.5 bg-slate-100 rounded-lg border border-slate-200 text-xs">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200">Nội dung chi tiết (Markdown)</label>
+                  <div className="inline-flex p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700/80 text-xs">
                     <button
                       type="button"
                       onClick={() => setContentTab('edit')}
                       className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer flex items-center gap-1 ${
                         contentTab === 'edit'
-                          ? 'bg-white text-slate-900 shadow-2xs font-bold'
-                          : 'text-slate-600 hover:text-slate-900'
+                          ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100 shadow-2xs font-bold'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
                       <Edit3 className="w-3 h-3" />
@@ -859,11 +859,11 @@ export const HomeView: React.FC = () => {
                       onClick={() => setContentTab('preview')}
                       className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer flex items-center gap-1 ${
                         contentTab === 'preview'
-                          ? 'bg-white text-slate-900 shadow-2xs font-bold'
-                          : 'text-slate-600 hover:text-slate-900'
+                          ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100 shadow-2xs font-bold'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
-                      <Eye className="w-3 h-3 text-teal-700" />
+                      <Eye className="w-3 h-3 text-teal-700 dark:text-teal-400" />
                       <span>Xem trước</span>
                     </button>
                   </div>
@@ -875,11 +875,11 @@ export const HomeView: React.FC = () => {
                     onChange={(e) => setPostContent(e.target.value)}
                     rows={7}
                     placeholder="Nhập nội dung bài viết theo định dạng Markdown (# Tiêu đề, **in đậm**, - danh sách, v.v.)..."
-                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 font-sans"
+                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 font-sans"
                     required
                   />
                 ) : (
-                  <div className="min-h-[168px] max-h-[260px] overflow-y-auto p-4 bg-slate-50 border border-slate-200 rounded-xl">
+                  <div className="min-h-[168px] max-h-[260px] overflow-y-auto p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl">
                     {postContent.trim() ? (
                       <MarkdownRenderer content={postContent} />
                     ) : (
@@ -896,7 +896,7 @@ export const HomeView: React.FC = () => {
                     setIsPostModalOpen(false);
                     setEditingPost(null);
                   }}
-                  className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer"
                 >
                   Hủy
                 </button>

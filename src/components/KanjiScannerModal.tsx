@@ -280,21 +280,21 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white w-full max-w-2xl rounded-xl sm:rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="bg-white dark:bg-[#131c2e] w-full max-w-2xl rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="px-5 sm:px-6 py-4 border-b border-slate-100 bg-slate-50/70 space-y-3">
+        <div className="px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <div className="p-2 bg-teal-600 text-white rounded-xl shadow-xs">
                 <Camera className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base sm:text-lg font-bold text-slate-800">
+                <h3 className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100">
                   Quét ảnh trích xuất Kanji (OCR)
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Tải ảnh lên hoặc bấm{' '}
-                  <kbd className="px-1.5 py-0.5 bg-slate-200 text-slate-700 rounded text-[10px] font-mono">
+                  <kbd className="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded text-[10px] font-mono">
                     Ctrl+V
                   </kbd>{' '}
                   để dán ảnh chụp màn hình
@@ -304,7 +304,7 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
 
             <button
               onClick={onClose}
-              className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+              className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
               title="Đóng cửa sổ"
             >
               <X className="w-5 h-5" />
@@ -312,14 +312,14 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
           </div>
 
           {/* [DISABLED] Chuyển chế độ AI Quét trang sách
-          <div className="grid grid-cols-2 p-1 bg-slate-200/70 rounded-xl gap-1">
+          <div className="grid grid-cols-2 p-1 bg-slate-200/70 dark:bg-slate-700 rounded-xl gap-1">
             <button
               type="button"
               onClick={() => setScannerMode('kanji-ocr')}
               className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
                 scannerMode === 'kanji-ocr'
-                  ? 'bg-white text-teal-800 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Camera className="w-3.5 h-3.5 shrink-0" />
@@ -330,8 +330,8 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
               onClick={() => setScannerMode('textbook-vocab')}
               className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
                 scannerMode === 'textbook-vocab'
-                  ? 'bg-white text-indigo-800 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-[#131c2e] text-indigo-800 dark:text-indigo-300 shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <ScanText className="w-3.5 h-3.5 shrink-0" />
@@ -352,8 +352,8 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
             onClick={() => fileInputRef.current?.click()}
             className={`relative border-2 border-dashed rounded-2xl p-5 sm:p-6 text-center cursor-pointer transition-all ${
               imageSrc
-                ? 'border-teal-400 bg-teal-50/30 hover:bg-teal-50/50'
-                : 'border-slate-300 hover:border-teal-500 hover:bg-slate-50'
+                ? 'border-teal-400 bg-teal-50/30 dark:bg-teal-950/60 hover:bg-teal-50/50 dark:hover:bg-teal-950/60'
+                : 'border-slate-300 dark:border-slate-600 hover:border-teal-500 hover:bg-slate-50 dark:hover:bg-slate-800/70'
             }`}
           >
             <input
@@ -366,22 +366,22 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
 
             {imageSrc ? (
               <div className="flex flex-col items-center gap-3">
-                <div className="relative max-h-48 max-w-full rounded-xl overflow-hidden border border-slate-200 shadow-xs bg-white">
+                <div className="relative max-h-48 max-w-full rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700/80 shadow-xs bg-white dark:bg-[#131c2e]">
                   <img src={imageSrc} alt="Ảnh đã tải lên" className="max-h-48 object-contain" />
                 </div>
-                <div className="flex items-center gap-2 text-xs text-teal-700 font-semibold">
+                <div className="flex items-center gap-2 text-xs text-teal-700 dark:text-teal-400 font-semibold">
                   <Upload className="w-3.5 h-3.5" />
                   <span>Bấm để thay đổi ảnh khác (hoặc dán Ctrl+V)</span>
                 </div>
               </div>
             ) : (
               <div className="space-y-2.5 py-2">
-                <div className="w-12 h-12 mx-auto rounded-2xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center">
+                <div className="w-12 h-12 mx-auto rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 text-teal-700 dark:text-teal-400 flex items-center justify-center">
                   <Upload className="w-6 h-6" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-slate-800">
-                    Kéo & thả ảnh vào đây, hoặc <span className="text-teal-700 underline">chọn tệp từ máy</span>
+                  <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                    Kéo & thả ảnh vào đây, hoặc <span className="text-teal-700 dark:text-teal-400 underline">chọn tệp từ máy</span>
                   </p>
                   <p className="text-xs text-slate-400 mt-0.5">
                     Hỗ trợ JPG, PNG, WEBP • Bạn có thể chụp màn hình và nhấn <strong>Ctrl+V</strong> bất cứ lúc nào
@@ -395,12 +395,12 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
 
           {/* Progress / Status Bar */}
           {isScanning && (
-            <div className="bg-teal-50 border border-teal-200 rounded-2xl p-4 space-y-2 text-center animate-pulse">
-              <div className="flex items-center justify-center gap-2 text-xs font-bold text-teal-800">
+            <div className="bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 rounded-2xl p-4 space-y-2 text-center animate-pulse">
+              <div className="flex items-center justify-center gap-2 text-xs font-bold text-teal-800 dark:text-teal-300">
                 <RefreshCw className="w-4 h-4 animate-spin text-teal-600" />
                 <span>{statusMessage}</span>
               </div>
-              <div className="w-full bg-teal-100 rounded-full h-2 overflow-hidden">
+              <div className="w-full bg-teal-100 dark:bg-teal-900/50 rounded-full h-2 overflow-hidden">
                 <div
                   className="bg-teal-600 h-full rounded-full transition-all duration-300"
                   style={{ width: `${scanProgress}%` }}
@@ -411,7 +411,7 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
 
           {/* Error Message */}
           {errorMessage && (
-            <div className="bg-amber-50 border border-amber-200 text-amber-800 text-xs p-3.5 rounded-2xl flex items-start gap-2">
+            <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-800 dark:text-amber-300 text-xs p-3.5 rounded-2xl flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
               <div className="flex-1">{errorMessage}</div>
             </div>
@@ -419,11 +419,11 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
 
           {/* Extracted Results */}
           {detectedKanjiList.length > 0 && (
-            <div className="space-y-3.5 bg-slate-50/80 rounded-2xl p-4 border border-slate-200">
+            <div className="space-y-3.5 bg-slate-50/80 dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-700/80">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
                   <Check className="w-4 h-4 text-emerald-600" />
-                  Tìm thấy <strong className="text-teal-700">{detectedKanjiList.length}</strong> chữ Kanji:
+                  Tìm thấy <strong className="text-teal-700 dark:text-teal-400">{detectedKanjiList.length}</strong> chữ Kanji:
                 </span>
                 <span className="text-[11px] text-slate-400">Click từng chữ để xem nét</span>
               </div>
@@ -440,13 +440,13 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
                         onClose();
                       }
                     }}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-400 rounded-xl transition-all cursor-pointer shadow-2xs group"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-400 rounded-xl transition-all cursor-pointer shadow-2xs group"
                     title={`Click để mở hoạt ảnh chữ ${item.char} (${item.hanViet})`}
                   >
-                    <span className="font-kanji font-bold text-base text-slate-900 group-hover:text-teal-700">
+                    <span className="font-kanji font-bold text-base text-slate-900 dark:text-slate-100 group-hover:text-teal-700">
                       {item.char}
                     </span>
-                    <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 group-hover:bg-teal-100 group-hover:text-teal-800 px-1.5 py-0.5 rounded">
+                    <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 group-hover:bg-teal-100 group-hover:text-teal-800 px-1.5 py-0.5 rounded">
                       {item.hanViet}
                     </span>
                   </button>
@@ -454,7 +454,7 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
               </div>
 
               {/* Action Buttons */}
-              <div className="pt-2 border-t border-slate-200/80 flex flex-col sm:flex-row items-center gap-2">
+              <div className="pt-2 border-t border-slate-200/80 dark:border-slate-700/80 flex flex-col sm:flex-row items-center gap-2">
                 {/* Apply to Main Input */}
                 <button
                   type="button"
@@ -475,7 +475,7 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
                     onApplyToSearch(kanjiString);
                     onClose();
                   }}
-                  className="w-full sm:flex-1 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl border border-slate-200 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full sm:flex-1 py-2.5 px-4 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-xl border border-slate-200 dark:border-slate-700/80 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Search className="w-4 h-4 text-teal-600" />
                   <span>Điền vào ô tìm kiếm nhanh</span>
@@ -489,7 +489,7 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
                     setCopiedAll(true);
                     setTimeout(() => setCopiedAll(false), 1500);
                   }}
-                  className="w-full sm:w-auto p-2.5 text-xs text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 transition-colors flex items-center justify-center gap-1 cursor-pointer"
+                  className="w-full sm:w-auto p-2.5 text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 rounded-xl border border-slate-200 dark:border-slate-700/80 transition-colors flex items-center justify-center gap-1 cursor-pointer"
                   title="Sao chép chuỗi chữ Hán vào Clipboard"
                 >
                   {copiedAll ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}

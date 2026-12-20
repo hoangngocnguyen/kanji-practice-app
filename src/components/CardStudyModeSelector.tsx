@@ -54,7 +54,7 @@ export const CardStudyModeSelector: React.FC<CardStudyModeSelectorProps> = ({
         aria-label={label || 'Kiểu mặt thẻ khi ôn'}
       >
         {label && (
-          <span className="font-semibold text-slate-600 shrink-0">{label}:</span>
+          <span className="font-semibold text-slate-600 dark:text-slate-300 shrink-0">{label}:</span>
         )}
 
         <label className="inline-flex items-center gap-1.5 cursor-pointer select-none py-0.5">
@@ -64,13 +64,13 @@ export const CardStudyModeSelector: React.FC<CardStudyModeSelectorProps> = ({
             value="one-way"
             checked={value === 'one-way'}
             onChange={() => onChange('one-way')}
-            className="w-3.5 h-3.5 accent-teal-700 text-teal-700 border-slate-300 focus:ring-teal-600 cursor-pointer shrink-0"
+            className="w-3.5 h-3.5 accent-teal-700 text-teal-700 dark:text-teal-400 border-slate-300 dark:border-slate-600 focus:ring-teal-600 cursor-pointer shrink-0"
           />
           <span
             className={
               value === 'one-way'
-                ? 'font-semibold text-slate-900'
-                : 'font-medium text-slate-600 hover:text-slate-900'
+                ? 'font-semibold text-slate-900 dark:text-slate-100'
+                : 'font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }
           >
             1 chiều
@@ -84,13 +84,13 @@ export const CardStudyModeSelector: React.FC<CardStudyModeSelectorProps> = ({
             value="both"
             checked={value === 'both'}
             onChange={() => onChange('both')}
-            className="w-3.5 h-3.5 accent-teal-700 text-teal-700 border-slate-300 focus:ring-teal-600 cursor-pointer shrink-0"
+            className="w-3.5 h-3.5 accent-teal-700 text-teal-700 dark:text-teal-400 border-slate-300 dark:border-slate-600 focus:ring-teal-600 cursor-pointer shrink-0"
           />
           <span
             className={
               value === 'both'
-                ? 'font-semibold text-teal-800'
-                : 'font-medium text-slate-600 hover:text-slate-900'
+                ? 'font-semibold text-teal-800 dark:text-teal-300'
+                : 'font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }
           >
             2 chiều
@@ -106,8 +106,8 @@ export const CardStudyModeSelector: React.FC<CardStudyModeSelectorProps> = ({
           title="Xem giải thích"
           className={`inline-flex items-center justify-center w-5 h-5 rounded-full transition-colors cursor-pointer shrink-0 ${
             isHelpOpen
-              ? 'bg-teal-100 text-teal-800'
-              : 'text-slate-400 hover:text-teal-700 hover:bg-slate-100'
+              ? 'bg-teal-100 dark:bg-teal-900/50 text-teal-800 dark:text-teal-300'
+              : 'text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-slate-100 dark:hover:bg-slate-800'
           }`}
         >
           <HelpCircle className="w-3.5 h-3.5" />
@@ -119,17 +119,17 @@ export const CardStudyModeSelector: React.FC<CardStudyModeSelectorProps> = ({
           id={popoverId}
           role="dialog"
           aria-label="Giải thích kiểu mặt thẻ"
-          className="absolute left-0 top-full mt-1.5 z-40 w-[min(19rem,calc(100vw-3rem))] rounded-xl bg-white border border-slate-200 shadow-lg p-3 text-[11.5px] leading-relaxed text-slate-600 space-y-1.5"
+          className="absolute left-0 top-full mt-1.5 z-40 w-[min(19rem,calc(100vw-3rem))] rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 shadow-lg p-3 text-[11.5px] leading-relaxed text-slate-600 dark:text-slate-300 space-y-1.5"
         >
           {helperText ? (
             <p>{helperText}</p>
           ) : (
             <>
               <div>
-                <strong className="text-slate-900">1 chiều (A → B):</strong> Chỉ ôn mặt trước Từ/Kanji → Nghĩa.
+                <strong className="text-slate-900 dark:text-slate-100">1 chiều (A → B):</strong> Chỉ ôn mặt trước Từ/Kanji → Nghĩa.
               </div>
               <div>
-                <strong className="text-teal-800">2 chiều (A ↔ B):</strong> Tách 2 lịch SRS riêng trên 1 thẻ (Từ → Nghĩa và Nghĩa → Từ).
+                <strong className="text-teal-800 dark:text-teal-300">2 chiều (A ↔ B):</strong> Tách 2 lịch SRS riêng trên 1 thẻ (Từ → Nghĩa và Nghĩa → Từ).
               </div>
             </>
           )}

@@ -668,40 +668,40 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-4xl max-h-[94dvh] bg-slate-50 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-4xl max-h-[94dvh] bg-slate-50 dark:bg-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-700/80 shadow-2xl flex flex-col overflow-hidden"
       >
         {/* Top Modal Header */}
-        <div className="px-4 sm:px-6 py-3.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 bg-white dark:bg-[#131c2e] border-b border-slate-200 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={onClose}
-              className="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center cursor-pointer shrink-0"
+              className="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer shrink-0"
               aria-label="Đóng"
             >
               <X className="w-4 h-4" />
             </button>
             <div className="min-w-0">
-              <h2 className="text-sm sm:text-base font-extrabold text-slate-900 truncate">
+              <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100 truncate">
                 Luyện tương tác · {title}
               </h2>
-              <p className="text-[11px] text-slate-500 truncate">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                 Củng cố cấu tạo chữ Hán và phản xạ ghép nghĩa ngữ cảnh
               </p>
             </div>
           </div>
 
-          <div className="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200 gap-1 shrink-0">
+          <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700/80 gap-1 shrink-0">
             <button
               type="button"
               onClick={() => setDrillMode('radicals')}
               className={`px-3 py-1.5 text-xs font-bold rounded-lg flex items-center gap-1.5 cursor-pointer transition-colors ${
                 drillMode === 'radicals'
-                  ? 'bg-white text-teal-900 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-[#131c2e] text-teal-900 dark:text-teal-200 shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <Layers3 className="w-3.5 h-3.5 text-teal-700" />
+              <Layers3 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
               <span>Ghép Bộ Thủ</span>
             </button>
             <button
@@ -709,11 +709,11 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
               onClick={() => setDrillMode('match')}
               className={`px-3 py-1.5 text-xs font-bold rounded-lg flex items-center gap-1.5 cursor-pointer transition-colors ${
                 drillMode === 'match'
-                  ? 'bg-white text-teal-900 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-[#131c2e] text-teal-900 dark:text-teal-200 shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <Link2 className="w-3.5 h-3.5 text-teal-700" />
+              <Link2 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
               <span>Nối Từ Ghép</span>
             </button>
           </div>
@@ -722,29 +722,29 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
         {/* Scrollable Stage Body */}
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3.5 sm:p-5">
           {showSummary ? (
-            <div className="max-w-lg mx-auto bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 text-center space-y-4 my-auto">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center mx-auto">
+            <div className="max-w-lg mx-auto bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-6 sm:p-8 text-center space-y-4 my-auto">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-400 flex items-center justify-center mx-auto">
                 <Award className="w-6 h-6" />
               </div>
               <div className="space-y-1.5">
-                <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
+                <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100">
                   Hoàn thành lượt luyện tập!
                 </h3>
-                <p className="text-xs text-slate-600 tabular-nums">
+                <p className="text-xs text-slate-600 dark:text-slate-300 tabular-nums">
                   {drillMode === 'radicals'
                     ? `Bạn ghép đúng ${radScore}/${radicalQuestions.length} chữ Kanji ngay từ lần đầu.`
                     : `Bạn đã nối xong toàn bộ ${matchRounds.length} vòng (${matchMistakes} lần nhầm).`}
                 </p>
                 {srsSessionCounts.good + srsSessionCounts.hard > 0 && (
-                  <p className="text-xs font-semibold text-teal-800 tabular-nums">
+                  <p className="text-xs font-semibold text-teal-800 dark:text-teal-300 tabular-nums">
                     Đã cập nhật SRS trong bộ thẻ: {srsSessionCounts.good} mức Tốt · {srsSessionCounts.hard} mức Khó
                   </p>
                 )}
               </div>
 
               {wrongKanjiChars.length > 0 && (
-                <div className="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200/80 text-left space-y-2">
-                  <div className="text-xs font-bold text-rose-800">
+                <div className="p-3.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/45 border border-rose-200/80 dark:border-rose-800/70 text-left space-y-2">
+                  <div className="text-xs font-bold text-rose-800 dark:text-rose-300">
                     Các chữ vừa nhầm ({wrongKanjiChars.length}):
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -753,7 +753,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                         key={ch}
                         type="button"
                         onClick={() => onInspectChar?.(ch)}
-                        className="px-2.5 py-1 bg-white hover:bg-teal-50 border border-rose-200 rounded-lg font-kanji text-base font-bold text-slate-900 cursor-pointer"
+                        className="px-2.5 py-1 bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-rose-200 dark:border-rose-800/70 rounded-lg font-kanji text-base font-bold text-slate-900 dark:text-slate-100 cursor-pointer"
                         title={`Xem chi tiết chữ ${ch}`}
                       >
                         {ch}
@@ -781,7 +781,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleExportWrong()}
-                    className="px-3.5 py-2 text-xs font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl flex items-center gap-1.5 cursor-pointer"
+                    className="px-3.5 py-2 text-xs font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl flex items-center gap-1.5 cursor-pointer"
                   >
                     <FolderPlus className="w-3.5 h-3.5" />
                     <span>Lưu chữ hay sai</span>
@@ -791,8 +791,8 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
             </div>
           ) : isPreparing ? (
             <div className="py-16 text-center space-y-2">
-              <Loader2 className="w-7 h-7 animate-spin text-teal-700 mx-auto" />
-              <p className="text-xs font-semibold text-slate-600">
+              <Loader2 className="w-7 h-7 animate-spin text-teal-700 dark:text-teal-400 mx-auto" />
+              <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 {drillMode === 'radicals'
                   ? 'Đang phân tách cấu tạo bộ thủ các chữ Kanji...'
                   : 'Đang nạp nghĩa và âm đọc chuẩn cho các cặp nối từ...'}
@@ -800,11 +800,11 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
             </div>
           ) : drillMode === 'radicals' ? (
             !currentRadQ ? (
-              <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
-                <p className="text-sm font-bold text-slate-700">
+              <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-10 text-center space-y-2">
+                <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
                   Chưa đủ chữ có từ 2 bộ thủ trở lên để ghép
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Hãy chuyển sang chế độ <strong>Nối Từ Ghép</strong> hoặc thêm thêm chữ Kanji vào bài học.
                 </p>
                 <button
@@ -816,20 +816,20 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                 </button>
               </div>
             ) : (
-              <div className="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 space-y-4">
+              <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-3.5 sm:p-5 space-y-4">
                 {/* Progress & Status Header */}
-                <div className="flex items-center justify-between text-xs text-slate-500 tabular-nums pb-2.5 border-b border-slate-100">
+                <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 tabular-nums pb-2.5 border-b border-slate-100 dark:border-slate-800">
                   <span>
                     Câu{' '}
-                    <strong className="text-slate-900">
+                    <strong className="text-slate-900 dark:text-slate-100">
                       {radIdx + 1}/{radicalQuestions.length}
                     </strong>{' '}
-                    · Đúng ngay: <strong className="text-teal-700">{radScore}</strong>
+                    · Đúng ngay: <strong className="text-teal-700 dark:text-teal-400">{radScore}</strong>
                   </span>
                   <button
                     type="button"
                     onClick={handleRevealRadicalAnswer}
-                    className="text-xs font-semibold text-slate-500 hover:text-teal-800 cursor-pointer"
+                    className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-teal-800 dark:hover:text-teal-300 cursor-pointer"
                   >
                     Xem đáp án
                   </button>
@@ -839,16 +839,16 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 items-center">
                   {/* Left: Meaning Clue + Assembly Equation */}
                   <div className="md:col-span-5 space-y-3.5 text-center">
-                    <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700">
+                    <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 space-y-1">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
                         Ghép bộ thủ tạo chữ
                       </span>
                       {currentRadQ.hanViet && (
-                        <div className="text-xl sm:text-2xl font-black text-slate-900">
+                        <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100">
                           {currentRadQ.hanViet}
                         </div>
                       )}
-                      <p className="text-xs sm:text-sm font-bold text-slate-700">
+                      <p className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200">
                         {currentRadQ.meaning}
                       </p>
                     </div>
@@ -869,11 +869,11 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                               className={`w-14 h-14 rounded-2xl border-2 flex flex-col items-center justify-center transition-all ${
                                 tile
                                   ? radStatus === 'wrong'
-                                    ? 'bg-rose-50 border-rose-400 text-rose-800 cursor-pointer'
+                                    ? 'bg-rose-50 dark:bg-rose-950/45 border-rose-400 text-rose-800 dark:text-rose-300 cursor-pointer'
                                     : radStatus === 'correct'
-                                    ? 'bg-emerald-50 border-emerald-500 text-emerald-900'
-                                    : 'bg-teal-50 border-teal-500 text-teal-900 cursor-pointer'
-                                  : 'bg-slate-50 border-dashed border-slate-300 text-slate-300'
+                                    ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-900 dark:text-emerald-200'
+                                    : 'bg-teal-50 dark:bg-teal-950/60 border-teal-500 text-teal-900 dark:text-teal-200 cursor-pointer'
+                                  : 'bg-slate-50 dark:bg-slate-900 border-dashed border-slate-300 dark:border-slate-600 text-slate-300 dark:text-slate-600'
                               }`}
                             >
                               <span className="font-kanji text-2xl font-bold leading-none">
@@ -890,7 +890,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                         className={`w-16 h-16 rounded-2xl border-2 flex items-center justify-center transition-all ${
                           radStatus === 'correct' || radStatus === 'revealed'
                             ? 'bg-teal-700 border-teal-800 text-white shadow-sm'
-                            : 'bg-slate-100 border-slate-200 text-slate-400'
+                            : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700/80 text-slate-400'
                         }`}
                       >
                         <span className="font-kanji text-4xl font-black leading-none">
@@ -903,9 +903,9 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
 
                     {/* Feedback / Mnemonic */}
                     {radStatus === 'wrong' && (
-                      <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-center justify-between gap-2">
+                      <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-xs text-rose-800 dark:text-rose-300 flex items-center justify-between gap-2">
                         <span className="flex items-center gap-1.5 font-semibold">
-                          <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                          <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                           <span>Chưa đúng bộ cấu thành, chạm vào ô để đổi lại.</span>
                         </span>
                         <button
@@ -922,9 +922,9 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                     )}
 
                     {(radStatus === 'correct' || radStatus === 'revealed') && (
-                      <div className="p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200 text-left space-y-2 animate-in fade-in duration-150">
+                      <div className="p-3.5 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-left space-y-2 animate-in fade-in duration-150">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
                             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                             <span>
                               {radStatus === 'correct'
@@ -935,25 +935,25 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                           <button
                             type="button"
                             onClick={() => speakJapanese(currentRadQ.kanji)}
-                            className="p-1.5 rounded-lg bg-white border border-emerald-200 text-teal-700 hover:bg-teal-50 cursor-pointer"
+                            className="p-1.5 rounded-lg bg-white dark:bg-[#131c2e] border border-emerald-200 dark:border-emerald-800/70 text-teal-700 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/60 cursor-pointer"
                             title="Nghe phát âm"
                           >
                             <Volume2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
-                        <p className="text-xs text-slate-700 leading-relaxed">
+                        <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
                           {currentRadQ.mnemonicStory}
                         </p>
                         {radCurrentSrsStatus && radCurrentSrsStatus.updatedCount > 0 && (
                           <div
                             className={`pt-1.5 border-t border-emerald-200/70 flex items-center gap-1.5 text-[11px] font-bold tabular-nums ${
                               radCurrentSrsStatus.rating === 'hard'
-                                ? 'text-rose-800'
-                                : 'text-emerald-800'
+                                ? 'text-rose-800 dark:text-rose-300'
+                                : 'text-emerald-800 dark:text-emerald-300'
                             }`}
                           >
                             {radCurrentSrsStatus.rating === 'hard' ? (
-                              <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                              <AlertTriangle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />
                             ) : (
                               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                             )}
@@ -971,7 +971,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
 
                   {/* Right: Shuffled Radical Tray */}
                   <div className="md:col-span-7 space-y-2.5">
-                    <div className="text-xs font-semibold text-slate-600">
+                    <div className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                       Chọn {currentRadQ.requiredGlyphs.length} bộ thủ ghép thành chữ trên:
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -986,7 +986,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                             className={`p-2.5 rounded-xl border text-center transition-all cursor-pointer disabled:cursor-default flex flex-col items-center justify-center gap-1 min-h-[70px] sm:min-h-[76px] ${
                               isPicked
                                 ? 'bg-teal-700 text-white border-teal-800 shadow-xs'
-                                : 'bg-slate-50 hover:bg-teal-50/70 text-slate-900 border-slate-200 hover:border-teal-400'
+                                : 'bg-slate-50 dark:bg-slate-900 hover:bg-teal-50/70 dark:hover:bg-teal-950/60 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-700/80 hover:border-teal-400'
                             }`}
                           >
                             <span className="font-kanji text-2xl font-bold leading-none">
@@ -994,7 +994,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                             </span>
                             <span
                               className={`text-[11px] font-bold truncate max-w-full ${
-                                isPicked ? 'text-teal-100' : 'text-teal-800'
+                                isPicked ? 'text-teal-100' : 'text-teal-800 dark:text-teal-300'
                               }`}
                             >
                               {tile.hanViet || `${tile.strokeCount} nét`}
@@ -1025,15 +1025,15 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
               </div>
             )
           ) : currentRound.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-xs text-slate-500">
+            <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-10 text-center text-xs text-slate-500 dark:text-slate-400">
               Cần tối thiểu 2 chữ Kanji hoặc từ ghép có nghĩa để tạo bảng nối cặp.
             </div>
           ) : (
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 tabular-nums pb-3 border-b border-slate-100">
+            <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 sm:p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums pb-3 border-b border-slate-100 dark:border-slate-800">
                 <span>
                   Vòng{' '}
-                  <strong className="text-slate-900">
+                  <strong className="text-slate-900 dark:text-slate-100">
                     {roundIdx + 1}/{matchRounds.length}
                   </strong>{' '}
                   · Chọn 1 thẻ bên trái rồi chọn nghĩa khớp bên phải
@@ -1043,8 +1043,8 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                     <span
                       className={`inline-flex items-center gap-1 text-[11px] font-bold ${
                         lastMatchSrsNotice.result.rating === 'hard'
-                          ? 'text-rose-700'
-                          : 'text-emerald-700'
+                          ? 'text-rose-700 dark:text-rose-400'
+                          : 'text-emerald-700 dark:text-emerald-400'
                       }`}
                     >
                       {lastMatchSrsNotice.result.rating === 'hard' ? (
@@ -1060,7 +1060,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                     </span>
                   )}
                   <span>
-                    Đã nối: <strong className="text-teal-700">{matchedIds.length}/{currentRound.length}</strong>
+                    Đã nối: <strong className="text-teal-700 dark:text-teal-400">{matchedIds.length}/{currentRound.length}</strong>
                   </span>
                 </div>
               </div>
@@ -1084,12 +1084,12 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                         }}
                         className={`w-full min-h-[60px] px-4 py-3 rounded-xl border text-left transition-all flex items-center justify-between gap-3 ${
                           isMatched
-                            ? 'bg-emerald-50 border-emerald-300 text-emerald-900 opacity-75'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 text-emerald-900 dark:text-emerald-200 opacity-75'
                             : isWrong
-                            ? 'bg-rose-50 border-rose-400 text-rose-900'
+                            ? 'bg-rose-50 dark:bg-rose-950/45 border-rose-400 text-rose-900'
                             : isSelected
                             ? 'bg-teal-700 border-teal-800 text-white shadow-xs cursor-pointer'
-                            : 'bg-slate-50 hover:bg-teal-50/70 border-slate-200 hover:border-teal-400 text-slate-900 cursor-pointer'
+                            : 'bg-slate-50 dark:bg-slate-900 hover:bg-teal-50/70 dark:hover:bg-teal-950/60 border-slate-200 dark:border-slate-700/80 hover:border-teal-400 text-slate-900 dark:text-slate-100 cursor-pointer'
                         }`}
                       >
                         <span className="font-kanji text-2xl font-black leading-none">
@@ -1123,19 +1123,19 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                         onClick={() => handleSelectRightMatch(item)}
                         className={`w-full min-h-[60px] px-4 py-2.5 rounded-xl border text-left transition-all flex flex-col justify-center ${
                           isMatched
-                            ? 'bg-emerald-50 border-emerald-300 text-emerald-900 opacity-75'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 text-emerald-900 dark:text-emerald-200 opacity-75'
                             : isWrong
-                            ? 'bg-rose-50 border-rose-400 text-rose-900'
+                            ? 'bg-rose-50 dark:bg-rose-950/45 border-rose-400 text-rose-900'
                             : selectedLeftId
-                            ? 'bg-white hover:bg-teal-50 border-slate-200 hover:border-teal-500 text-slate-900 cursor-pointer'
-                            : 'bg-white border-slate-200 text-slate-700 cursor-pointer'
+                            ? 'bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border-slate-200 dark:border-slate-700/80 hover:border-teal-500 text-slate-900 dark:text-slate-100 cursor-pointer'
+                            : 'bg-white dark:bg-[#131c2e] border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 cursor-pointer'
                         }`}
                       >
                         <span className="text-xs sm:text-sm font-bold leading-snug">
                           {item.rightMeaning}
                         </span>
                         {item.readingHint && (
-                          <span className="text-[11px] text-slate-500 font-mono truncate mt-0.5">
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono truncate mt-0.5">
                             {item.readingHint}
                           </span>
                         )}

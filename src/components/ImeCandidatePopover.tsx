@@ -65,7 +65,7 @@ export const ImeCandidatePopover: React.FC<ImeCandidatePopoverProps> = ({
     <div
       ref={containerRef}
       style={style}
-      className="w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border-2 border-teal-700/40 overflow-hidden ring-4 ring-teal-900/10 animate-in fade-in zoom-in-95 duration-150 select-none text-slate-800"
+      className="w-80 sm:w-96 bg-white dark:bg-[#131c2e] rounded-2xl shadow-2xl border-2 border-teal-700/40 overflow-hidden ring-4 ring-teal-900/10 animate-in fade-in zoom-in-95 duration-150 select-none text-slate-800 dark:text-slate-100"
     >
       {/* Header Bar with Website Signature Teal Gradient */}
       <div className="bg-gradient-to-r from-teal-900 via-teal-800 to-emerald-900 px-3.5 py-2.5 flex items-center justify-between text-white shadow-xs">
@@ -91,7 +91,7 @@ export const ImeCandidatePopover: React.FC<ImeCandidatePopoverProps> = ({
       </div>
 
       {/* Candidate List */}
-      <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 p-1.5 space-y-0.5">
+      <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 p-1.5 space-y-0.5">
         {candidates.map((cand, idx) => {
           const isSelected = idx === selectedIndex;
           const shortcutKey = idx < 9 ? idx + 1 : idx === 9 ? 0 : null;
@@ -104,8 +104,8 @@ export const ImeCandidatePopover: React.FC<ImeCandidatePopoverProps> = ({
               onClick={() => onSelectCandidate(cand)}
               className={`w-full text-left px-3 py-2 rounded-xl flex items-center justify-between gap-2.5 transition-all cursor-pointer group ${
                 isSelected
-                  ? 'bg-gradient-to-r from-teal-50 via-emerald-50/50 to-white border-l-4 border-l-teal-700 border-y border-teal-200 shadow-2xs'
-                  : 'hover:bg-slate-50 border-l-4 border-l-transparent'
+                  ? 'bg-gradient-to-r from-teal-50 via-emerald-50/50 to-white border-l-4 border-l-teal-700 border-y border-teal-200 dark:border-teal-800/70 shadow-2xs'
+                  : 'hover:bg-slate-50 dark:hover:bg-slate-800/70 border-l-4 border-l-transparent'
               }`}
             >
               {/* Left: Shortcut number & Word */}
@@ -115,7 +115,7 @@ export const ImeCandidatePopover: React.FC<ImeCandidatePopoverProps> = ({
                     className={`w-5 h-5 flex items-center justify-center rounded-md text-[11px] font-mono font-bold shrink-0 transition-colors ${
                       isSelected
                         ? 'bg-teal-700 text-white shadow-2xs'
-                        : 'bg-slate-100 text-slate-600 group-hover:bg-teal-100 group-hover:text-teal-800'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 group-hover:bg-teal-100 group-hover:text-teal-800'
                     }`}
                   >
                     {shortcutKey}
@@ -127,20 +127,20 @@ export const ImeCandidatePopover: React.FC<ImeCandidatePopoverProps> = ({
                     <span
                       className={`text-base font-bold font-kanji tracking-wide ${
                         isSelected
-                          ? 'text-teal-950 font-extrabold'
-                          : 'text-slate-900 group-hover:text-teal-900'
+                          ? 'text-teal-950 dark:text-teal-100 font-extrabold'
+                          : 'text-slate-900 dark:text-slate-100 group-hover:text-teal-900'
                       }`}
                     >
                       {cand.word}
                     </span>
                     {cand.hanViet && (
-                      <span className="text-[10px] font-bold text-amber-900 bg-amber-100/90 border border-amber-300 px-1.5 py-0.2 rounded shadow-2xs shrink-0">
+                      <span className="text-[10px] font-bold text-amber-900 dark:text-amber-200 bg-amber-100/90 dark:bg-amber-900/45 border border-amber-300 dark:border-amber-700/80 px-1.5 py-0.2 rounded shadow-2xs shrink-0">
                         {cand.hanViet}
                       </span>
                     )}
                   </div>
                   {cand.meaning && (
-                    <span className="text-[11px] text-slate-600 truncate max-w-[210px] leading-tight">
+                    <span className="text-[11px] text-slate-600 dark:text-slate-300 truncate max-w-[210px] leading-tight">
                       {cand.meaning}
                     </span>
                   )}
@@ -149,7 +149,7 @@ export const ImeCandidatePopover: React.FC<ImeCandidatePopoverProps> = ({
 
               {/* Right: Enter indicator for selected */}
               {isSelected && (
-                <div className="shrink-0 flex items-center text-teal-700 text-[11px] font-bold gap-1 bg-teal-100/70 border border-teal-300 px-1.5 py-0.5 rounded shadow-2xs">
+                <div className="shrink-0 flex items-center text-teal-700 dark:text-teal-400 text-[11px] font-bold gap-1 bg-teal-100/70 dark:bg-teal-900/50 border border-teal-300 dark:border-teal-700/80 px-1.5 py-0.5 rounded shadow-2xs">
                   <CornerDownLeft className="w-3 h-3" />
                   <span>Chọn</span>
                 </div>
@@ -160,16 +160,16 @@ export const ImeCandidatePopover: React.FC<ImeCandidatePopoverProps> = ({
       </div>
 
       {/* Footer shortcut hints */}
-      <div className="bg-slate-50 px-3.5 py-2 border-t border-slate-200 text-xs text-slate-600 flex items-center justify-between flex-wrap gap-1">
+      <div className="bg-slate-50 dark:bg-slate-900 px-3.5 py-2 border-t border-slate-200 dark:border-slate-700/80 text-xs text-slate-600 dark:text-slate-300 flex items-center justify-between flex-wrap gap-1">
         <div className="flex items-center gap-2.5">
           <span className="flex items-center gap-1">
-            <kbd className="px-1.5 py-0.5 bg-white border border-teal-300 text-teal-800 rounded font-mono font-bold shadow-2xs text-[10px]">
+            <kbd className="px-1.5 py-0.5 bg-white dark:bg-[#131c2e] border border-teal-300 dark:border-teal-700/80 text-teal-800 dark:text-teal-300 rounded font-mono font-bold shadow-2xs text-[10px]">
               Tab
             </kbd>{' '}
-            / <kbd className="px-1.5 py-0.5 bg-white border border-teal-300 text-teal-800 rounded font-mono font-bold shadow-2xs text-[10px]">Space</kbd> Tiếp
+            / <kbd className="px-1.5 py-0.5 bg-white dark:bg-[#131c2e] border border-teal-300 dark:border-teal-700/80 text-teal-800 dark:text-teal-300 rounded font-mono font-bold shadow-2xs text-[10px]">Space</kbd> Tiếp
           </span>
           <span className="flex items-center gap-1">
-            <kbd className="px-1.5 py-0.5 bg-white border border-teal-300 text-teal-800 rounded font-mono font-bold shadow-2xs text-[10px]">
+            <kbd className="px-1.5 py-0.5 bg-white dark:bg-[#131c2e] border border-teal-300 dark:border-teal-700/80 text-teal-800 dark:text-teal-300 rounded font-mono font-bold shadow-2xs text-[10px]">
               1-9
             </kbd>{' '}
             Số
@@ -177,13 +177,13 @@ export const ImeCandidatePopover: React.FC<ImeCandidatePopoverProps> = ({
         </div>
         <div className="flex items-center gap-2">
           <span className="flex items-center gap-1">
-            <kbd className="px-1.5 py-0.5 bg-white border border-slate-300 text-slate-700 rounded font-mono text-[10px] shadow-2xs">
+            <kbd className="px-1.5 py-0.5 bg-white dark:bg-[#131c2e] border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 rounded font-mono text-[10px] shadow-2xs">
               Enter
             </kbd>{' '}
             Chọn
           </span>
           <span className="flex items-center gap-1">
-            <kbd className="px-1.5 py-0.5 bg-white border border-slate-300 text-slate-700 rounded font-mono text-[10px] shadow-2xs">
+            <kbd className="px-1.5 py-0.5 bg-white dark:bg-[#131c2e] border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 rounded font-mono text-[10px] shadow-2xs">
               Esc
             </kbd>{' '}
             Hủy

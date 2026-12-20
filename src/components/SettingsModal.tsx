@@ -15,6 +15,9 @@ import {
   BellOff,
   Flame,
   Smartphone,
+  Sun,
+  Moon,
+  Monitor,
 } from 'lucide-react';
 import {
   DEFAULT_STROKE_SPEED_KEY,
@@ -24,6 +27,7 @@ import {
 } from './StrokeAnimation';
 import { KanjiItem } from '../types/kanji';
 import { useNotifications } from '../context/NotificationContext';
+import { useTheme, ThemeMode } from '../context/ThemeContext';
 import {
   loadLocalStudyStats,
   setStreakReminderSettings,
@@ -63,6 +67,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onClearHistory,
   showToast,
 }) => {
+  const { mode: themeMode, resolvedTheme, setMode: setThemeMode } = useTheme();
   // 1. Color mode ('multi' | 'single')
   const [colorMode, setColorMode] = useState<'multi' | 'single'>(() => {
     try {
@@ -379,20 +384,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-xl sm:rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full max-h-full sm:max-h-[90dvh] min-h-0 flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
+        className="bg-white dark:bg-[#131c2e] rounded-xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700/80 max-w-lg w-full max-h-full sm:max-h-[90dvh] min-h-0 flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="shrink-0 flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 bg-slate-50/80">
+        <div className="shrink-0 flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-teal-50 text-teal-700 rounded-xl border border-teal-200/80">
-              <Settings className="w-5 h-5 text-teal-700" />
+            <div className="p-2 bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 rounded-xl border border-teal-200/80 dark:border-teal-800/70">
+              <Settings className="w-5 h-5 text-teal-700 dark:text-teal-400" />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-bold text-slate-900">
+              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
                 Cài đặt chung ứng dụng
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Tùy chỉnh nét vẽ, tốc độ hoạt ảnh, hiển thị &amp; bộ nhớ lịch sử
               </p>
             </div>
@@ -400,7 +405,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-xl transition-colors cursor-pointer"
+            className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer"
             aria-label="Đóng cài đặt"
           >
             <X className="w-5 h-5" />
@@ -409,10 +414,59 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         {/* Content Body */}
         <div className="p-4 sm:p-6 overflow-y-auto overscroll-contain flex-1 min-h-0 space-y-5 text-xs sm:text-sm">
+          {/* APPEARANCE: LIGHT / DARK / SYSTEM */}
+          <div className="space-y-2.5 pb-4 border-b border-slate-100 dark:border-slate-700/70">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100">
+                {resolvedTheme === 'dark' ? (
+                  <Moon className="w-4 h-4 text-teal-400" />
+                ) : (
+                  <Sun className="w-4 h-4 text-amber-500" />
+                )}
+                <span>Giao diện hiển thị</span>
+              </div>
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                {themeMode === 'system'
+                  ? `Đang theo máy (${resolvedTheme === 'dark' ? 'Tối' : 'Sáng'})`
+                  : themeMode === 'dark'
+                    ? 'Đang bật nền tối'
+                    : 'Đang bật nền sáng'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/90 rounded-xl border border-slate-200/80 dark:border-slate-700/70">
+              {(
+                [
+                  { id: 'light', label: 'Sáng', Icon: Sun },
+                  { id: 'dark', label: 'Tối', Icon: Moon },
+                  { id: 'system', label: 'Theo máy', Icon: Monitor },
+                ] as Array<{ id: ThemeMode; label: string; Icon: React.ComponentType<{ className?: string }> }>
+              ).map(({ id, label, Icon }) => {
+                const active = themeMode === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setThemeMode(id)}
+                    aria-pressed={active}
+                    className={`min-h-[38px] px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs ring-1 ring-slate-200/80 dark:ring-slate-600/70'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* SECTION 1: KANJI STROKE COLOR & SPEED */}
           <div className="space-y-3">
-            <div className="flex items-center gap-2 font-bold text-slate-800">
-              <Palette className="w-4 h-4 text-teal-600" />
+            <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100">
+              <Palette className="w-4 h-4 text-teal-600 dark:text-teal-400" />
               <span>1. Màu sắc &amp; Tốc độ hoạt ảnh nét vẽ Kanji</span>
             </div>
 
@@ -422,15 +476,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 onClick={() => handleSelectColorMode('multi')}
                 className={`p-3 rounded-2xl border text-left flex flex-col gap-2 transition-all cursor-pointer ${
                   colorMode === 'multi'
-                    ? 'bg-teal-50/90 border-teal-500 ring-2 ring-teal-500/20 font-bold text-teal-950 shadow-2xs'
-                    : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                    ? 'bg-teal-50/90 dark:bg-teal-950/60 border-teal-500 ring-2 ring-teal-500/20 font-bold text-teal-950 dark:text-teal-100 shadow-2xs'
+                    : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-xs sm:text-sm">Đa màu nét (Mazii)</span>
                   {colorMode === 'multi' && <Check className="w-4 h-4 text-teal-600" />}
                 </div>
-                <p className="text-[11px] text-slate-500 font-normal leading-relaxed">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-normal leading-relaxed">
                   Mỗi nét có một màu sinh động riêng biệt để dễ phân biệt thứ tự
                 </p>
                 <div className="flex items-center gap-1 mt-1">
@@ -449,31 +503,31 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 onClick={() => handleSelectColorMode('single')}
                 className={`p-3 rounded-2xl border text-left flex flex-col gap-2 transition-all cursor-pointer ${
                   colorMode === 'single'
-                    ? 'bg-teal-50/90 border-teal-500 ring-2 ring-teal-500/20 font-bold text-teal-950 shadow-2xs'
-                    : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                    ? 'bg-teal-50/90 dark:bg-teal-950/60 border-teal-500 ring-2 ring-teal-500/20 font-bold text-teal-950 dark:text-teal-100 shadow-2xs'
+                    : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-xs sm:text-sm">Đơn màu đồng nhất</span>
                   {colorMode === 'single' && <Check className="w-4 h-4 text-teal-600" />}
                 </div>
-                <p className="text-[11px] text-slate-500 font-normal leading-relaxed">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-normal leading-relaxed">
                   Tất cả các nét sử dụng 1 màu chủ đạo tùy chọn
                 </p>
                 <div className="flex items-center gap-1.5 mt-1">
                   <span
-                    className="w-3.5 h-3.5 rounded-full border border-slate-300"
+                    className="w-3.5 h-3.5 rounded-full border border-slate-300 dark:border-slate-600"
                     style={{ backgroundColor: singleColor }}
                   />
-                  <span className="text-[11px] text-slate-600 font-semibold">{singleColor}</span>
+                  <span className="text-[11px] text-slate-600 dark:text-slate-300 font-semibold">{singleColor}</span>
                 </div>
               </button>
             </div>
 
             {/* Single color swatches selector */}
             {colorMode === 'single' && (
-              <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-2xl space-y-2">
-                <span className="text-xs font-semibold text-slate-600">
+              <div className="p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl space-y-2">
+                <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                   Chọn màu đơn chủ đạo:
                 </span>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -503,18 +557,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             )}
 
             {/* Default Stroke Animation Speed */}
-            <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl space-y-2.5">
+            <div className="p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl space-y-2.5">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <span className="font-bold text-xs sm:text-sm text-slate-800 flex items-center gap-1.5">
-                    <Gauge className="w-3.5 h-3.5 text-teal-700" />
+                  <span className="font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                    <Gauge className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                     <span>Tốc độ nét vẽ mặc định</span>
                   </span>
-                  <span className="text-[11px] text-slate-500 block mt-0.5">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
                     Áp dụng ngay cho mọi khung hoạt ảnh nét đang mở và khi mở chữ mới
                   </span>
                 </div>
-                <span className="text-xs font-mono font-bold text-teal-800 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-lg shrink-0 tabular-nums">
+                <span className="text-xs font-mono font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 px-2 py-0.5 rounded-lg shrink-0 tabular-nums">
                   {defaultStrokeSpeed}x
                 </span>
               </div>
@@ -538,7 +592,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       className={`py-2 px-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer text-center border flex flex-col items-center justify-center ${
                         isActive
                           ? 'bg-teal-700 text-white border-teal-700 shadow-2xs'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                          : 'bg-white dark:bg-[#131c2e] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800'
                       }`}
                     >
                       <span className="font-mono tabular-nums">{spd}x</span>
@@ -559,19 +613,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
 
           {/* SECTION 2: DISPLAY OPTIONS */}
-          <div className="space-y-3 pt-3 border-t border-slate-100">
-            <div className="flex items-center gap-2 font-bold text-slate-800">
+          <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100">
               <BookOpen className="w-4 h-4 text-teal-600" />
               <span>2. Tùy chọn hiển thị &amp; Cỡ chữ ô nhập</span>
             </div>
 
             {/* Font size selector for input & romaji text */}
-            <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-2xl space-y-2">
+            <div className="p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl space-y-2">
               <div>
-                <span className="font-bold text-xs sm:text-sm text-slate-800 block">
+                <span className="font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100 block">
                   Kích cỡ chữ ô nhập liệu &amp; phiên âm Romaji
                 </span>
-                <span className="text-[11px] text-slate-500 block mt-0.5">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
                   Tùy chỉnh cỡ chữ văn bản tiếng Nhật &amp; dòng phiên âm Romaji
                 </span>
               </div>
@@ -590,7 +644,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     className={`py-1.5 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-center border ${
                       fontSize === opt.id
                         ? 'bg-teal-700 text-white border-teal-700 shadow-2xs'
-                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                        : 'bg-white dark:bg-[#131c2e] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800'
                     }`}
                   >
                     {opt.label}
@@ -599,12 +653,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
             </div>
 
-            <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-2xl flex items-center justify-between gap-3">
+            <div className="p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl flex items-center justify-between gap-3">
               <div>
-                <span className="font-bold text-xs sm:text-sm text-slate-800 block">
+                <span className="font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100 block">
                   Hiện Hiragana (Furigana) trên đầu chữ Kanji
                 </span>
-                <span className="text-[11px] text-slate-500 block mt-0.5">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
                   Hiển thị phiên âm Hiragana nhỏ trên đầu mỗi chữ Hán trong danh sách tra cứu
                 </span>
               </div>
@@ -615,7 +669,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer shadow-2xs active:scale-95 text-xs shrink-0 ${
                   showListFurigana
                     ? 'bg-teal-700 text-white shadow-xs'
-                    : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
+                    : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-300'
                 }`}
               >
                 {showListFurigana ? '✓ BẬT' : '○ TẮT'}
@@ -624,20 +678,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
 
           {/* SECTION 3: RECENT HISTORY & CONFIGURABLE MEMORY LIMIT */}
-          <div className="space-y-3 pt-3 border-t border-slate-100">
+          <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="font-bold text-slate-800 flex items-center gap-2">
+              <span className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                 <History className="w-4 h-4 text-teal-600" />
                 <span>3. Bộ nhớ Lịch sử tra cứu Kanji</span>
               </span>
-              <span className="text-xs font-semibold text-teal-800 bg-teal-50 border border-teal-200 px-2.5 py-0.5 rounded-full tabular-nums">
+              <span className="text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 px-2.5 py-0.5 rounded-full tabular-nums">
                 {historyLimit === null
                   ? `Đang lưu ${historyCount} / Không giới hạn`
                   : `Đang lưu ${historyCount} / ${historyLimit} từ`}
               </span>
             </div>
 
-            <p className="text-xs text-slate-500 leading-relaxed">
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
               Chọn số lượng chữ Kanji tối đa muốn lưu tự động vào lịch sử trình duyệt để mở lại tức thì.
             </p>
 
@@ -656,7 +710,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer tabular-nums ${
                       isActive
                         ? 'bg-teal-700 text-white border-teal-700 shadow-2xs'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                        : 'bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800'
                     }`}
                   >
                     {preset.label}
@@ -667,7 +721,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             {/* Custom numeric input */}
             <form onSubmit={handleApplyCustomLimit} className="flex items-center gap-2">
-              <label className="text-xs text-slate-600 font-medium shrink-0" htmlFor="custom-history-limit">
+              <label className="text-xs text-slate-600 dark:text-slate-300 font-medium shrink-0" htmlFor="custom-history-limit">
                 Hoặc nhập số lượng:
               </label>
               <input
@@ -681,22 +735,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   setHistoryLimitError(null);
                 }}
                 placeholder="VD: 25"
-                className="w-24 px-2.5 py-1.5 text-xs font-bold tabular-nums bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
+                className="w-24 px-2.5 py-1.5 text-xs font-bold tabular-nums bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
               />
               <button
                 type="submit"
-                className="px-3 py-1.5 text-xs font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition-colors cursor-pointer"
+                className="px-3 py-1.5 text-xs font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors cursor-pointer"
               >
                 Áp dụng
               </button>
             </form>
 
             {historyLimitError && (
-              <p className="text-xs font-medium text-rose-600">{historyLimitError}</p>
+              <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{historyLimitError}</p>
             )}
 
             {historyFeedback && (
-              <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-800 flex items-center gap-1.5">
+              <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-xs font-medium text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
                 <Check className="w-3.5 h-3.5 shrink-0" />
                 <span>{historyFeedback}</span>
               </div>
@@ -704,14 +758,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             {/* Confirmation Card when lowering limit below current saved items */}
             {pendingLimit !== null && excessCount > 0 && (
-              <div className="p-3.5 rounded-2xl bg-amber-50/90 border border-amber-300 space-y-3 animate-in fade-in duration-150">
+              <div className="p-3.5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80 space-y-3 animate-in fade-in duration-150">
                 <div className="flex items-start gap-2.5">
                   <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                   <div className="space-y-1 text-xs">
-                    <p className="font-bold text-amber-950">
+                    <p className="font-bold text-amber-950 dark:text-amber-100">
                       Lịch sử hiện có {historyItems.length} chữ, vượt mức mới {pendingLimit} chữ
                     </p>
-                    <p className="text-amber-800 leading-relaxed">
+                    <p className="text-amber-800 dark:text-amber-300 leading-relaxed">
                       Cần xóa tối thiểu <strong className="tabular-nums">{excessCount}</strong> chữ
                       để thu gọn bộ nhớ. Bạn muốn xử lý theo cách nào?
                     </p>
@@ -733,28 +787,28 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         setIsSelectingToDelete(true);
                         setSelectedCharsToDelete([]);
                       }}
-                      className="px-3 py-2 text-xs font-bold text-slate-800 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl transition-colors cursor-pointer"
+                      className="px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-100 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border border-slate-300 dark:border-slate-600 rounded-xl transition-colors cursor-pointer"
                     >
                       Chọn từ để xóa
                     </button>
                     <button
                       type="button"
                       onClick={handleCancelPendingLimit}
-                      className="px-3 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 rounded-xl cursor-pointer ml-auto"
+                      className="px-3 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-xl cursor-pointer ml-auto"
                     >
                       Hủy
                     </button>
                   </div>
                 ) : (
-                  <div className="space-y-2.5 pt-2 border-t border-amber-200/80">
+                  <div className="space-y-2.5 pt-2 border-t border-amber-200/80 dark:border-amber-800/70">
                     <div className="flex items-center justify-between gap-2 flex-wrap text-[11px]">
-                      <span className="font-semibold text-amber-950 tabular-nums">
+                      <span className="font-semibold text-amber-950 dark:text-amber-100 tabular-nums">
                         Đã chọn{' '}
                         <strong
                           className={
                             selectedCharsToDelete.length >= excessCount
-                              ? 'text-emerald-700'
-                              : 'text-rose-700'
+                              ? 'text-emerald-700 dark:text-emerald-400'
+                              : 'text-rose-700 dark:text-rose-400'
                           }
                         >
                           {selectedCharsToDelete.length}
@@ -765,7 +819,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <button
                           type="button"
                           onClick={handleQuickSelectOldest}
-                          className="font-semibold text-teal-800 hover:underline cursor-pointer"
+                          className="font-semibold text-teal-800 dark:text-teal-300 hover:underline cursor-pointer"
                         >
                           Chọn nhanh {excessCount} chữ cũ nhất
                         </button>
@@ -773,7 +827,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           <button
                             type="button"
                             onClick={() => setSelectedCharsToDelete([])}
-                            className="font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+                            className="font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 cursor-pointer"
                           >
                             Bỏ chọn
                           </button>
@@ -792,15 +846,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             onClick={() => toggleSelectCharToDelete(hItem.kanji)}
                             className={`p-2 rounded-xl border text-left flex items-center gap-2 transition-colors cursor-pointer ${
                               checked
-                                ? 'bg-rose-50 border-rose-400 text-rose-900'
-                                : 'bg-white border-slate-200 hover:border-slate-300 text-slate-800'
+                                ? 'bg-rose-50 dark:bg-rose-950/45 border-rose-400 text-rose-900'
+                                : 'bg-white dark:bg-[#131c2e] border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600 text-slate-800 dark:text-slate-100'
                             }`}
                           >
                             <span
                               className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
                                 checked
                                   ? 'bg-rose-600 border-rose-600 text-white'
-                                  : 'border-slate-300 bg-white'
+                                  : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-[#131c2e]'
                               }`}
                             >
                               {checked && <Check className="w-3 h-3" />}
@@ -827,7 +881,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <button
                         type="button"
                         onClick={handleCancelPendingLimit}
-                        className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-white rounded-xl cursor-pointer"
+                        className="px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-[#131c2e] rounded-xl cursor-pointer"
                       >
                         Hủy
                       </button>
@@ -856,7 +910,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     setSelectedCharsToDelete([]);
                     if (showToast) showToast('Đã xóa toàn bộ lịch sử tra cứu', 'info');
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/45 hover:bg-rose-100 border border-rose-200 dark:border-rose-800/70 rounded-xl transition-all cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Xóa toàn bộ lịch sử ({historyCount} từ)</span>
@@ -866,19 +920,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
 
           {/* SECTION 4: STREAK REMINDERS & WEB PUSH */}
-          <div className="space-y-3 pt-3 border-t border-slate-100">
-            <div className="flex items-center gap-2 font-bold text-slate-800">
+          <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100">
               <Flame className="w-4 h-4 text-amber-600" />
               <span>4. Nhắc học giữ Streak &amp; Web Push</span>
             </div>
 
-            <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3">
+            <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div className="space-y-0.5">
-                  <div className="font-semibold text-slate-800 text-xs sm:text-sm">
+                  <div className="font-semibold text-slate-800 dark:text-slate-100 text-xs sm:text-sm">
                     Nhắc học mỗi tối khi chưa giữ Streak
                   </div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
                     Hiển thị banner nhẹ trong ứng dụng từ 18:00 và thông báo trình duyệt theo giờ bạn chọn.
                   </div>
                 </div>
@@ -888,17 +942,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer shrink-0 ${
                     reminderEnabled
                       ? 'bg-teal-700 border-teal-700 text-white'
-                      : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-100'
+                      : 'bg-white dark:bg-[#131c2e] border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   {reminderEnabled ? 'Đang BẬT' : 'Đang TẮT'}
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/80">
                 <label
                   htmlFor="lk-reminder-hour-select"
-                  className="text-xs font-semibold text-slate-700"
+                  className="text-xs font-semibold text-slate-700 dark:text-slate-200"
                 >
                   Khung giờ nhắc (Giờ Việt Nam)
                 </label>
@@ -907,7 +961,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   value={reminderHourVn}
                   disabled={!reminderEnabled}
                   onChange={(e) => void handleChangeReminderHour(Number(e.target.value))}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] text-xs font-semibold text-slate-800 dark:text-slate-100 disabled:opacity-50"
                 >
                   {[17, 18, 19, 20, 21, 22, 23].map((h) => (
                     <option key={h} value={h}>
@@ -917,17 +971,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </select>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/80">
                 <div className="space-y-0.5">
-                  <div className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                  <div className="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
                     {isPushSubscribed ? (
-                      <Bell className="w-3.5 h-3.5 text-teal-700" />
+                      <Bell className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                     ) : (
                       <BellOff className="w-3.5 h-3.5 text-slate-400" />
                     )}
                     <span>Thông báo đẩy trình duyệt / PWA</span>
                   </div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
                     {!pushSupported
                       ? 'Trình duyệt hiện tại chưa hỗ trợ Web Push.'
                       : pushPermission === 'denied'
@@ -953,8 +1007,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     }}
                     className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer disabled:opacity-50 ${
                       isPushSubscribed
-                        ? 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
-                        : 'bg-teal-50 border-teal-300 text-teal-800 hover:bg-teal-100'
+                        ? 'bg-white dark:bg-[#131c2e] border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        : 'bg-teal-50 dark:bg-teal-950/60 border-teal-300 dark:border-teal-700/80 text-teal-800 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/50'
                     }`}
                   >
                     {isPushBusy
@@ -967,7 +1021,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               {needsIosHomeScreenInstall && (
-                <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-start gap-2">
+                <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-[11px] text-amber-900 dark:text-amber-200 flex items-start gap-2">
                   <Smartphone className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                   <span>
                     Trên iPhone/iPad, hãy nhấn nút <strong>Chia sẻ</strong> rồi chọn{' '}
@@ -979,9 +1033,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
 
           {/* SECTION 5: SYSTEM INFO & RESET */}
-          <div className="space-y-2.5 pt-3 border-t border-slate-100">
+          <div className="space-y-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
             <div className="flex items-center justify-between">
-              <span className="font-bold text-slate-800 flex items-center gap-2">
+              <span className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                 <SlidersHorizontal className="w-4 h-4 text-teal-600" />
                 <span>5. Dữ liệu &amp; Khôi phục</span>
               </span>
@@ -989,7 +1043,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <button
                 type="button"
                 onClick={handleResetDefaults}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors px-2 py-1 rounded-lg hover:bg-slate-100 cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 transition-colors px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 title="Khôi phục lại toàn bộ cài đặt về mặc định"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -1003,7 +1057,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="shrink-0 px-4 sm:px-6 py-3 sm:py-3.5 border-t border-slate-100 bg-slate-50 flex items-center justify-end">
+        <div className="shrink-0 px-4 sm:px-6 py-3 sm:py-3.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex items-center justify-end">
           <button
             type="button"
             onClick={onClose}

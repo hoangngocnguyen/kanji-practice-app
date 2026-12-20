@@ -101,15 +101,15 @@ export const JlptSpeakerImage: React.FC<JlptSpeakerImageProps> = ({
     <>
       <div
         onClick={handleClickImage}
-        className={`relative rounded-xl border border-slate-200 bg-white overflow-hidden select-none ${
+        className={`relative rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-100 overflow-hidden select-none ${
           onPickCoordinate ? 'cursor-crosshair' : enableZoom ? 'cursor-zoom-in group' : ''
         } ${className}`}
       >
         {renderGraphic(`w-auto max-w-full ${maxHeightClass} object-contain mx-auto block`)}
 
         {enableZoom && !onPickCoordinate && (
-          <span className="absolute bottom-1.5 right-1.5 px-2 py-1 rounded-lg bg-white/90 border border-slate-200 text-[11px] font-semibold text-slate-700 inline-flex items-center gap-1 shadow-2xs">
-            <Maximize2 className="w-3 h-3 text-teal-700" />
+          <span className="absolute bottom-1.5 right-1.5 px-2 py-1 rounded-lg bg-white/90 dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-[11px] font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 shadow-2xs">
+            <Maximize2 className="w-3 h-3 text-teal-700 dark:text-teal-400" />
             <span>Phóng to</span>
           </span>
         )}
@@ -122,12 +122,12 @@ export const JlptSpeakerImage: React.FC<JlptSpeakerImageProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative max-w-3xl w-full bg-white rounded-2xl border border-slate-200 p-3 shadow-2xl"
+            className="relative max-w-3xl w-full bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-3 shadow-2xl"
           >
             <button
               type="button"
               onClick={() => setZoomed(false)}
-              className="absolute top-3 right-3 z-10 w-9 h-9 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 flex items-center justify-center cursor-pointer shadow-xs"
+              className="absolute top-3 right-3 z-10 w-9 h-9 rounded-xl bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer shadow-xs"
               aria-label="Đóng ảnh"
             >
               <X className="w-4 h-4" />

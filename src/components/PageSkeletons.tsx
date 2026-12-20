@@ -2,7 +2,7 @@ import React from 'react';
 
 export const ProfilePageSkeleton: React.FC = () => (
   <div className="w-full space-y-5 animate-in fade-in duration-150" aria-busy="true" aria-label="Đang tải hồ sơ cá nhân">
-    <section className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-8 space-y-5">
+    <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-5 sm:p-8 space-y-5">
       <div className="flex items-start gap-4">
         <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full lk-shimmer shrink-0" />
         <div className="flex-1 space-y-2.5 min-w-0">
@@ -22,7 +22,7 @@ export const ProfilePageSkeleton: React.FC = () => (
         </div>
       </div>
 
-      <div className="pt-4 border-t border-slate-100 flex items-center flex-wrap gap-2">
+      <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center flex-wrap gap-2">
         <div className="h-9 w-32 rounded-xl lk-shimmer" />
         <div className="h-9 w-32 rounded-xl lk-shimmer" />
         <div className="h-9 w-28 rounded-xl lk-shimmer" />
@@ -34,13 +34,13 @@ export const ProfilePageSkeleton: React.FC = () => (
       {[0, 1].map((idx) => (
         <section
           key={idx}
-          className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 space-y-5"
+          className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-5 sm:p-6 space-y-5"
         >
           <div className="space-y-2">
             <div className="h-5 w-44 rounded-lg lk-shimmer" />
             <div className="h-3.5 w-full max-w-xs rounded-md lk-shimmer" />
           </div>
-          <div className="grid grid-cols-3 gap-3 pt-3 border-t border-slate-100">
+          <div className="grid grid-cols-3 gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
             <div className="space-y-1.5">
               <div className="h-3 w-16 rounded lk-shimmer" />
               <div className="h-5 w-10 rounded lk-shimmer" />
@@ -66,7 +66,7 @@ export const ProfilePageSkeleton: React.FC = () => (
 
 export const PublicProfilePageSkeleton: React.FC = () => (
   <div className="w-full space-y-5 animate-in fade-in duration-150" aria-busy="true" aria-label="Đang tải hồ sơ cộng đồng">
-    <section className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-8 space-y-5">
+    <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-5 sm:p-8 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start sm:items-center gap-4">
           <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full lk-shimmer shrink-0" />
@@ -83,14 +83,14 @@ export const PublicProfilePageSkeleton: React.FC = () => (
         <div className="h-10 w-32 rounded-xl lk-shimmer shrink-0" />
       </div>
 
-      <div className="flex items-center gap-2 p-1 bg-slate-100 rounded-xl w-fit">
+      <div className="flex items-center gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl w-fit">
         <div className="h-8 w-32 rounded-lg lk-shimmer" />
         <div className="h-8 w-32 rounded-lg lk-shimmer" />
         <div className="h-8 w-32 rounded-lg lk-shimmer" />
       </div>
     </section>
 
-    <section className="bg-white rounded-2xl border border-slate-200/90 divide-y divide-slate-100 overflow-hidden">
+    <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
       {[0, 1, 2, 3].map((idx) => (
         <div key={idx} className="p-4 sm:p-5 flex items-center justify-between gap-4">
           <div className="space-y-2 flex-1">
@@ -110,7 +110,7 @@ export const PublicProfilePageSkeleton: React.FC = () => (
 
 export const SharedDecksManagerSkeleton: React.FC = () => (
   <div className="space-y-5 animate-in fade-in duration-150" aria-busy="true" aria-label="Đang tải bộ thẻ chia sẻ">
-    <div className="grid grid-cols-3 gap-2 sm:gap-3 p-3 sm:p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80">
+    <div className="grid grid-cols-3 gap-2 sm:gap-3 p-3 sm:p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80">
       {[0, 1, 2].map((i) => (
         <div key={i} className="space-y-1.5">
           <div className="h-3.5 w-24 rounded lk-shimmer" />
@@ -118,7 +118,7 @@ export const SharedDecksManagerSkeleton: React.FC = () => (
         </div>
       ))}
     </div>
-    <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+    <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl overflow-hidden">
       {[0, 1, 2].map((i) => (
         <div key={i} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-2 flex-1">
@@ -141,7 +141,7 @@ export const SharedDecksManagerSkeleton: React.FC = () => (
 
 export const PublicShareViewSkeleton: React.FC = () => (
   <div className="w-full space-y-5 animate-in fade-in duration-150" aria-busy="true" aria-label="Đang tải bộ thẻ chia sẻ">
-    <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-7 space-y-4">
+    <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-5 sm:p-7 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-2.5 flex-1">
           <div className="h-4 w-28 rounded-md lk-shimmer" />
@@ -159,7 +159,7 @@ export const PublicShareViewSkeleton: React.FC = () => (
       </div>
     </div>
 
-    <div className="bg-white rounded-2xl border border-slate-200/90 divide-y divide-slate-100 overflow-hidden">
+    <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
       {[0, 1, 2, 3, 4].map((idx) => (
         <div key={idx} className="p-4 flex items-center gap-4">
           <div className="w-12 h-12 rounded-xl lk-shimmer shrink-0" />
@@ -175,7 +175,7 @@ export const PublicShareViewSkeleton: React.FC = () => (
 );
 
 export const KanjiListRowsSkeleton: React.FC = () => (
-  <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden divide-y divide-slate-100 animate-in fade-in duration-150" aria-busy="true" aria-label="Đang tải danh sách chữ Kanji">
+  <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 overflow-hidden divide-y divide-slate-100 dark:divide-slate-800 animate-in fade-in duration-150" aria-busy="true" aria-label="Đang tải danh sách chữ Kanji">
     {[0, 1, 2, 3, 4, 5].map((idx) => (
       <div key={idx} className="p-4 sm:p-5 flex items-center gap-4">
         <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl lk-shimmer shrink-0" />
@@ -201,7 +201,7 @@ export const KanjiSearchResultsSkeleton: React.FC = () => (
     {[0, 1, 2, 3, 4].map((idx) => (
       <div
         key={idx}
-        className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 flex items-start gap-4"
+        className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 sm:p-5 flex items-start gap-4"
       >
         <div className="w-16 h-16 rounded-xl lk-shimmer shrink-0" />
         <div className="flex-1 space-y-2.5 min-w-0">

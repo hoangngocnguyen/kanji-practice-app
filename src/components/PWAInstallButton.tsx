@@ -64,9 +64,9 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         aria-label="Cài ứng dụng"
       >
         {canInstallNative ? (
-          <Download className="w-4 h-4 shrink-0 text-teal-700" />
+          <Download className="w-4 h-4 shrink-0 text-teal-700 dark:text-teal-400" />
         ) : (
-          <Smartphone className="w-4 h-4 shrink-0 text-teal-700" />
+          <Smartphone className="w-4 h-4 shrink-0 text-teal-700 dark:text-teal-400" />
         )}
         {!collapsed && <span className="truncate">Cài ứng dụng</span>}
       </button>
@@ -81,10 +81,10 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm bg-white rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4"
+            className="w-full max-w-sm bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl p-5 space-y-4"
           >
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-extrabold text-slate-900">
+              <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
                 {guideMode === 'ios'
                   ? 'Cài đặt trên iPhone / iPad'
                   : 'Cài đặt trên Android'}
@@ -92,7 +92,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               <button
                 type="button"
                 onClick={() => setGuideMode(null)}
-                className="w-8 h-8 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700/80 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 flex items-center justify-center cursor-pointer"
                 aria-label="Đóng"
               >
                 <X className="w-4 h-4" />
@@ -100,13 +100,13 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             </div>
 
             {guideMode === 'ios' ? (
-              <ol className="space-y-3 text-xs text-slate-700">
+              <ol className="space-y-3 text-xs text-slate-700 dark:text-slate-200">
                 <li className="flex items-start gap-2.5">
                   <span className="w-5 h-5 rounded-full bg-teal-700 text-white font-bold text-[11px] flex items-center justify-center shrink-0">
                     1
                   </span>
                   <span className="leading-relaxed">
-                    Nhấn nút <Share className="inline w-3.5 h-3.5 text-teal-700 mx-0.5" />{' '}
+                    Nhấn nút <Share className="inline w-3.5 h-3.5 text-teal-700 dark:text-teal-400 mx-0.5" />{' '}
                     <strong>Chia sẻ</strong> trên thanh công cụ Safari.
                   </span>
                 </li>
@@ -115,15 +115,15 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                     2
                   </span>
                   <span className="leading-relaxed">
-                    Chọn <PlusSquare className="inline w-3.5 h-3.5 text-teal-700 mx-0.5" />{' '}
+                    Chọn <PlusSquare className="inline w-3.5 h-3.5 text-teal-700 dark:text-teal-400 mx-0.5" />{' '}
                     <strong>Thêm vào Màn hình chính</strong>.
                   </span>
                 </li>
               </ol>
             ) : (
-              <div className="space-y-3 text-xs text-slate-700">
+              <div className="space-y-3 text-xs text-slate-700 dark:text-slate-200">
                 {isInIframe && (
-                  <p className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 leading-relaxed">
+                  <p className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 leading-relaxed">
                     Bạn đang xem trong khung nhúng. Hãy mở trực tiếp địa chỉ web bằng{' '}
                     <strong>Chrome</strong> để Android cho phép cài đặt.
                   </p>
@@ -142,7 +142,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                       2
                     </span>
                     <span className="leading-relaxed">
-                      Nhấn biểu tượng <MoreVertical className="inline w-3.5 h-3.5 text-teal-700 mx-0.5" />{' '}
+                      Nhấn biểu tượng <MoreVertical className="inline w-3.5 h-3.5 text-teal-700 dark:text-teal-400 mx-0.5" />{' '}
                       ở góc trên bên phải → chọn <strong>Thêm vào Màn hình chính</strong> (hoặc{' '}
                       <strong>Cài đặt ứng dụng</strong>).
                     </span>
@@ -157,7 +157,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                   href={typeof window !== 'undefined' ? window.location.href : '/'}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 py-2 text-xs font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl flex items-center justify-center gap-1.5 transition-colors"
+                  className="flex-1 py-2 text-xs font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl flex items-center justify-center gap-1.5 transition-colors"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>Mở tab mới</span>

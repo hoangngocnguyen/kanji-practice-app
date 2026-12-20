@@ -168,7 +168,7 @@ export const SharedDecksManager: React.FC = () => {
 
   if (!supabaseEnabled) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-6 text-center text-xs text-slate-500">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-6 text-center text-xs text-slate-500 dark:text-slate-400">
         Tính năng chia sẻ cộng đồng cần cấu hình Supabase để hoạt động.
       </div>
     );
@@ -176,15 +176,15 @@ export const SharedDecksManager: React.FC = () => {
 
   if (!user) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-8 text-center space-y-3">
-        <div className="w-11 h-11 rounded-2xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center mx-auto">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-8 text-center space-y-3">
+        <div className="w-11 h-11 rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 text-teal-700 dark:text-teal-400 flex items-center justify-center mx-auto">
           <Globe className="w-5 h-5" />
         </div>
         <div className="space-y-1">
-          <h3 className="text-sm font-bold text-slate-900">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
             Đăng nhập để quản lý bộ thẻ đã chia sẻ
           </h3>
-          <p className="text-xs text-slate-500 max-w-md mx-auto">
+          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
             Theo dõi lượt thích, xem ai đã thích bài chia sẻ, thống kê lượt tải và cập nhật nội dung bộ thẻ bất kỳ lúc nào.
           </p>
         </div>
@@ -201,15 +201,15 @@ export const SharedDecksManager: React.FC = () => {
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 space-y-5">
+    <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 sm:p-6 space-y-5">
       {/* Header + Summary metrics */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div className="space-y-1 min-w-0">
-          <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <Globe className="w-4 h-4 text-teal-700 shrink-0" />
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <Globe className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
             <span>Bộ thẻ đã chia sẻ của tôi</span>
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Quản lý liên kết chia sẻ công khai, lượt thích, người đã thích và lượt tải về.
           </p>
         </div>
@@ -218,7 +218,7 @@ export const SharedDecksManager: React.FC = () => {
           type="button"
           disabled={loading}
           onClick={() => void loadShares()}
-          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto min-h-[38px]"
+          className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto min-h-[38px]"
         >
           <RefreshCw className={`w-3.5 h-3.5 text-teal-700 ${loading ? 'animate-spin' : ''}`} />
           <span>Làm mới</span>
@@ -230,46 +230,46 @@ export const SharedDecksManager: React.FC = () => {
       ) : (
         <>
           {/* Metrics Strip */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-3 p-3 sm:p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80 tabular-nums text-xs">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 p-3 sm:p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 tabular-nums text-xs">
             <div className="min-w-0">
-              <div className="text-[11px] sm:text-xs text-slate-500 truncate">Bộ đã chia sẻ</div>
-              <div className="text-base sm:text-lg font-bold text-slate-900 mt-0.5">{shares.length}</div>
+              <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">Bộ đã chia sẻ</div>
+              <div className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 mt-0.5">{shares.length}</div>
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] sm:text-xs text-slate-500 truncate">Tổng lượt thích</div>
-              <div className="text-base sm:text-lg font-bold text-rose-600 mt-0.5">{totalLikes}</div>
+              <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">Tổng lượt thích</div>
+              <div className="text-base sm:text-lg font-bold text-rose-600 dark:text-rose-400 mt-0.5">{totalLikes}</div>
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] sm:text-xs text-slate-500 truncate">Tổng lượt tải</div>
-              <div className="text-base sm:text-lg font-bold text-teal-700 mt-0.5">{totalDownloads}</div>
+              <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">Tổng lượt tải</div>
+              <div className="text-base sm:text-lg font-bold text-teal-700 dark:text-teal-400 mt-0.5">{totalDownloads}</div>
             </div>
           </div>
 
           {notice && (
-            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
+            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-xs text-emerald-800 dark:text-emerald-300">
               {notice}
             </div>
           )}
 
           {error && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-xs text-rose-700 dark:text-rose-400 flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {shares.length === 0 ? (
-        <div className="py-10 px-4 text-center space-y-2 border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
-          <Globe className="w-7 h-7 text-slate-300 mx-auto" />
-          <p className="text-xs font-semibold text-slate-700">
+        <div className="py-10 px-4 text-center space-y-2 border border-dashed border-slate-200 dark:border-slate-700/80 rounded-xl bg-slate-50/50 dark:bg-slate-900">
+          <Globe className="w-7 h-7 text-slate-300 dark:text-slate-600 mx-auto" />
+          <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
             Bạn chưa chia sẻ công khai bộ thẻ nào
           </p>
-          <p className="text-xs text-slate-500 max-w-md mx-auto">
+          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
             Mở một thư mục bài học bất kỳ và bấm nút <strong>Chia sẻ</strong> để xuất bản liên kết cộng đồng.
           </p>
         </div>
       ) : (
-        <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+        <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl overflow-hidden">
           {shares.map((share) => {
             const isLikesExpanded = expandedLikesSlug === share.slug;
             const isConfirmingUnpublish = confirmUnpublishSlug === share.slug;
@@ -283,21 +283,21 @@ export const SharedDecksManager: React.FC = () => {
             });
 
             return (
-              <div key={share.slug} className="p-3.5 sm:p-4 space-y-3 bg-white hover:bg-slate-50/40 transition-colors">
+              <div key={share.slug} className="p-3.5 sm:p-4 space-y-3 bg-white dark:bg-[#131c2e] hover:bg-slate-50/40 dark:hover:bg-slate-800/70 transition-colors">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-2 min-w-0">
                       <Link
                         to={`/share/${share.slug}`}
-                        className="text-sm font-bold text-slate-900 hover:text-teal-800 truncate"
+                        className="text-sm font-bold text-slate-900 dark:text-slate-100 hover:text-teal-800 dark:hover:text-teal-300 truncate"
                       >
                         {share.title}
                       </Link>
-                      <span className="text-[11px] font-semibold text-teal-700 shrink-0">
+                      <span className="text-[11px] font-semibold text-teal-700 dark:text-teal-400 shrink-0">
                         · {isVocabShare ? 'Từ vựng' : 'Kanji'}
                       </span>
                     </div>
-                    <div className="flex items-center flex-wrap gap-x-2 gap-y-1 text-xs text-slate-500 tabular-nums">
+                    <div className="flex items-center flex-wrap gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                       {isVocabShare ? (
                         <span>{share.cardCount} từ vựng</span>
                       ) : (
@@ -324,8 +324,8 @@ export const SharedDecksManager: React.FC = () => {
                       }
                       className={`px-2.5 py-1.5 min-h-[36px] text-xs font-semibold rounded-lg border transition-colors inline-flex items-center gap-1.5 cursor-pointer tabular-nums whitespace-nowrap ${
                         isLikesExpanded
-                          ? 'bg-rose-50 border-rose-200 text-rose-700'
-                          : 'bg-slate-50 hover:bg-rose-50/60 border-slate-200 text-slate-700'
+                          ? 'bg-rose-50 dark:bg-rose-950/45 border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-400'
+                          : 'bg-slate-50 dark:bg-slate-900 hover:bg-rose-50/60 dark:hover:bg-rose-950/50 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200'
                       }`}
                       title="Xem danh sách người đã thích bộ thẻ này"
                     >
@@ -346,26 +346,26 @@ export const SharedDecksManager: React.FC = () => {
 
                     {/* Downloads count */}
                     <span
-                      className="px-2.5 py-1.5 min-h-[36px] text-xs font-semibold rounded-lg bg-slate-50 border border-slate-200 text-slate-700 inline-flex items-center gap-1.5 tabular-nums whitespace-nowrap"
+                      className="px-2.5 py-1.5 min-h-[36px] text-xs font-semibold rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 tabular-nums whitespace-nowrap"
                       title="Số lượt người dùng lưu bộ thẻ về máy"
                     >
-                      <Download className="w-3.5 h-3.5 text-teal-700" />
+                      <Download className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                       <span>{share.downloadsCount}</span>
                     </span>
 
                     <button
                       type="button"
                       onClick={() => void handleCopyShareLink(share.slug)}
-                      className="px-2.5 py-1.5 min-h-[36px] text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                      className="px-2.5 py-1.5 min-h-[36px] text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-lg inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                     >
                       {copiedSlug === share.slug ? (
                         <>
                           <Check className="w-3.5 h-3.5 text-emerald-600" />
-                          <span className="text-emerald-700">Đã chép</span>
+                          <span className="text-emerald-700 dark:text-emerald-400">Đã chép</span>
                         </>
                       ) : (
                         <>
-                          <Copy className="w-3.5 h-3.5 text-slate-500" />
+                          <Copy className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                           <span>Chép link</span>
                         </>
                       )}
@@ -373,7 +373,7 @@ export const SharedDecksManager: React.FC = () => {
 
                     <Link
                       to={`/share/${share.slug}`}
-                      className="px-2.5 py-1.5 min-h-[36px] text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg inline-flex items-center gap-1 whitespace-nowrap"
+                      className="px-2.5 py-1.5 min-h-[36px] text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-lg inline-flex items-center gap-1 whitespace-nowrap"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                       <span>Mở</span>
@@ -384,7 +384,7 @@ export const SharedDecksManager: React.FC = () => {
                         type="button"
                         disabled={isBusy}
                         onClick={() => void handleRepublish(share)}
-                        className="px-2.5 py-1.5 min-h-[36px] text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 disabled:opacity-50 border border-slate-200 rounded-lg inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                        className="px-2.5 py-1.5 min-h-[36px] text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 border border-slate-200 dark:border-slate-700/80 rounded-lg inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                         title="Đẩy dữ liệu mới nhất từ thư mục trên máy lên liên kết chia sẻ này"
                       >
                         <RefreshCw className={`w-3.5 h-3.5 text-teal-700 ${isBusy ? 'animate-spin' : ''}`} />
@@ -406,7 +406,7 @@ export const SharedDecksManager: React.FC = () => {
                           type="button"
                           disabled={isBusy}
                           onClick={() => setConfirmUnpublishSlug(null)}
-                          className="px-2 py-1.5 min-h-[36px] text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer whitespace-nowrap"
+                          className="px-2 py-1.5 min-h-[36px] text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg cursor-pointer whitespace-nowrap"
                         >
                           Hủy
                         </button>
@@ -416,7 +416,7 @@ export const SharedDecksManager: React.FC = () => {
                         type="button"
                         disabled={isBusy}
                         onClick={() => setConfirmUnpublishSlug(share.slug)}
-                        className="p-2 min-h-[36px] min-w-[36px] text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer inline-flex items-center justify-center"
+                        className="p-2 min-h-[36px] min-w-[36px] text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg cursor-pointer inline-flex items-center justify-center"
                         title="Tắt chia sẻ công khai"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -427,8 +427,8 @@ export const SharedDecksManager: React.FC = () => {
 
                 {/* Expandable list of WHO liked this shared deck */}
                 {isLikesExpanded && (
-                  <div className="pt-2 border-t border-slate-100">
-                    <div className="text-[11px] font-semibold text-slate-500 mb-2">
+                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-2">
                       Người đã thích ({share.likedBy?.length || 0})
                     </div>
                     {!share.likedBy || share.likedBy.length === 0 ? (
@@ -441,7 +441,7 @@ export const SharedDecksManager: React.FC = () => {
                           <Link
                             key={liker.id}
                             to={`/u/${liker.id}`}
-                            className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-200 text-xs transition-colors"
+                            className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-200 text-xs transition-colors"
                           >
                             <UserAvatar
                               name={liker.displayName}
@@ -449,7 +449,7 @@ export const SharedDecksManager: React.FC = () => {
                               sizeClass="w-6 h-6"
                               textSizeClass="text-[10px]"
                             />
-                            <span className="font-semibold text-slate-800 hover:text-teal-800">
+                            <span className="font-semibold text-slate-800 dark:text-slate-100 hover:text-teal-800 dark:hover:text-teal-300">
                               {liker.displayName}
                             </span>
                           </Link>

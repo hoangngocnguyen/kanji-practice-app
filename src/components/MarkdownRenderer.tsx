@@ -87,7 +87,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
 
   return (
     <div
-      className={`markdown-body text-slate-700 leading-relaxed ${className}`}
+      className={`markdown-body text-slate-700 dark:text-slate-200 leading-relaxed ${className}`}
       dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
     />
   );

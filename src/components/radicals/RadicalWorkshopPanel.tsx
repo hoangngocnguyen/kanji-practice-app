@@ -441,15 +441,15 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       {/* ZONE 1: STAGE GHÉP CHỮ (7 cols) */}
       <div className="lg:col-span-7 space-y-4">
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-5">
+        <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 sm:p-6 space-y-5">
           {/* Single-Row Pinned Stem + Horizontal Scroll Radical Selector */}
           {builderFamily && (
-            <div className="flex items-center gap-2 pb-4 border-b border-slate-100">
-              <div className="px-3 py-1.5 min-w-[56px] rounded-xl bg-sky-50 border border-sky-200 text-center shrink-0">
+            <div className="flex items-center gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="px-3 py-1.5 min-w-[56px] rounded-xl bg-sky-50 dark:bg-sky-950/45 border border-sky-200 dark:border-sky-800/70 text-center shrink-0">
                 <span className="block font-kanji text-base font-black text-sky-900 leading-tight">
                   {builderFamily.stem}
                 </span>
-                <span className="block text-[11px] font-bold text-sky-700 leading-tight mt-0.5">
+                <span className="block text-[11px] font-bold text-sky-700 dark:text-sky-300 leading-tight mt-0.5">
                   {formatHanVietLabel(builderFamily.stemHanViet) || builderFamily.stem}
                 </span>
               </div>
@@ -465,8 +465,8 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                     aria-label="Cuộn sang trái"
                     className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
                       canScrollLeft
-                        ? 'bg-white hover:bg-teal-50 border-slate-200 hover:border-teal-300 text-slate-700 hover:text-teal-800 cursor-pointer'
-                        : 'bg-slate-50 border-slate-200 text-slate-300 cursor-default'
+                        ? 'bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 cursor-pointer'
+                        : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-300 dark:text-slate-600 cursor-default'
                     }`}
                   >
                     <ChevronLeft className="w-4 h-4" />
@@ -493,19 +493,19 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                         className={`px-3 py-1.5 min-w-[56px] rounded-xl border text-center transition-colors cursor-pointer flex flex-col items-center justify-center shrink-0 ${
                           isCurrent
                             ? 'bg-teal-700 border-teal-700 text-white shadow-2xs'
-                            : 'bg-slate-50 hover:bg-teal-50/70 border-slate-200 hover:border-teal-300 text-slate-800'
+                            : 'bg-slate-50 dark:bg-slate-900 hover:bg-teal-50/70 dark:hover:bg-teal-950/60 border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 text-slate-800 dark:text-slate-100'
                         }`}
                       >
                         <span
                           className={`font-kanji text-base font-black leading-tight ${
-                            isCurrent ? 'text-white' : 'text-emerald-700'
+                            isCurrent ? 'text-white' : 'text-emerald-700 dark:text-emerald-400'
                           }`}
                         >
                           {member.semanticPart}
                         </span>
                         <span
                           className={`text-[11px] font-semibold leading-tight mt-0.5 whitespace-nowrap ${
-                            isCurrent ? 'text-teal-100' : 'text-slate-600'
+                            isCurrent ? 'text-teal-100' : 'text-slate-600 dark:text-slate-300'
                           }`}
                         >
                           {semHv}
@@ -523,8 +523,8 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                     aria-label="Cuộn sang phải"
                     className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
                       canScrollRight
-                        ? 'bg-white hover:bg-teal-50 border-slate-200 hover:border-teal-300 text-slate-700 hover:text-teal-800 cursor-pointer'
-                        : 'bg-slate-50 border-slate-200 text-slate-300 cursor-default'
+                        ? 'bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 cursor-pointer'
+                        : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-300 dark:text-slate-600 cursor-default'
                     }`}
                   >
                     <ChevronRight className="w-4 h-4" />
@@ -536,35 +536,35 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
 
           {/* Central Kanji Hero + Dual-Coded Breakdown */}
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5">
-            <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col items-center justify-center shrink-0">
-              <span className="font-kanji text-6xl font-black text-slate-900 leading-none select-all">
+            <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 flex flex-col items-center justify-center shrink-0">
+              <span className="font-kanji text-6xl font-black text-slate-900 dark:text-slate-100 leading-none select-all">
                 {activeKanji}
               </span>
-              <span className="mt-2 text-xs font-extrabold uppercase tracking-wider text-teal-700">
+              <span className="mt-2 text-xs font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-400">
                 {activeHv}
               </span>
             </div>
 
             <div className="flex-1 min-w-0 space-y-3 text-center sm:text-left">
               <div>
-                <p className="text-xs font-semibold text-slate-500 flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
+                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
                   <span>{activeMember ? getRikushoLabel(activeMember.rikusho) : 'Cấu tạo chữ'}</span>
                   {activeJlpt && (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="font-mono font-bold text-slate-700">{activeJlpt}</span>
+                      <span className="font-mono font-bold text-slate-700 dark:text-slate-200">{activeJlpt}</span>
                     </>
                   )}
                   <span aria-hidden="true">·</span>
-                  <span className="font-kanji text-sky-800 font-bold">
+                  <span className="font-kanji text-sky-800 dark:text-sky-300 font-bold">
                     ON {activeOnList[0] || '—'}
                   </span>
                   <span aria-hidden="true">·</span>
-                  <span className="font-kanji text-emerald-800 font-bold">
+                  <span className="font-kanji text-emerald-800 dark:text-emerald-300 font-bold">
                     KUN {activeKunList[0] || '—'}
                   </span>
                 </p>
-                <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">
+                <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 mt-1">
                   {activeMeaning}
                 </h2>
               </div>
@@ -572,12 +572,12 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
               {(semanticPartDisplay || phoneticPartDisplay) && (
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                   {semanticPartDisplay && (
-                    <div className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-2">
-                      <span className="font-kanji text-lg font-black text-emerald-700">
+                    <div className="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 flex items-center gap-2">
+                      <span className="font-kanji text-lg font-black text-emerald-700 dark:text-emerald-400">
                         {semanticPartDisplay}
                       </span>
                       <div className="text-left leading-tight">
-                        <span className="block text-[10px] font-bold uppercase text-emerald-700">
+                        <span className="block text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400">
                           Ý phù
                         </span>
                         <span className="block text-xs font-bold text-emerald-950">
@@ -591,13 +591,13 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                     <div
                       className={`px-3 py-1.5 rounded-xl border flex items-center gap-2 ${
                         activeMember?.rikusho === 'hoi_y'
-                          ? 'bg-amber-50 border-amber-200 text-amber-950'
-                          : 'bg-sky-50 border-sky-200 text-sky-950'
+                          ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/70 text-amber-950 dark:text-amber-100'
+                          : 'bg-sky-50 dark:bg-sky-950/45 border-sky-200 dark:border-sky-800/70 text-sky-950'
                       }`}
                     >
                       <span
                         className={`font-kanji text-lg font-black ${
-                          activeMember?.rikusho === 'hoi_y' ? 'text-amber-700' : 'text-sky-700'
+                          activeMember?.rikusho === 'hoi_y' ? 'text-amber-700' : 'text-sky-700 dark:text-sky-300'
                         }`}
                       >
                         {phoneticPartDisplay}
@@ -605,7 +605,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                       <div className="text-left leading-tight">
                         <span
                           className={`block text-[10px] font-bold uppercase ${
-                            activeMember?.rikusho === 'hoi_y' ? 'text-amber-700' : 'text-sky-700'
+                            activeMember?.rikusho === 'hoi_y' ? 'text-amber-700' : 'text-sky-700 dark:text-sky-300'
                           }`}
                         >
                           {activeMember?.rikusho === 'hoi_y' ? 'Hội ý' : 'Thanh phù'}
@@ -617,7 +617,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                 </div>
               )}
 
-              <p className="text-sm text-slate-700 leading-relaxed">
+              <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
                 {activeMember?.explanation ||
                   activeRadicalProfile?.cognitiveTip ||
                   `Chữ ${activeKanji} (${activeHv}) mang nghĩa "${activeMeaning}".`}
@@ -626,13 +626,13 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
           </div>
 
           {/* 1-Line Quick Link to Pronunciation Page + Concise Action Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-4 border-t border-slate-100">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-4 border-t border-slate-100 dark:border-slate-800">
             <div className="flex flex-wrap items-center gap-2">
               {folders.length > 0 && (
                 <select
                   value={targetFolderId}
                   onChange={(e) => setTargetFolderId(e.target.value)}
-                  className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:border-teal-600 max-w-[165px] truncate"
+                  className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-teal-600 max-w-[165px] truncate"
                   aria-label="Chọn thư mục SRS"
                 >
                   {folders.map((f) => (
@@ -658,7 +658,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
               <button
                 type="button"
                 onClick={() => navigate(`/pronunciation?tab=rules&kanji=${activeKanji}`)}
-                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 border border-slate-200 dark:border-slate-700/80 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span>Quy luật âm</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -668,9 +668,9 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => onInspectKanji(activeKanji)}
-                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                  className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 border border-slate-200 dark:border-slate-700/80 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <PenTool className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                  <PenTool className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                   <span>Chi tiết</span>
                 </button>
               )}
@@ -678,9 +678,9 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
           </div>
 
           {saveNotice && (
-            <div className="text-xs font-semibold text-teal-900 bg-teal-50 border border-teal-200 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-semibold text-teal-900 dark:text-teal-200 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <Check className="w-4 h-4 text-teal-700 shrink-0" />
+                <Check className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
                 <span>{saveNotice.text}</span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -688,7 +688,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                   <button
                     type="button"
                     onClick={handleUndoLastSave}
-                    className="px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#131c2e] hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/70 text-xs font-bold flex items-center gap-1 cursor-pointer"
                   >
                     <Undo2 className="w-3.5 h-3.5" />
                     <span>Hoàn tác</span>
@@ -697,7 +697,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => setSaveNotice(null)}
-                  className="p-1 text-teal-700/70 hover:text-teal-950 rounded-lg cursor-pointer"
+                  className="p-1 text-teal-700/70 dark:text-teal-400 hover:text-teal-950 rounded-lg cursor-pointer"
                   aria-label="Đóng"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -709,13 +709,13 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
 
         {/* Confusable Twins Side-by-Side Comparison */}
         {confusableGroup && (
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+          <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                <Columns3 className="w-4 h-4 text-teal-700" />
+              <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <Columns3 className="w-4 h-4 text-teal-700 dark:text-teal-400" />
                 <span>Chữ dễ nhầm · {confusableGroup.sharedStem}</span>
               </h3>
-              <span className="text-xs font-mono font-bold text-slate-500">
+              <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400">
                 {confusableGroup.sharedOnyomi}
               </span>
             </div>
@@ -730,20 +730,20 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                     onClick={() => setActiveKanji(twin.kanji)}
                     className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-teal-50 border-teal-400'
-                        : 'bg-slate-50/70 hover:bg-slate-100 border-slate-200'
+                        ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-400'
+                        : 'bg-slate-50/70 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700/80'
                     }`}
                   >
                     <div className="flex items-baseline justify-between">
-                      <span className="font-kanji text-2xl font-black text-slate-900">
+                      <span className="font-kanji text-2xl font-black text-slate-900 dark:text-slate-100">
                         {twin.kanji}
                       </span>
-                      <span className="font-mono text-xs font-bold text-sky-700">{twin.on}</span>
+                      <span className="font-mono text-xs font-bold text-sky-700 dark:text-sky-300">{twin.on}</span>
                     </div>
-                    <p className="text-[11px] font-bold text-emerald-700 mt-1 truncate">
+                    <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 mt-1 truncate">
                       {twin.radical} · {twin.radicalMeaning}
                     </p>
-                    <p className="text-xs font-semibold text-slate-700 truncate">
+                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
                       {twin.meaning}
                     </p>
                   </button>
@@ -756,16 +756,16 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
 
       {/* ZONE 2: FAMILY BROWSER (5 cols) */}
       <div className="lg:col-span-5">
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
+        <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4 sm:p-5 space-y-4">
           {/* Concise Mode Toggle */}
-          <div className="grid grid-cols-2 gap-0.5 p-0.5 bg-slate-100 rounded-lg border border-slate-200">
+          <div className="grid grid-cols-2 gap-0.5 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700/80">
             <button
               type="button"
               onClick={() => setBrowserMode('stem')}
               className={`px-3 py-1.5 rounded-md text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                 browserMode === 'stem'
                   ? 'bg-teal-700 text-white shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <GitBranch className="w-3.5 h-3.5 shrink-0" />
@@ -777,7 +777,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
               className={`px-3 py-1.5 rounded-md text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                 browserMode === 'radical'
                   ? 'bg-teal-700 text-white shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <BookOpen className="w-3.5 h-3.5 shrink-0" />
@@ -795,7 +795,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                 className={`px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
                   jlptFilter === lv
                     ? 'bg-teal-700 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-teal-50 hover:text-teal-800'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 hover:text-teal-800 dark:hover:text-teal-300'
                 }`}
               >
                 {lv === 'ALL' ? 'Tất cả' : lv}
@@ -810,7 +810,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                 value={stemSearch}
                 onChange={(e) => setStemSearch(e.target.value)}
                 placeholder="Tìm gốc (青, THANH, セイ...)"
-                className="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-600 focus:bg-white"
+                className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-teal-600 focus:bg-white dark:focus:bg-slate-900"
               />
 
               {/* Clean Compact Stem Grid */}
@@ -824,14 +824,14 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                       onClick={() => handleSelectStem(fam)}
                       className={`p-2 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center min-h-[58px] ${
                         isActive
-                          ? 'bg-teal-50 border-teal-400 text-teal-950'
-                          : 'bg-slate-50/70 hover:bg-slate-100 border-slate-200 text-slate-800'
+                          ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-400 text-teal-950 dark:text-teal-100'
+                          : 'bg-slate-50/70 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700/80 text-slate-800 dark:text-slate-100'
                       }`}
                     >
                       <span className="font-kanji text-xl font-black leading-none">
                         {fam.stem}
                       </span>
-                      <span className="text-[10px] font-bold text-sky-800 mt-1">
+                      <span className="text-[10px] font-bold text-sky-800 dark:text-sky-300 mt-1">
                         {fam.coreOnyomi[0]}
                       </span>
                     </button>
@@ -840,9 +840,9 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
               </div>
 
               {/* Active Stem Family List */}
-              <div className="pt-3 border-t border-slate-100 space-y-3">
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className="text-sm font-extrabold text-slate-900">
+                  <h4 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
                     Họ chữ {activeStemFamily.stem} ({activeStemFamily.stemHanViet})
                   </h4>
                   <button
@@ -855,7 +855,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                       )
                     }
                     disabled={isSavingSrs}
-                    className="px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold whitespace-nowrap cursor-pointer shrink-0"
+                    className="px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800/70 text-xs font-bold whitespace-nowrap cursor-pointer shrink-0"
                   >
                     Lưu cả họ
                   </button>
@@ -873,24 +873,24 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                           onClick={() => setActiveKanji(member.kanji)}
                           className={`w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${
                             isCurrent
-                              ? 'bg-teal-50 border-teal-400'
-                              : 'bg-white hover:bg-slate-50 border-slate-200'
+                              ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-400'
+                              : 'bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border-slate-200 dark:border-slate-700/80'
                           }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <span className="font-kanji text-2xl font-black text-slate-900 w-8 text-center shrink-0">
+                            <span className="font-kanji text-2xl font-black text-slate-900 dark:text-slate-100 w-8 text-center shrink-0">
                               {member.kanji}
                             </span>
                             <div className="min-w-0">
-                              <span className="text-xs font-extrabold text-slate-900 block truncate">
+                              <span className="text-xs font-extrabold text-slate-900 dark:text-slate-100 block truncate">
                                 {member.hanViet} · {member.meaning}
                               </span>
-                              <span className="text-[11px] text-slate-500 block">
+                              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
                                 {member.semanticPart} + {member.phoneticPart} · {member.jlpt}
                               </span>
                             </div>
                           </div>
-                          <span className="font-mono text-xs font-extrabold text-sky-800 shrink-0 tabular-nums">
+                          <span className="font-mono text-xs font-extrabold text-sky-800 dark:text-sky-300 shrink-0 tabular-nums">
                             {member.on[0]}
                           </span>
                         </button>
@@ -913,14 +913,14 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                       onClick={() => handleSelectRadicalProfile(prof.variants[0] || prof.radical)}
                       className={`p-2 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center min-h-[58px] ${
                         isActive
-                          ? 'bg-teal-50 border-teal-400 text-teal-950'
-                          : 'bg-slate-50/70 hover:bg-slate-100 border-slate-200 text-slate-800'
+                          ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-400 text-teal-950 dark:text-teal-100'
+                          : 'bg-slate-50/70 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700/80 text-slate-800 dark:text-slate-100'
                       }`}
                     >
                       <span className="font-kanji text-xl font-black leading-none">
                         {prof.variants[0] || prof.radical}
                       </span>
-                      <span className="text-[10px] font-bold text-slate-600 mt-1 truncate w-full">
+                      <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 mt-1 truncate w-full">
                         {prof.hanViet}
                       </span>
                     </button>
@@ -929,8 +929,8 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
               </div>
 
               {activeRadicalProfile && (
-                <div className="pt-3 border-t border-slate-100 space-y-3">
-                  <h4 className="text-sm font-extrabold text-slate-900">
+                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+                  <h4 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
                     {activeRadicalProfile.variants[0] || activeRadicalProfile.radical} ·{' '}
                     {activeRadicalProfile.hanViet}
                   </h4>
@@ -945,9 +945,9 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                       if (visibleKanji.length === 0) return null;
 
                       return (
-                        <div key={cluster.clusterId} className="pt-2 border-t border-slate-100 first:pt-0 first:border-t-0 space-y-2">
+                        <div key={cluster.clusterId} className="pt-2 border-t border-slate-100 dark:border-slate-800 first:pt-0 first:border-t-0 space-y-2">
                           <div className="flex items-center justify-between gap-2">
-                            <h5 className="text-xs font-extrabold text-slate-800">
+                            <h5 className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
                               {cluster.title}
                             </h5>
                             <button
@@ -960,7 +960,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                                 )
                               }
                               disabled={isSavingSrs}
-                              className="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-[11px] font-bold whitespace-nowrap cursor-pointer shrink-0"
+                              className="px-2.5 py-1 rounded-lg bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800/70 text-[11px] font-bold whitespace-nowrap cursor-pointer shrink-0"
                             >
                               Lưu cụm
                             </button>
@@ -978,7 +978,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                                   className={`p-2 rounded-xl border text-center transition-all cursor-pointer ${
                                     isCurrent
                                       ? 'bg-teal-700 border-teal-700 text-white'
-                                      : 'bg-slate-50/70 hover:bg-teal-50/60 border-slate-200 text-slate-900'
+                                      : 'bg-slate-50/70 dark:bg-slate-900 hover:bg-teal-50/60 dark:hover:bg-teal-950/60 border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-slate-100'
                                   }`}
                                 >
                                   <span className="font-kanji text-xl font-black block leading-none">
@@ -986,7 +986,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                                   </span>
                                   <span
                                     className={`text-[10px] font-bold block truncate mt-1 ${
-                                      isCurrent ? 'text-teal-100' : 'text-slate-600'
+                                      isCurrent ? 'text-teal-100' : 'text-slate-600 dark:text-slate-300'
                                     }`}
                                   >
                                     {meta.hv || '—'}
@@ -1028,35 +1028,35 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
             onClick={() => !isSavingSrs && setPendingSave(null)}
           >
             <div
-              className="bg-white border border-slate-200 rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4 animate-in fade-in zoom-in-95 duration-150"
+              className="bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4 animate-in fade-in zoom-in-95 duration-150"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 shrink-0">
+                  <div className="p-2 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 text-teal-700 dark:text-teal-400 shrink-0">
                     <FolderPlus className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-base font-extrabold text-slate-900">
+                    <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                       Xác nhận lưu SRS
                     </h3>
-                    <p className="text-xs text-slate-500">{pendingSave.sourceLabel}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{pendingSave.sourceLabel}</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => !isSavingSrs && setPendingSave(null)}
-                  className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                  className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
                   aria-label="Đóng"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+              <div className="rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 p-3.5 space-y-2">
+                <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-200">
                   <span>{pendingSave.kanjiChars.length} chữ</span>
-                  <span className="text-teal-700 font-mono">
+                  <span className="text-teal-700 dark:text-teal-400 font-mono">
                     {newChars.length} mới
                     {dupChars.length > 0 ? ` · ${dupChars.length} đã có` : ''}
                   </span>
@@ -1069,8 +1069,8 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                         key={ch}
                         className={`px-2.5 py-1 rounded-lg border font-kanji text-lg font-black ${
                           isExisting
-                            ? 'bg-slate-100 border-slate-200 text-slate-400 line-through'
-                            : 'bg-white border-teal-200 text-slate-900'
+                            ? 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700/80 text-slate-400 line-through'
+                            : 'bg-white dark:bg-[#131c2e] border-teal-200 dark:border-teal-800/70 text-slate-900 dark:text-slate-100'
                         }`}
                       >
                         {ch}
@@ -1081,7 +1081,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-700">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">
                   Thư mục đích
                 </label>
                 <select
@@ -1091,7 +1091,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                       prev ? { ...prev, chosenFolderId: e.target.value } : null
                     )
                   }
-                  className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:border-teal-600"
+                  className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-teal-600"
                 >
                   {folders.map((f) => (
                     <option key={f.id} value={f.id}>
@@ -1135,9 +1135,9 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
 
       {/* Light-Theme Floating Bottom Toast for Save Feedback & Undo */}
       {saveNotice && (
-        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-md bg-white text-slate-900 rounded-2xl shadow-lg border border-teal-300 px-4 py-3 flex items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-3 duration-150">
+        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-md bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100 rounded-2xl shadow-lg border border-teal-300 dark:border-teal-700/80 px-4 py-3 flex items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-3 duration-150">
           <div className="flex items-center gap-2 min-w-0 text-xs sm:text-sm font-semibold">
-            <Check className="w-4 h-4 text-teal-700 shrink-0" />
+            <Check className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
             <span className="truncate">{saveNotice.text}</span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -1145,7 +1145,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
               <button
                 type="button"
                 onClick={handleUndoLastSave}
-                className="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                className="px-2.5 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/45 hover:bg-rose-100 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/70 text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
               >
                 <Undo2 className="w-3.5 h-3.5" />
                 <span>Hoàn tác</span>
@@ -1154,7 +1154,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
             <button
               type="button"
               onClick={() => setSaveNotice(null)}
-              className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+              className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer"
               aria-label="Đóng"
             >
               <X className="w-4 h-4" />

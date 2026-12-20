@@ -322,20 +322,20 @@ export const KanjiDetailPage: React.FC = () => {
       <header className="space-y-3">
         <nav
           aria-label="Điều hướng phân cấp"
-          className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-500"
+          className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400"
         >
-          <Link to="/" className="hover:text-teal-700 transition-colors">
+          <Link to="/" className="hover:text-teal-700 dark:hover:text-teal-300 transition-colors">
             Trang chủ
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
           <Link
             to={getJlptCanonicalPath(resolvedJlpt)}
-            className="hover:text-teal-700 transition-colors"
+            className="hover:text-teal-700 dark:hover:text-teal-300 transition-colors"
           >
             JLPT {resolvedJlpt}
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-          <span className="text-slate-900 font-bold">
+          <span className="text-slate-900 dark:text-slate-100 font-bold">
             Chữ {kanji} ({resolvedHanViet})
           </span>
         </nav>
@@ -350,19 +350,19 @@ export const KanjiDetailPage: React.FC = () => {
             >
               JLPT {resolvedJlpt}
             </Link>
-            <span className="text-slate-300" aria-hidden="true">
+            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
               ·
             </span>
-            <span className="font-mono font-semibold text-slate-600 tabular-nums">
+            <span className="font-mono font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
               {resolvedStrokeCount} nét
             </span>
-            <span className="text-slate-300" aria-hidden="true">
+            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
               ·
             </span>
             <span className="font-mono text-slate-400">U+{hex.toUpperCase()}</span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-snug text-balance">
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight leading-snug text-balance">
             {seoSummary?.h1 || `Cách viết và ý nghĩa chữ ${kanji} (${resolvedHanViet})`}
           </h1>
         </div>
@@ -372,23 +372,23 @@ export const KanjiDetailPage: React.FC = () => {
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Left (5/12): Clean Specimen & Lexical Summary Card */}
         <div className="lg:col-span-5 flex">
-          <div className="w-full bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 sm:p-6 flex flex-col gap-4">
+          <div className="w-full bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-5 sm:p-6 flex flex-col gap-4">
             {/* Upper Specimen (with top-right audio icon) + Han-Viet & Meaning */}
             <div className="flex items-center gap-4">
               <button
                 type="button"
                 onClick={() => speakJapanese(kanji)}
-                className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-teal-50/40 hover:bg-teal-50 border border-teal-200/90 hover:border-teal-500 flex items-center justify-center shrink-0 cursor-pointer group transition-colors"
+                className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-teal-50/40 dark:bg-teal-950/60 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-teal-200/90 dark:border-teal-800/70 hover:border-teal-500 flex items-center justify-center shrink-0 cursor-pointer group transition-colors"
                 title={`Nghe phát âm chữ ${kanji}`}
                 aria-label={`Nghe phát âm chữ ${kanji}`}
               >
                 <span
-                  className="absolute top-1.5 right-1.5 w-6 h-6 rounded-lg bg-white/95 border border-teal-200/80 text-teal-700 group-hover:text-teal-800 group-hover:border-teal-400 flex items-center justify-center shadow-2xs transition-colors"
+                  className="absolute top-1.5 right-1.5 w-6 h-6 rounded-lg bg-white/95 dark:bg-[#131c2e] border border-teal-200/80 dark:border-teal-800/70 text-teal-700 dark:text-teal-400 group-hover:text-teal-800 group-hover:border-teal-400 flex items-center justify-center shadow-2xs transition-colors"
                   aria-hidden="true"
                 >
                   <Volume2 className="w-3.5 h-3.5" />
                 </span>
-                <span className="font-kanji font-black text-6xl sm:text-7xl text-teal-800 group-hover:scale-105 transition-transform leading-none">
+                <span className="font-kanji font-black text-6xl sm:text-7xl text-teal-800 dark:text-teal-300 group-hover:scale-105 transition-transform leading-none">
                   {kanji}
                 </span>
               </button>
@@ -397,23 +397,23 @@ export const KanjiDetailPage: React.FC = () => {
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
                   Âm Hán-Việt &amp; Nghĩa chính
                 </span>
-                <div className="text-2xl font-black text-teal-900 uppercase tracking-tight leading-tight">
+                <div className="text-2xl font-black text-teal-900 dark:text-teal-200 uppercase tracking-tight leading-tight">
                   {resolvedHanViet}
                 </div>
-                <p className="text-sm font-semibold text-slate-700 leading-snug">
+                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200 leading-snug">
                   {resolvedMeanings.join(', ')}
                 </p>
               </div>
             </div>
 
             {/* Onyomi & Kunyomi right below the top block */}
-            <dl className="border-t border-slate-100 pt-4 divide-y divide-slate-100 text-sm">
+            <dl className="border-t border-slate-100 dark:border-slate-800 pt-4 divide-y divide-slate-100 dark:divide-slate-800 text-sm">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4">
                 <div>
                   <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     Âm Onyomi (Âm Hán)
                   </dt>
-                  <dd className="font-kanji font-bold text-slate-900 text-base mt-1 leading-snug">
+                  <dd className="font-kanji font-bold text-slate-900 dark:text-slate-100 text-base mt-1 leading-snug">
                     {resolvedOn.length > 0 ? resolvedOn.join('、 ') : 'Không có'}
                   </dd>
                 </div>
@@ -422,7 +422,7 @@ export const KanjiDetailPage: React.FC = () => {
                   <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     Âm Kunyomi (Thuần Nhật)
                   </dt>
-                  <dd className="font-kanji font-bold text-slate-900 text-base mt-1 leading-snug">
+                  <dd className="font-kanji font-bold text-slate-900 dark:text-slate-100 text-base mt-1 leading-snug">
                     {resolvedKun.length > 0 ? resolvedKun.join('、 ') : 'Không có'}
                   </dd>
                 </div>
@@ -432,11 +432,11 @@ export const KanjiDetailPage: React.FC = () => {
                 <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   Bộ thủ chính
                 </dt>
-                <dd className="font-bold text-slate-800 mt-1 flex flex-wrap items-center justify-between gap-2">
+                <dd className="font-bold text-slate-800 dark:text-slate-100 mt-1 flex flex-wrap items-center justify-between gap-2">
                   {primaryRadicalObj ? (
                     <Link
                       to={getRadicalCanonicalPath(primaryRadicalObj)}
-                      className="text-teal-700 hover:text-teal-900 hover:underline inline-flex items-center gap-1.5"
+                      className="text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 hover:underline inline-flex items-center gap-1.5"
                     >
                       <span className="font-kanji font-black text-base">
                         {primaryRadicalObj.character}
@@ -459,7 +459,7 @@ export const KanjiDetailPage: React.FC = () => {
 
             {/* Quick Compound Preview */}
             {mergedCompounds.length > 0 && (
-              <div className="border-t border-slate-100 pt-4 space-y-2">
+              <div className="border-t border-slate-100 dark:border-slate-800 pt-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     Từ ghép tiêu biểu
@@ -468,27 +468,27 @@ export const KanjiDetailPage: React.FC = () => {
                     {mergedCompounds.length} từ bên dưới
                   </span>
                 </div>
-                <ul className="divide-y divide-slate-100 text-xs">
+                <ul className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
                   {mergedCompounds.slice(0, 3).map((ex, idx) => (
                     <li
                       key={`${ex.word}-${idx}`}
                       className="py-1.5 flex items-center justify-between gap-2"
                     >
                       <div className="flex items-baseline gap-2 min-w-0">
-                        <span className="font-kanji font-bold text-sm text-slate-900 shrink-0">
+                        <span className="font-kanji font-bold text-sm text-slate-900 dark:text-slate-100 shrink-0">
                           {ex.word}
                         </span>
                         {ex.reading && (
-                          <span className="font-kanji text-teal-800 font-medium shrink-0">
+                          <span className="font-kanji text-teal-800 dark:text-teal-300 font-medium shrink-0">
                             {ex.reading}
                           </span>
                         )}
-                        <span className="text-slate-600 truncate">{ex.meaning}</span>
+                        <span className="text-slate-600 dark:text-slate-300 truncate">{ex.meaning}</span>
                       </div>
                       <button
                         type="button"
                         onClick={() => speakJapanese(ex.word)}
-                        className="p-1 rounded-md text-slate-400 hover:text-teal-700 hover:bg-teal-50 transition-colors shrink-0 cursor-pointer"
+                        className="p-1 rounded-md text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 transition-colors shrink-0 cursor-pointer"
                         title={`Nghe phát âm ${ex.word}`}
                         aria-label={`Nghe phát âm ${ex.word}`}
                       >
@@ -516,16 +516,16 @@ export const KanjiDetailPage: React.FC = () => {
       {/* Radical Breakdown & Mnemonic Story */}
       {decomposition && (
         <section className="space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-4">
+          <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                <Layers3 className="w-5 h-5 text-teal-700" />
+              <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <Layers3 className="w-5 h-5 text-teal-700 dark:text-teal-400" />
                 <span>Phân tích bộ thủ &amp; Mẹo nhớ chữ {kanji}</span>
               </h2>
 
               <Link
                 to={`/radicals?tab=workshop&kanji=${encodeURIComponent(kanji)}`}
-                className="text-xs font-bold text-teal-700 hover:text-teal-900 hover:underline"
+                className="text-xs font-bold text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 hover:underline"
               >
                 Mở trong Xưởng ghép chữ →
               </Link>
@@ -545,16 +545,16 @@ export const KanjiDetailPage: React.FC = () => {
                     <Link
                       key={`${comp.radical}-${idx}`}
                       to={targetPath}
-                      className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 transition-colors"
+                      className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 transition-colors"
                     >
-                      <span className="font-kanji font-black text-xl text-teal-800 leading-none">
+                      <span className="font-kanji font-black text-xl text-teal-800 dark:text-teal-300 leading-none">
                         {comp.radical}
                       </span>
                       <div className="text-xs leading-tight">
-                        <span className="font-bold text-slate-900 block">
+                        <span className="font-bold text-slate-900 dark:text-slate-100 block">
                           {comp.hanViet || matchedRad?.hanViet || 'Thành phần'}
                         </span>
-                        <span className="text-[11px] text-slate-500">
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
                           {comp.meaning || matchedRad?.meaning || `${comp.strokeCount} nét`}
                         </span>
                       </div>
@@ -590,10 +590,10 @@ export const KanjiDetailPage: React.FC = () => {
       )}
 
       {/* Compound Words Table (5-10 Common Words) */}
-      <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-4">
+      <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
-            <BookMarked className="w-5 h-5 text-teal-700" />
+          <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <BookMarked className="w-5 h-5 text-teal-700 dark:text-teal-400" />
             <span>Từ ghép chứa chữ {kanji} phổ biến ({mergedCompounds.length})</span>
           </h2>
           <span className="text-xs text-slate-400">
@@ -602,10 +602,10 @@ export const KanjiDetailPage: React.FC = () => {
         </div>
 
         {mergedCompounds.length > 0 ? (
-          <div className="overflow-x-auto rounded-xl border border-slate-200">
+          <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700/80">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase">
+                <tr className="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700/80 text-xs font-bold text-slate-600 dark:text-slate-300 uppercase">
                   <th className="py-2.5 px-3.5">Từ vựng</th>
                   <th className="py-2.5 px-3.5">Cách đọc</th>
                   <th className="py-2.5 px-3.5 hidden sm:table-cell">Âm Hán-Việt</th>
@@ -613,16 +613,16 @@ export const KanjiDetailPage: React.FC = () => {
                   <th className="py-2.5 px-3 text-right">Nghe</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {mergedCompounds.map((ex, idx) => (
-                  <tr key={`${ex.word}-${idx}`} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-2.5 px-3.5 font-kanji font-bold text-base text-slate-900 whitespace-nowrap">
+                  <tr key={`${ex.word}-${idx}`} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/70 transition-colors">
+                    <td className="py-2.5 px-3.5 font-kanji font-bold text-base text-slate-900 dark:text-slate-100 whitespace-nowrap">
                       {Array.from(ex.word).map((ch, cIdx) =>
                         isKanjiChar(ch) && ch !== kanji ? (
                           <Link
                             key={cIdx}
                             to={getKanjiCanonicalPath(ch)}
-                            className="text-teal-800 hover:underline decoration-teal-400 underline-offset-4"
+                            className="text-teal-800 dark:text-teal-300 hover:underline decoration-teal-400 underline-offset-4"
                             title={`Xem chi tiết chữ ${ch}`}
                           >
                             {ch}
@@ -630,25 +630,25 @@ export const KanjiDetailPage: React.FC = () => {
                         ) : (
                           <span
                             key={cIdx}
-                            className={ch === kanji ? 'text-teal-700 font-black' : ''}
+                            className={ch === kanji ? 'text-teal-700 dark:text-teal-400 font-black' : ''}
                           >
                             {ch}
                           </span>
                         )
                       )}
                     </td>
-                    <td className="py-2.5 px-3.5 font-kanji text-teal-800 font-medium whitespace-nowrap">
+                    <td className="py-2.5 px-3.5 font-kanji text-teal-800 dark:text-teal-300 font-medium whitespace-nowrap">
                       {ex.reading || '—'}
                     </td>
-                    <td className="py-2.5 px-3.5 text-xs font-bold text-slate-500 uppercase hidden sm:table-cell">
+                    <td className="py-2.5 px-3.5 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase hidden sm:table-cell">
                       {ex.hanViet || '—'}
                     </td>
-                    <td className="py-2.5 px-3.5 text-slate-700">{ex.meaning}</td>
+                    <td className="py-2.5 px-3.5 text-slate-700 dark:text-slate-200">{ex.meaning}</td>
                     <td className="py-2.5 px-3 text-right">
                       <button
                         type="button"
                         onClick={() => speakJapanese(ex.word)}
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-teal-50 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 transition-colors cursor-pointer"
                         title={`Nghe phát âm ${ex.word}`}
                         aria-label={`Nghe phát âm ${ex.word}`}
                       >
@@ -661,7 +661,7 @@ export const KanjiDetailPage: React.FC = () => {
             </table>
           </div>
         ) : (
-          <p className="text-sm text-slate-500 py-3">
+          <p className="text-sm text-slate-500 dark:text-slate-400 py-3">
             Chữ {kanji} thường dùng độc lập hoặc kết hợp trong các văn bản chuyên ngành.
           </p>
         )}
@@ -669,9 +669,9 @@ export const KanjiDetailPage: React.FC = () => {
 
       {/* Bilingual Example Sentences */}
       {sentences.length > 0 && (
-        <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-3.5">
-          <h2 className="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
-            <MessageSquareQuote className="w-5 h-5 text-teal-700" />
+        <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-5 space-y-3.5">
+          <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <MessageSquareQuote className="w-5 h-5 text-teal-700 dark:text-teal-400" />
             <span>Câu ví dụ thực tế với chữ {kanji}</span>
           </h2>
 
@@ -679,21 +679,21 @@ export const KanjiDetailPage: React.FC = () => {
             {sentences.map((s) => (
               <div
                 key={s.id}
-                className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-start justify-between gap-3"
+                className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 flex items-start justify-between gap-3"
               >
                 <div className="space-y-1 min-w-0">
-                  <p className="font-kanji font-bold text-slate-900 text-base leading-snug">
+                  <p className="font-kanji font-bold text-slate-900 dark:text-slate-100 text-base leading-snug">
                     {s.jp}
                   </p>
                   {s.kana && (
-                    <p className="font-kanji text-xs text-teal-800">{s.kana}</p>
+                    <p className="font-kanji text-xs text-teal-800 dark:text-teal-300">{s.kana}</p>
                   )}
-                  <p className="text-sm text-slate-600">{s.vi}</p>
+                  <p className="text-sm text-slate-600 dark:text-slate-300">{s.vi}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => speakJapanese(s.jp)}
-                  className="p-2 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 text-slate-600 hover:text-teal-700 transition-colors shrink-0 cursor-pointer"
+                  className="p-2 rounded-xl bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 transition-colors shrink-0 cursor-pointer"
                   title="Nghe câu ví dụ"
                   aria-label="Nghe câu ví dụ"
                 >
@@ -706,9 +706,9 @@ export const KanjiDetailPage: React.FC = () => {
       )}
 
       {/* FAQ Section matching Schema.org FAQPage */}
-      <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-3.5">
-        <h2 className="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
-          <HelpCircle className="w-5 h-5 text-teal-700" />
+      <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-5 space-y-3.5">
+        <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+          <HelpCircle className="w-5 h-5 text-teal-700 dark:text-teal-400" />
           <span>Câu hỏi thường gặp về chữ {kanji} ({resolvedHanViet})</span>
         </h2>
 
@@ -716,10 +716,10 @@ export const KanjiDetailPage: React.FC = () => {
           {faqItems.map((faq, idx) => (
             <div
               key={idx}
-              className="p-4 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-1.5"
+              className="p-4 rounded-xl bg-slate-50/80 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 space-y-1.5"
             >
-              <h3 className="text-sm font-bold text-slate-900">{faq.q}</h3>
-              <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed">{faq.a}</p>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">{faq.q}</h3>
+              <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">{faq.a}</p>
             </div>
           ))}
         </div>
@@ -728,17 +728,17 @@ export const KanjiDetailPage: React.FC = () => {
       {/* Internal Cross-Links: Same Radical & Same JLPT Level */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {primaryRadicalObj && relatedSameRadical.length > 0 && (
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-3">
+          <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
-                <Compass className="w-4 h-4 text-teal-700" />
+              <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <Compass className="w-4 h-4 text-teal-700 dark:text-teal-400" />
                 <span>
                   Chữ cùng bộ {primaryRadicalObj.character} ({primaryRadicalObj.hanViet})
                 </span>
               </h2>
               <Link
                 to={getRadicalCanonicalPath(primaryRadicalObj)}
-                className="text-xs font-bold text-teal-700 hover:underline whitespace-nowrap"
+                className="text-xs font-bold text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap"
               >
                 Xem bộ {primaryRadicalObj.hanViet} →
               </Link>
@@ -748,7 +748,7 @@ export const KanjiDetailPage: React.FC = () => {
                 <Link
                   key={ch}
                   to={getKanjiCanonicalPath(ch)}
-                  className="w-11 h-11 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 flex items-center justify-center font-kanji font-black text-xl text-slate-900 hover:text-teal-800 transition-colors"
+                  className="w-11 h-11 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 flex items-center justify-center font-kanji font-black text-xl text-slate-900 dark:text-slate-100 hover:text-teal-800 dark:hover:text-teal-300 transition-colors"
                   title={`Xem chữ ${ch}`}
                 >
                   {ch}
@@ -759,15 +759,15 @@ export const KanjiDetailPage: React.FC = () => {
         )}
 
         {relatedSameLevel.length > 0 && (
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-3">
+          <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-teal-700" />
+              <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-teal-700 dark:text-teal-400" />
                 <span>Chữ Kanji JLPT {resolvedJlpt} khác</span>
               </h2>
               <Link
                 to={getJlptCanonicalPath(resolvedJlpt)}
-                className="text-xs font-bold text-teal-700 hover:underline whitespace-nowrap"
+                className="text-xs font-bold text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap"
               >
                 Trọn bộ {resolvedJlpt} →
               </Link>
@@ -777,12 +777,12 @@ export const KanjiDetailPage: React.FC = () => {
                 <Link
                   key={entry.c}
                   to={getKanjiCanonicalPath(entry.c)}
-                  className="px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 flex items-center gap-1.5 transition-colors"
+                  className="px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 flex items-center gap-1.5 transition-colors"
                 >
-                  <span className="font-kanji font-black text-lg text-slate-900">
+                  <span className="font-kanji font-black text-lg text-slate-900 dark:text-slate-100">
                     {entry.c}
                   </span>
-                  <span className="text-[11px] font-bold text-slate-500 uppercase">
+                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">
                     {entry.hv}
                   </span>
                 </Link>

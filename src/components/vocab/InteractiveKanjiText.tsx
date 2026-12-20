@@ -52,8 +52,8 @@ export const InteractiveKanjiText: React.FC<InteractiveKanjiTextProps> = ({
   contextCharsOverride,
   interactive = true,
   className = '',
-  kanjiClassName = 'hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 decoration-2 underline-offset-4',
-  highlightClassName = 'text-teal-700 font-black underline decoration-teal-300 underline-offset-2',
+  kanjiClassName = 'hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 decoration-2 underline-offset-4',
+  highlightClassName = 'text-teal-700 dark:text-teal-400 font-black underline decoration-teal-300 underline-offset-2',
 }) => {
   const { openKanjiPracticeModal } = useKanji();
   const selectionPointer = useSelectionSafePointer();

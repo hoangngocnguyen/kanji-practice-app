@@ -259,7 +259,7 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
     return (
       <div
         key={`${tabContext}-${person.id}`}
-        className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors min-h-[56px]"
+        className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/70 transition-colors min-h-[56px]"
       >
         <Link
           to={`/u/${person.id}`}
@@ -273,7 +273,7 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
             textSizeClass="text-xs"
           />
           <div className="min-w-0">
-            <div className="text-sm font-semibold text-slate-900 hover:text-teal-800 truncate">
+            <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 hover:text-teal-800 dark:hover:text-teal-300 truncate">
               {person.displayName}
             </div>
             <div className="text-[11px] text-slate-400 tabular-nums truncate">
@@ -289,8 +289,8 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
             className={`px-3 py-2 text-xs font-semibold rounded-xl border transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap min-h-[38px] active:scale-95 ${
               isViewerFollowing
                 ? tabContext === 'following' && isOwnProfile
-                  ? 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200'
-                  : 'bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100'
+                  ? 'bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700/80 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-700 hover:border-rose-200'
+                  : 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800/70 hover:bg-teal-100 dark:hover:bg-teal-900/50'
                 : 'bg-teal-700 text-white border-teal-700 hover:bg-teal-800'
             }`}
           >
@@ -324,26 +324,26 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
       aria-labelledby="follow-modal-title"
     >
       <div
-        className="w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-2xl border border-slate-200 shadow-2xl flex flex-col max-h-[86vh] sm:max-h-[80vh] overflow-hidden animate-in fade-in slide-in-from-bottom-4 sm:zoom-in-95 duration-150"
+        className="w-full sm:max-w-lg bg-white dark:bg-[#131c2e] rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl flex flex-col max-h-[86vh] sm:max-h-[80vh] overflow-hidden animate-in fade-in slide-in-from-bottom-4 sm:zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <h2
               id="follow-modal-title"
-              className="text-sm sm:text-base font-bold text-slate-900 truncate"
+              className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 truncate"
             >
               {titleLabel}
             </h2>
-            <p className="text-[11px] text-slate-500 tabular-nums">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
               {followers.length} người theo dõi · Đang theo dõi {following.length}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer min-h-[38px] min-w-[38px] flex items-center justify-center shrink-0"
+            className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer min-h-[38px] min-w-[38px] flex items-center justify-center shrink-0"
             aria-label="Đóng"
           >
             <X className="w-4 h-4" />
@@ -351,14 +351,14 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
         </div>
 
         {/* Tabs */}
-        <div className="px-4 pt-3 pb-2 border-b border-slate-100 flex items-center gap-1 overflow-x-auto shrink-0">
+        <div className="px-4 pt-3 pb-2 border-b border-slate-100 dark:border-slate-800 flex items-center gap-1 overflow-x-auto shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab('followers')}
             className={`px-3 py-2 text-xs font-semibold rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer tabular-nums whitespace-nowrap min-h-[36px] ${
               activeTab === 'followers'
-                ? 'bg-teal-50 text-teal-800 border border-teal-200'
-                : 'text-slate-600 hover:bg-slate-100 border border-transparent'
+                ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800/70'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent'
             }`}
           >
             <Users className="w-3.5 h-3.5" />
@@ -370,8 +370,8 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
             onClick={() => setActiveTab('following')}
             className={`px-3 py-2 text-xs font-semibold rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer tabular-nums whitespace-nowrap min-h-[36px] ${
               activeTab === 'following'
-                ? 'bg-teal-50 text-teal-800 border border-teal-200'
-                : 'text-slate-600 hover:bg-slate-100 border border-transparent'
+                ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800/70'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent'
             }`}
           >
             <UserCheck className="w-3.5 h-3.5" />
@@ -384,8 +384,8 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
               onClick={() => setActiveTab('find')}
               className={`px-3 py-2 text-xs font-semibold rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[36px] ${
                 activeTab === 'find'
-                  ? 'bg-teal-50 text-teal-800 border border-teal-200'
-                  : 'text-slate-600 hover:bg-slate-100 border border-transparent'
+                  ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800/70'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent'
               }`}
             >
               <Search className="w-3.5 h-3.5" />
@@ -395,7 +395,7 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
         </div>
 
         {actionError && (
-          <div className="mx-4 mt-3 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center justify-between gap-2 shrink-0">
+          <div className="mx-4 mt-3 px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-xs text-rose-700 dark:text-rose-400 flex items-center justify-between gap-2 shrink-0">
             <span className="flex items-center gap-1.5">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               <span>{actionError}</span>
@@ -411,7 +411,7 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
         )}
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+        <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
           {activeTab === 'find' ? (
             <div className="p-4 space-y-3">
               <div className="relative">
@@ -421,21 +421,21 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Tìm thành viên theo tên hiển thị..."
-                  className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
+                  className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
                 />
               </div>
 
               {searchingUsers ? (
-                <div className="py-10 flex items-center justify-center gap-2 text-xs text-slate-500">
-                  <Loader2 className="w-4 h-4 animate-spin text-teal-700" />
+                <div className="py-10 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                  <Loader2 className="w-4 h-4 animate-spin text-teal-700 dark:text-teal-400" />
                   <span>Đang tìm kiếm thành viên...</span>
                 </div>
               ) : searchResults.length === 0 ? (
-                <div className="py-10 text-center text-xs text-slate-500">
+                <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
                   Không tìm thấy thành viên nào phù hợp.
                 </div>
               ) : (
-                <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden">
+                <div className="border border-slate-200 dark:border-slate-700/80 rounded-xl divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
                   {searchResults.map((person) => {
                     const isFollowing =
                       myFollowingIds.size > 0
@@ -445,7 +445,7 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
                     return (
                       <div
                         key={person.id}
-                        className="px-3.5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors min-h-[56px]"
+                        className="px-3.5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/70 transition-colors min-h-[56px]"
                       >
                         <Link
                           to={`/u/${person.id}`}
@@ -459,7 +459,7 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
                             textSizeClass="text-xs"
                           />
                           <div className="min-w-0">
-                            <div className="text-sm font-semibold text-slate-900 hover:text-teal-800 truncate">
+                            <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 hover:text-teal-800 dark:hover:text-teal-300 truncate">
                               {person.displayName}
                             </div>
                             {person.createdAt && (
@@ -480,7 +480,7 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
                           onClick={() => handleToggleFollow(person)}
                           className={`px-3 py-2 text-xs font-semibold rounded-xl border transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap min-h-[38px] active:scale-95 ${
                             isFollowing
-                              ? 'bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100'
+                              ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800/70 hover:bg-teal-100 dark:hover:bg-teal-900/50'
                               : 'bg-teal-700 text-white border-teal-700 hover:bg-teal-800'
                           }`}
                         >
@@ -503,13 +503,13 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
               )}
             </div>
           ) : loading && followers.length === 0 && following.length === 0 ? (
-            <div className="py-12 flex items-center justify-center gap-2 text-xs text-slate-500">
-              <Loader2 className="w-4 h-4 animate-spin text-teal-700" />
+            <div className="py-12 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <Loader2 className="w-4 h-4 animate-spin text-teal-700 dark:text-teal-400" />
               <span>Đang tải danh sách...</span>
             </div>
           ) : activeTab === 'followers' ? (
             followers.length === 0 ? (
-              <div className="py-12 px-6 text-center text-xs text-slate-500">
+              <div className="py-12 px-6 text-center text-xs text-slate-500 dark:text-slate-400">
                 {isOwnProfile
                   ? 'Chưa có ai theo dõi bạn. Chia sẻ bộ thẻ hay để kết nối thêm nhiều bạn học!'
                   : 'Chưa có người theo dõi nào.'}
@@ -528,7 +528,7 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
               )
             )
           ) : following.length === 0 ? (
-            <div className="py-12 px-6 text-center text-xs text-slate-500">
+            <div className="py-12 px-6 text-center text-xs text-slate-500 dark:text-slate-400">
               {isOwnProfile
                 ? 'Bạn chưa theo dõi thành viên nào. Chuyển sang tab Tìm bạn học để khám phá!'
                 : 'Chưa theo dõi thành viên nào.'}

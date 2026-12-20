@@ -153,20 +153,20 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
   return (
     <div className="w-full space-y-5 pb-10 animate-in fade-in duration-150">
       {/* Compact Header & 2-Tab Switcher */}
-      <div className="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
           Bộ Thủ & Ghép Chữ
         </h1>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-lg border border-slate-200">
+          <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700/80">
             <button
               type="button"
               onClick={() => handleSwitchTab('workshop')}
               className={`px-3 py-1.5 rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === 'workshop'
                   ? 'bg-teal-700 text-white shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Layers3 className="w-3.5 h-3.5 shrink-0" />
@@ -179,7 +179,7 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
               className={`px-3 py-1.5 rounded-md text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                 activeTab === 'map214'
                   ? 'bg-teal-700 text-white shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Grid className="w-3.5 h-3.5 shrink-0" />
@@ -190,7 +190,7 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
           <button
             type="button"
             onClick={() => navigate('/pronunciation?tab=rules')}
-            className="px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+            className="px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800/70 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
           >
             Mẹo phát âm Kanji
           </button>
@@ -199,7 +199,7 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+              className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
               title="Đóng"
             >
               <X className="w-4 h-4" />
@@ -223,7 +223,7 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
       {/* TAB 2: 214 KANGXI RADICALS MAP */}
       {activeTab === 'map214' && (
         <div className="space-y-5">
-          <div className="sticky top-16 sm:top-[68px] z-20 bg-white/95 backdrop-blur-md rounded-xl border border-slate-200 shadow-xs p-3.5 sm:p-4 space-y-2.5">
+          <div className="sticky top-16 sm:top-[68px] z-20 bg-white/95 dark:bg-[#131c2e] backdrop-blur-md rounded-xl border border-slate-200 dark:border-slate-700/80 shadow-xs p-3.5 sm:p-4 space-y-2.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="relative flex-1">
                 <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -232,32 +232,32 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Tìm bộ (言, 氵), Hán-Việt (NGÔN), nghĩa hoặc số (#1)..."
-                  className="w-full pl-9 sm:pl-10 pr-12 py-2 bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-600 transition-colors font-medium"
+                  className="w-full pl-9 sm:pl-10 pr-12 py-2 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100/70 dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-teal-600 transition-colors font-medium"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-700 font-bold cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 font-bold cursor-pointer"
                   >
                     Xóa
                   </button>
                 )}
               </div>
 
-              <span className="text-xs font-mono font-bold text-teal-800 tabular-nums shrink-0 self-end sm:self-auto">
+              <span className="text-xs font-mono font-bold text-teal-800 dark:text-teal-300 tabular-nums shrink-0 self-end sm:self-auto">
                 {filteredRadicals.length} / 214 bộ
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar pt-1 border-t border-slate-100">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar pt-1 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setSelectedStrokeFilter('all')}
                 className={`px-3 py-1.5 text-xs font-bold rounded-xl whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                   selectedStrokeFilter === 'all'
                     ? 'bg-teal-700 text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-700 border border-slate-200 hover:bg-teal-50'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 hover:bg-teal-50 dark:hover:bg-teal-950/60'
                 }`}
               >
                 Tất cả
@@ -270,7 +270,7 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
                   className={`px-2.5 py-1.5 text-xs font-bold rounded-xl whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                     selectedStrokeFilter === num
                       ? 'bg-teal-700 text-white shadow-xs'
-                      : 'bg-slate-100 text-slate-700 border border-slate-200 hover:bg-teal-50'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 hover:bg-teal-50 dark:hover:bg-teal-950/60'
                   }`}
                 >
                   {num} nét
@@ -281,7 +281,7 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
 
           <div className="space-y-6">
             {Object.keys(radicalsByStroke).length === 0 ? (
-              <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-400 font-medium">
+              <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-12 text-center text-slate-400 font-medium">
                 Không tìm thấy bộ thủ phù hợp "{searchQuery}"
               </div>
             ) : (
@@ -290,14 +290,14 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
                 .sort((a, b) => a - b)
                 .map((strokeNum) => (
                   <div key={strokeNum} className="space-y-3">
-                    <div className="flex items-center gap-2 pb-1.5 border-b border-slate-200 text-xs font-bold">
-                      <span className="text-teal-800 uppercase tracking-wider">
+                    <div className="flex items-center gap-2 pb-1.5 border-b border-slate-200 dark:border-slate-700/80 text-xs font-bold">
+                      <span className="text-teal-800 dark:text-teal-300 uppercase tracking-wider">
                         {strokeNum} nét
                       </span>
-                      <span aria-hidden="true" className="text-slate-300">
+                      <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                         ·
                       </span>
-                      <span className="font-medium text-slate-500">
+                      <span className="font-medium text-slate-500 dark:text-slate-400">
                         {radicalsByStroke[strokeNum].length} bộ
                       </span>
                     </div>
@@ -308,13 +308,13 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
                           key={rad.number}
                           type="button"
                           onClick={() => setSelectedRadicalModal(rad)}
-                          className="bg-white hover:bg-teal-50/60 border border-slate-200 hover:border-teal-400 rounded-xl p-3 flex flex-col items-center justify-between text-center transition-all cursor-pointer group min-h-[110px]"
+                          className="bg-white dark:bg-[#131c2e] hover:bg-teal-50/60 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-400 rounded-xl p-3 flex flex-col items-center justify-between text-center transition-all cursor-pointer group min-h-[110px]"
                         >
                           <span className="text-[10px] font-mono text-slate-400 self-start font-medium leading-none tabular-nums">
                             #{rad.number}
                           </span>
 
-                          <div className="text-2xl sm:text-3xl font-kanji font-black text-slate-900 group-hover:text-teal-800 transition-colors my-1">
+                          <div className="text-2xl sm:text-3xl font-kanji font-black text-slate-900 dark:text-slate-100 group-hover:text-teal-800 transition-colors my-1">
                             {rad.character}
                             {rad.variant && rad.variant !== rad.character && (
                               <span className="text-xs font-normal text-teal-600 ml-1">
@@ -324,10 +324,10 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
                           </div>
 
                           <div className="w-full">
-                            <span className="text-xs font-extrabold text-slate-900 block truncate uppercase">
+                            <span className="text-xs font-extrabold text-slate-900 dark:text-slate-100 block truncate uppercase">
                               {rad.hanViet}
                             </span>
-                            <span className="text-[11px] font-medium text-slate-500 block truncate">
+                            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block truncate">
                               {rad.meaning}
                             </span>
                           </div>
@@ -344,29 +344,29 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
       {/* Radical Detail Popup Modal */}
       {selectedRadicalModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white border border-slate-200 rounded-xl sm:rounded-2xl p-4 sm:p-6 max-w-xl w-full max-h-[85vh] flex flex-col shadow-2xl relative animate-in fade-in zoom-in-95 duration-200 overflow-hidden">
+          <div className="bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 rounded-xl sm:rounded-2xl p-4 sm:p-6 max-w-xl w-full max-h-[85vh] flex flex-col shadow-2xl relative animate-in fade-in zoom-in-95 duration-200 overflow-hidden">
             <button
               type="button"
               onClick={() => setSelectedRadicalModal(null)}
-              className="absolute top-3 right-3 sm:top-4 sm:right-4 p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl cursor-pointer z-10"
+              className="absolute top-3 right-3 sm:top-4 sm:right-4 p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer z-10"
               title="Đóng"
             >
               <X className="w-5 h-5" />
             </button>
 
-            <div className="flex items-center gap-3 sm:gap-4 mb-3 sm:mb-4 pb-3 sm:pb-4 border-b border-slate-100 shrink-0 pr-8">
-              <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl bg-teal-50 border border-teal-200 text-teal-900 font-kanji font-black text-2xl sm:text-4xl flex items-center justify-center shrink-0">
+            <div className="flex items-center gap-3 sm:gap-4 mb-3 sm:mb-4 pb-3 sm:pb-4 border-b border-slate-100 dark:border-slate-800 shrink-0 pr-8">
+              <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 text-teal-900 dark:text-teal-200 font-kanji font-black text-2xl sm:text-4xl flex items-center justify-center shrink-0">
                 {selectedRadicalModal.character}
               </div>
               <div className="min-w-0">
-                <span className="text-[10px] sm:text-xs font-mono font-bold text-teal-700">
+                <span className="text-[10px] sm:text-xs font-mono font-bold text-teal-700 dark:text-teal-400">
                   #{selectedRadicalModal.number} · {selectedRadicalModal.strokeCount} nét
                 </span>
-                <h3 className="text-base sm:text-xl font-extrabold text-slate-900 truncate">
+                <h3 className="text-base sm:text-xl font-extrabold text-slate-900 dark:text-slate-100 truncate">
                   {selectedRadicalModal.hanViet}{' '}
                   {selectedRadicalModal.variant ? `(${selectedRadicalModal.variant})` : ''}
                 </h3>
-                <p className="text-xs font-medium text-slate-600 mt-0.5">
+                <p className="text-xs font-medium text-slate-600 dark:text-slate-300 mt-0.5">
                   {selectedRadicalModal.meaning}
                 </p>
               </div>
@@ -374,7 +374,7 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
 
             <div className="flex-1 min-h-0 flex flex-col">
               <div className="flex items-center justify-between gap-2 mb-2 shrink-0">
-                <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                   <BookOpen className="w-4 h-4 text-teal-600" />
                   <span>Chữ cùng bộ</span>
                 </h4>
@@ -386,7 +386,7 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
                       setSelectedRadicalModal(null);
                       if (onClose) onClose();
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1 transition-colors shrink-0"
+                    className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold flex items-center gap-1 transition-colors shrink-0"
                   >
                     <span>Trang bộ</span>
                   </Link>
@@ -411,13 +411,13 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
                       setSelectedRadicalModal(null);
                       if (onClose) onClose();
                     }}
-                    className="p-2 sm:p-2.5 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 transition-all flex flex-col items-center justify-center group cursor-pointer"
+                    className="p-2 sm:p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 transition-all flex flex-col items-center justify-center group cursor-pointer"
                   >
-                    <span className="text-xl sm:text-2xl font-kanji font-black text-slate-900 group-hover:text-teal-800">
+                    <span className="text-xl sm:text-2xl font-kanji font-black text-slate-900 dark:text-slate-100 group-hover:text-teal-800">
                       {k}
                     </span>
                     {KANJI_DICTIONARY[k] && (
-                      <span className="text-[9px] sm:text-[10px] font-semibold text-slate-500 mt-0.5 truncate w-full text-center">
+                      <span className="text-[9px] sm:text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5 truncate w-full text-center">
                         {KANJI_DICTIONARY[k].hanViet}
                       </span>
                     )}

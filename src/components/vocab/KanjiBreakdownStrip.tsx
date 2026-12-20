@@ -38,7 +38,7 @@ export const KanjiBreakdownStrip: React.FC<KanjiBreakdownStripProps> = ({
       } ${compact ? 'gap-1' : 'gap-1.5'} ${className}`}
     >
       {label && (
-        <span className="text-[11px] font-medium text-slate-500">{label}</span>
+        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">{label}</span>
       )}
       <div
         className={`flex flex-wrap items-center ${
@@ -67,7 +67,7 @@ export const KanjiBreakdownStrip: React.FC<KanjiBreakdownStripProps> = ({
               {item.char}
             </span>
             {item.hanViet && (
-              <span className="text-[11px] font-bold text-slate-600 uppercase">
+              <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase">
                 {item.hanViet}
               </span>
             )}

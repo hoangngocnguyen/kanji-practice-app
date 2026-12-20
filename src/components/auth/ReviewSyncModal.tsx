@@ -65,19 +65,19 @@ export const ReviewSyncModal: React.FC = () => {
       aria-labelledby="review-sync-modal-title"
     >
       <div
-        className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150"
+        className="bg-white dark:bg-[#131c2e] rounded-2xl max-w-md w-full border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3 bg-slate-50/70">
+        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between gap-3 bg-slate-50/70 dark:bg-slate-900">
           <div className="flex items-start gap-3 min-w-0">
             <div
               className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
                 isError
-                  ? 'bg-amber-50 border-amber-200 text-amber-700'
+                  ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/70 text-amber-700'
                   : isDone
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                  : 'bg-teal-50 border-teal-200 text-teal-700'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-400'
+                  : 'bg-teal-50 dark:bg-teal-950/60 border-teal-200 dark:border-teal-800/70 text-teal-700 dark:text-teal-400'
               }`}
             >
               {isError ? (
@@ -93,11 +93,11 @@ export const ReviewSyncModal: React.FC = () => {
             <div className="min-w-0">
               <h3
                 id="review-sync-modal-title"
-                className="text-sm sm:text-base font-bold text-slate-900 leading-snug"
+                className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 leading-snug"
               >
                 {heading}
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
                 {subtitle}
               </p>
             </div>
@@ -106,7 +106,7 @@ export const ReviewSyncModal: React.FC = () => {
           <button
             type="button"
             onClick={bypassSyncGate}
-            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-lg transition-colors cursor-pointer shrink-0"
+            className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer shrink-0"
             aria-label="Đóng và học ngoại tuyến"
             title="Tiếp tục với dữ liệu trên máy"
           >
@@ -123,17 +123,17 @@ export const ReviewSyncModal: React.FC = () => {
                   key={step.id}
                   className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl border text-xs transition-colors duration-150 ${
                     step.completed
-                      ? 'bg-emerald-50/60 border-emerald-200/80 text-emerald-900 font-medium'
+                      ? 'bg-emerald-50/60 dark:bg-emerald-950/50 border-emerald-200/80 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-200 font-medium'
                       : step.active
-                      ? 'bg-teal-50/70 border-teal-200 text-teal-900 font-semibold'
-                      : 'bg-slate-50/70 border-slate-200/70 text-slate-400'
+                      ? 'bg-teal-50/70 dark:bg-teal-950/60 border-teal-200 dark:border-teal-800/70 text-teal-900 dark:text-teal-200 font-semibold'
+                      : 'bg-slate-50/70 dark:bg-slate-900 border-slate-200/70 dark:border-slate-700/80 text-slate-400'
                   }`}
                 >
                   <span className="shrink-0 flex items-center justify-center w-4 h-4">
                     {step.completed ? (
                       <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                     ) : step.active ? (
-                      <Loader2 className="w-4 h-4 text-teal-700 animate-spin" />
+                      <Loader2 className="w-4 h-4 text-teal-700 dark:text-teal-400 animate-spin" />
                     ) : (
                       <span className="w-2 h-2 rounded-full bg-slate-300" />
                     )}
@@ -143,17 +143,17 @@ export const ReviewSyncModal: React.FC = () => {
               ))}
             </div>
           ) : (
-            <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5 leading-relaxed">
+            <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5 leading-relaxed">
               <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
               <div>
                 <div className="font-bold">Chưa thể đồng bộ với Cloud</div>
-                <p className="text-amber-800 mt-0.5">{errorText}</p>
+                <p className="text-amber-800 dark:text-amber-300 mt-0.5">{errorText}</p>
               </div>
             </div>
           )}
 
           {isDone && summaryText && (
-            <div className="px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-800 flex items-center gap-2">
+            <div className="px-3.5 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-xs font-medium text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>{summaryText}</span>
             </div>
@@ -178,8 +178,8 @@ export const ReviewSyncModal: React.FC = () => {
                 onClick={bypassSyncGate}
                 className={`px-3.5 py-2 text-xs sm:text-[13px] font-semibold rounded-xl transition-colors cursor-pointer whitespace-nowrap ${
                   isError
-                    ? 'text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200'
-                    : 'text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 border border-slate-200'
+                    ? 'text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/80'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80'
                 }`}
               >
                 {context === 'start_session'

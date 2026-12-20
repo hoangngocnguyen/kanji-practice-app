@@ -184,19 +184,19 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-full sm:max-h-[90dvh] min-h-0 flex flex-col overflow-hidden"
+        className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl w-full max-w-4xl max-h-full sm:max-h-[90dvh] min-h-0 flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Modal Header */}
-        <div className="shrink-0 px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-            <BookOpen className="w-4 h-4 text-teal-700" />
+        <div className="shrink-0 px-4 sm:px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
+            <BookOpen className="w-4 h-4 text-teal-700 dark:text-teal-400" />
             <span>Chi tiết chữ Kanji &amp; Từ ghép</span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+            className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
             aria-label="Đóng"
           >
             <X className="w-4 h-4" />
@@ -209,12 +209,12 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
           className="p-4 sm:p-5 overflow-y-auto overscroll-contain space-y-5 flex-1 min-h-0"
         >
           {/* Root Kanji Info Card */}
-          <div className="bg-slate-50/80 border border-slate-200/90 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row gap-4 sm:items-start">
+          <div className="bg-slate-50/80 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row gap-4 sm:items-start">
             <div className="flex items-center gap-3 shrink-0">
               <button
                 type="button"
                 onClick={() => openKanjiPracticeModal(item.kanji, deckKanjiChars)}
-                className="w-20 h-20 rounded-2xl bg-white border border-slate-200 hover:border-teal-400 flex items-center justify-center font-kanji text-5xl font-black text-slate-900 hover:text-teal-800 transition-colors cursor-pointer shadow-2xs"
+                className="w-20 h-20 rounded-2xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 hover:border-teal-400 flex items-center justify-center font-kanji text-5xl font-black text-slate-900 dark:text-slate-100 hover:text-teal-800 dark:hover:text-teal-300 transition-colors cursor-pointer shadow-2xs"
                 title="Xem nét viết & Bộ thủ"
               >
                 {item.kanji}
@@ -223,7 +223,7 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                 <button
                   type="button"
                   onClick={() => speakJapanese(item.kanji)}
-                  className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-teal-700 hover:border-teal-300 transition-colors cursor-pointer"
+                  className="p-2 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 hover:border-teal-300 dark:hover:border-teal-700 transition-colors cursor-pointer"
                   title="Nghe phát âm"
                 >
                   <Volume2 className="w-4 h-4" />
@@ -231,7 +231,7 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                 <button
                   type="button"
                   onClick={() => openKanjiPracticeModal(item.kanji, deckKanjiChars)}
-                  className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-teal-700 hover:border-teal-300 transition-colors cursor-pointer"
+                  className="p-2 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 hover:border-teal-300 dark:hover:border-teal-700 transition-colors cursor-pointer"
                   title="Xem nét viết & Bộ thủ"
                 >
                   <Eye className="w-4 h-4" />
@@ -246,20 +246,20 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                     <div className="space-y-2">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div>
-                          <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                          <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
                             Âm Hán-Việt
                           </label>
                           <input
                             type="text"
                             value={editHv}
                             onChange={(e) => setEditHv(e.target.value)}
-                            className="w-full px-2.5 py-1.5 text-xs font-semibold bg-white border border-teal-400 rounded-lg focus:outline-none"
+                            className="w-full px-2.5 py-1.5 text-xs font-semibold bg-white dark:bg-[#131c2e] border border-teal-400 rounded-lg focus:outline-none"
                             placeholder="VD: NHẬT"
                             autoFocus
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                          <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
                             Nghĩa (phân cách dấu phẩy)
                           </label>
                           <input
@@ -270,7 +270,7 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                               if (e.key === 'Enter') saveEditKanji();
                               if (e.key === 'Escape') setIsEditingKanji(false);
                             }}
-                            className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-600"
+                            className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:border-teal-600"
                             placeholder="Mặt trời, Ngày..."
                           />
                         </div>
@@ -293,7 +293,7 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setIsEditingKanji(false)}
-                          className="px-3 py-1 text-xs font-semibold text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg cursor-pointer"
+                          className="px-3 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-lg cursor-pointer"
                         >
                           Hủy
                         </button>
@@ -302,25 +302,25 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                   ) : (
                     <>
                       <div className="flex items-center flex-wrap gap-2">
-                        <span className="text-lg font-bold text-slate-900">
+                        <span className="text-lg font-bold text-slate-900 dark:text-slate-100">
                           {item.hanViet || 'Chưa có Hán-Việt'}
                         </span>
                         {item.strokeCount ? (
-                          <span className="text-xs text-slate-500 tabular-nums">
+                          <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                             · {item.strokeCount} nét
                           </span>
                         ) : null}
                         {!readOnly && (
-                          <span className="text-xs font-medium tabular-nums text-slate-600">
+                          <span className="text-xs font-medium tabular-nums text-slate-600 dark:text-slate-300">
                             {isTwoWay ? (
                               <>
-                                · <span className="text-teal-700 font-semibold">2 chiều</span>
+                                · <span className="text-teal-700 dark:text-teal-400 font-semibold">2 chiều</span>
                                 {' · '}
-                                <span className={isDue ? 'text-amber-700' : 'text-emerald-700'}>
+                                <span className={isDue ? 'text-amber-700' : 'text-emerald-700 dark:text-emerald-400'}>
                                   Thuận: {isDue ? 'Đến hạn' : formatIntervalLabel(item.srsState.intervalMinutes)}
                                 </span>
                                 {' · '}
-                                <span className={isReverseDue ? 'text-amber-700' : 'text-emerald-700'}>
+                                <span className={isReverseDue ? 'text-amber-700' : 'text-emerald-700 dark:text-emerald-400'}>
                                   Đảo:{' '}
                                   {isReverseDue
                                     ? 'Đến hạn'
@@ -328,14 +328,14 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                                 </span>
                               </>
                             ) : (
-                              <span className={isDue ? 'text-amber-700' : 'text-emerald-700'}>
+                              <span className={isDue ? 'text-amber-700' : 'text-emerald-700 dark:text-emerald-400'}>
                                 · {isDue ? 'Đến hạn ôn' : `Ôn sau ${formatIntervalLabel(item.srsState.intervalMinutes)}`}
                               </span>
                             )}
                           </span>
                         )}
                       </div>
-                      <p className="text-sm text-slate-700 mt-1">
+                      <p className="text-sm text-slate-700 dark:text-slate-200 mt-1">
                         {cleanMeaningsList(item.meanings).length > 0
                           ? cleanMeaningsList(item.meanings).join(', ')
                           : 'Chưa có nghĩa'}
@@ -348,26 +348,26 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                   <button
                     type="button"
                     onClick={startEditKanji}
-                    className="px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    className="px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                   >
-                    <Pencil className="w-3.5 h-3.5 text-slate-500" />
+                    <Pencil className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                     <span>Sửa thông tin</span>
                   </button>
                 )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs">
-                <div className="bg-white border border-slate-200/80 rounded-xl px-3 py-2">
+                <div className="bg-white dark:bg-[#131c2e] border border-slate-200/80 dark:border-slate-700/80 rounded-xl px-3 py-2">
                   <span className="text-slate-400 text-[11px] block">Âm On</span>
-                  <span className="font-mono font-medium text-slate-800">
+                  <span className="font-mono font-medium text-slate-800 dark:text-slate-100">
                     {cleanReadingsList(item.onReadings).length > 0
                       ? cleanReadingsList(item.onReadings).join(', ')
                       : '—'}
                   </span>
                 </div>
-                <div className="bg-white border border-slate-200/80 rounded-xl px-3 py-2">
+                <div className="bg-white dark:bg-[#131c2e] border border-slate-200/80 dark:border-slate-700/80 rounded-xl px-3 py-2">
                   <span className="text-slate-400 text-[11px] block">Âm Kun</span>
-                  <span className="font-mono font-medium text-slate-800">
+                  <span className="font-mono font-medium text-slate-800 dark:text-slate-100">
                     {cleanReadingsList(item.kunReadings).length > 0
                       ? cleanReadingsList(item.kunReadings).join(', ')
                       : '—'}
@@ -392,10 +392,10 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
           <div className="space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
-                <h4 className="text-sm font-bold text-slate-900">
+                <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                   Danh sách từ ghép ({item.compoundWords.length})
                 </h4>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Mỗi từ ghép sẽ tạo thành một thẻ Flashcard riêng khi ôn tập bài học.
                 </p>
               </div>
@@ -403,16 +403,16 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenBatchCompoundImport(item.id)}
-                  className="px-3 py-1.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <ListPlus className="w-3.5 h-3.5 text-teal-700" />
+                  <ListPlus className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                   <span>Nhập hàng loạt (Text / JSON)</span>
                 </button>
               )}
             </div>
 
             {item.compoundWords.length === 0 ? (
-              <div className="p-6 text-center bg-slate-50/70 border border-dashed border-slate-200 rounded-xl text-xs text-slate-500">
+              <div className="p-6 text-center bg-slate-50/70 dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-700/80 rounded-xl text-xs text-slate-500 dark:text-slate-400">
                 {readOnly
                   ? `Chưa có từ ghép nào cho chữ ${item.kanji}.`
                   : (
@@ -422,22 +422,22 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                   )}
               </div>
             ) : (
-              <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-white">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl overflow-hidden bg-white dark:bg-[#131c2e]">
                 {/* Compound Word Selection Header */}
                 {!readOnly && (
                   <div
                     className={`px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs ${
                       selectedWordIds.length > 0
-                        ? 'bg-rose-50/85 border-b border-rose-200'
-                        : 'bg-slate-50/90'
+                        ? 'bg-rose-50/85 dark:bg-rose-950/45 border-b border-rose-200 dark:border-rose-800/70'
+                        : 'bg-slate-50/90 dark:bg-slate-900'
                     }`}
                   >
-                    <label className="inline-flex items-center gap-2.5 cursor-pointer select-none font-semibold text-slate-700">
+                    <label className="inline-flex items-center gap-2.5 cursor-pointer select-none font-semibold text-slate-700 dark:text-slate-200">
                       <input
                         type="checkbox"
                         checked={allWordsSelected}
                         onChange={toggleSelectAllWords}
-                        className="w-4 h-4 rounded border-slate-300 text-teal-700 focus:ring-teal-600 cursor-pointer"
+                        className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400 focus:ring-teal-600 cursor-pointer"
                       />
                       <span className="tabular-nums">
                         {selectedWordIds.length > 0
@@ -453,7 +453,7 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                             <button
                               type="button"
                               onClick={() => setSelectedWordIds([])}
-                              className="px-2.5 py-1 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg cursor-pointer whitespace-nowrap"
+                              className="px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 rounded-lg cursor-pointer whitespace-nowrap"
                             >
                               Bỏ chọn
                             </button>
@@ -474,7 +474,7 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                             <button
                               type="button"
                               onClick={() => setConfirmBulkDelete(false)}
-                              className="px-2.5 py-1 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg cursor-pointer"
+                              className="px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 rounded-lg cursor-pointer"
                             >
                               Hủy
                             </button>
@@ -503,7 +503,7 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                     return (
                       <div
                         key={cw.id}
-                        className="px-3.5 py-2.5 bg-teal-50/40 space-y-2"
+                        className="px-3.5 py-2.5 bg-teal-50/40 dark:bg-teal-950/60 space-y-2"
                       >
                         <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
                           <input
@@ -517,7 +517,7 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                               if (e.key === 'Escape') setEditingCw(null);
                             }}
                             placeholder="Từ ghép"
-                            className="sm:col-span-3 px-2.5 py-1.5 text-xs bg-white border border-teal-400 rounded-lg focus:outline-none"
+                            className="sm:col-span-3 px-2.5 py-1.5 text-xs bg-white dark:bg-[#131c2e] border border-teal-400 rounded-lg focus:outline-none"
                             autoFocus
                           />
                           <input
@@ -531,7 +531,7 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                               if (e.key === 'Escape') setEditingCw(null);
                             }}
                             placeholder="Cách đọc"
-                            className="sm:col-span-3 px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-600"
+                            className="sm:col-span-3 px-2.5 py-1.5 text-xs bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:border-teal-600"
                           />
                           <input
                             type="text"
@@ -544,7 +544,7 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                               if (e.key === 'Escape') setEditingCw(null);
                             }}
                             placeholder="Hán-Việt"
-                            className="sm:col-span-2 px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-600"
+                            className="sm:col-span-2 px-2.5 py-1.5 text-xs bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:border-teal-600"
                           />
                           <input
                             type="text"
@@ -557,13 +557,13 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                               if (e.key === 'Escape') setEditingCw(null);
                             }}
                             placeholder="Nghĩa tiếng Việt"
-                            className="sm:col-span-3 px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-600"
+                            className="sm:col-span-3 px-2.5 py-1.5 text-xs bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 rounded-lg focus:outline-none focus:border-teal-600"
                           />
                           <div className="sm:col-span-1 flex items-center justify-end gap-1">
                             <button
                               type="button"
                               onClick={saveEditCw}
-                              className="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded-lg cursor-pointer"
+                              className="p-1.5 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-lg cursor-pointer"
                               title="Lưu"
                             >
                               <Check className="w-4 h-4" />
@@ -571,7 +571,7 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                             <button
                               type="button"
                               onClick={() => setEditingCw(null)}
-                              className="p-1.5 text-slate-400 hover:bg-slate-100 rounded-lg cursor-pointer"
+                              className="p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
                               title="Hủy"
                             >
                               <X className="w-4 h-4" />
@@ -595,8 +595,8 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                       key={cw.id}
                       className={`px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs transition-colors ${
                         isWordSelected
-                          ? 'bg-teal-50/50 hover:bg-teal-50/70'
-                          : 'hover:bg-slate-50/70'
+                          ? 'bg-teal-50/50 dark:bg-teal-950/60 hover:bg-teal-50/70 dark:hover:bg-teal-950/60'
+                          : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/70'
                       }`}
                     >
                       <div className="flex items-center flex-wrap gap-3 min-w-0">
@@ -606,37 +606,37 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                             checked={isWordSelected}
                             onChange={() => toggleSelectWord(cw.id)}
                             aria-label={`Chọn từ ghép ${cw.word}`}
-                            className="w-4 h-4 rounded border-slate-300 text-teal-700 focus:ring-teal-600 cursor-pointer shrink-0"
+                            className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400 focus:ring-teal-600 cursor-pointer shrink-0"
                           />
                         )}
                         <button
                           type="button"
                           onClick={() => speakJapanese(cw.word)}
-                          className="font-kanji font-bold text-base text-teal-900 hover:text-teal-700 cursor-pointer flex items-center gap-1.5"
+                          className="font-kanji font-bold text-base text-teal-900 dark:text-teal-200 hover:text-teal-700 dark:hover:text-teal-300 cursor-pointer flex items-center gap-1.5"
                           title="Nghe phát âm"
                         >
                           <span>{cw.word}</span>
                           <Volume2 className="w-3.5 h-3.5 text-slate-400" />
                         </button>
                         {cw.reading && (
-                          <span className="font-mono text-slate-600">{cw.reading}</span>
+                          <span className="font-mono text-slate-600 dark:text-slate-300">{cw.reading}</span>
                         )}
                         {cw.hanViet && (
-                          <span className="font-semibold text-slate-800">{cw.hanViet}</span>
+                          <span className="font-semibold text-slate-800 dark:text-slate-100">{cw.hanViet}</span>
                         )}
-                        <span className="text-slate-600">{cw.meaning}</span>
+                        <span className="text-slate-600 dark:text-slate-300">{cw.meaning}</span>
                       </div>
 
                       {!readOnly && (
                         <div className="flex items-center flex-wrap gap-1.5 shrink-0">
-                          <span className="text-[11px] tabular-nums text-slate-500 mr-1">
+                          <span className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400 mr-1">
                             {cwTwoWay ? (
                               <>
-                                <span className={cwDue ? 'text-amber-700 font-medium' : 'text-emerald-700'}>
+                                <span className={cwDue ? 'text-amber-700 font-medium' : 'text-emerald-700 dark:text-emerald-400'}>
                                   Thuận: {cwDue ? 'Đến hạn' : formatIntervalLabel(cw.srsState.intervalMinutes)}
                                 </span>
                                 {' · '}
-                                <span className={cwReverseDue ? 'text-amber-700 font-medium' : 'text-emerald-700'}>
+                                <span className={cwReverseDue ? 'text-amber-700 font-medium' : 'text-emerald-700 dark:text-emerald-400'}>
                                   Đảo:{' '}
                                   {cwReverseDue
                                     ? 'Đến hạn'
@@ -658,8 +658,8 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                             }
                             className={`px-2 py-1 text-[11px] font-semibold rounded-lg border transition-colors cursor-pointer whitespace-nowrap ${
                               cwTwoWay
-                                ? 'bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100'
-                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                                ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800/70 hover:bg-teal-100 dark:hover:bg-teal-900/50'
+                                : 'bg-white dark:bg-[#131c2e] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/70'
                             }`}
                             title={
                               cwTwoWay
@@ -672,7 +672,7 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                           <button
                             type="button"
                             onClick={() => startEditCw(cw)}
-                            className="p-1.5 text-slate-400 hover:text-teal-700 hover:bg-teal-50 rounded-lg cursor-pointer"
+                            className="p-1.5 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded-lg cursor-pointer"
                             title="Sửa từ ghép"
                           >
                             <Pencil className="w-3.5 h-3.5" />
@@ -680,7 +680,7 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                           <button
                             type="button"
                             onClick={() => deleteCompoundWord(item.id, cw.id)}
-                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg cursor-pointer"
                             title="Xóa từ ghép"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -705,7 +705,7 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                     value={newWord}
                     onChange={(e) => setNewWord(e.target.value)}
                     placeholder="Từ ghép (vd: 日本)"
-                    className="sm:col-span-3 px-3 py-2 text-xs bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
+                    className="sm:col-span-3 px-3 py-2 text-xs bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:border-teal-600"
                     required
                   />
                   <input
@@ -713,21 +713,21 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                     value={newReading}
                     onChange={(e) => setNewReading(e.target.value)}
                     placeholder="Cách đọc (vd: にほん)"
-                    className="sm:col-span-3 px-3 py-2 text-xs bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
+                    className="sm:col-span-3 px-3 py-2 text-xs bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:border-teal-600"
                   />
                   <input
                     type="text"
                     value={newHanViet}
                     onChange={(e) => setNewHanViet(e.target.value)}
                     placeholder="Hán-Việt (vd: NHẬT BẢN)"
-                    className="sm:col-span-2 px-3 py-2 text-xs bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
+                    className="sm:col-span-2 px-3 py-2 text-xs bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:border-teal-600"
                   />
                   <input
                     type="text"
                     value={newMeaning}
                     onChange={(e) => setNewMeaning(e.target.value)}
                     placeholder="Nghĩa tiếng Việt..."
-                    className="sm:col-span-3 px-3 py-2 text-xs bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-teal-600"
+                    className="sm:col-span-3 px-3 py-2 text-xs bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:border-teal-600"
                     required
                   />
                   <button

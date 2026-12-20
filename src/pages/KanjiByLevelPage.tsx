@@ -332,9 +332,9 @@ export const KanjiByLevelPage: React.FC = () => {
   };
 
   const renderReloadButton = (hex: string, mode: 'off' | 'once' | 'infinite') => {
-    let icon = <RotateCcw className="w-3.5 h-3.5 text-teal-700" />;
+    let icon = <RotateCcw className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />;
     let btnStyle =
-      'bg-white hover:bg-teal-50 text-slate-600 hover:text-teal-800 border-slate-200 shadow-sm';
+      'bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 border-slate-200 dark:border-slate-700/80 shadow-sm';
     let title = 'Phát nét vẽ (1 lần)';
 
     if (mode === 'once') {
@@ -417,27 +417,27 @@ export const KanjiByLevelPage: React.FC = () => {
   return (
     <section className="w-full space-y-5 animate-in fade-in duration-200 pb-10">
       {/* Top Level Header & Mode Switcher */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-6 space-y-4">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-4 sm:p-6 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
-            <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
+            <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
               Học Kanji theo cấp độ JLPT &amp; 2.136 Jōyō Kanji
             </h1>
-            <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5">
               {currentLevelMeta.desc}
             </p>
           </div>
 
           {/* List vs Quiz & Radical Drills Mode Controls */}
           <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto shrink-0">
-            <div className="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200">
+            <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700/80">
               <button
                 type="button"
                 onClick={() => setSubMode('list')}
                 className={`px-3.5 py-2 text-xs font-bold rounded-lg flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
                   subMode === 'list'
-                    ? 'bg-white text-teal-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-[#131c2e] text-teal-900 dark:text-teal-200 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <BookOpen className="w-3.5 h-3.5" />
@@ -449,7 +449,7 @@ export const KanjiByLevelPage: React.FC = () => {
                 className={`px-3.5 py-2 text-xs font-bold rounded-lg flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
                   subMode === 'quiz'
                     ? 'bg-teal-700 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <QuizTileIcon className="w-4 h-4" />
@@ -461,7 +461,7 @@ export const KanjiByLevelPage: React.FC = () => {
               type="button"
               disabled={levelPool.length < 2}
               onClick={() => setIsDrillsModalOpen(true)}
-              className="px-3.5 py-2 text-xs font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-45 whitespace-nowrap"
+              className="px-3.5 py-2 text-xs font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-45 whitespace-nowrap"
               title="Luyện ghép bộ thủ cấu tạo chữ & nối từ theo cấp độ"
             >
               <Layers3 className="w-3.5 h-3.5 shrink-0" />
@@ -471,7 +471,7 @@ export const KanjiByLevelPage: React.FC = () => {
             {activeLevel !== 'JOYO' && (
               <Link
                 to={`/jlpt/${activeLevel.toLowerCase()}`}
-                className="px-3 py-2 text-xs font-bold text-slate-700 hover:text-teal-900 bg-slate-100 hover:bg-teal-50 border border-slate-200 rounded-xl transition-colors whitespace-nowrap"
+                className="px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-teal-900 dark:hover:text-teal-200 bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors whitespace-nowrap"
               >
                 Trang {activeLevel} →
               </Link>
@@ -491,14 +491,14 @@ export const KanjiByLevelPage: React.FC = () => {
                 className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                   isActive
                     ? 'bg-teal-700 text-white border-teal-800 shadow-sm'
-                    : 'bg-slate-50/70 hover:bg-slate-100 text-slate-800 border-slate-200'
+                    : 'bg-slate-50/70 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700/80'
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-sm font-black">{meta.label}</span>
                   <span
                     className={`text-xs font-bold tabular-nums ${
-                      isActive ? 'text-teal-100' : 'text-teal-700'
+                      isActive ? 'text-teal-100' : 'text-teal-700 dark:text-teal-400'
                     }`}
                   >
                     {meta.count.toLocaleString('vi-VN')}
@@ -506,7 +506,7 @@ export const KanjiByLevelPage: React.FC = () => {
                 </div>
                 <div
                   className={`text-[11px] mt-0.5 truncate ${
-                    isActive ? 'text-teal-100/90' : 'text-slate-500'
+                    isActive ? 'text-teal-100/90' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   {meta.cumulativeLabel}
@@ -520,7 +520,7 @@ export const KanjiByLevelPage: React.FC = () => {
       {isLoadingCatalog ? (
         <KanjiListRowsSkeleton />
       ) : catalogError ? (
-        <div className="bg-white rounded-2xl border border-rose-200 p-8 text-center text-sm text-rose-700">
+        <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-rose-200 dark:border-rose-800/70 p-8 text-center text-sm text-rose-700 dark:text-rose-400">
           {catalogError}
         </div>
       ) : subMode === 'quiz' ? (
@@ -540,7 +540,7 @@ export const KanjiByLevelPage: React.FC = () => {
       ) : (
         <>
           {/* Filter & Display Controls Toolbar */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-3.5 sm:p-4 space-y-3">
+          <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-3.5 sm:p-4 space-y-3">
             <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
               {/* Search Box */}
               <div className="relative flex-1">
@@ -550,13 +550,13 @@ export const KanjiByLevelPage: React.FC = () => {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Tìm Kanji, Hán-Việt, On, Kun, từ ghép hoặc nghĩa tiếng Việt..."
-                  className="w-full pl-9 pr-9 h-10 text-xs sm:text-sm bg-slate-50 focus:bg-white rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 font-medium"
+                  className="w-full pl-9 pr-9 h-10 text-xs sm:text-sm bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 font-medium"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    className="p-1 text-slate-400 hover:text-slate-700 absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                    className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
                     aria-label="Xóa tìm kiếm"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -570,7 +570,7 @@ export const KanjiByLevelPage: React.FC = () => {
                   value={strokeFilter}
                   onChange={(e) => setStrokeFilter(e.target.value)}
                   aria-label="Lọc theo số nét"
-                  className="h-9 px-2.5 text-xs font-semibold bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:border-teal-700 cursor-pointer"
+                  className="h-9 px-2.5 text-xs font-semibold bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:border-teal-700 cursor-pointer"
                 >
                   <option value="all">Mọi số nét</option>
                   <option value="1-6">1 – 6 nét</option>
@@ -583,8 +583,8 @@ export const KanjiByLevelPage: React.FC = () => {
                   onClick={() => setIncludeGrid((v) => !v)}
                   className={`h-9 px-2.5 text-xs font-semibold rounded-xl border flex items-center gap-1.5 cursor-pointer transition-all ${
                     includeGrid
-                      ? 'bg-teal-50 border-teal-600 text-teal-900'
-                      : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-600'
+                      ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-600 text-teal-900 dark:text-teal-200'
+                      : 'bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300'
                   }`}
                 >
                   <Grid className="w-3.5 h-3.5" />
@@ -597,7 +597,7 @@ export const KanjiByLevelPage: React.FC = () => {
                   className={`h-9 px-3 text-xs font-bold rounded-xl border flex items-center gap-1.5 cursor-pointer transition-all ${
                     isSelectMode
                       ? 'bg-amber-500 text-white border-amber-600'
-                      : 'bg-white hover:bg-teal-50 text-teal-800 border-teal-300'
+                      : 'bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-300 dark:border-teal-700/80'
                   }`}
                 >
                   <CheckSquare className="w-3.5 h-3.5" />
@@ -611,14 +611,14 @@ export const KanjiByLevelPage: React.FC = () => {
                   type="button"
                   disabled={printableLevelItems.length === 0}
                   onClick={() => setIsPrintModalOpen(true)}
-                  className="h-9 px-3 text-xs font-semibold rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 disabled:opacity-45 text-slate-700 flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed transition-all whitespace-nowrap"
+                  className="h-9 px-3 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-45 text-slate-700 dark:text-slate-200 flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed transition-all whitespace-nowrap"
                   title={
                     selectedEntries.length > 0
                       ? `In phiếu tập viết cho ${selectedEntries.length} chữ đang chọn`
                       : `In phiếu tập viết cho ${visibleItems.length} chữ đang hiển thị (${currentLevelMeta.label})`
                   }
                 >
-                  <Printer className="w-3.5 h-3.5 text-teal-700" />
+                  <Printer className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                   <span>
                     In tập viết
                     {selectedEntries.length > 0 ? ` (${selectedEntries.length})` : ''}
@@ -626,12 +626,12 @@ export const KanjiByLevelPage: React.FC = () => {
                 </button>
 
                 {/* Rows / Grid Switcher */}
-                <div className="h-9 inline-flex p-0.5 bg-slate-100 rounded-xl border border-slate-200 items-center gap-0.5 ml-auto sm:ml-0">
+                <div className="h-9 inline-flex p-0.5 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700/80 items-center gap-0.5 ml-auto sm:ml-0">
                   <button
                     type="button"
                     onClick={() => setViewMode('rows')}
                     className={`h-full px-2.5 text-xs rounded-lg flex items-center gap-1 font-semibold cursor-pointer ${
-                      viewMode === 'rows' ? 'bg-teal-800 text-white' : 'text-slate-600 hover:text-slate-900'
+                      viewMode === 'rows' ? 'bg-teal-800 text-white' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     <TableIcon className="w-3.5 h-3.5" />
@@ -641,7 +641,7 @@ export const KanjiByLevelPage: React.FC = () => {
                     type="button"
                     onClick={() => setViewMode('grid')}
                     className={`h-full px-2.5 text-xs rounded-lg flex items-center gap-1 font-semibold cursor-pointer ${
-                      viewMode === 'grid' ? 'bg-teal-800 text-white' : 'text-slate-600 hover:text-slate-900'
+                      viewMode === 'grid' ? 'bg-teal-800 text-white' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     <LayoutGrid className="w-3.5 h-3.5" />
@@ -652,10 +652,10 @@ export const KanjiByLevelPage: React.FC = () => {
             </div>
 
             {/* Sub-bar: Status count & Select-all helper */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300">
               <div className="tabular-nums">
-                Đang hiển thị <strong className="text-slate-900">{visibleEntries.length}</strong> /{' '}
-                <strong className="text-teal-800">{filteredEntries.length}</strong> chữ
+                Đang hiển thị <strong className="text-slate-900 dark:text-slate-100">{visibleEntries.length}</strong> /{' '}
+                <strong className="text-teal-800 dark:text-teal-300">{filteredEntries.length}</strong> chữ
                 {searchQuery || strokeFilter !== 'all'
                   ? ` (lọc trong ${currentLevelMeta.label})`
                   : ` · ${currentLevelMeta.label}`}
@@ -670,7 +670,7 @@ export const KanjiByLevelPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleSelectAllVisible}
-                    className="text-xs font-semibold text-teal-800 hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-teal-800 dark:text-teal-300 hover:underline cursor-pointer"
                   >
                     + Chọn {visibleEntries.length} chữ đang hiện
                   </button>
@@ -679,7 +679,7 @@ export const KanjiByLevelPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedChars([])}
-                    className="text-xs font-semibold text-slate-500 hover:text-rose-600 cursor-pointer"
+                    className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-rose-600 cursor-pointer"
                   >
                     Bỏ chọn hết ({selectedChars.length})
                   </button>
@@ -690,8 +690,8 @@ export const KanjiByLevelPage: React.FC = () => {
 
           {/* Main Kanji List Content */}
           {visibleEntries.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-12 text-center space-y-2">
-              <p className="text-sm font-bold text-slate-700">
+            <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-12 text-center space-y-2">
+              <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
                 Không tìm thấy chữ Kanji nào khớp với từ khóa "{searchQuery}".
               </p>
               <button
@@ -700,7 +700,7 @@ export const KanjiByLevelPage: React.FC = () => {
                   setSearchQuery('');
                   setStrokeFilter('all');
                 }}
-                className="text-xs font-semibold text-teal-700 hover:underline cursor-pointer"
+                className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline cursor-pointer"
               >
                 Xóa bộ lọc tìm kiếm
               </button>
@@ -716,10 +716,10 @@ export const KanjiByLevelPage: React.FC = () => {
                 return (
                   <div
                     key={entry.c}
-                    className={`bg-white rounded-2xl border p-3 flex flex-col gap-2 transition-all relative group ${
+                    className={`bg-white dark:bg-[#131c2e] rounded-2xl border p-3 flex flex-col gap-2 transition-all relative group ${
                       isSelected
-                        ? 'border-teal-600 ring-2 ring-teal-500/20 bg-teal-50/20'
-                        : 'border-slate-200/90 hover:border-teal-400'
+                        ? 'border-teal-600 ring-2 ring-teal-500/20 bg-teal-50/20 dark:bg-teal-950/60'
+                        : 'border-slate-200/90 dark:border-slate-700/80 hover:border-teal-400'
                     }`}
                   >
                     <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1 text-[11px]">
@@ -727,14 +727,14 @@ export const KanjiByLevelPage: React.FC = () => {
                         #{idx + 1}
                         {activeLevel === 'JOYO' ? ` · ${entry.lv}` : ''}
                       </span>
-                      <span className="justify-self-center font-sans text-[10px] text-slate-500 font-medium tabular-nums whitespace-nowrap text-center">
+                      <span className="justify-self-center font-sans text-[10px] text-slate-500 dark:text-slate-400 font-medium tabular-nums whitespace-nowrap text-center">
                         {entry.st} nét
                       </span>
                       <button
                         type="button"
                         onClick={() => toggleSelectChar(entry.c)}
                         className={`justify-self-end p-0.5 rounded cursor-pointer shrink-0 ${
-                          isSelected ? 'text-teal-700' : 'text-slate-300 hover:text-teal-700'
+                          isSelected ? 'text-teal-700 dark:text-teal-400' : 'text-slate-300 dark:text-slate-600 hover:text-teal-700 dark:hover:text-teal-300'
                         }`}
                         title={isSelected ? 'Bỏ chọn chữ này' : 'Chọn để thêm vào bộ thẻ'}
                       >
@@ -750,7 +750,7 @@ export const KanjiByLevelPage: React.FC = () => {
                     <div className="relative mx-auto w-22 h-22">
                       <div
                         onClick={() => handleInspectEntryChar(entry.c)}
-                        className="relative w-full h-full bg-white rounded-xl border border-slate-200 p-1.5 hover:border-teal-500 transition-all cursor-pointer flex items-center justify-center overflow-hidden"
+                        className="relative w-full h-full bg-white dark:bg-[#131c2e] rounded-xl border border-slate-200 dark:border-slate-700/80 p-1.5 hover:border-teal-500 transition-all cursor-pointer flex items-center justify-center overflow-hidden"
                         title="Nhấp để luyện nét vẽ & xem chi tiết"
                       >
                         {includeGrid && <KanjiGridOverlay dashed={true} type="mi" />}
@@ -761,7 +761,7 @@ export const KanjiByLevelPage: React.FC = () => {
                           loopMode={animState.mode}
                           className="w-full h-full object-contain relative z-0"
                         />
-                        <div className="absolute bottom-1 right-1 bg-white/90 rounded p-0.5 border border-slate-200 text-teal-700">
+                        <div className="absolute bottom-1 right-1 bg-white/90 dark:bg-[#131c2e] rounded p-0.5 border border-slate-200 dark:border-slate-700/80 text-teal-700 dark:text-teal-400">
                           <PlayCircle className="w-3 h-3" />
                         </div>
                       </div>
@@ -773,20 +773,20 @@ export const KanjiByLevelPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleInspectEntryChar(entry.c)}
-                          className="text-xs font-extrabold text-teal-900 truncate cursor-pointer hover:underline"
+                          className="text-xs font-extrabold text-teal-900 dark:text-teal-200 truncate cursor-pointer hover:underline"
                         >
                           {entry.hv}
                         </button>
                         <button
                           type="button"
                           onClick={() => speakJapanese(entry.c)}
-                          className="text-slate-400 hover:text-teal-700 cursor-pointer shrink-0"
+                          className="text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 cursor-pointer shrink-0"
                           title="Nghe phát âm"
                         >
                           <Volume2 className="w-3 h-3" />
                         </button>
                       </div>
-                      <div className="text-[11px] text-slate-600 truncate">
+                      <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
                         {entry.vi.join(', ')}
                       </div>
                     </div>
@@ -812,10 +812,10 @@ export const KanjiByLevelPage: React.FC = () => {
                 return (
                   <article
                     key={entry.c}
-                    className={`bg-white rounded-2xl border p-4 sm:p-5 flex flex-col lg:flex-row items-stretch lg:items-start justify-between gap-4 sm:gap-5 transition-all ${
+                    className={`bg-white dark:bg-[#131c2e] rounded-2xl border p-4 sm:p-5 flex flex-col lg:flex-row items-stretch lg:items-start justify-between gap-4 sm:gap-5 transition-all ${
                       isSelected
-                        ? 'border-teal-600 ring-1 ring-teal-500/30 bg-teal-50/15'
-                        : 'border-slate-200/90 hover:border-teal-400'
+                        ? 'border-teal-600 ring-1 ring-teal-500/30 bg-teal-50/15 dark:bg-teal-950/60'
+                        : 'border-slate-200/90 dark:border-slate-700/80 hover:border-teal-400'
                     }`}
                   >
                     {/* Left Column: Checkbox, # & Level & Stroke count + Kanji + SVG */}
@@ -824,17 +824,17 @@ export const KanjiByLevelPage: React.FC = () => {
                         type="button"
                         onClick={() => toggleSelectChar(entry.c)}
                         className={`p-1 rounded-lg cursor-pointer transition-colors ${
-                          isSelected ? 'text-teal-700 bg-teal-50' : 'text-slate-300 hover:text-teal-700'
+                          isSelected ? 'text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60' : 'text-slate-300 dark:text-slate-600 hover:text-teal-700 dark:hover:text-teal-300'
                         }`}
                         title={isSelected ? 'Bỏ chọn' : 'Chọn vào Bộ thẻ'}
                       >
                         {isSelected ? <CheckSquare className="w-5 h-5" /> : <Square className="w-5 h-5" />}
                       </button>
 
-                      <div className="flex flex-col items-center justify-center font-mono text-xs font-bold text-slate-400 tabular-nums bg-slate-50 px-2 py-1.5 rounded-xl border border-slate-200/80 min-w-[48px]">
+                      <div className="flex flex-col items-center justify-center font-mono text-xs font-bold text-slate-400 tabular-nums bg-slate-50 dark:bg-slate-900 px-2 py-1.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 min-w-[48px]">
                         <span>#{idx + 1}</span>
-                        <span className="text-teal-800 font-extrabold mt-0.5">{entry.lv}</span>
-                        <span className="text-[10px] text-slate-500 font-sans font-medium mt-0.5">{entry.st} nét</span>
+                        <span className="text-teal-800 dark:text-teal-300 font-extrabold mt-0.5">{entry.lv}</span>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-sans font-medium mt-0.5">{entry.st} nét</span>
                       </div>
 
                       {/* Kanji Character + Hán-Việt centered together + Audio */}
@@ -842,19 +842,19 @@ export const KanjiByLevelPage: React.FC = () => {
                         <div className="flex flex-col items-center justify-center text-center min-w-[60px]">
                           <ruby
                             onClick={() => handleInspectEntryChar(entry.c)}
-                            className="font-kanji font-black text-4xl sm:text-5xl text-slate-900 leading-none cursor-pointer hover:text-teal-700 transition-colors inline-flex flex-col items-center"
+                            className="font-kanji font-black text-4xl sm:text-5xl text-slate-900 dark:text-slate-100 leading-none cursor-pointer hover:text-teal-700 dark:hover:text-teal-300 transition-colors inline-flex flex-col items-center"
                             title="Nhấp để mở modal luyện viết nét"
                           >
                             <span>{entry.c}</span>
                           </ruby>
-                          <span className="text-xs sm:text-sm font-extrabold text-teal-900 mt-1.5 leading-tight">
+                          <span className="text-xs sm:text-sm font-extrabold text-teal-900 dark:text-teal-200 mt-1.5 leading-tight">
                             {entry.hv}
                           </span>
                         </div>
                         <button
                           type="button"
                           onClick={() => speakJapanese(entry.c)}
-                          className="p-1.5 text-slate-400 hover:text-teal-700 hover:bg-teal-50/70 rounded-lg cursor-pointer transition-colors shrink-0"
+                          className="p-1.5 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50/70 dark:hover:bg-teal-950/60 rounded-lg cursor-pointer transition-colors shrink-0"
                           title="Nghe phát âm chữ Kanji"
                         >
                           <Volume2 className="w-4 h-4" />
@@ -865,7 +865,7 @@ export const KanjiByLevelPage: React.FC = () => {
                       <div className="relative shrink-0 ml-auto sm:ml-0">
                         <div
                           onClick={() => handleInspectEntryChar(entry.c)}
-                          className="relative w-24 h-24 sm:w-28 sm:h-28 bg-white rounded-xl border border-slate-200 p-2 hover:border-teal-500 transition-all cursor-pointer flex items-center justify-center overflow-hidden shadow-2xs"
+                          className="relative w-24 h-24 sm:w-28 sm:h-28 bg-white dark:bg-[#131c2e] rounded-xl border border-slate-200 dark:border-slate-700/80 p-2 hover:border-teal-500 transition-all cursor-pointer flex items-center justify-center overflow-hidden shadow-2xs"
                           title="Nhấp để xem chi tiết & luyện viết"
                         >
                           {includeGrid && <KanjiGridOverlay dashed={true} type="mi" />}
@@ -876,7 +876,7 @@ export const KanjiByLevelPage: React.FC = () => {
                             loopMode={animState.mode}
                             className="w-full h-full object-contain relative z-0"
                           />
-                          <div className="absolute bottom-1 right-1 bg-white/90 rounded p-0.5 border border-slate-200 text-teal-700">
+                          <div className="absolute bottom-1 right-1 bg-white/90 dark:bg-[#131c2e] rounded p-0.5 border border-slate-200 dark:border-slate-700/80 text-teal-700 dark:text-teal-400">
                             <PlayCircle className="w-3.5 h-3.5" />
                           </div>
                         </div>
@@ -888,27 +888,27 @@ export const KanjiByLevelPage: React.FC = () => {
                     <div className="flex-1 min-w-0 space-y-2.5">
                       {/* Meaning + On / Kun Header */}
                       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                        <p className="text-sm sm:text-base font-bold text-slate-900">
+                        <p className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
                           {entry.vi.join(', ')}
                         </p>
 
-                        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-slate-700">
+                        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-slate-700 dark:text-slate-200">
                           {entry.on.length > 0 && (
                             <div className="flex items-center gap-1.5">
-                              <span className="px-1.5 py-0.2 rounded font-bold text-[10px] text-blue-800 bg-blue-50 border border-blue-200">
+                              <span className="px-1.5 py-0.2 rounded font-bold text-[10px] text-blue-800 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/45 border border-blue-200 dark:border-blue-800/70">
                                 On
                               </span>
-                              <span className="font-kanji font-medium text-slate-800">
+                              <span className="font-kanji font-medium text-slate-800 dark:text-slate-100">
                                 {entry.on.join('、 ')}
                               </span>
                             </div>
                           )}
                           {entry.kun.length > 0 && (
                             <div className="flex items-center gap-1.5">
-                              <span className="px-1.5 py-0.2 rounded font-bold text-[10px] text-emerald-800 bg-emerald-50 border border-emerald-200">
+                              <span className="px-1.5 py-0.2 rounded font-bold text-[10px] text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70">
                                 Kun
                               </span>
-                              <span className="font-kanji font-medium text-slate-800">
+                              <span className="font-kanji font-medium text-slate-800 dark:text-slate-100">
                                 {entry.kun.join('、 ')}
                               </span>
                             </div>
@@ -919,11 +919,11 @@ export const KanjiByLevelPage: React.FC = () => {
                       {/* Primary Focus: 3-4 Common Compound Words Grid */}
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-semibold text-slate-500">
+                          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                             Từ ghép thông dụng
                           </span>
                           {isLoadingCompounds && (
-                            <span className="inline-flex items-center gap-1 text-[11px] text-teal-700 font-medium">
+                            <span className="inline-flex items-center gap-1 text-[11px] text-teal-700 dark:text-teal-400 font-medium">
                               <Loader2 className="w-3 h-3 animate-spin" />
                               <span>Đang bổ sung...</span>
                             </span>
@@ -935,7 +935,7 @@ export const KanjiByLevelPage: React.FC = () => {
                             {compounds.slice(0, 4).map((ex, cIdx) => (
                               <div
                                 key={`${ex.word}-${cIdx}`}
-                                className="rounded-xl bg-slate-50/90 hover:bg-teal-50/35 border border-slate-200/80 hover:border-teal-300/80 px-3 py-2 flex items-start gap-2.5 transition-colors"
+                                className="rounded-xl bg-slate-50/90 dark:bg-slate-900 hover:bg-teal-50/35 dark:hover:bg-teal-950/60 border border-slate-200/80 dark:border-slate-700/80 hover:border-teal-300/80 dark:hover:border-teal-700 px-3 py-2 flex items-start gap-2.5 transition-colors"
                               >
                                 <button
                                   type="button"
@@ -943,7 +943,7 @@ export const KanjiByLevelPage: React.FC = () => {
                                     e.stopPropagation();
                                     speakJapanese(ex.reading || ex.word);
                                   }}
-                                  className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-teal-700 bg-white hover:bg-teal-50 border border-slate-200/90 rounded-lg cursor-pointer shrink-0 mt-0.5 transition-colors"
+                                  className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200/90 dark:border-slate-700/80 rounded-lg cursor-pointer shrink-0 mt-0.5 transition-colors"
                                   title={`Nghe phát âm "${ex.word}"`}
                                   aria-label={`Nghe phát âm ${ex.word}`}
                                 >
@@ -952,29 +952,29 @@ export const KanjiByLevelPage: React.FC = () => {
 
                                 <div className="min-w-0 flex-1 space-y-0.5">
                                   <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-                                    <span className="font-kanji font-bold text-[15px] text-slate-900 leading-snug">
+                                    <span className="font-kanji font-bold text-[15px] text-slate-900 dark:text-slate-100 leading-snug">
                                       {ex.word.split(entry.c).map((seg, sIdx, arr) => (
                                         <React.Fragment key={sIdx}>
                                           {seg}
                                           {sIdx < arr.length - 1 && (
-                                            <span className="text-teal-700">{entry.c}</span>
+                                            <span className="text-teal-700 dark:text-teal-400">{entry.c}</span>
                                           )}
                                         </React.Fragment>
                                       ))}
                                     </span>
 
                                     {ex.reading && (
-                                      <span className="text-xs font-kanji text-slate-600">
+                                      <span className="text-xs font-kanji text-slate-600 dark:text-slate-300">
                                         {ex.reading}
                                       </span>
                                     )}
 
                                     {ex.hanViet && (
                                       <>
-                                        <span className="text-slate-300 text-[11px]" aria-hidden="true">
+                                        <span className="text-slate-300 dark:text-slate-600 text-[11px]" aria-hidden="true">
                                           ·
                                         </span>
-                                        <span className="text-[11px] font-bold uppercase tracking-wide text-teal-800">
+                                        <span className="text-[11px] font-bold uppercase tracking-wide text-teal-800 dark:text-teal-300">
                                           {ex.hanViet}
                                         </span>
                                       </>
@@ -982,7 +982,7 @@ export const KanjiByLevelPage: React.FC = () => {
                                   </div>
 
                                   {ex.meaning && (
-                                    <p className="text-xs text-slate-600 leading-snug line-clamp-2">
+                                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug line-clamp-2">
                                       {ex.meaning}
                                     </p>
                                   )}
@@ -995,7 +995,7 @@ export const KanjiByLevelPage: React.FC = () => {
                             {[0, 1].map((sk) => (
                               <div
                                 key={sk}
-                                className="h-[54px] rounded-xl bg-slate-100/80 border border-slate-200/60 animate-pulse"
+                                className="h-[54px] rounded-xl bg-slate-100/80 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/80 animate-pulse"
                               />
                             ))}
                           </div>
@@ -1008,11 +1008,11 @@ export const KanjiByLevelPage: React.FC = () => {
 
                       {/* Compact Example Sentence Strip Underneath */}
                       {topExample && (
-                        <div className="pt-2 border-t border-slate-100 flex items-start gap-2 text-xs">
+                        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-start gap-2 text-xs">
                           <button
                             type="button"
                             onClick={() => speakJapanese(topExample.jp)}
-                            className="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-teal-700 hover:bg-teal-50 rounded-md cursor-pointer shrink-0 transition-colors"
+                            className="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded-md cursor-pointer shrink-0 transition-colors"
                             title="Nghe câu ví dụ"
                             aria-label="Nghe câu ví dụ"
                           >
@@ -1022,38 +1022,38 @@ export const KanjiByLevelPage: React.FC = () => {
                           <div className="min-w-0 flex-1">
                             {isExampleExpanded ? (
                               <div className="space-y-1">
-                                <p className="font-kanji text-[13px] font-medium text-slate-800 leading-relaxed break-words">
+                                <p className="font-kanji text-[13px] font-medium text-slate-800 dark:text-slate-100 leading-relaxed break-words">
                                   {topExample.jp.split(entry.c).map((seg, sIdx, arr) => (
                                     <React.Fragment key={sIdx}>
                                       {seg}
                                       {sIdx < arr.length - 1 && (
-                                        <span className="text-teal-700 font-bold">{entry.c}</span>
+                                        <span className="text-teal-700 dark:text-teal-400 font-bold">{entry.c}</span>
                                       )}
                                     </React.Fragment>
                                   ))}
                                 </p>
                                 {topExample.kana && (
-                                  <p className="text-[11px] font-kanji text-teal-800 font-semibold leading-snug">
+                                  <p className="text-[11px] font-kanji text-teal-800 dark:text-teal-300 font-semibold leading-snug">
                                     {topExample.kana}
                                   </p>
                                 )}
-                                <p className="text-xs text-slate-600 leading-snug">
+                                <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug">
                                   {topExample.vi}
                                 </p>
                               </div>
                             ) : (
-                              <p className="text-slate-600 leading-6 line-clamp-1">
-                                <span className="font-kanji font-medium text-slate-800">
+                              <p className="text-slate-600 dark:text-slate-300 leading-6 line-clamp-1">
+                                <span className="font-kanji font-medium text-slate-800 dark:text-slate-100">
                                   {topExample.jp.split(entry.c).map((seg, sIdx, arr) => (
                                     <React.Fragment key={sIdx}>
                                       {seg}
                                       {sIdx < arr.length - 1 && (
-                                        <span className="text-teal-700 font-bold">{entry.c}</span>
+                                        <span className="text-teal-700 dark:text-teal-400 font-bold">{entry.c}</span>
                                       )}
                                     </React.Fragment>
                                   ))}
                                 </span>
-                                <span className="text-slate-300 mx-1.5">—</span>
+                                <span className="text-slate-300 dark:text-slate-600 mx-1.5">—</span>
                                 <span>{topExample.vi}</span>
                               </p>
                             )}
@@ -1067,7 +1067,7 @@ export const KanjiByLevelPage: React.FC = () => {
                                 [entry.c]: !prev[entry.c],
                               }))
                             }
-                            className="shrink-0 inline-flex items-center gap-0.5 text-[11px] font-semibold text-slate-400 hover:text-teal-700 px-1.5 py-1 rounded-md hover:bg-slate-50 cursor-pointer transition-colors"
+                            className="shrink-0 inline-flex items-center gap-0.5 text-[11px] font-semibold text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 px-1.5 py-1 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer transition-colors"
                             title={isExampleExpanded ? 'Thu gọn câu ví dụ' : 'Xem Kana & nghĩa đầy đủ'}
                           >
                             <span>{isExampleExpanded ? 'Thu gọn' : 'Kana'}</span>
@@ -1088,10 +1088,10 @@ export const KanjiByLevelPage: React.FC = () => {
 
           {/* Load More & Back to Top Footer */}
           {filteredEntries.length > 0 && (
-            <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-3">
-              <div className="text-xs sm:text-sm text-slate-600 tabular-nums">
-                Đã hiển thị <strong className="text-slate-900">{visibleEntries.length}</strong> /{' '}
-                <strong className="text-teal-800">{filteredEntries.length}</strong> chữ (
+            <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 tabular-nums">
+                Đã hiển thị <strong className="text-slate-900 dark:text-slate-100">{visibleEntries.length}</strong> /{' '}
+                <strong className="text-teal-800 dark:text-teal-300">{filteredEntries.length}</strong> chữ (
                 {currentLevelMeta.label})
               </div>
 
@@ -1110,7 +1110,7 @@ export const KanjiByLevelPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setVisibleCount(filteredEntries.length)}
-                    className="px-4 py-2.5 min-h-[40px] bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl cursor-pointer"
+                    className="px-4 py-2.5 min-h-[40px] bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-xl cursor-pointer"
                   >
                     Hiện tất cả
                   </button>
@@ -1119,10 +1119,10 @@ export const KanjiByLevelPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleScrollToTop}
-                  className="px-4 py-2.5 min-h-[40px] bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold rounded-xl cursor-pointer flex items-center gap-1.5"
+                  className="px-4 py-2.5 min-h-[40px] bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold rounded-xl cursor-pointer flex items-center gap-1.5"
                   title="Quay lại đầu trang"
                 >
-                  <ArrowUp className="w-3.5 h-3.5 text-teal-700" />
+                  <ArrowUp className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                   <span>Lên đầu trang</span>
                 </button>
               </div>
@@ -1135,7 +1135,7 @@ export const KanjiByLevelPage: React.FC = () => {
       {selectedEntries.length > 0 && subMode === 'list' && (
         <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 bg-slate-900/95 backdrop-blur-md text-white px-4 py-3 rounded-2xl shadow-2xl border border-slate-700/80 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 max-w-[92vw] sm:max-w-2xl animate-in slide-in-from-bottom-5 duration-200">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-xs font-semibold text-slate-300 shrink-0 tabular-nums">
+            <span className="text-xs font-semibold text-slate-300 dark:text-slate-600 shrink-0 tabular-nums">
               Đã chọn <strong className="text-white">{selectedEntries.length}</strong>:
             </span>
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-[200px] sm:max-w-[260px]">
@@ -1166,23 +1166,23 @@ export const KanjiByLevelPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setSelectedChars([])}
-              className="text-xs text-slate-300 hover:text-white px-2 py-1.5 rounded-lg cursor-pointer"
+              className="text-xs text-slate-300 dark:text-slate-600 hover:text-white px-2 py-1.5 rounded-lg cursor-pointer"
             >
               Bỏ chọn
             </button>
             <button
               type="button"
               onClick={() => setIsPrintModalOpen(true)}
-              className="px-3 py-1.5 text-xs font-bold text-slate-900 bg-white hover:bg-slate-100 rounded-xl cursor-pointer flex items-center gap-1"
+              className="px-3 py-1.5 text-xs font-bold text-slate-900 dark:text-slate-100 bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer flex items-center gap-1"
               title="In phiếu tập viết cho các chữ đang chọn"
             >
-              <Printer className="w-3.5 h-3.5 text-teal-700" />
+              <Printer className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
               <span>In ({selectedEntries.length})</span>
             </button>
             <button
               type="button"
               onClick={() => setSubMode('quiz')}
-              className="px-3 py-1.5 text-xs font-bold text-teal-950 bg-teal-100 hover:bg-white rounded-xl cursor-pointer flex items-center gap-1"
+              className="px-3 py-1.5 text-xs font-bold text-teal-950 dark:text-teal-100 bg-teal-100 dark:bg-teal-900/50 hover:bg-white dark:hover:bg-[#131c2e] rounded-xl cursor-pointer flex items-center gap-1"
             >
               <QuizTileIcon className="w-4 h-4" />
               <span>Quiz ({selectedEntries.length})</span>

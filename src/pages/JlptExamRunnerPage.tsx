@@ -509,7 +509,7 @@ export const JlptExamRunnerPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="w-full bg-white rounded-3xl border border-slate-200 p-12 text-center text-sm text-slate-500">
+      <div className="w-full bg-white dark:bg-[#131c2e] rounded-3xl border border-slate-200 dark:border-slate-700/80 p-12 text-center text-sm text-slate-500 dark:text-slate-400">
         Đang tải đề thi...
       </div>
     );
@@ -517,9 +517,9 @@ export const JlptExamRunnerPage: React.FC = () => {
 
   if (errorMsg || !exam) {
     return (
-      <div className="max-w-2xl mx-auto bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-4">
-        <div className="text-lg font-bold text-slate-900">Không tải được đề thi</div>
-        <p className="text-sm text-slate-600">{errorMsg || 'Đề thi không tồn tại.'}</p>
+      <div className="max-w-2xl mx-auto bg-white dark:bg-[#131c2e] rounded-3xl border border-slate-200 dark:border-slate-700/80 p-8 text-center space-y-4">
+        <div className="text-lg font-bold text-slate-900 dark:text-slate-100">Không tải được đề thi</div>
+        <p className="text-sm text-slate-600 dark:text-slate-300">{errorMsg || 'Đề thi không tồn tại.'}</p>
         <button
           type="button"
           onClick={() => navigate('/luyen-thi')}
@@ -561,7 +561,7 @@ export const JlptExamRunnerPage: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('/luyen-thi')}
-            className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <ArrowLeft className="w-4 h-4 shrink-0" />
             <span>Thư viện</span>
@@ -572,7 +572,7 @@ export const JlptExamRunnerPage: React.FC = () => {
               type="button"
               onClick={handleDownloadOfflineNow}
               disabled={isDownloadingOffline}
-              className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-xs font-semibold text-teal-800 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 text-xs font-semibold text-teal-800 dark:text-teal-300 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5 shrink-0" />
               <span>{isDownloadingOffline ? 'Đang tải...' : 'Tải offline'}</span>
@@ -580,20 +580,20 @@ export const JlptExamRunnerPage: React.FC = () => {
           )}
         </div>
 
-        <section className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-4">
+        <section className="bg-white dark:bg-[#131c2e] rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-700/80 p-4 sm:p-6 shadow-xs space-y-4">
           <div className="space-y-1">
-            <div className="text-[11px] sm:text-xs font-bold text-teal-700 tabular-nums">
+            <div className="text-[11px] sm:text-xs font-bold text-teal-700 dark:text-teal-400 tabular-nums">
               {exam.level} · {exam.sessions.length} ca · {exam.totalMinutes}p · {exam.questions.length} câu
             </div>
-            <h1 className="text-lg sm:text-2xl font-extrabold text-slate-900 leading-snug">
+            <h1 className="text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 leading-snug">
               {exam.title}
             </h1>
           </div>
 
           {/* Resume banner if existing local draft */}
           {draft && (
-            <div className="rounded-xl border border-teal-300 bg-teal-50/80 px-3.5 py-2.5 flex items-center justify-between gap-2.5">
-              <div className="min-w-0 text-xs text-teal-900 tabular-nums">
+            <div className="rounded-xl border border-teal-300 dark:border-teal-700/80 bg-teal-50/80 dark:bg-teal-950/60 px-3.5 py-2.5 flex items-center justify-between gap-2.5">
+              <div className="min-w-0 text-xs text-teal-900 dark:text-teal-200 tabular-nums">
                 <span className="font-bold">Đang làm dở:</span>{' '}
                 {draft.runMode === 'real_exam'
                   ? `Ca ${draft.currentSessionIndex} (${Object.keys(draft.answers).length}/${exam.questions.length} câu)`
@@ -611,14 +611,14 @@ export const JlptExamRunnerPage: React.FC = () => {
           )}
 
           {/* Compact Horizontal Mode Selector */}
-          <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl">
+          <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
             <button
               type="button"
               onClick={() => setSelectedRunMode('real_exam')}
               className={`min-h-[40px] px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
                 selectedRunMode === 'real_exam'
-                  ? 'bg-white text-teal-800 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Lock className="w-3.5 h-3.5 shrink-0" />
@@ -630,8 +630,8 @@ export const JlptExamRunnerPage: React.FC = () => {
               onClick={() => setSelectedRunMode('practice')}
               className={`min-h-[40px] px-3 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${
                 selectedRunMode === 'practice'
-                  ? 'bg-white text-teal-800 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
@@ -640,42 +640,42 @@ export const JlptExamRunnerPage: React.FC = () => {
           </div>
 
           {selectedRunMode === 'real_exam' ? (
-            <div className="rounded-xl border border-slate-200/90 bg-slate-50/70 p-3 sm:p-4 space-y-2.5">
+            <div className="rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 p-3 sm:p-4 space-y-2.5">
               <div className="grid grid-cols-3 gap-2">
                 {exam.sessions.map((s) => (
                   <div
                     key={s.index}
-                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-center sm:text-left space-y-0.5 min-w-0"
+                    className="rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] px-2.5 py-2 text-center sm:text-left space-y-0.5 min-w-0"
                   >
-                    <div className="text-[11px] sm:text-xs font-bold text-teal-800 truncate">
+                    <div className="text-[11px] sm:text-xs font-bold text-teal-800 dark:text-teal-300 truncate">
                       <span className="sm:hidden">Ca {s.index}</span>
                       <span className="hidden sm:inline">{s.titleVi}</span>
                     </div>
-                    <div className="text-[11px] text-slate-500 tabular-nums">
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                       {s.durationMinutes}p
                     </div>
                   </div>
                 ))}
               </div>
-              <div className="text-[11px] sm:text-xs text-slate-600 tabular-nums leading-relaxed">
-                Đỗ ≥ <strong className="text-slate-800">{exam.passScore}/180đ</strong> · Khóa ca đã nộp · Nghe 1 lượt
+              <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 tabular-nums leading-relaxed">
+                Đỗ ≥ <strong className="text-slate-800 dark:text-slate-100">{exam.passScore}/180đ</strong> · Khóa ca đã nộp · Nghe 1 lượt
                 <span className="hidden sm:inline">
                   {' '}· {spec.scoringSections.map((sc) => `${sc.titleVi} ≥ ${sc.cutoffScore}/${sc.maxScore}`).join(' · ')}
                 </span>
               </div>
             </div>
           ) : (
-            <div className="rounded-xl border border-slate-200/90 bg-slate-50/70 p-3 sm:p-4 space-y-3">
+            <div className="rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 p-3 sm:p-4 space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700">Kỹ năng</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200">Kỹ năng</label>
                   <select
                     value={practiceCategory}
                     onChange={(e) => {
                       setPracticeCategory(e.target.value as any);
                       setPracticeMondaiId('all');
                     }}
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] text-xs sm:text-sm"
                   >
                     <option value="all">Tất cả ({exam.questions.length} câu)</option>
                     <option value="vocab">Từ vựng</option>
@@ -686,11 +686,11 @@ export const JlptExamRunnerPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700">Mondai</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200">Mondai</label>
                   <select
                     value={practiceMondaiId}
                     onChange={(e) => setPracticeMondaiId(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] text-xs sm:text-sm"
                   >
                     <option value="all">Tất cả Mondai</option>
                     {exam.mondaiList
@@ -709,22 +709,22 @@ export const JlptExamRunnerPage: React.FC = () => {
               </div>
 
               <div className="flex flex-wrap items-center gap-4 pt-0.5">
-                <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={instantCheck}
                     onChange={(e) => setInstantCheck(e.target.checked)}
-                    className="rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+                    className="rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400 focus:ring-teal-600"
                   />
                   <span>Đáp án ngay</span>
                 </label>
 
-                <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={practiceFurigana}
                     onChange={(e) => setPracticeFurigana(e.target.checked)}
-                    className="rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+                    className="rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400 focus:ring-teal-600"
                   />
                   <span>Furigana</span>
                 </label>
@@ -794,25 +794,25 @@ export const JlptExamRunnerPage: React.FC = () => {
     sessionPos >= 0 ? sessionPos + 1 : draft?.currentSessionIndex || 1;
 
   return (
-    <div className="fixed inset-0 z-30 h-[100dvh] w-full flex flex-col bg-slate-50 overflow-hidden">
+    <div className="fixed inset-0 z-30 h-[100dvh] w-full flex flex-col bg-slate-50 dark:bg-slate-900 overflow-hidden">
       {/* 1. COMPACT FIXED TOP BAR (~52px) */}
-      <header className="shrink-0 h-[52px] bg-white border-b border-slate-200 px-3 sm:px-5 flex items-center justify-between gap-2">
+      <header className="shrink-0 h-[52px] bg-white dark:bg-[#131c2e] border-b border-slate-200 dark:border-slate-700/80 px-3 sm:px-5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-          <span className="font-extrabold text-xs sm:text-sm text-teal-800 shrink-0">
+          <span className="font-extrabold text-xs sm:text-sm text-teal-800 dark:text-teal-300 shrink-0">
             {exam.level}
           </span>
 
           {draft?.runMode === 'real_exam' && (
             <>
-              <span className="text-slate-300 shrink-0">·</span>
-              <span className="text-xs font-bold text-slate-700 tabular-nums whitespace-nowrap shrink-0">
+              <span className="text-slate-300 dark:text-slate-600 shrink-0">·</span>
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-200 tabular-nums whitespace-nowrap shrink-0">
                 Ca {currentSessionNum}/{exam.sessions.length}
               </span>
             </>
           )}
 
-          <span className="text-slate-300 hidden md:inline shrink-0">·</span>
-          <h1 className="hidden md:block text-xs sm:text-sm font-bold text-slate-900 truncate max-w-[260px] lg:max-w-sm">
+          <span className="text-slate-300 dark:text-slate-600 hidden md:inline shrink-0">·</span>
+          <h1 className="hidden md:block text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 truncate max-w-[260px] lg:max-w-sm">
             {exam.title}
           </h1>
         </div>
@@ -822,11 +822,11 @@ export const JlptExamRunnerPage: React.FC = () => {
             <div
               className={`px-2.5 py-1.5 rounded-lg border text-xs font-black tabular-nums flex items-center gap-1.5 ${
                 remainingSec <= 300
-                  ? 'bg-rose-50 border-rose-200 text-rose-700'
-                  : 'bg-slate-50 border-slate-200 text-slate-900'
+                  ? 'bg-rose-50 dark:bg-rose-950/45 border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-400'
+                  : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-slate-100'
               }`}
             >
-              <Clock className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+              <Clock className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
               <span>{formatCountdown(remainingSec)}</span>
             </div>
           )}
@@ -834,9 +834,9 @@ export const JlptExamRunnerPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsNavigatorOpen(true)}
-            className="min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap tabular-nums"
+            className="min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 text-xs font-bold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap tabular-nums"
           >
-            <LayoutGrid className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+            <LayoutGrid className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
             <span className="hidden sm:inline">Bảng câu</span>
             <span>
               {answeredInActiveCount}/{activeQuestions.length}
@@ -846,7 +846,7 @@ export const JlptExamRunnerPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setPendingConfirmAction({ type: 'save_and_exit' })}
-            className="min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 text-xs font-semibold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             title="Lưu & Thoát"
           >
             <Save className="w-3.5 h-3.5 shrink-0" />
@@ -869,8 +869,8 @@ export const JlptExamRunnerPage: React.FC = () => {
       {/* 2. FLEX-1 VIEWPORT-LOCKED QUESTION STAGE (NO OUTER SCROLL) */}
       <div className="flex-1 min-h-0 w-full px-3 sm:px-5 py-2 sm:py-3.5 flex flex-col overflow-hidden">
         {!currentQuestion ? (
-          <div className="flex-1 bg-white rounded-2xl border border-slate-200 p-8 flex flex-col items-center justify-center text-center space-y-3">
-            <p className="text-sm text-slate-600">Ca thi chưa có câu hỏi.</p>
+          <div className="flex-1 bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-8 flex flex-col items-center justify-center text-center space-y-3">
+            <p className="text-sm text-slate-600 dark:text-slate-300">Ca thi chưa có câu hỏi.</p>
             <button
               type="button"
               onClick={() => handleAdvanceOrSubmitSession(false)}
@@ -880,22 +880,22 @@ export const JlptExamRunnerPage: React.FC = () => {
             </button>
           </div>
         ) : (
-          <div className="flex-1 min-h-0 bg-white rounded-2xl border border-slate-200 flex flex-col overflow-hidden shadow-2xs">
+          <div className="flex-1 min-h-0 bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 flex flex-col overflow-hidden shadow-2xs">
             {/* Question Header Strip */}
-            <div className="shrink-0 px-3 sm:px-5 py-2 border-b border-slate-100 flex items-center justify-between gap-2">
+            <div className="shrink-0 px-3 sm:px-5 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 sm:gap-2 text-xs min-w-0">
-                <span className="font-extrabold text-teal-800 tabular-nums shrink-0">
+                <span className="font-extrabold text-teal-800 dark:text-teal-300 tabular-nums shrink-0">
                   Câu {currentQuestionIdx + 1}/{activeQuestions.length}
                 </span>
-                <span className="text-slate-300 shrink-0">·</span>
-                <span className="font-semibold text-slate-700 truncate">
+                <span className="text-slate-300 dark:text-slate-600 shrink-0">·</span>
+                <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
                   {currentQuestion.mondaiCode}
                   {currentMondaiDef?.titleVi ? ` — ${currentMondaiDef.titleVi}` : ''}
                 </span>
                 {activeSession && (
                   <>
-                    <span className="text-slate-300 hidden md:inline shrink-0">·</span>
-                    <span className="text-slate-500 hidden md:inline truncate">
+                    <span className="text-slate-300 dark:text-slate-600 hidden md:inline shrink-0">·</span>
+                    <span className="text-slate-500 dark:text-slate-400 hidden md:inline truncate">
                       {activeSession.titleVi}
                     </span>
                   </>
@@ -921,8 +921,8 @@ export const JlptExamRunnerPage: React.FC = () => {
                     }
                     className={`min-h-[32px] px-2 sm:px-2.5 py-1 rounded-lg border text-[11px] sm:text-xs font-semibold cursor-pointer whitespace-nowrap ${
                       showFurigana
-                        ? 'bg-teal-50 border-teal-300 text-teal-800'
-                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                        ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-300 dark:border-teal-700/80 text-teal-800 dark:text-teal-300'
+                        : 'bg-white dark:bg-[#131c2e] border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70'
                     }`}
                   >
                     <span className="sm:hidden">Ruby</span>
@@ -936,8 +936,8 @@ export const JlptExamRunnerPage: React.FC = () => {
                     onClick={() => setIsScratchpadOpen((v) => !v)}
                     className={`min-h-[32px] px-2 sm:px-2.5 py-1 rounded-lg border text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${
                       isScratchpadOpen || hasScratchpadNote
-                        ? 'bg-teal-50 border-teal-300 text-teal-800'
-                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                        ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-300 dark:border-teal-700/80 text-teal-800 dark:text-teal-300'
+                        : 'bg-white dark:bg-[#131c2e] border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70'
                     }`}
                   >
                     <FileText className="w-3.5 h-3.5 shrink-0" />
@@ -950,8 +950,8 @@ export const JlptExamRunnerPage: React.FC = () => {
                   onClick={() => handleToggleFlag(currentQuestion.id)}
                   className={`min-h-[32px] px-2 sm:px-2.5 py-1 rounded-lg border text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${
                     draft?.flaggedQuestionIds.includes(currentQuestion.id)
-                      ? 'bg-amber-50 border-amber-300 text-amber-800'
-                      : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                      ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700/80 text-amber-800 dark:text-amber-300'
+                      : 'bg-white dark:bg-[#131c2e] border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70'
                   }`}
                 >
                   <Flag className="w-3.5 h-3.5 shrink-0" />
@@ -987,15 +987,15 @@ export const JlptExamRunnerPage: React.FC = () => {
               >
                 {/* READING PASSAGE PANE (Only this area scrolls internally) */}
                 {isSplitReading && (
-                  <div className="lg:col-span-6 h-[35%] min-h-[100px] lg:h-full rounded-xl border border-slate-200 bg-slate-50/80 p-3 sm:p-4 overflow-y-auto overscroll-contain space-y-1.5 shrink-0 lg:shrink">
-                    <div className="text-xs font-bold text-teal-800 flex items-center gap-1.5 sticky top-0 bg-slate-50/95 pb-1">
+                  <div className="lg:col-span-6 h-[35%] min-h-[100px] lg:h-full rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-900 p-3 sm:p-4 overflow-y-auto overscroll-contain space-y-1.5 shrink-0 lg:shrink">
+                    <div className="text-xs font-bold text-teal-800 dark:text-teal-300 flex items-center gap-1.5 sticky top-0 bg-slate-50/95 dark:bg-slate-900 pb-1">
                       <BookOpen className="w-3.5 h-3.5 shrink-0" />
                       <JlptRichText
                         text={currentQuestion.passageTitle || 'Đoạn văn Đọc hiểu'}
                         showFurigana={showFurigana}
                       />
                     </div>
-                    <div className="text-[13px] sm:text-sm text-slate-800 whitespace-pre-line leading-relaxed sm:leading-loose">
+                    <div className="text-[13px] sm:text-sm text-slate-800 dark:text-slate-100 whitespace-pre-line leading-relaxed sm:leading-loose">
                       <JlptRichText
                         text={currentQuestion.passageText}
                         showFurigana={showFurigana}
@@ -1024,25 +1024,25 @@ export const JlptExamRunnerPage: React.FC = () => {
                     )}
 
                     {isHideStemListening ? (
-                      <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 flex items-center justify-between gap-2">
-                        <div className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                          <EyeOff className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                      <div className="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 px-3 py-2 flex items-center justify-between gap-2">
+                        <div className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
+                          <EyeOff className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                           <span>{currentQuestion.mondaiCode} — Nghe chọn đáp án</span>
                         </div>
-                        <span className="text-[11px] text-slate-500">
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
                           Chọn 1 – {currentQuestion.options.length}
                         </span>
                       </div>
                     ) : (
                       <div className="space-y-0.5">
-                        <div className="text-sm sm:text-lg font-bold text-slate-900 whitespace-pre-line leading-snug sm:leading-relaxed">
+                        <div className="text-sm sm:text-lg font-bold text-slate-900 dark:text-slate-100 whitespace-pre-line leading-snug sm:leading-relaxed">
                           <JlptRichText
                             text={currentQuestion.prompt}
                             showFurigana={showFurigana}
                           />
                         </div>
                         {currentQuestion.promptSub && (
-                          <p className="text-[11px] sm:text-xs text-slate-500">
+                          <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
                             {currentQuestion.promptSub}
                           </p>
                         )}
@@ -1057,16 +1057,16 @@ export const JlptExamRunnerPage: React.FC = () => {
                       const isCorrectOpt = idx === currentQuestion.correctIndex;
 
                       let btnStyle =
-                        'border-slate-200 bg-white hover:border-teal-400 hover:bg-teal-50/30 text-slate-800';
+                        'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] hover:border-teal-400 hover:bg-teal-50/30 dark:hover:bg-teal-950/60 text-slate-800 dark:text-slate-100';
                       if (isInstantRevealed) {
                         if (isCorrectOpt) {
-                          btnStyle = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
+                          btnStyle = 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200 font-bold';
                         } else if (isSelected && !isCorrectOpt) {
-                          btnStyle = 'border-rose-400 bg-rose-50 text-rose-900';
+                          btnStyle = 'border-rose-400 bg-rose-50 dark:bg-rose-950/45 text-rose-900';
                         }
                       } else if (isSelected) {
                         btnStyle =
-                          'border-teal-700 bg-teal-50 text-teal-950 font-bold ring-1 ring-teal-700/20';
+                          'border-teal-700 bg-teal-50 dark:bg-teal-950/60 text-teal-950 dark:text-teal-100 font-bold ring-1 ring-teal-700/20';
                       }
 
                       return (
@@ -1081,7 +1081,7 @@ export const JlptExamRunnerPage: React.FC = () => {
                               className={`w-6 h-6 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center text-xs font-extrabold tabular-nums shrink-0 ${
                                 isSelected
                                   ? 'bg-teal-700 text-white'
-                                  : 'bg-slate-100 text-slate-700'
+                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                               }`}
                             >
                               {idx + 1}
@@ -1095,7 +1095,7 @@ export const JlptExamRunnerPage: React.FC = () => {
                             </span>
                           </div>
                           {isSelected && (
-                            <CheckCircle2 className="w-4 h-4 text-teal-700 shrink-0" />
+                            <CheckCircle2 className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
                           )}
                         </button>
                       );
@@ -1107,8 +1107,8 @@ export const JlptExamRunnerPage: React.FC = () => {
                     <div
                       className={`shrink-0 rounded-xl border px-3 py-2 flex items-center justify-between gap-2 text-xs ${
                         isCorrectInstant
-                          ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                          : 'border-rose-200 bg-rose-50 text-rose-900'
+                          ? 'border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200'
+                          : 'border-rose-200 dark:border-rose-800/70 bg-rose-50 dark:bg-rose-950/45 text-rose-900'
                       }`}
                     >
                       <span className="font-bold truncate">
@@ -1122,7 +1122,7 @@ export const JlptExamRunnerPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setIsExplanationOpen(true)}
-                          className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-800 font-semibold hover:bg-slate-50 cursor-pointer whitespace-nowrap shrink-0"
+                          className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer whitespace-nowrap shrink-0"
                         >
                           Xem giải thích
                         </button>
@@ -1137,18 +1137,18 @@ export const JlptExamRunnerPage: React.FC = () => {
       </div>
 
       {/* 3. FIXED BOTTOM NAVIGATION BAR (~54px) */}
-      <footer className="shrink-0 h-[54px] bg-white border-t border-slate-200 px-3 sm:px-6 flex items-center justify-between gap-3">
+      <footer className="shrink-0 h-[54px] bg-white dark:bg-[#131c2e] border-t border-slate-200 dark:border-slate-700/80 px-3 sm:px-6 flex items-center justify-between gap-3">
         <button
           type="button"
           disabled={currentQuestionIdx <= 0}
           onClick={() => setCurrentQuestionIdx((i) => Math.max(0, i - 1))}
-          className="min-h-[40px] px-3.5 sm:px-4 rounded-xl border border-slate-200 hover:bg-slate-50 disabled:opacity-40 text-xs sm:text-sm font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          className="min-h-[40px] px-3.5 sm:px-4 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/70 disabled:opacity-40 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
         >
           <ChevronLeft className="w-4 h-4" />
           <span>Câu trước</span>
         </button>
 
-        <span className="text-xs font-bold text-slate-600 tabular-nums">
+        <span className="text-xs font-bold text-slate-600 dark:text-slate-300 tabular-nums">
           {activeQuestions.length > 0
             ? `${currentQuestionIdx + 1} / ${activeQuestions.length}`
             : '0 / 0'}
@@ -1198,12 +1198,12 @@ export const JlptExamRunnerPage: React.FC = () => {
         >
           <aside
             onClick={(e) => e.stopPropagation()}
-            className="h-full w-full max-w-xs sm:max-w-sm bg-white border-l border-slate-200 shadow-2xl flex flex-col"
+            className="h-full w-full max-w-xs sm:max-w-sm bg-white dark:bg-[#131c2e] border-l border-slate-200 dark:border-slate-700/80 shadow-2xl flex flex-col"
           >
-            <div className="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
+            <div className="px-4 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-bold text-slate-900">Bảng câu hỏi</h2>
-                <p className="text-xs text-slate-500 tabular-nums">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Bảng câu hỏi</h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                   {draft?.runMode === 'real_exam' ? activeSession?.titleVi : 'Luyện tập'} ·{' '}
                   {answeredInActiveCount}/{activeQuestions.length} đã chọn
                 </p>
@@ -1211,7 +1211,7 @@ export const JlptExamRunnerPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsNavigatorOpen(false)}
-                className="w-8 h-8 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer"
                 aria-label="Đóng bảng câu hỏi"
               >
                 <X className="w-4 h-4" />
@@ -1237,8 +1237,8 @@ export const JlptExamRunnerPage: React.FC = () => {
                         isCurrent
                           ? 'bg-teal-700 text-white border-teal-700 ring-2 ring-teal-700/20'
                           : isAnswered
-                          ? 'bg-teal-50 border-teal-300 text-teal-900'
-                          : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                          ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-300 dark:border-teal-700/80 text-teal-900 dark:text-teal-200'
+                          : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                       }`}
                     >
                       {idx + 1}
@@ -1251,12 +1251,12 @@ export const JlptExamRunnerPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="px-4 py-3 border-t border-slate-100 flex flex-wrap items-center gap-4 text-xs text-slate-500">
+            <div className="px-4 py-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-3 h-3 rounded bg-teal-700 inline-block" /> Đang làm
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded bg-teal-50 border border-teal-300 inline-block" />{' '}
+                <span className="w-3 h-3 rounded bg-teal-50 dark:bg-teal-950/60 border border-teal-300 dark:border-teal-700/80 inline-block" />{' '}
                 Đã chọn
               </span>
               <span className="inline-flex items-center gap-1.5">
@@ -1275,16 +1275,16 @@ export const JlptExamRunnerPage: React.FC = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-lg max-h-[80dvh] bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
+            className="w-full sm:max-w-lg max-h-[80dvh] bg-white dark:bg-[#131c2e] rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl flex flex-col overflow-hidden"
           >
-            <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-              <span className="text-sm font-bold text-slate-900">
+            <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 Giải thích · Đáp án {currentQuestion.correctIndex + 1}
               </span>
               <button
                 type="button"
                 onClick={() => setIsExplanationOpen(false)}
-                className="w-8 h-8 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer"
                 aria-label="Đóng giải thích"
               >
                 <X className="w-4 h-4" />
@@ -1292,18 +1292,18 @@ export const JlptExamRunnerPage: React.FC = () => {
             </div>
             <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs sm:text-sm">
               {currentQuestion.trapNote && (
-                <p className="text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-3">
+                <p className="text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded-xl p-3">
                   <strong>Lưu ý:</strong>{' '}
                   <JlptRichText text={currentQuestion.trapNote} showFurigana={showFurigana} />
                 </p>
               )}
               {currentQuestion.explanation && (
-                <div className="text-slate-800 whitespace-pre-line leading-relaxed">
+                <div className="text-slate-800 dark:text-slate-100 whitespace-pre-line leading-relaxed">
                   <JlptRichText text={currentQuestion.explanation} showFurigana={showFurigana} />
                 </div>
               )}
               {currentQuestion.script && (
-                <div className="text-slate-700 whitespace-pre-line pt-2 border-t border-slate-100 leading-relaxed">
+                <div className="text-slate-700 dark:text-slate-200 whitespace-pre-line pt-2 border-t border-slate-100 dark:border-slate-800 leading-relaxed">
                   <strong>Script:</strong>
                   {'\n'}
                   <JlptRichText text={currentQuestion.script} showFurigana={showFurigana} />
@@ -1321,17 +1321,17 @@ export const JlptExamRunnerPage: React.FC = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm bg-white rounded-2xl border border-slate-200 p-5 shadow-2xl space-y-4"
+            className="w-full max-w-sm bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 shadow-2xl space-y-4"
           >
             <div className="space-y-1.5">
-              <h3 className="text-base font-extrabold text-slate-900">
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                 {pendingConfirmAction.type === 'advance_session'
                   ? `Chuyển sang Ca ${pendingConfirmAction.nextSessionIndex}?`
                   : pendingConfirmAction.type === 'save_and_exit'
                   ? 'Lưu bài và thoát?'
                   : 'Xác nhận nộp bài?'}
               </h3>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                 {pendingConfirmAction.type === 'advance_session'
                   ? `Đã chọn ${answeredInActiveCount}/${activeQuestions.length} câu ở Ca ${currentSessionNum}. Sau khi chuyển sang ${pendingConfirmAction.nextSessionTitle}, không thể quay lại Ca ${currentSessionNum}.`
                   : pendingConfirmAction.type === 'save_and_exit'
@@ -1344,7 +1344,7 @@ export const JlptExamRunnerPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setPendingConfirmAction(null)}
-                className="min-h-[40px] px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer whitespace-nowrap"
+                className="min-h-[40px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 cursor-pointer whitespace-nowrap"
               >
                 Làm tiếp
               </button>

@@ -14,12 +14,16 @@ import {
   X,
   PenLine,
   Bell,
+  Sun,
+  Moon,
+  Monitor,
 } from 'lucide-react';
 import { useLocation, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import { useKanji } from '../context/KanjiContext';
 import { useAuth } from '../context/AuthContext';
 import { useDecks } from '../context/DeckContext';
 import { useNotifications } from '../context/NotificationContext';
+import { useTheme } from '../context/ThemeContext';
 import { FollowListModal } from './auth/FollowListModal';
 import { HeaderStreakControl } from './HeaderStreakControl';
 import { HandwritingSearchModal } from './HandwritingSearchModal';
@@ -69,6 +73,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
     openCloudInspector,
   } = useDecks();
   const { unreadCount, refreshNotifications } = useNotifications();
+  const { mode: themeMode, cycleMode: cycleThemeMode } = useTheme();
 
   const [searchParams] = useSearchParams();
   const [headerSearchQuery, setHeaderSearchQuery] = useState<string>(() =>
@@ -345,7 +350,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs print:hidden">
+      <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#131c2e] backdrop-blur-md border-b border-slate-200/90 dark:border-slate-700/80 shadow-xs print:hidden">
         <div className="w-full px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
           {/* Left: Mobile Menu Toggle & Brand Logo (min-w-0 flex-1 without shrink-0 so it never collides on small phones) */}
           <div className="flex items-center gap-2 sm:gap-3.5 min-w-0 flex-1 md:flex-initial md:shrink-0">
@@ -353,11 +358,11 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
               <button
                 type="button"
                 onClick={onOpenMobileMenu}
-                className="md:hidden p-2 text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200/80 rounded-xl transition-all cursor-pointer min-h-[38px] min-w-[38px] flex items-center justify-center shrink-0 active:scale-95"
+                className="md:hidden p-2 text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200/80 dark:border-teal-800/70 rounded-xl transition-all cursor-pointer min-h-[38px] min-w-[38px] flex items-center justify-center shrink-0 active:scale-95"
                 title="Mở menu tính năng"
                 aria-label="Mở menu tính năng"
               >
-                <Menu className="w-5 h-5 text-teal-700" />
+                <Menu className="w-5 h-5 text-teal-700 dark:text-teal-400" />
               </button>
             )}
 
@@ -375,14 +380,14 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
               </div>
               <div className="flex flex-col min-w-0">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="font-black text-slate-900 text-sm sm:text-lg tracking-tight truncate">
+                  <span className="font-black text-slate-900 dark:text-slate-100 text-sm sm:text-lg tracking-tight truncate">
                     Luyện Kanji
                   </span>
-                  <span className="hidden sm:inline-block text-[10px] font-bold px-1.5 py-0.2 rounded bg-teal-50 text-teal-700 border border-teal-200 shrink-0">
+                  <span className="hidden sm:inline-block text-[10px] font-bold px-1.5 py-0.2 rounded bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 border border-teal-200 dark:border-teal-800/70 shrink-0">
                     Pro
                   </span>
                 </div>
-                <p className="hidden sm:block text-[11px] text-slate-500 -mt-0.5 truncate">
+                <p className="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400 -mt-0.5 truncate">
                   Học &amp; Tra cứu chữ Hán
                 </p>
               </div>
@@ -415,7 +420,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                 placeholder="Tra từ vựng, Kanji, romaji, nghĩa..."
                 aria-label="Tra cứu từ vựng, Kanji, romaji hoặc nghĩa"
                 autoComplete="off"
-                className="w-full h-9 pl-9 pr-24 text-xs bg-slate-100/80 hover:bg-slate-100 focus:bg-white text-slate-800 rounded-xl border border-slate-200/90 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 transition-all"
+                className="w-full h-9 pl-9 pr-24 text-xs bg-slate-100/80 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-900 text-slate-800 dark:text-slate-100 rounded-xl border border-slate-200/90 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 transition-all"
               />
               <div className="absolute right-1 flex items-center gap-0.5">
                 {headerSearchQuery && (
@@ -425,7 +430,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                       setHeaderSearchQuery('');
                       setActiveSuggestIdx(-1);
                     }}
-                    className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+                    className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer"
                     title="Xóa từ khóa"
                     aria-label="Xóa từ khóa"
                   >
@@ -435,7 +440,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                 <button
                   type="button"
                   onClick={() => setIsHandwritingOpen(true)}
-                  className="p-1.5 text-slate-500 hover:text-teal-800 hover:bg-teal-50 rounded-lg transition-colors cursor-pointer flex items-center justify-center"
+                  className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-teal-800 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded-lg transition-colors cursor-pointer flex items-center justify-center"
                   title="Vẽ tay tìm chữ Kanji"
                   aria-label="Vẽ tay tìm chữ Kanji"
                 >
@@ -443,7 +448,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                 </button>
                 <button
                   type="submit"
-                  className="p-1.5 text-teal-700 hover:bg-teal-50 rounded-lg transition-colors cursor-pointer flex items-center justify-center"
+                  className="p-1.5 text-teal-700 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded-lg transition-colors cursor-pointer flex items-center justify-center"
                   title="Đi tới trang tra cứu từ điển"
                   aria-label="Tìm kiếm"
                 >
@@ -500,7 +505,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
               className={`md:hidden inline-flex p-2 min-h-[38px] min-w-[38px] items-center justify-center rounded-xl border transition-all cursor-pointer active:scale-95 shrink-0 ${
                 isMobileSearchOpen || location.pathname === '/search'
                   ? 'bg-teal-700 text-white border-teal-800'
-                  : 'text-slate-600 bg-slate-100 hover:bg-slate-200 border-slate-200/90'
+                  : 'text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border-slate-200/90 dark:border-slate-700/80'
               }`}
               title="Tìm Kanji theo nghĩa hoặc Hán-Việt"
               aria-label="Mở tìm kiếm Kanji"
@@ -510,6 +515,29 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                 <X className="w-4 h-4 shrink-0" />
               ) : (
                 <Search className="w-4 h-4 shrink-0" />
+              )}
+            </button>
+
+            {/* Quick Theme Switcher (Light -> Dark -> System) */}
+            <button
+              type="button"
+              onClick={cycleThemeMode}
+              className="inline-flex p-2 min-h-[38px] min-w-[38px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-100/90 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-200 transition-all cursor-pointer active:scale-95 shrink-0"
+              title={
+                themeMode === 'light'
+                  ? 'Giao diện: Sáng (bấm để chuyển Tối)'
+                  : themeMode === 'dark'
+                    ? 'Giao diện: Tối (bấm để Theo hệ thống)'
+                    : 'Giao diện: Theo hệ thống (bấm để chuyển Sáng)'
+              }
+              aria-label="Chuyển đổi giao diện Sáng, Tối hoặc Theo hệ thống"
+            >
+              {themeMode === 'dark' ? (
+                <Moon className="w-4 h-4 text-teal-400 shrink-0" />
+              ) : themeMode === 'system' ? (
+                <Monitor className="w-4 h-4 shrink-0" />
+              ) : (
+                <Sun className="w-4 h-4 text-amber-500 shrink-0" />
               )}
             </button>
 
@@ -532,8 +560,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                   }}
                   className={`relative w-9 h-9 rounded-xl border flex items-center justify-center transition-all cursor-pointer active:scale-95 ${
                     isBellPopoverOpen
-                      ? 'bg-teal-50 text-teal-800 border-teal-300 ring-2 ring-teal-700/20'
-                      : 'bg-slate-100/90 hover:bg-slate-200/80 text-slate-700 border-slate-200/90'
+                      ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-300 dark:border-teal-700/80 ring-2 ring-teal-700/20'
+                      : 'bg-slate-100/90 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200/90 dark:border-slate-700/80'
                   }`}
                   title={
                     unreadCount > 0
@@ -546,7 +574,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                 >
                   <Bell className="w-4 h-4" />
                   {unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-black tabular-nums flex items-center justify-center ring-2 ring-white">
+                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-black tabular-nums flex items-center justify-center ring-2 ring-white dark:ring-[#131c2e]">
                       {unreadCount > 99 ? '99+' : unreadCount}
                     </span>
                   )}
@@ -556,10 +584,10 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                   <div
                     role="dialog"
                     aria-label="Hộp thư thông báo"
-                    className="absolute right-0 mt-2 w-[360px] bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-100"
+                    className="absolute right-0 mt-2 w-[360px] bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-100"
                   >
-                    <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
-                      <span className="text-sm font-extrabold text-slate-900">
+                    <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                      <span className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
                         Thông báo
                       </span>
                       <button
@@ -568,7 +596,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                           setIsBellPopoverOpen(false);
                           navigate('/leaderboard?tab=friends');
                         }}
-                        className="text-[11px] font-bold text-teal-700 hover:text-teal-800 cursor-pointer"
+                        className="text-[11px] font-bold text-teal-700 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 cursor-pointer"
                       >
                         Streak Bạn Bè →
                       </button>
@@ -585,7 +613,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
               <button
                 type="button"
                 onClick={() => openAuthModal('login')}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[38px] text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200/90 rounded-xl transition-all cursor-pointer shadow-2xs active:scale-95 shrink-0 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[38px] text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200/90 dark:border-teal-800/70 rounded-xl transition-all cursor-pointer shadow-2xs active:scale-95 shrink-0 whitespace-nowrap"
                 title="Đăng nhập hoặc đăng ký tài khoản để đồng bộ Flashcard"
               >
                 <LogIn className="w-3.5 h-3.5 shrink-0" />
@@ -631,14 +659,14 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                   )}
                   {unreadCount > 0 ? (
                     <span
-                      className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-black tabular-nums flex items-center justify-center ring-2 ring-white"
+                      className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-black tabular-nums flex items-center justify-center ring-2 ring-white dark:ring-[#131c2e]"
                       title={`${unreadCount} thông báo chưa đọc`}
                     >
                       {unreadCount > 99 ? '99+' : unreadCount}
                     </span>
                   ) : hasUnsyncedChanges ? (
                     <span
-                      className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-white"
+                      className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-white dark:ring-[#131c2e]"
                       title="Có thay đổi chưa đồng bộ lên Cloud"
                     />
                   ) : null}
@@ -649,39 +677,39 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                     role="menu"
                     className={`fixed inset-x-3 top-[60px] sm:inset-x-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 ${
                       avatarMenuTab === 'notifications' ? 'sm:w-[340px]' : 'sm:w-72'
-                    } bg-white rounded-2xl border border-slate-200 shadow-xl py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 overflow-hidden`}
+                    } bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-xl py-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 overflow-hidden`}
                   >
                     {/* User Identity Header */}
-                    <div className="px-4 py-2.5 border-b border-slate-100">
+                    <div className="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-bold text-slate-900 truncate">
+                        <span className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
                           {displayName}
                         </span>
                         <NavLink
                           to={`/u/${user.id}`}
                           onClick={() => setIsAvatarMenuOpen(false)}
-                          className="text-[11px] font-semibold text-teal-700 hover:text-teal-800 inline-flex items-center gap-0.5 shrink-0"
+                          className="text-[11px] font-semibold text-teal-700 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 inline-flex items-center gap-0.5 shrink-0"
                         >
                           <span>Công khai</span>
                           <ExternalLink className="w-3 h-3" />
                         </NavLink>
                       </div>
                       {user.email && (
-                        <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                           {user.email}
                         </div>
                       )}
 
                       {/* Segmented Menu Tabs: Tài khoản | Thông báo (N) */}
                       {supabaseEnabled && (
-                        <div className="mt-2.5 grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl">
+                        <div className="mt-2.5 grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
                           <button
                             type="button"
                             onClick={() => setAvatarMenuTab('account')}
                             className={`py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
                               avatarMenuTab === 'account'
-                                ? 'bg-white text-slate-900 shadow-2xs'
-                                : 'text-slate-600 hover:text-slate-900'
+                                ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100 shadow-2xs'
+                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                             }`}
                           >
                             Tài khoản
@@ -694,8 +722,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                             }}
                             className={`py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 tabular-nums ${
                               avatarMenuTab === 'notifications'
-                                ? 'bg-white text-teal-800 shadow-2xs'
-                                : 'text-slate-600 hover:text-slate-900'
+                                ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs'
+                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                             }`}
                           >
                             <Bell className="w-3.5 h-3.5" />
@@ -721,9 +749,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                               setIsAvatarMenuOpen(false);
                               navigate('/profile');
                             }}
-                            className="w-full px-4 py-2 min-h-[42px] text-left text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+                            className="w-full px-4 py-2 min-h-[42px] text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                           >
-                            <User className="w-4 h-4 text-slate-500 shrink-0" />
+                            <User className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
                             <span>Trang cá nhân</span>
                           </button>
 
@@ -734,9 +762,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                               setIsAvatarMenuOpen(false);
                               navigate('/shares');
                             }}
-                            className="w-full px-4 py-2 min-h-[42px] text-left text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+                            className="w-full px-4 py-2 min-h-[42px] text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                           >
-                            <Globe className="w-4 h-4 text-slate-500 shrink-0" />
+                            <Globe className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
                             <span>Bộ thẻ đã chia sẻ</span>
                           </button>
 
@@ -748,9 +776,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                                 setIsAvatarMenuOpen(false);
                                 setIsFindBuddiesOpen(true);
                               }}
-                              className="w-full px-4 py-2 min-h-[42px] text-left text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+                              className="w-full px-4 py-2 min-h-[42px] text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                             >
-                              <Users className="w-4 h-4 text-slate-500 shrink-0" />
+                              <Users className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
                               <span>Tìm bạn học &amp; Follow</span>
                             </button>
                           )}
@@ -758,7 +786,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
 
                         {/* Cloud Sync Controls */}
                         {supabaseEnabled && (
-                          <div className="py-1 border-t border-slate-100">
+                          <div className="py-1 border-t border-slate-100 dark:border-slate-800">
                             <button
                               type="button"
                               role="menuitem"
@@ -767,7 +795,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                                 setIsAvatarMenuOpen(false);
                                 triggerAnkiSync();
                               }}
-                              className="w-full px-4 py-2 min-h-[42px] text-left text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-teal-800 disabled:opacity-50 flex items-center justify-between gap-2 cursor-pointer"
+                              className="w-full px-4 py-2 min-h-[42px] text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 disabled:opacity-50 flex items-center justify-between gap-2 cursor-pointer"
                             >
                               <span className="flex items-center gap-2.5">
                                 <RefreshCw
@@ -793,16 +821,16 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                                 setIsAvatarMenuOpen(false);
                                 openCloudInspector();
                               }}
-                              className="w-full px-4 py-2 min-h-[42px] text-left text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+                              className="w-full px-4 py-2 min-h-[42px] text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                             >
-                              <Eye className="w-4 h-4 text-slate-500 shrink-0" />
+                              <Eye className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
                               <span>Xem dữ liệu Cloud</span>
                             </button>
                           </div>
                         )}
 
                         {/* Settings & Sign out */}
-                        <div className="py-1 border-t border-slate-100">
+                        <div className="py-1 border-t border-slate-100 dark:border-slate-800">
                           <button
                             type="button"
                             role="menuitem"
@@ -810,9 +838,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                               setIsAvatarMenuOpen(false);
                               setIsSettingsOpen(true);
                             }}
-                            className="w-full px-4 py-2 min-h-[42px] text-left text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+                            className="w-full px-4 py-2 min-h-[42px] text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                           >
-                            <Settings className="w-4 h-4 text-slate-500 shrink-0" />
+                            <Settings className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
                             <span>Cài đặt ứng dụng</span>
                           </button>
 
@@ -823,7 +851,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                               setIsAvatarMenuOpen(false);
                               void logout();
                             }}
-                            className="w-full px-4 py-2 min-h-[42px] text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 cursor-pointer"
+                            className="w-full px-4 py-2 min-h-[42px] text-left text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center gap-2.5 cursor-pointer"
                           >
                             <LogOut className="w-4 h-4 shrink-0" />
                             <span>Đăng xuất</span>
@@ -840,7 +868,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
               <button
                 type="button"
                 onClick={() => setIsSettingsOpen(true)}
-                className="hidden sm:inline-flex p-2 min-h-[36px] min-w-[36px] items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-all cursor-pointer shadow-2xs active:scale-95 shrink-0"
+                className="hidden sm:inline-flex p-2 min-h-[36px] min-w-[36px] items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all cursor-pointer shadow-2xs active:scale-95 shrink-0"
                 title="Cài đặt ứng dụng"
                 aria-label="Cài đặt ứng dụng"
               >
@@ -854,7 +882,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
         {isMobileSearchOpen && (
           <div
             ref={mobileSearchBoxRef}
-            className="md:hidden relative border-t border-slate-200/80 bg-white px-3 py-2.5 animate-in fade-in slide-in-from-top-1 duration-150"
+            className="md:hidden relative border-t border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] px-3 py-2.5 animate-in fade-in slide-in-from-top-1 duration-150"
           >
             <form
               onSubmit={handleHeaderSearchSubmit}
@@ -879,7 +907,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                   placeholder="Từ vựng, Kanji, romaji, nghĩa..."
                   aria-label="Tra cứu từ vựng, Kanji, romaji hoặc nghĩa"
                   autoComplete="off"
-                  className="w-full h-10 pl-9 pr-8 text-sm bg-slate-50 focus:bg-white text-slate-900 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700"
+                  className="w-full h-10 pl-9 pr-8 text-sm bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700"
                 />
                 {headerSearchQuery && (
                   <button
@@ -888,7 +916,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                       setHeaderSearchQuery('');
                       setActiveSuggestIdx(-1);
                     }}
-                    className="p-1 text-slate-400 hover:text-slate-700 absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
+                    className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
                     aria-label="Xóa từ khóa"
                   >
                     <X className="w-4 h-4" />
@@ -901,7 +929,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                   setIsMobileSearchOpen(false);
                   setIsHandwritingOpen(true);
                 }}
-                className="h-10 w-10 inline-flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 hover:bg-teal-50 text-slate-700 hover:text-teal-800 shrink-0 cursor-pointer"
+                className="h-10 w-10 inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 shrink-0 cursor-pointer"
                 title="Vẽ tay tìm Kanji"
                 aria-label="Vẽ tay tìm Kanji"
               >

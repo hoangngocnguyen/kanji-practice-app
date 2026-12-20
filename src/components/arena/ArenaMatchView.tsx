@@ -259,7 +259,7 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
 
   if (!question) {
     return (
-      <div className="max-w-3xl mx-auto p-6 bg-white rounded-2xl border border-slate-200 text-center text-xs text-slate-600">
+      <div className="max-w-3xl mx-auto p-6 bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 text-center text-xs text-slate-600 dark:text-slate-300">
         Đang tải câu hỏi tiếp theo...
       </div>
     );
@@ -276,10 +276,10 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
   return (
     <div className="max-w-5xl mx-auto space-y-4 pb-10">
       {/* Top Status Strip: 1v1 Head-to-Head OR Group Rank Summary */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 space-y-3">
-        <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-3.5 sm:p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
           <div className="flex items-center gap-2 tabular-nums">
-            <span className="font-bold text-slate-900">
+            <span className="font-bold text-slate-900 dark:text-slate-100">
               Câu {qIndex + 1} / {room.questions.length}
             </span>
             <span aria-hidden="true">·</span>
@@ -294,8 +294,8 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
             <span
               className={`inline-flex items-center gap-1 font-mono text-xs font-extrabold tabular-nums ${
                 remainingSec <= 5 && !isPreStartCountdown
-                  ? 'text-rose-600'
-                  : 'text-slate-800'
+                  ? 'text-rose-600 dark:text-rose-400'
+                  : 'text-slate-800 dark:text-slate-100'
               }`}
             >
               <Clock className="w-3.5 h-3.5" />
@@ -314,7 +314,7 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
         </div>
 
         {/* Countdown Progress Bar */}
-        <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+        <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
           <div
             className={`h-full origin-left transition-transform duration-100 ${
               remainingSec <= 5 && !isPreStartCountdown ? 'bg-rose-600' : 'bg-teal-700'
@@ -326,12 +326,12 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
         {/* 1v1 Scoreboard vs Group Player Bar */}
         {is1v1 ? (
           <div className="grid grid-cols-2 gap-3 pt-1">
-            <div className="p-2.5 rounded-xl bg-teal-50/70 border border-teal-200 flex items-center justify-between gap-2">
+            <div className="p-2.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <div className="text-xs font-bold text-slate-900 truncate">
+                <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
                   {me?.displayName || 'Bạn'} (Bạn)
                 </div>
-                <div className="text-[11px] text-teal-800 flex items-center gap-1.5 tabular-nums">
+                <div className="text-[11px] text-teal-800 dark:text-teal-300 flex items-center gap-1.5 tabular-nums">
                   <span>{me?.correctCount || 0} đúng</span>
                   {(me?.streak || 0) >= 2 && (
                     <span className="inline-flex items-center gap-0.5 font-bold text-amber-700">
@@ -341,17 +341,17 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
                   )}
                 </div>
               </div>
-              <span className="font-mono text-base font-black text-teal-800 tabular-nums shrink-0">
+              <span className="font-mono text-base font-black text-teal-800 dark:text-teal-300 tabular-nums shrink-0">
                 {me?.score || 0}
               </span>
             </div>
 
-            <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <div className="text-xs font-bold text-slate-900 truncate">
+                <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
                   {opponent?.displayName || 'Đối thủ'}
                 </div>
-                <div className="text-[11px] text-slate-500 flex items-center gap-1.5 tabular-nums">
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 tabular-nums">
                   <span>
                     {opponent?.answeredCurrent ? 'Đã chốt đáp án' : 'Đang suy nghĩ...'}
                   </span>
@@ -363,7 +363,7 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
                   )}
                 </div>
               </div>
-              <span className="font-mono text-base font-black text-slate-800 tabular-nums shrink-0">
+              <span className="font-mono text-base font-black text-slate-800 dark:text-slate-100 tabular-nums shrink-0">
                 {opponent?.score || 0}
               </span>
             </div>
@@ -371,11 +371,11 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
             <div className="flex items-center gap-3 tabular-nums">
-              <span className="font-bold text-slate-900">
+              <span className="font-bold text-slate-900 dark:text-slate-100">
                 Hạng #{myRank > 0 ? myRank : '-'} / {room.players.length}
               </span>
               <span aria-hidden="true">·</span>
-              <span className="font-mono font-extrabold text-teal-800">
+              <span className="font-mono font-extrabold text-teal-800 dark:text-teal-300">
                 {me?.score || 0} điểm
               </span>
               {(me?.streak || 0) >= 2 && (
@@ -397,17 +397,17 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
         <div
           className={`${
             is1v1 ? 'lg:col-span-12' : 'lg:col-span-8'
-          } bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 space-y-6`}
+          } bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 sm:p-7 space-y-6`}
         >
           {isPreStartCountdown ? (
             <div className="py-16 text-center space-y-3">
-              <p className="text-xs font-bold uppercase tracking-wider text-teal-700">
+              <p className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
                 Chuẩn bị sẵn sàng
               </p>
-              <div className="text-6xl font-black font-mono text-slate-900 tabular-nums">
+              <div className="text-6xl font-black font-mono text-slate-900 dark:text-slate-100 tabular-nums">
                 {preStartCountdownSec}
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 {room.title} · {room.questions.length} câu hỏi
               </p>
             </div>
@@ -461,7 +461,7 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
                         <button
                           type="button"
                           onClick={() => speakJapanese(audioTarget)}
-                          className="p-2 text-slate-400 hover:text-teal-700 hover:bg-teal-50 rounded-xl cursor-pointer shrink-0"
+                          className="p-2 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded-xl cursor-pointer shrink-0"
                           title={
                             question.mode === 'sentence-cloze'
                               ? 'Nghe cả câu ví dụ'
@@ -474,7 +474,7 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
                     </div>
 
                     {question.promptSub && (
-                      <p className="text-xs sm:text-sm text-slate-600 font-medium">
+                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium">
                         {question.promptSub}
                       </p>
                     )}
@@ -493,14 +493,14 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
                   );
 
                   let cardClass =
-                    'bg-slate-50 hover:bg-teal-50/60 border-slate-200 hover:border-teal-600 text-slate-900';
+                    'bg-slate-50 dark:bg-slate-900 hover:bg-teal-50/60 dark:hover:bg-teal-950/60 border-slate-200 dark:border-slate-700/80 hover:border-teal-600 text-slate-900 dark:text-slate-100';
                   if (activeResult) {
                     if (isCorrectOpt) {
-                      cardClass = 'bg-emerald-50 border-emerald-500 text-emerald-950';
+                      cardClass = 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-950';
                     } else if (isWrongSelected) {
-                      cardClass = 'bg-rose-50 border-rose-500 text-rose-950';
+                      cardClass = 'bg-rose-50 dark:bg-rose-950/45 border-rose-500 text-rose-950';
                     } else {
-                      cardClass = 'bg-slate-50/50 border-slate-200/70 text-slate-400';
+                      cardClass = 'bg-slate-50/50 dark:bg-slate-900 border-slate-200/70 dark:border-slate-700/80 text-slate-400';
                     }
                   }
 
@@ -521,7 +521,7 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
                               ? 'bg-emerald-600 text-white'
                               : isWrongSelected
                               ? 'bg-rose-600 text-white'
-                              : 'bg-white border border-slate-200 text-slate-600'
+                              : 'bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300'
                           }`}
                         >
                           {idx + 1}
@@ -547,7 +547,7 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
                         <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
                       )}
                       {isWrongSelected && (
-                        <XCircle className="w-5 h-5 text-rose-600 shrink-0" />
+                        <XCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
                       )}
                     </button>
                   );
@@ -556,11 +556,11 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
 
               {/* Result Feedback & Host Next Button */}
               {activeResult && (
-                <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-100">
+                <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-100 dark:border-slate-800">
                   <div className="space-y-0.5 text-xs">
                     <div
                       className={`font-bold ${
-                        activeResult.res.isCorrect ? 'text-emerald-700' : 'text-rose-700'
+                        activeResult.res.isCorrect ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
                       }`}
                     >
                       {activeResult.res.isCorrect
@@ -570,7 +570,7 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
                         : 'Chưa chính xác'}
                     </div>
                     {activeResult.res.explanation && (
-                      <div className="text-slate-600">{activeResult.res.explanation}</div>
+                      <div className="text-slate-600 dark:text-slate-300">{activeResult.res.explanation}</div>
                     )}
                   </div>
 
@@ -593,7 +593,7 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   ) : (
-                    <span className="text-xs font-medium text-slate-500">
+                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                       {room.advanceMode === 'host'
                         ? 'Đang chờ chủ phòng chuyển câu...'
                         : allPlayersAnswered
@@ -609,13 +609,13 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
 
         {/* Live Leaderboard Side Panel for Group Rooms */}
         {!is1v1 && (
-          <aside className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                <Trophy className="w-4 h-4 text-teal-700" />
+          <aside className="lg:col-span-4 bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4 space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-slate-100">
+                <Trophy className="w-4 h-4 text-teal-700 dark:text-teal-400" />
                 <span>Bảng điểm trực tiếp</span>
               </div>
-              <span className="text-[11px] text-slate-500 tabular-nums">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                 Top {Math.min(10, room.players.length)}
               </span>
             </div>
@@ -628,12 +628,12 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
                     key={p.playerId}
                     className={`px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-xs ${
                       isMe
-                        ? 'bg-teal-50 border-teal-300 font-bold text-teal-950'
-                        : 'bg-slate-50/70 border-slate-200/80 text-slate-700'
+                        ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-300 dark:border-teal-700/80 font-bold text-teal-950 dark:text-teal-100'
+                        : 'bg-slate-50/70 dark:bg-slate-900 border-slate-200/80 dark:border-slate-700/80 text-slate-700 dark:text-slate-200'
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="w-5 text-center font-mono text-[11px] font-bold text-slate-500 tabular-nums">
+                      <span className="w-5 text-center font-mono text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums">
                         {idx + 1}
                       </span>
                       <span className="truncate">{p.displayName}</span>
@@ -648,7 +648,7 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
                           {p.lastAnswerCorrect ? 'Đúng' : 'Xong'}
                         </span>
                       )}
-                      <span className="font-mono font-extrabold text-slate-900">
+                      <span className="font-mono font-extrabold text-slate-900 dark:text-slate-100">
                         {p.score}
                       </span>
                     </div>

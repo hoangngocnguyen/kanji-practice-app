@@ -15,10 +15,10 @@ interface SearchHistoryDropdownProps {
 
 function renderTypeIcon(type: SearchHistoryItem['type']) {
   if (type === 'word') {
-    return <BookMarked className="w-3.5 h-3.5 text-teal-700 shrink-0" />;
+    return <BookMarked className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />;
   }
   if (type === 'kanji') {
-    return <PenTool className="w-3.5 h-3.5 text-teal-700 shrink-0" />;
+    return <PenTool className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />;
   }
   return <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />;
 }
@@ -48,11 +48,11 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
     <div
       role="listbox"
       aria-label="Tra cứu gần đây"
-      className={`bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-100 ${className}`}
+      className={`bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-100 ${className}`}
     >
       {/* Header Row */}
-      <div className="px-3.5 py-2 border-b border-slate-100 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
+      <div className="px-3.5 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-slate-400">
           <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           <span>Tra cứu gần đây</span>
           <span className="text-slate-400 font-medium tabular-nums">
@@ -70,11 +70,11 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
                 setConfirmClear(false);
                 onClearAll();
               }}
-              className="font-bold text-rose-600 hover:text-rose-800 cursor-pointer whitespace-nowrap"
+              className="font-bold text-rose-600 dark:text-rose-400 hover:text-rose-800 cursor-pointer whitespace-nowrap"
             >
               Xác nhận xóa
             </button>
-            <span className="text-slate-300" aria-hidden="true">·</span>
+            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
             <button
               type="button"
               onMouseDown={(e) => {
@@ -82,7 +82,7 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
                 e.stopPropagation();
                 setConfirmClear(false);
               }}
-              className="font-medium text-slate-500 hover:text-slate-700 cursor-pointer whitespace-nowrap"
+              className="font-medium text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer whitespace-nowrap"
             >
               Hủy
             </button>
@@ -95,7 +95,7 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
               e.stopPropagation();
               setConfirmClear(true);
             }}
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-rose-600 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-rose-600 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
           >
             <Trash2 className="w-3 h-3 shrink-0" />
             <span>Xóa tất cả</span>
@@ -121,7 +121,7 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
                 onSelect(item);
               }}
               className={`min-h-[42px] px-3.5 py-2 flex items-center justify-between gap-2.5 cursor-pointer transition-colors ${
-                isSelected ? 'bg-teal-50' : 'hover:bg-slate-50'
+                isSelected ? 'bg-teal-50 dark:bg-teal-950/60' : 'hover:bg-slate-50 dark:hover:bg-slate-800/70'
               }`}
             >
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -136,13 +136,13 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
                       {item.label}
                     </span>
                     {showReading && (
-                      <span className="text-xs text-teal-700 truncate shrink-0">
+                      <span className="text-xs text-teal-700 dark:text-teal-400 truncate shrink-0">
                         {item.reading}
                       </span>
                     )}
                   </div>
                   {item.subtext && (
-                    <div className="text-[11px] text-slate-500 truncate">
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                       {item.subtext}
                     </div>
                   )}
@@ -158,7 +158,7 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
                 }}
                 aria-label={`Xóa "${item.label}" khỏi lịch sử`}
                 title="Xóa khỏi lịch sử"
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 shrink-0 cursor-pointer transition-colors"
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 shrink-0 cursor-pointer transition-colors"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -168,17 +168,17 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
       </div>
 
       {/* Keyboard hint bar (desktop) */}
-      <div className="hidden sm:flex items-center gap-3 px-3.5 py-1.5 bg-slate-50 border-t border-slate-100 text-[11px] text-slate-500">
+      <div className="hidden sm:flex items-center gap-3 px-3.5 py-1.5 bg-slate-50 dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
         <span>
-          <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">↑↓</kbd>{' '}
+          <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 font-mono text-[10px]">↑↓</kbd>{' '}
           Chọn
         </span>
         <span>
-          <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">Enter</kbd>{' '}
+          <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 font-mono text-[10px]">Enter</kbd>{' '}
           Mở lại
         </span>
         <span>
-          <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">Esc</kbd>{' '}
+          <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 font-mono text-[10px]">Esc</kbd>{' '}
           Đóng
         </span>
       </div>

@@ -92,31 +92,31 @@ export const JsonImportModal: React.FC<JsonImportModalProps> = ({ isOpen, onClos
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 border border-slate-200 shadow-xl space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <Upload className="w-4 h-4 text-teal-700" />
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl max-w-md w-full p-5 sm:p-6 border border-slate-200 dark:border-slate-700/80 shadow-xl space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <Upload className="w-4 h-4 text-teal-700 dark:text-teal-400" />
             <span>Nhập thư mục bài học (.json)</span>
           </h3>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+            className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="space-y-3 text-xs">
-          <label className="block border-2 border-dashed border-slate-200 hover:border-teal-400 rounded-xl p-5 text-center cursor-pointer transition-colors bg-slate-50/70">
+          <label className="block border-2 border-dashed border-slate-200 dark:border-slate-700/80 hover:border-teal-400 rounded-xl p-5 text-center cursor-pointer transition-colors bg-slate-50/70 dark:bg-slate-900">
             <input
               type="file"
               accept=".json,application/json"
               onChange={handleFileChange}
               className="hidden"
             />
-            <Upload className="w-6 h-6 text-teal-700 mx-auto mb-1.5" />
-            <span className="font-semibold text-slate-800 block">
+            <Upload className="w-6 h-6 text-teal-700 dark:text-teal-400 mx-auto mb-1.5" />
+            <span className="font-semibold text-slate-800 dark:text-slate-100 block">
               Chọn tệp .json được chia sẻ từ bạn bè
             </span>
             <span className="text-slate-400 text-[11px]">
@@ -125,31 +125,31 @@ export const JsonImportModal: React.FC<JsonImportModalProps> = ({ isOpen, onClos
           </label>
 
           {error && (
-            <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-center gap-2">
+            <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-300 flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {bundle && (
-            <div className="p-3 rounded-xl bg-teal-50/60 border border-teal-200 space-y-2">
-              <div className="font-bold text-teal-950">
+            <div className="p-3 rounded-xl bg-teal-50/60 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 space-y-2">
+              <div className="font-bold text-teal-950 dark:text-teal-100">
                 Bộ bài:{' '}
                 {bundle.rootFolderId === '__ALL__'
                   ? `Toàn bộ thư mục (${bundle.folders.length} thư mục)`
                   : rootFolderInBundle?.name || 'Thư mục nhập'}
               </div>
-              <div className="text-slate-600 tabular-nums">
+              <div className="text-slate-600 dark:text-slate-300 tabular-nums">
                 Gồm <strong>{bundle.folders.length}</strong> thư mục ·{' '}
                 <strong>{bundle.items.length}</strong> chữ Kanji
               </div>
 
               <label className="block space-y-1 pt-1">
-                <span className="font-semibold text-slate-700 block">Nhập vào vị trí:</span>
+                <span className="font-semibold text-slate-700 dark:text-slate-200 block">Nhập vào vị trí:</span>
                 <select
                   value={targetParentId}
                   onChange={(e) => setTargetParentId(e.target.value)}
-                  className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs"
+                  className="w-full px-2.5 py-1.5 bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 rounded-lg text-xs"
                 >
                   <option value="">Làm thư mục gốc (Ngoài cùng)</option>
                   {folders.map((f) => (
@@ -161,7 +161,7 @@ export const JsonImportModal: React.FC<JsonImportModalProps> = ({ isOpen, onClos
               </label>
 
               {conflicts.length > 0 && (
-                <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 space-y-2">
+                <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-950 dark:text-amber-100 space-y-2">
                   <div className="font-semibold flex items-center gap-1.5">
                     <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                     <span>Phát hiện trùng tên thư mục: "{conflicts[0]}"</span>
@@ -173,7 +173,7 @@ export const JsonImportModal: React.FC<JsonImportModalProps> = ({ isOpen, onClos
                         name="import-conflict-mode"
                         checked={conflictMode === 'merge'}
                         onChange={() => setConflictMode('merge')}
-                        className="text-teal-700"
+                        className="text-teal-700 dark:text-teal-400"
                       />
                       <span>Gộp vào thư mục có sẵn (chỉ thêm Kanji/từ ghép mới)</span>
                     </label>
@@ -183,7 +183,7 @@ export const JsonImportModal: React.FC<JsonImportModalProps> = ({ isOpen, onClos
                         name="import-conflict-mode"
                         checked={conflictMode === 'copy'}
                         onChange={() => setConflictMode('copy')}
-                        className="text-teal-700"
+                        className="text-teal-700 dark:text-teal-400"
                       />
                       <span>Tạo thư mục mới với hậu tố (Bản sao)</span>
                     </label>
@@ -196,9 +196,9 @@ export const JsonImportModal: React.FC<JsonImportModalProps> = ({ isOpen, onClos
                   type="checkbox"
                   checked={resetSrs}
                   onChange={(e) => setResetSrs(e.target.checked)}
-                  className="rounded border-slate-300 text-teal-700"
+                  className="rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400"
                 />
-                <span className="text-slate-700">
+                <span className="text-slate-700 dark:text-slate-200">
                   Đặt lại tiến độ ôn SRS về ban đầu (khuyên dùng)
                 </span>
               </label>
@@ -206,7 +206,7 @@ export const JsonImportModal: React.FC<JsonImportModalProps> = ({ isOpen, onClos
           )}
 
           {successMsg && (
-            <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold flex items-center gap-2">
+            <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300 font-semibold flex items-center gap-2">
               <Check className="w-4 h-4" />
               <span>{successMsg}</span>
             </div>
@@ -217,7 +217,7 @@ export const JsonImportModal: React.FC<JsonImportModalProps> = ({ isOpen, onClos
           <button
             type="button"
             onClick={onClose}
-            className="px-3.5 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
+            className="px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer"
           >
             Đóng
           </button>
@@ -303,12 +303,12 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 border border-slate-200 shadow-xl space-y-4"
+        className="bg-white dark:bg-[#131c2e] rounded-2xl max-w-md w-full p-5 sm:p-6 border border-slate-200 dark:border-slate-700/80 shadow-xl space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <Cloud className="w-4 h-4 text-teal-700" />
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <Cloud className="w-4 h-4 text-teal-700 dark:text-teal-400" />
             <span>
               {targetFolder ? `Chia sẻ: ${targetFolder.name}` : 'Tài khoản & Đồng bộ Cloud'}
             </span>
@@ -316,22 +316,22 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+            className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {!supabaseEnabled ? (
-          <div className="space-y-3 text-xs text-slate-600">
-            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 space-y-1.5">
+          <div className="space-y-3 text-xs text-slate-600 dark:text-slate-300">
+            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 space-y-1.5">
               <p className="font-bold">Chế độ Offline-first đang hoạt động</p>
               <p>
                 Hiện tại mọi thư mục và tiến độ SRS được lưu an toàn trong trình duyệt của bạn. Bạn vẫn có thể dùng tính năng <strong>Xuất / Nhập file JSON</strong> để sao lưu hoặc chia sẻ ngay lập tức.
               </p>
             </div>
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-              <p className="font-bold text-slate-800">Để bật đồng bộ Cloud &amp; Link chia sẻ công khai:</p>
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 space-y-1.5">
+              <p className="font-bold text-slate-800 dark:text-slate-100">Để bật đồng bộ Cloud &amp; Link chia sẻ công khai:</p>
               <ol className="list-decimal pl-4 space-y-1">
                 <li>Chạy script SQL trong <code>docs/supabase_decks_schema.sql</code> trên Supabase.</li>
                 <li>Thêm <code>VITE_SUPABASE_URL</code>, <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>, <code>SUPABASE_URL</code> và <code>SUPABASE_SECRET_KEY</code> vào Vercel hoặc <code>.env</code>.</li>
@@ -339,7 +339,7 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
             </div>
           </div>
         ) : !cloudUser ? (
-          <div className="space-y-4 text-xs text-slate-600">
+          <div className="space-y-4 text-xs text-slate-600 dark:text-slate-300">
             <p className="leading-relaxed">
               Vui lòng đăng nhập tài khoản để đồng bộ bộ thẻ Flashcard hoặc xuất bản liên kết chia sẻ công khai.
             </p>
@@ -356,10 +356,10 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
           </div>
         ) : (
           <div className="space-y-4 text-xs">
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 flex items-center justify-between">
               <div>
-                <div className="font-bold text-slate-900">{displayName}</div>
-                <div className="text-slate-500 text-[11px]">
+                <div className="font-bold text-slate-900 dark:text-slate-100">{displayName}</div>
+                <div className="text-slate-500 dark:text-slate-400 text-[11px]">
                   {lastSyncedAt
                     ? `Đồng bộ v${lastSyncedVersion}: ${new Date(lastSyncedAt).toLocaleTimeString('vi-VN')}`
                     : 'Sẵn sàng đồng bộ đám mây'}
@@ -368,7 +368,7 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
               <button
                 type="button"
                 onClick={logoutCloud}
-                className="p-1.5 text-slate-500 hover:text-rose-600 rounded-lg cursor-pointer"
+                className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer"
                 title="Đăng xuất"
               >
                 <LogOut className="w-4 h-4" />
@@ -395,7 +395,7 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
                 type="button"
                 disabled={isSyncing}
                 onClick={() => resolveConflictPush().then(() => setStatusMsg('Đã tải lên ghi đè Cloud!'))}
-                className="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                className="py-2 px-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Upload className="w-3.5 h-3.5" />
                 <span>Tải lên Cloud</span>
@@ -404,7 +404,7 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
                 type="button"
                 disabled={isSyncing}
                 onClick={() => resolveConflictPull().then(() => setStatusMsg('Đã tải từ Cloud về máy!'))}
-                className="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                className="py-2 px-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Cloud className="w-3.5 h-3.5" />
                 <span>Tải từ Cloud</span>
@@ -412,10 +412,10 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
             </div>
 
             {targetFolder && (
-              <div className="pt-3 border-t border-slate-100 space-y-2.5">
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                    <Globe className="w-4 h-4 text-teal-700" />
+                  <span className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                    <Globe className="w-4 h-4 text-teal-700 dark:text-teal-400" />
                     <span>Chia sẻ công khai cho mọi người</span>
                   </span>
                   <button
@@ -423,7 +423,7 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
                     onClick={handleToggleShare}
                     className={`px-3 py-1 rounded-lg font-bold cursor-pointer ${
                       targetFolder.isPublic
-                        ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                        ? 'bg-rose-50 dark:bg-rose-950/45 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/70'
                         : 'bg-teal-700 text-white'
                     }`}
                   >
@@ -437,12 +437,12 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
                       type="text"
                       readOnly
                       value={shareUrl}
-                      className="flex-1 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-mono text-[11px]"
+                      className="flex-1 px-2.5 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-lg font-mono text-[11px]"
                     />
                     <button
                       type="button"
                       onClick={handleCopyShareUrl}
-                      className="px-2.5 py-1.5 bg-teal-50 text-teal-800 border border-teal-200 rounded-lg font-semibold cursor-pointer flex items-center gap-1"
+                      className="px-2.5 py-1.5 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800/70 rounded-lg font-semibold cursor-pointer flex items-center gap-1"
                     >
                       {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                       <span>{copiedLink ? 'Đã chép' : 'Chép'}</span>
@@ -451,7 +451,7 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
                       href={shareUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="p-1.5 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200"
+                      className="p-1.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700"
                       title="Mở trang chia sẻ"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -462,12 +462,12 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
             )}
 
             {(syncError || authError) && (
-              <div className="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700">
+              <div className="p-2 rounded-lg bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-400">
                 {syncError || authError}
               </div>
             )}
             {statusMsg && (
-              <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700">
+              <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-400">
                 {statusMsg}
               </div>
             )}
@@ -637,10 +637,10 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
     nodes.map((node, idx) => (
       <React.Fragment key={`${depth}-${idx}-${node.name}`}>
         <div
-          className="flex items-center gap-1.5 py-1 text-xs text-slate-700"
+          className="flex items-center gap-1.5 py-1 text-xs text-slate-700 dark:text-slate-200"
           style={{ paddingLeft: `${depth * 18 + 8}px` }}
         >
-          <Folder className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+          <Folder className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
           <span className="truncate font-medium">{node.name}</span>
         </div>
         {node.children.length > 0 && renderTreePreview(node.children, depth + 1)}
@@ -651,16 +651,16 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
       <form
         onSubmit={handleSubmit}
-        className={`bg-white rounded-2xl w-full p-5 sm:p-6 border border-slate-200 shadow-xl space-y-4 transition-all ${
+        className={`bg-white dark:bg-[#131c2e] rounded-2xl w-full p-5 sm:p-6 border border-slate-200 dark:border-slate-700/80 shadow-xl space-y-4 transition-all ${
           mode === 'create' && createTab === 'tree' ? 'max-w-lg' : 'max-w-md'
         }`}
       >
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
             {mode === 'create' ? (
-              <FolderPlus className="w-4 h-4 text-teal-700" />
+              <FolderPlus className="w-4 h-4 text-teal-700 dark:text-teal-400" />
             ) : (
-              <Pencil className="w-4 h-4 text-teal-700" />
+              <Pencil className="w-4 h-4 text-teal-700 dark:text-teal-400" />
             )}
             <span>
               {mode === 'create'
@@ -673,14 +673,14 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+            className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {mode === 'create' && (
-          <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl">
+          <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
             <button
               type="button"
               onClick={() => {
@@ -689,11 +689,11 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
               }}
               className={`py-1.5 px-3 text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                 createTab === 'single'
-                  ? 'bg-white text-slate-900 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100 shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <FolderPlus className="w-3.5 h-3.5 text-teal-700" />
+              <FolderPlus className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
               <span>Tạo 1 thư mục</span>
             </button>
             <button
@@ -704,11 +704,11 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
               }}
               className={`py-1.5 px-3 text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                 createTab === 'tree'
-                  ? 'bg-white text-slate-900 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100 shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <ListTree className="w-3.5 h-3.5 text-teal-700" />
+              <ListTree className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
               <span>Tạo cả cấu trúc</span>
             </button>
           </div>
@@ -716,18 +716,18 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
 
         {mode === 'create' && createTab === 'tree' ? (
           <div className="space-y-3 text-xs">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2">
-              <div className="text-[11px] text-slate-600 space-y-0.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 rounded-xl px-3 py-2">
+              <div className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5">
                 <div>
                   Thụt đầu dòng (Space/Tab) để tạo thư mục con, hoặc dùng dấu{' '}
-                  <code className="font-mono font-semibold text-teal-800">/</code> (vd:{' '}
+                  <code className="font-mono font-semibold text-teal-800 dark:text-teal-300">/</code> (vd:{' '}
                   <code className="font-mono">N5 / Bài 1</code>).
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setTreeText(SAMPLE_FOLDER_TREE_TEXT)}
-                className="px-2.5 py-1 text-[11px] font-semibold text-teal-800 bg-white hover:bg-teal-50 border border-teal-200 rounded-lg cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-center"
+                className="px-2.5 py-1 text-[11px] font-semibold text-teal-800 dark:text-teal-300 bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 rounded-lg cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-center"
               >
                 Chèn mẫu bộ khung
               </button>
@@ -739,18 +739,18 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
               rows={6}
               placeholder={SAMPLE_FOLDER_TREE_TEXT}
               autoFocus
-              className="w-full p-3 text-xs font-mono bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 leading-relaxed"
+              className="w-full p-3 text-xs font-mono bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 leading-relaxed"
             />
 
             {totalTreeNodes > 0 && (
-              <div className="border border-slate-200 rounded-xl overflow-hidden">
-                <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between text-[11px] font-semibold text-slate-700">
+              <div className="border border-slate-200 dark:border-slate-700/80 rounded-xl overflow-hidden">
+                <div className="px-3 py-1.5 bg-slate-50 dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between text-[11px] font-semibold text-slate-700 dark:text-slate-200">
                   <span>Xem trước cây thư mục</span>
-                  <span className="text-teal-700 tabular-nums">
+                  <span className="text-teal-700 dark:text-teal-400 tabular-nums">
                     {totalTreeNodes} thư mục
                   </span>
                 </div>
-                <div className="max-h-36 overflow-y-auto py-1.5 px-1 bg-white">
+                <div className="max-h-36 overflow-y-auto py-1.5 px-1 bg-white dark:bg-[#131c2e]">
                   {renderTreePreview(parsedTree)}
                 </div>
               </div>
@@ -759,7 +759,7 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
         ) : (
           <div className="space-y-2 text-xs">
             <label className="block space-y-1.5">
-              <span className="font-semibold text-slate-700 block">Tên thư mục</span>
+              <span className="font-semibold text-slate-700 dark:text-slate-200 block">Tên thư mục</span>
               <input
                 type="text"
                 value={name}
@@ -769,12 +769,12 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
                 }}
                 placeholder="Ví dụ: JLPT N3, Bài 5 - Gia đình..."
                 autoFocus
-                className="w-full px-3 py-2.5 text-sm bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
+                className="w-full px-3 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
               />
             </label>
 
             {(isLiveDuplicate || error) && (
-              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-center gap-2">
+              <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-400 flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>
                   {error || `Đã tồn tại thư mục "${name.trim()}" trong cùng cấp này.`}
@@ -788,7 +788,7 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-3.5 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
+            className="px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer"
           >
             Hủy
           </button>
@@ -870,25 +870,25 @@ export const MoveFolderModal: React.FC<MoveFolderModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 border border-slate-200 shadow-xl space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <FolderInput className="w-4 h-4 text-teal-700" />
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl max-w-md w-full p-5 sm:p-6 border border-slate-200 dark:border-slate-700/80 shadow-xl space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <FolderInput className="w-4 h-4 text-teal-700 dark:text-teal-400" />
             <span className="truncate">Di chuyển "{folder.name}"</span>
           </h3>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+            className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="space-y-2 text-xs">
-          <p className="text-slate-500">Chọn thư mục đích mới:</p>
-          <div className="max-h-64 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100">
-            <label className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-slate-50 cursor-pointer">
+          <p className="text-slate-500 dark:text-slate-400">Chọn thư mục đích mới:</p>
+          <div className="max-h-64 overflow-y-auto border border-slate-200 dark:border-slate-700/80 rounded-xl divide-y divide-slate-100 dark:divide-slate-800">
+            <label className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer">
               <input
                 type="radio"
                 name="move-target"
@@ -897,9 +897,9 @@ export const MoveFolderModal: React.FC<MoveFolderModalProps> = ({
                   setSelectedTarget('');
                   setError(null);
                 }}
-                className="text-teal-700"
+                className="text-teal-700 dark:text-teal-400"
               />
-              <span className="font-semibold text-slate-800">
+              <span className="font-semibold text-slate-800 dark:text-slate-100">
                 Thư mục gốc (Ngoài cùng)
               </span>
             </label>
@@ -907,7 +907,7 @@ export const MoveFolderModal: React.FC<MoveFolderModalProps> = ({
             {options.map((opt) => (
               <label
                 key={opt.id}
-                className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-slate-50 cursor-pointer"
+                className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer"
                 style={{ paddingLeft: `${opt.depth * 16 + 12}px` }}
               >
                 <input
@@ -918,15 +918,15 @@ export const MoveFolderModal: React.FC<MoveFolderModalProps> = ({
                     setSelectedTarget(opt.id);
                     setError(null);
                   }}
-                  className="text-teal-700"
+                  className="text-teal-700 dark:text-teal-400"
                 />
-                <span className="text-slate-700 truncate">{opt.label}</span>
+                <span className="text-slate-700 dark:text-slate-200 truncate">{opt.label}</span>
               </label>
             ))}
           </div>
 
           {error && (
-            <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 flex items-center gap-2">
+            <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-400 flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -937,7 +937,7 @@ export const MoveFolderModal: React.FC<MoveFolderModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-3.5 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
+            className="px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer"
           >
             Hủy
           </button>
@@ -982,23 +982,23 @@ export const DeleteFolderConfirmModal: React.FC<DeleteFolderConfirmModalProps> =
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-sm w-full p-5 border border-slate-200 shadow-xl space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h3 className="text-sm font-bold text-rose-700 flex items-center gap-2">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl max-w-sm w-full p-5 border border-slate-200 dark:border-slate-700/80 shadow-xl space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <h3 className="text-sm font-bold text-rose-700 dark:text-rose-400 flex items-center gap-2">
             <Trash2 className="w-4 h-4" />
             <span>Xác nhận xóa thư mục</span>
           </h3>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+            className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <p className="text-xs text-slate-600 leading-relaxed">
-          Bạn có chắc muốn xóa thư mục <strong className="text-slate-900">"{folder.name}"</strong>
+        <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          Bạn có chắc muốn xóa thư mục <strong className="text-slate-900 dark:text-slate-100">"{folder.name}"</strong>
           {subCount > 0 ? ` cùng ${subCount} thư mục con` : ''}
           {kanjiCount > 0 ? ` và ${kanjiCount} chữ Kanji bên trong` : ''}? Hành động này không thể hoàn tác.
         </p>
@@ -1007,7 +1007,7 @@ export const DeleteFolderConfirmModal: React.FC<DeleteFolderConfirmModalProps> =
           <button
             type="button"
             onClick={onClose}
-            className="px-3.5 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
+            className="px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer"
           >
             Hủy
           </button>

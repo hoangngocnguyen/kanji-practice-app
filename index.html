@@ -22,6 +22,28 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Luyện Kanji Pro" />
     <meta name="google-site-verification" content="google26e2eb8f78053157" />
+    <script>
+      (function () {
+        try {
+          var mode = localStorage.getItem('luyen_kanji_theme_mode');
+          var isDark =
+            mode === 'dark' ||
+            (mode !== 'light' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var root = document.documentElement;
+          if (isDark) {
+            root.classList.add('dark');
+            root.style.colorScheme = 'dark';
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', '#0b1120');
+          } else {
+            root.classList.remove('dark');
+            root.style.colorScheme = 'light';
+          }
+        } catch (e) {}
+      })();
+    </script>
 
     <!-- Canonical được tiêm riêng cho từng trang pre-render & RouteMetaManager -->
 
@@ -163,7 +185,7 @@
       }
     </script>
   </head>
-  <body class="bg-slate-50 text-slate-800 antialiased font-sans min-h-screen">
+  <body class="bg-slate-50 dark:bg-[#0b1120] text-slate-800 dark:text-slate-100 antialiased font-sans min-h-screen">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

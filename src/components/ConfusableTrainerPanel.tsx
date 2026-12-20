@@ -291,10 +291,10 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
 
   if (phase === 'playing' && currentQuestion) {
     return (
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-7 space-y-6 max-w-2xl mx-auto">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-5 sm:p-7 space-y-6 max-w-2xl mx-auto">
         {/* Progress & Live Stats */}
         <div className="flex items-center justify-between gap-3 text-xs">
-          <span className="font-bold text-slate-600 tabular-nums">
+          <span className="font-bold text-slate-600 dark:text-slate-300 tabular-nums">
             Câu {qIndex + 1} / {questions.length}
           </span>
           <div className="flex items-center gap-3 tabular-nums">
@@ -305,7 +305,7 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
             <button
               type="button"
               onClick={() => setPhase('setup')}
-              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold cursor-pointer"
+              className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-semibold cursor-pointer"
             >
               Thoát
             </button>
@@ -314,10 +314,10 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
 
         {/* Prompt */}
         <div className="text-center space-y-2 py-2">
-          <div className="text-xl sm:text-2xl font-black text-teal-800 tracking-tight">
+          <div className="text-xl sm:text-2xl font-black text-teal-800 dark:text-teal-300 tracking-tight">
             {currentQuestion.hanViet}
           </div>
-          <div className="text-sm sm:text-base font-semibold text-slate-700">
+          <div className="text-sm sm:text-base font-semibold text-slate-700 dark:text-slate-200">
             {currentQuestion.meaning}
           </div>
         </div>
@@ -328,14 +328,14 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
             const isPicked = pickedChar === ch;
             const isRight = ch === currentQuestion.targetChar;
             let tileClass =
-              'bg-slate-50 hover:bg-teal-50/70 border-slate-200 hover:border-teal-500 text-slate-900';
+              'bg-slate-50 dark:bg-slate-900 hover:bg-teal-50/70 dark:hover:bg-teal-950/60 border-slate-200 dark:border-slate-700/80 hover:border-teal-500 text-slate-900 dark:text-slate-100';
             if (pickedChar !== null) {
               if (isRight) {
-                tileClass = 'bg-emerald-50 border-emerald-500 text-emerald-900 ring-2 ring-emerald-500/20';
+                tileClass = 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-900 dark:text-emerald-200 ring-2 ring-emerald-500/20';
               } else if (isPicked) {
-                tileClass = 'bg-rose-50 border-rose-500 text-rose-900';
+                tileClass = 'bg-rose-50 dark:bg-rose-950/45 border-rose-500 text-rose-900';
               } else {
-                tileClass = 'bg-slate-50 border-slate-200 text-slate-400 opacity-60';
+                tileClass = 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-400 opacity-60';
               }
             }
 
@@ -359,7 +359,7 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
         {lastSrsFeedback && lastSrsFeedback.result.updatedCount > 0 && (
           <div
             className={`text-center text-xs font-bold tabular-nums ${
-              lastSrsFeedback.result.rating === 'hard' ? 'text-rose-700' : 'text-emerald-700'
+              lastSrsFeedback.result.rating === 'hard' ? 'text-rose-700 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'
             }`}
           >
             {lastSrsFeedback.char}:{' '}
@@ -385,8 +385,8 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
     const acc = Math.round((correctCount / Math.max(1, questions.length)) * 100);
 
     return (
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-7 space-y-5 max-w-2xl mx-auto">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-5 sm:p-7 space-y-5 max-w-2xl mx-auto">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
           <div className="flex items-center gap-2.5">
             {acc >= 80 ? (
               <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
@@ -394,15 +394,15 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
               <XCircle className="w-6 h-6 text-amber-600 shrink-0" />
             )}
             <div>
-              <h3 className="text-base font-extrabold text-slate-900 tabular-nums">
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
                 Đúng {correctCount}/{questions.length} câu ({acc}%)
               </h3>
-              <p className="text-xs text-slate-500 inline-flex items-center gap-1 tabular-nums">
+              <p className="text-xs text-slate-500 dark:text-slate-400 inline-flex items-center gap-1 tabular-nums">
                 <Clock className="w-3 h-3" />
                 Tốc độ trung bình: {avgSec} giây/câu
               </p>
               {srsSessionCounts.good + srsSessionCounts.hard > 0 && (
-                <p className="text-xs font-semibold text-teal-800 tabular-nums mt-0.5">
+                <p className="text-xs font-semibold text-teal-800 dark:text-teal-300 tabular-nums mt-0.5">
                   Đã cập nhật SRS trong bộ thẻ: {srsSessionCounts.good} mức Tốt · {srsSessionCounts.hard} mức Khó
                 </p>
               )}
@@ -413,7 +413,7 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
             <button
               type="button"
               onClick={() => setPhase('setup')}
-              className="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
+              className="px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer"
             >
               Đổi nhóm
             </button>
@@ -431,13 +431,13 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
         {wrongChars.length > 0 ? (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-slate-700">
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
                 Chữ vừa nhầm ({wrongChars.length}) — đã tự lưu vào Chữ hay sai
               </span>
               <button
                 type="button"
                 onClick={() => onSendToCompare(wrongChars)}
-                className="px-3 py-1.5 text-xs font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1.5 text-xs font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl flex items-center gap-1.5 cursor-pointer"
               >
                 <Columns3 className="w-3.5 h-3.5" />
                 <span>So sánh nhóm này</span>
@@ -449,12 +449,12 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
                 return (
                   <div
                     key={ch}
-                    className="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50/50 flex items-center gap-2"
+                    className="px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-50/50 dark:bg-rose-950/45 flex items-center gap-2"
                   >
-                    <span className="font-kanji font-bold text-2xl text-slate-900">{ch}</span>
+                    <span className="font-kanji font-bold text-2xl text-slate-900 dark:text-slate-100">{ch}</span>
                     <div className="text-xs">
-                      <div className="font-bold text-teal-800">{info?.hanViet || ''}</div>
-                      <div className="text-[11px] text-slate-600">
+                      <div className="font-bold text-teal-800 dark:text-teal-300">{info?.hanViet || ''}</div>
+                      <div className="text-[11px] text-slate-600 dark:text-slate-300">
                         {info?.meanings?.[0] || ''}
                       </div>
                     </div>
@@ -464,7 +464,7 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
             </div>
           </div>
         ) : (
-          <p className="text-xs text-emerald-700 font-semibold">
+          <p className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold">
             Chuẩn xác tuyệt đối! Bạn phân biệt rất tốt nhóm chữ này.
           </p>
         )}
@@ -475,8 +475,8 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
   // Setup View
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
           {(
             [
               { id: 'all', label: 'Tất cả' },
@@ -490,8 +490,8 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
               onClick={() => setCategoryFilter(tab.id)}
               className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
                 categoryFilter === tab.id
-                  ? 'bg-white text-teal-800 shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               {tab.label}
@@ -504,7 +504,7 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
             <button
               type="button"
               onClick={() => startBlitz('__CUSTOM__')}
-              className="px-3.5 py-2 text-xs font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-2 text-xs font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl flex items-center gap-1.5 cursor-pointer"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>Luyện nhóm đang so sánh ({currentCompareChars.length})</span>
@@ -527,20 +527,20 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
             key={set.id}
             type="button"
             onClick={() => startBlitz(set.id)}
-            className="p-4 rounded-2xl border border-slate-200/90 hover:border-teal-600 bg-white hover:bg-teal-50/35 text-left transition-all cursor-pointer flex flex-col justify-between gap-2.5 group"
+            className="p-4 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 hover:border-teal-600 bg-white dark:bg-[#131c2e] hover:bg-teal-50/35 dark:hover:bg-teal-950/60 text-left transition-all cursor-pointer flex flex-col justify-between gap-2.5 group"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold text-teal-700">
+              <span className="text-[11px] font-bold text-teal-700 dark:text-teal-400">
                 {set.category === 'phonetic' ? 'Âm phù' : 'Dễ nhầm'}
               </span>
               <span className="text-[11px] font-semibold text-slate-400 group-hover:text-teal-700">
                 Bắt đầu →
               </span>
             </div>
-            <div className="font-kanji font-bold text-lg text-slate-900 tracking-wide">
+            <div className="font-kanji font-bold text-lg text-slate-900 dark:text-slate-100 tracking-wide">
               {set.name}
             </div>
-            <div className="text-xs text-slate-500">{set.label}</div>
+            <div className="text-xs text-slate-500 dark:text-slate-400">{set.label}</div>
           </button>
         ))}
       </div>

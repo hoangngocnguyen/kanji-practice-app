@@ -126,7 +126,7 @@ export const KanjiSearchView: React.FC<KanjiSearchViewProps> = ({
               onChange={ime.handleChange}
               onKeyDown={ime.handleKeyDown}
               placeholder="Nhập từ khóa (Ví dụ: NHẬT, ka, にほん, 愛, N5... Gõ Romaji + Space chọn Kanji)..."
-              className="w-full pl-12 pr-28 py-3.5 text-sm bg-white text-slate-900 rounded-2xl border-2 border-teal-300/40 focus:outline-none focus:ring-4 focus:ring-teal-400/30 focus:border-teal-400 font-medium shadow-lg transition-all"
+              className="w-full pl-12 pr-28 py-3.5 text-sm bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100 rounded-2xl border-2 border-teal-300/40 dark:border-teal-700/80 focus:outline-none focus:ring-4 focus:ring-teal-400/30 focus:border-teal-400 font-medium shadow-lg transition-all"
             />
             <div className="absolute right-3 flex items-center gap-1.5">
               <button
@@ -135,7 +135,7 @@ export const KanjiSearchView: React.FC<KanjiSearchViewProps> = ({
                 className={`px-2 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   imeMode
                     ? 'bg-teal-700 text-white shadow-xs'
-                    : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
+                    : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-300'
                 }`}
                 title={imeMode ? 'IME đang Bật (gõ romaji -> Space chọn Kanji)' : 'IME Tắt'}
               >
@@ -145,7 +145,7 @@ export const KanjiSearchView: React.FC<KanjiSearchViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setSearchTerm('')}
-                  className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors cursor-pointer"
+                  className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors cursor-pointer"
                   title="Xóa tìm kiếm"
                 >
                   <X className="w-4 h-4" />
@@ -186,15 +186,15 @@ export const KanjiSearchView: React.FC<KanjiSearchViewProps> = ({
       </div>
 
       {/* Filter and View Mode Controls Strip */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-2xs p-3 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-3 flex-wrap">
-          <div className="flex items-center gap-1.5 text-slate-500 font-bold shrink-0">
+          <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 font-bold shrink-0">
             <Filter className="w-4 h-4 text-teal-600" />
             <span>Bộ lọc:</span>
           </div>
 
           {/* JLPT Level Filter */}
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
             {['all', 'N5', 'N4', 'N3', 'N2', 'N1'].map((level) => (
               <button
                 key={level}
@@ -203,7 +203,7 @@ export const KanjiSearchView: React.FC<KanjiSearchViewProps> = ({
                 className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer text-xs ${
                   selectedJlpt === level
                     ? 'bg-teal-700 text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-700'
                 }`}
               >
                 {level === 'all' ? 'Tất cả JLPT' : level}
@@ -215,7 +215,7 @@ export const KanjiSearchView: React.FC<KanjiSearchViewProps> = ({
           <select
             value={selectedStrokeRange}
             onChange={(e) => setSelectedStrokeRange(e.target.value)}
-            className="px-3 py-1.5 bg-slate-100 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
+            className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer"
           >
             <option value="all">Số nét: Tất cả</option>
             <option value="1-4">1 - 4 nét</option>
@@ -226,17 +226,17 @@ export const KanjiSearchView: React.FC<KanjiSearchViewProps> = ({
         </div>
 
         {/* View Mode Toggle */}
-        <div className="flex items-center justify-between md:justify-end gap-3 border-t md:border-t-0 border-slate-100 pt-2 md:pt-0">
-          <span className="text-slate-500 font-semibold">
-            Tìm thấy: <strong className="text-teal-800 font-bold">{searchResults.length}</strong> chữ Kanji
+        <div className="flex items-center justify-between md:justify-end gap-3 border-t md:border-t-0 border-slate-100 dark:border-slate-800 pt-2 md:pt-0">
+          <span className="text-slate-500 dark:text-slate-400 font-semibold">
+            Tìm thấy: <strong className="text-teal-800 dark:text-teal-300 font-bold">{searchResults.length}</strong> chữ Kanji
           </span>
 
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
             <button
               type="button"
               onClick={() => setViewMode('table')}
               className={`p-1.5 rounded-lg transition-all cursor-pointer ${
-                viewMode === 'table' ? 'bg-white text-teal-800 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-800'
+                viewMode === 'table' ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
               }`}
               title="Chế độ bảng chi tiết"
             >
@@ -246,7 +246,7 @@ export const KanjiSearchView: React.FC<KanjiSearchViewProps> = ({
               type="button"
               onClick={() => setViewMode('grid')}
               className={`p-1.5 rounded-lg transition-all cursor-pointer ${
-                viewMode === 'grid' ? 'bg-white text-teal-800 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-800'
+                viewMode === 'grid' ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
               }`}
               title="Chế độ thẻ lưới"
             >
@@ -266,14 +266,14 @@ export const KanjiSearchView: React.FC<KanjiSearchViewProps> = ({
       )}
 
       {/* Results Container */}
-      <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-6 min-h-[400px]">
+      <div className="bg-white dark:bg-[#131c2e] rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-4 sm:p-6 min-h-[400px]">
         {searchResults.length === 0 ? (
           <div className="py-20 text-center space-y-3">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-600 font-kanji text-3xl">
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-100 dark:border-teal-800/70 flex items-center justify-center text-teal-600 font-kanji text-3xl">
               無
             </div>
-            <h4 className="text-base font-bold text-slate-800">Không tìm thấy từ Kanji phù hợp</h4>
-            <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+            <h4 className="text-base font-bold text-slate-800 dark:text-slate-100">Không tìm thấy từ Kanji phù hợp</h4>
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
               Hãy thử tìm theo âm Hán-Việt (ví dụ: NHẬT, CA, NĂNG), phiên âm Hiragana hoặc điều chỉnh lại bộ lọc JLPT/Số nét.
             </p>
           </div>

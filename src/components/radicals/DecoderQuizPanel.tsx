@@ -96,8 +96,8 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
   return (
     <div className="max-w-3xl mx-auto space-y-5">
       {/* Compact Controls Toolbar */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-lg border border-slate-200 w-fit">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700/80 w-fit">
           {QUIZ_MODES.map((m) => {
             const active = mode === m.id;
             return (
@@ -108,7 +108,7 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
                 className={`px-3 py-1.5 rounded-md text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
                   active
                     ? 'bg-teal-700 text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {m.label}
@@ -127,7 +127,7 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
                 className={`px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
                   jlptFilter === lv
                     ? 'bg-teal-700 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-teal-50 hover:text-teal-800'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 hover:text-teal-800 dark:hover:text-teal-300'
                 }`}
               >
                 {lv === 'ALL' ? 'Tất cả' : lv}
@@ -138,7 +138,7 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
           <button
             type="button"
             onClick={() => startNewRound(mode, jlptFilter)}
-            className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 border border-slate-200 dark:border-slate-700/80 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Đổi câu</span>
@@ -148,16 +148,16 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
 
       {/* Main Quiz Card */}
       {isFinished ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-5">
-          <div className="w-12 h-12 rounded-2xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center mx-auto">
+        <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-8 text-center space-y-5">
+          <div className="w-12 h-12 rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 text-teal-700 dark:text-teal-400 flex items-center justify-center mx-auto">
             <Puzzle className="w-6 h-6" />
           </div>
 
           <div>
-            <h3 className="text-2xl font-black text-slate-900 tabular-nums">
+            <h3 className="text-2xl font-black text-slate-900 dark:text-slate-100 tabular-nums">
               {score} / {questions.length} câu đúng
             </h3>
-            <p className="text-sm text-slate-600 mt-1">
+            <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
               {score === questions.length
                 ? 'Bạn đã hoàn thành chính xác toàn bộ lượt này.'
                 : 'Các chữ trả lời sai đã được lưu vào Ngân hàng lỗi sai.'}
@@ -165,8 +165,8 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
           </div>
 
           {wrongKanji.length > 0 && (
-            <div className="pt-4 border-t border-slate-100 text-left space-y-2">
-              <p className="text-xs font-bold text-slate-600">
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 text-left space-y-2">
+              <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
                 Chữ cần xem lại ({wrongKanji.length})
               </p>
               <div className="flex flex-wrap gap-2">
@@ -175,7 +175,7 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
                     key={k}
                     type="button"
                     onClick={() => onInspectKanji?.(k)}
-                    className="px-3 py-2 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 font-kanji text-xl font-black text-slate-900 cursor-pointer"
+                    className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 font-kanji text-xl font-black text-slate-900 dark:text-slate-100 cursor-pointer"
                   >
                     {k}
                   </button>
@@ -194,33 +194,33 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
           </button>
         </div>
       ) : currentQuestion ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 space-y-5">
+        <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 sm:p-7 space-y-5">
           {/* Clean progress metadata */}
-          <div className="flex items-center justify-between text-xs font-bold text-slate-500 tabular-nums">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums">
             <span>
               Câu {currentIdx + 1} / {questions.length}
             </span>
-            <span className="text-teal-700">Đúng {score}</span>
+            <span className="text-teal-700 dark:text-teal-400">Đúng {score}</span>
           </div>
 
           {/* Prompt area (whitespace separated, no inner boxed card clutter) */}
-          <div className="flex flex-col sm:flex-row items-center gap-5 pb-4 border-b border-slate-100">
-            <div className="w-24 h-24 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col items-center justify-center shrink-0">
+          <div className="flex flex-col sm:flex-row items-center gap-5 pb-4 border-b border-slate-100 dark:border-slate-800">
+            <div className="w-24 h-24 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 flex flex-col items-center justify-center shrink-0">
               {currentQuestion.mode === 'build_radical' ? (
                 <>
                   <span className="text-[11px] font-bold text-slate-400">
                     ? + {currentQuestion.stemChar}
                   </span>
-                  <span className="font-kanji text-4xl font-black text-sky-700 mt-0.5">
+                  <span className="font-kanji text-4xl font-black text-sky-700 dark:text-sky-300 mt-0.5">
                     {currentQuestion.stemChar}
                   </span>
                 </>
               ) : (
                 <>
-                  <span className="font-kanji text-5xl font-black text-slate-900 leading-none">
+                  <span className="font-kanji text-5xl font-black text-slate-900 dark:text-slate-100 leading-none">
                     {currentQuestion.targetKanji}
                   </span>
-                  <span className="text-[11px] font-extrabold text-teal-700 mt-1.5">
+                  <span className="text-[11px] font-extrabold text-teal-700 dark:text-teal-400 mt-1.5">
                     {currentQuestion.hanViet}
                   </span>
                 </>
@@ -229,12 +229,12 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
 
             <div className="flex-1 text-center sm:text-left space-y-1">
               {currentQuestion.cueBadge && (
-                <p className="text-xs font-bold text-teal-700">{currentQuestion.cueBadge}</p>
+                <p className="text-xs font-bold text-teal-700 dark:text-teal-400">{currentQuestion.cueBadge}</p>
               )}
-              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">
+              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100 leading-snug">
                 {currentQuestion.promptTitle}
               </h3>
-              <p className="text-sm text-slate-600">{currentQuestion.promptSubtitle}</p>
+              <p className="text-sm text-slate-600 dark:text-slate-300">{currentQuestion.promptSubtitle}</p>
             </div>
           </div>
 
@@ -249,14 +249,14 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
               const isRightOpt = opt.id === currentQuestion.correctOptionId;
 
               let cardClass =
-                'bg-white hover:bg-teal-50/40 border-slate-200 text-slate-900 hover:border-teal-400';
+                'bg-white dark:bg-[#131c2e] hover:bg-teal-50/40 dark:hover:bg-teal-950/60 border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-slate-100 hover:border-teal-400';
               if (isAnswered) {
                 if (isRightOpt) {
-                  cardClass = 'bg-emerald-50 border-emerald-500 text-emerald-950';
+                  cardClass = 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-950';
                 } else if (isChosen) {
-                  cardClass = 'bg-rose-50 border-rose-400 text-rose-950';
+                  cardClass = 'bg-rose-50 dark:bg-rose-950/45 border-rose-400 text-rose-950';
                 } else {
-                  cardClass = 'bg-slate-50 border-slate-200 text-slate-400 opacity-70';
+                  cardClass = 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-400 opacity-70';
                 }
               }
 
@@ -285,7 +285,7 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
                     <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
                   )}
                   {isAnswered && isChosen && !isRightOpt && (
-                    <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+                    <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
                   )}
                 </button>
               );
@@ -297,14 +297,14 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
             <div
               className={`rounded-xl border p-4 space-y-2.5 animate-in fade-in duration-150 ${
                 isCorrect
-                  ? 'bg-emerald-50/70 border-emerald-200'
-                  : 'bg-amber-50/70 border-amber-200'
+                  ? 'bg-emerald-50/70 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/70'
+                  : 'bg-amber-50/70 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/70'
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span
                   className={`text-xs font-extrabold flex items-center gap-1.5 ${
-                    isCorrect ? 'text-emerald-800' : 'text-rose-800'
+                    isCorrect ? 'text-emerald-800 dark:text-emerald-300' : 'text-rose-800 dark:text-rose-300'
                   }`}
                 >
                   {isCorrect ? (
@@ -315,12 +315,12 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
                   <span>{isCorrect ? 'Chính xác' : 'Chưa đúng'}</span>
                 </span>
 
-                <span className="font-mono text-xs font-bold text-slate-800 tabular-nums">
+                <span className="font-mono text-xs font-bold text-slate-800 dark:text-slate-100 tabular-nums">
                   {currentQuestion.ruleFormula}
                 </span>
               </div>
 
-              <p className="text-sm text-slate-800 leading-relaxed">
+              <p className="text-sm text-slate-800 dark:text-slate-100 leading-relaxed">
                 {currentQuestion.explanation}
               </p>
 
@@ -329,7 +329,7 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => onInspectKanji(currentQuestion.targetKanji)}
-                    className="text-xs font-bold text-teal-800 hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-xs font-bold text-teal-800 dark:text-teal-300 hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <PenTool className="w-3.5 h-3.5" />
                     <span>Chi tiết</span>
@@ -351,7 +351,7 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
           )}
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+        <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
           Không đủ câu hỏi cho bộ lọc hiện tại.
         </div>
       )}

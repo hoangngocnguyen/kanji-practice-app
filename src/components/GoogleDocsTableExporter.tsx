@@ -309,7 +309,7 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-fadeIn">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden border border-slate-200 dark:border-slate-700/80">
         {/* Modal Header */}
         <div className="px-6 py-4 bg-gradient-to-r from-emerald-600 to-teal-700 text-white flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -333,67 +333,67 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
         </div>
 
         {/* Column Selection Toggles */}
-        <div className="px-6 py-3.5 bg-slate-100/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="font-bold text-slate-700 flex items-center gap-1.5">
+        <div className="px-6 py-3.5 bg-slate-100/80 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
             <span>Chọn các cột hiển thị:</span>
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:gap-4">
             <button
               type="button"
               onClick={() => setIncludeStt(!includeStt)}
-              className="inline-flex items-center gap-1.5 font-medium text-slate-700 hover:text-slate-900 cursor-pointer select-none"
+              className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white cursor-pointer select-none"
             >
-              {includeStt ? <CheckSquare className="w-4 h-4 text-teal-700" /> : <Square className="w-4 h-4 text-slate-400" />}
+              {includeStt ? <CheckSquare className="w-4 h-4 text-teal-700 dark:text-teal-400" /> : <Square className="w-4 h-4 text-slate-400" />}
               <span>STT</span>
             </button>
             <button
               type="button"
               onClick={() => setIncludeKanji(!includeKanji)}
-              className="inline-flex items-center gap-1.5 font-medium text-slate-700 hover:text-slate-900 cursor-pointer select-none"
+              className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white cursor-pointer select-none"
             >
-              {includeKanji ? <CheckSquare className="w-4 h-4 text-teal-700" /> : <Square className="w-4 h-4 text-slate-400" />}
+              {includeKanji ? <CheckSquare className="w-4 h-4 text-teal-700 dark:text-teal-400" /> : <Square className="w-4 h-4 text-slate-400" />}
               <span>Chữ Hán & Hán-Việt</span>
             </button>
             <button
               type="button"
               onClick={() => setIncludeReadings(!includeReadings)}
-              className="inline-flex items-center gap-1.5 font-medium text-slate-700 hover:text-slate-900 cursor-pointer select-none"
+              className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white cursor-pointer select-none"
             >
-              {includeReadings ? <CheckSquare className="w-4 h-4 text-teal-700" /> : <Square className="w-4 h-4 text-slate-400" />}
+              {includeReadings ? <CheckSquare className="w-4 h-4 text-teal-700 dark:text-teal-400" /> : <Square className="w-4 h-4 text-slate-400" />}
               <span>Âm đọc & Ý nghĩa</span>
             </button>
             <button
               type="button"
               onClick={() => setIncludeImage(!includeImage)}
-              className="inline-flex items-center gap-1.5 font-medium text-slate-700 hover:text-slate-900 cursor-pointer select-none"
+              className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white cursor-pointer select-none"
             >
-              {includeImage ? <CheckSquare className="w-4 h-4 text-teal-700" /> : <Square className="w-4 h-4 text-slate-400" />}
+              {includeImage ? <CheckSquare className="w-4 h-4 text-teal-700 dark:text-teal-400" /> : <Square className="w-4 h-4 text-slate-400" />}
               <span>Ảnh Nét Vẽ Kanji</span>
             </button>
           </div>
         </div>
 
         {/* Toolbar & Action summary */}
-        <div className="px-6 py-3 bg-white border-b border-slate-200 space-y-2.5">
+        <div className="px-6 py-3 bg-white dark:bg-[#131c2e] border-b border-slate-200 dark:border-slate-700/80 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="text-xs text-slate-600">
-              Tổng số: <strong className="text-slate-900 font-bold">{kanjiList.length}</strong> chữ Kanji
+            <div className="text-xs text-slate-600 dark:text-slate-300">
+              Tổng số: <strong className="text-slate-900 dark:text-slate-100 font-bold">{kanjiList.length}</strong> chữ Kanji
             </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleDownloadHtmlFile}
                 disabled={isDownloading || isCopying || kanjiList.length === 0}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-xl transition-all shadow-xs disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white dark:bg-[#131c2e] border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-xl transition-all shadow-xs disabled:opacity-50 cursor-pointer"
               >
                 {isDownloading ? (
                   <>
-                    <div className="w-3.5 h-3.5 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin" />
+                    <div className="w-3.5 h-3.5 border-2 border-slate-300 dark:border-slate-600 border-t-slate-600 rounded-full animate-spin" />
                     <span>Đang tạo file...</span>
                   </>
                 ) : (
                   <>
-                    <Download className="w-4 h-4 text-slate-500" />
+                    <Download className="w-4 h-4 text-slate-500 dark:text-slate-400" />
                     <span>Tải File HTML</span>
                   </>
                 )}
@@ -428,10 +428,10 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
             <div
               className={`px-3 py-2 rounded-xl text-xs font-medium border ${
                 feedback.type === 'success'
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300'
                   : feedback.type === 'error'
-                  ? 'bg-rose-50 border-rose-200 text-rose-800'
-                  : 'bg-sky-50 border-sky-200 text-sky-800'
+                  ? 'bg-rose-50 dark:bg-rose-950/45 border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-300'
+                  : 'bg-sky-50 dark:bg-sky-950/45 border-sky-200 dark:border-sky-800/70 text-sky-800 dark:text-sky-300'
               }`}
             >
               {feedback.text}
@@ -440,14 +440,14 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
         </div>
 
         {/* Scrollable Preview Table */}
-        <div className="flex-1 overflow-y-auto p-6 bg-slate-100/60">
-          <div className="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
+        <div className="flex-1 overflow-y-auto p-6 bg-slate-100/60 dark:bg-slate-800">
+          <div className="bg-white dark:bg-[#131c2e] rounded-xl shadow-xs border border-slate-200 dark:border-slate-700/80 overflow-hidden">
             <table className="w-full border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200 text-center">
-                  {includeStt && <th className="p-3 border-r border-slate-200 w-12">STT</th>}
-                  {includeKanji && <th className="p-3 border-r border-slate-200 w-28">Chữ Hán & Hán Việt</th>}
-                  {includeReadings && <th className="p-3 border-r border-slate-200 text-left">Âm đọc & Ý nghĩa</th>}
+                <tr className="bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 font-bold border-b border-slate-200 dark:border-slate-700/80 text-center">
+                  {includeStt && <th className="p-3 border-r border-slate-200 dark:border-slate-700/80 w-12">STT</th>}
+                  {includeKanji && <th className="p-3 border-r border-slate-200 dark:border-slate-700/80 w-28">Chữ Hán & Hán Việt</th>}
+                  {includeReadings && <th className="p-3 border-r border-slate-200 dark:border-slate-700/80 text-left">Âm đọc & Ý nghĩa</th>}
                   {includeImage && <th className="p-3 w-36">Ảnh Nét Vẽ Kanji</th>}
                 </tr>
               </thead>
@@ -461,51 +461,51 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
                   const jlpt = item.detail?.jlpt;
 
                   return (
-                    <tr key={item.hex || index} className="border-b border-slate-200 hover:bg-slate-50/80 transition-colors">
+                    <tr key={item.hex || index} className="border-b border-slate-200 dark:border-slate-700/80 hover:bg-slate-50/80 dark:hover:bg-slate-800/70 transition-colors">
                       {includeStt && (
-                        <td className="p-3 border-r border-slate-200 text-center font-bold text-slate-500 align-middle">
+                        <td className="p-3 border-r border-slate-200 dark:border-slate-700/80 text-center font-bold text-slate-500 dark:text-slate-400 align-middle">
                           {index + 1}
                         </td>
                       )}
                       {includeKanji && (
-                        <td className="p-3 border-r border-slate-200 text-center align-middle">
-                          <div className="font-kanji text-3xl font-black text-slate-900 leading-none">
+                        <td className="p-3 border-r border-slate-200 dark:border-slate-700/80 text-center align-middle">
+                          <div className="font-kanji text-3xl font-black text-slate-900 dark:text-slate-100 leading-none">
                             {item.kanji}
                           </div>
-                          {hiragana && <div className="text-[10px] text-slate-500 mt-0.5">{hiragana}</div>}
+                          {hiragana && <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{hiragana}</div>}
                           {hanViet && (
-                            <div className="text-[11px] font-extrabold text-slate-800 mt-1 uppercase">
+                            <div className="text-[11px] font-extrabold text-slate-800 dark:text-slate-100 mt-1 uppercase">
                               {hanViet}
                             </div>
                           )}
                           {jlpt && (
-                            <span className="inline-block mt-1 px-1.5 py-0.5 text-[9px] font-bold border border-slate-300 rounded text-slate-600">
+                            <span className="inline-block mt-1 px-1.5 py-0.5 text-[9px] font-bold border border-slate-300 dark:border-slate-600 rounded text-slate-600 dark:text-slate-300">
                               {jlpt}
                             </span>
                           )}
                         </td>
                       )}
                       {includeReadings && (
-                        <td className="p-3 border-r border-slate-200 align-middle text-slate-700">
+                        <td className="p-3 border-r border-slate-200 dark:border-slate-700/80 align-middle text-slate-700 dark:text-slate-200">
                           <div className="space-y-1">
                             {onReadings.length > 0 && (
                               <div>
-                                <strong className="text-slate-900">On: </strong>
+                                <strong className="text-slate-900 dark:text-slate-100">On: </strong>
                                 {onReadings.map((r, i) => (
                                   <span key={i} className="mr-1">
-                                    {r} <span className="text-slate-500 text-[10px]">({katakanaToHiragana(r)})</span>
+                                    {r} <span className="text-slate-500 dark:text-slate-400 text-[10px]">({katakanaToHiragana(r)})</span>
                                   </span>
                                 ))}
                               </div>
                             )}
                             {kunReadings.length > 0 && (
                               <div>
-                                <strong className="text-slate-900">Kun: </strong>
+                                <strong className="text-slate-900 dark:text-slate-100">Kun: </strong>
                                 <span className="font-kanji">{kunReadings.join(', ')}</span>
                               </div>
                             )}
                             {meanings.length > 0 && (
-                              <div className="font-medium text-slate-900 mt-1">
+                              <div className="font-medium text-slate-900 dark:text-slate-100 mt-1">
                                 <strong>Nghĩa: </strong> {meanings.join('; ')}
                               </div>
                             )}
@@ -513,8 +513,8 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
                         </td>
                       )}
                       {includeImage && (
-                        <td className="p-3 text-center align-middle bg-white">
-                          <div className="w-20 h-20 mx-auto border border-slate-200 rounded-lg p-1 flex items-center justify-center bg-white shadow-xs">
+                        <td className="p-3 text-center align-middle bg-white dark:bg-[#131c2e]">
+                          <div className="w-20 h-20 mx-auto border border-slate-200 dark:border-slate-700/80 rounded-lg p-1 flex items-center justify-center bg-white dark:bg-[#131c2e] shadow-xs">
                             <KanjiSvgView
                               svgUrl={item.svgUrl}
                               kanji={item.kanji}
@@ -532,12 +532,12 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
-          <span>Mẹo: Sau khi bấm sao chép, hãy mở Google Docs và nhấn <kbd className="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[11px] font-mono text-slate-700">Ctrl + V</kbd></span>
+        <div className="px-6 py-3 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700/80 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span>Mẹo: Sau khi bấm sao chép, hãy mở Google Docs và nhấn <kbd className="px-1.5 py-0.5 bg-white dark:bg-[#131c2e] border border-slate-300 dark:border-slate-600 rounded text-[11px] font-mono text-slate-700 dark:text-slate-200">Ctrl + V</kbd></span>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold rounded-xl transition-colors cursor-pointer"
+            className="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-100 font-semibold rounded-xl transition-colors cursor-pointer"
           >
             Đóng
           </button>

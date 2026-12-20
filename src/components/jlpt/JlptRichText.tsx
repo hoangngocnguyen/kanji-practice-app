@@ -36,7 +36,7 @@ export const JlptRichText: React.FC<JlptRichTextProps> = ({
           <ruby key={`${keyPrefix}-r-${idx}`} className="mx-0.5">
             {base}
             <rp>(</rp>
-            <rt className="text-[0.62em] font-medium text-slate-500 select-none">
+            <rt className="text-[0.62em] font-medium text-slate-500 dark:text-slate-400 select-none">
               {reading}
             </rt>
             <rp>)</rp>

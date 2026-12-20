@@ -181,8 +181,8 @@ export const JlptAudioPlayer: React.FC<JlptAudioPlayerProps> = ({
     <div
       className={
         compact
-          ? 'rounded-xl border border-slate-200 bg-slate-50/90 px-3 py-2 space-y-1.5'
-          : 'rounded-2xl border border-slate-200 bg-slate-50/80 p-4 space-y-3'
+          ? 'rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/90 dark:bg-slate-900 px-3 py-2 space-y-1.5'
+          : 'rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-900 p-4 space-y-3'
       }
     >
       {preReadLeft > 0 && (
@@ -233,7 +233,7 @@ export const JlptAudioPlayer: React.FC<JlptAudioPlayerProps> = ({
               compact ? 'min-h-[36px] px-3 py-1.5 rounded-lg' : 'min-h-[42px] px-4 py-2 rounded-xl'
             } text-xs font-bold flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
               isRealExamLocked
-                ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                ? 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400 cursor-not-allowed'
                 : isPlaying || ttsSpeaking
                 ? 'bg-teal-800 text-white'
                 : 'bg-teal-700 hover:bg-teal-800 text-white shadow-xs'
@@ -263,7 +263,7 @@ export const JlptAudioPlayer: React.FC<JlptAudioPlayerProps> = ({
               onClick={handleReplay}
               className={`${
                 compact ? 'min-h-[36px] px-2.5 py-1.5 rounded-lg' : 'min-h-[42px] px-3 py-2 rounded-xl'
-              } bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap`}
+              } bg-white dark:bg-[#1e293b] hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap`}
               title="Nghe lại từ đầu"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -273,7 +273,7 @@ export const JlptAudioPlayer: React.FC<JlptAudioPlayerProps> = ({
         </div>
 
         {compact && hasNativeAudio && (
-          <div className="flex-1 min-w-[48px] h-1.5 bg-slate-200 rounded-full overflow-hidden">
+          <div className="flex-1 min-w-[48px] h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
             <div
               className="h-full bg-teal-700 transition-all duration-150"
               style={{ width: `${progressPct}%` }}
@@ -281,9 +281,9 @@ export const JlptAudioPlayer: React.FC<JlptAudioPlayerProps> = ({
           </div>
         )}
 
-        <div className="flex items-center gap-2 text-xs text-slate-500 shrink-0">
+        <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 shrink-0">
           {runMode === 'practice' && (
-            <div className="flex items-center gap-0.5 bg-white border border-slate-200 rounded-lg p-0.5">
+            <div className="flex items-center gap-0.5 bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 rounded-lg p-0.5">
               {[0.85, 1, 1.2].map((rate) => (
                 <button
                   key={rate}
@@ -292,7 +292,7 @@ export const JlptAudioPlayer: React.FC<JlptAudioPlayerProps> = ({
                   className={`px-1.5 py-0.5 rounded text-[11px] font-semibold tabular-nums cursor-pointer ${
                     playbackRate === rate
                       ? 'bg-teal-700 text-white'
-                      : 'text-slate-600 hover:bg-slate-100'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   {rate}x
@@ -302,7 +302,7 @@ export const JlptAudioPlayer: React.FC<JlptAudioPlayerProps> = ({
           )}
 
           <div className="flex items-center gap-1 tabular-nums font-medium">
-            <Volume2 className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+            <Volume2 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
             {hasNativeAudio ? (
               <span>
                 {formatAudioSeconds(relativePos)} / {formatAudioSeconds(effectiveDuration)}
@@ -317,7 +317,7 @@ export const JlptAudioPlayer: React.FC<JlptAudioPlayerProps> = ({
       </div>
 
       {!compact && hasNativeAudio && (
-        <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+        <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
           <div
             className="h-full bg-teal-700 transition-all duration-150"
             style={{ width: `${progressPct}%` }}
@@ -326,7 +326,7 @@ export const JlptAudioPlayer: React.FC<JlptAudioPlayerProps> = ({
       )}
 
       {!compact && runMode === 'real_exam' && (
-        <p className="text-[11px] text-slate-500">
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">
           Thi thật: chỉ phát 1 lượt, không tua lại.
         </p>
       )}

@@ -537,16 +537,16 @@ export const JlptAdminPage: React.FC = () => {
 
   if (!user) {
     return (
-      <div className="max-w-xl mx-auto bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-4">
-        <h1 className="text-xl font-bold text-slate-900">Khu vực Quản trị Đề thi JLPT</h1>
-        <p className="text-sm text-slate-600">
+      <div className="max-w-xl mx-auto bg-white dark:bg-[#131c2e] rounded-3xl border border-slate-200 dark:border-slate-700/80 p-8 text-center space-y-4">
+        <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">Khu vực Quản trị Đề thi JLPT</h1>
+        <p className="text-sm text-slate-600 dark:text-slate-300">
           Vui lòng đăng nhập bằng tài khoản Quản trị viên (Admin) để tạo, import hoặc xuất bản đề thi JLPT.
         </p>
         <div className="flex items-center justify-center gap-3">
           <button
             type="button"
             onClick={() => navigate('/luyen-thi')}
-            className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold cursor-pointer"
+            className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 text-xs font-semibold cursor-pointer"
           >
             Về thư viện đề
           </button>
@@ -564,10 +564,10 @@ export const JlptAdminPage: React.FC = () => {
 
   if (!isAdmin) {
     return (
-      <div className="max-w-xl mx-auto bg-white rounded-3xl border border-slate-200 p-8 text-center space-y-4">
+      <div className="max-w-xl mx-auto bg-white dark:bg-[#131c2e] rounded-3xl border border-slate-200 dark:border-slate-700/80 p-8 text-center space-y-4">
         <AlertCircle className="w-8 h-8 text-amber-600 mx-auto" />
-        <h1 className="text-xl font-bold text-slate-900">Không có quyền Admin</h1>
-        <p className="text-sm text-slate-600">
+        <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">Không có quyền Admin</h1>
+        <p className="text-sm text-slate-600 dark:text-slate-300">
           Tài khoản hiện tại ({user.email}) chỉ có quyền học viên.
         </p>
         <button
@@ -589,25 +589,25 @@ export const JlptAdminPage: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('/luyen-thi')}
-            className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 inline-flex items-center gap-2 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-2 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Về thư viện đề thi</span>
           </button>
         </div>
 
-        <section className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 space-y-5 shadow-xs">
+        <section className="bg-white dark:bg-[#131c2e] rounded-3xl border border-slate-200 dark:border-slate-700/80 p-6 sm:p-8 space-y-5 shadow-xs">
           <div className="space-y-1">
-            <h1 className="text-2xl font-extrabold text-slate-900">
+            <h1 className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">
               Quản trị Đề thi JLPT (N5 – N1)
             </h1>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-slate-600 dark:text-slate-300">
               Chọn cấp độ để dựng tự động khung Ca thi, Mondai và bảng điểm chuẩn JLPT.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 p-4 rounded-2xl border border-slate-200 bg-slate-50/70">
-            <span className="text-xs font-bold text-slate-700">Cấp độ đề mới:</span>
+          <div className="flex flex-wrap items-center gap-3 p-4 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900">
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">Cấp độ đề mới:</span>
             <div className="flex flex-wrap items-center gap-1.5">
               {LEVELS.map((lv) => (
                 <button
@@ -617,7 +617,7 @@ export const JlptAdminPage: React.FC = () => {
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
                     newLevelChoice === lv
                       ? 'bg-teal-700 text-white'
-                      : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+                      : 'bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70'
                   }`}
                 >
                   {lv}
@@ -634,7 +634,7 @@ export const JlptAdminPage: React.FC = () => {
             </button>
           </div>
 
-          <div className="text-xs text-slate-600">
+          <div className="text-xs text-slate-600 dark:text-slate-300">
             Khung <strong>{newLevelChoice}</strong>:{' '}
             {JLPT_LEVEL_SPECS[newLevelChoice].sessions.length} ca thi (
             {JLPT_LEVEL_SPECS[newLevelChoice].sessions
@@ -645,34 +645,34 @@ export const JlptAdminPage: React.FC = () => {
           </div>
         </section>
 
-        <section className="bg-white rounded-3xl border border-slate-200 p-6 space-y-4 shadow-xs">
-          <h2 className="text-lg font-bold text-slate-900">Danh sách đề hiện có</h2>
+        <section className="bg-white dark:bg-[#131c2e] rounded-3xl border border-slate-200 dark:border-slate-700/80 p-6 space-y-4 shadow-xs">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Danh sách đề hiện có</h2>
           {loadingList ? (
-            <div className="py-8 text-center text-xs text-slate-500">Đang tải danh sách...</div>
+            <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">Đang tải danh sách...</div>
           ) : (
             <div className="space-y-3">
               {examList.map((ex) => (
                 <div
                   key={ex.id}
-                  className="p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 text-xs">
-                      <span className="font-extrabold text-teal-800">{ex.level}</span>
+                      <span className="font-extrabold text-teal-800 dark:text-teal-300">{ex.level}</span>
                       <span>·</span>
                       <span
                         className={`font-bold ${
-                          ex.status === 'published' ? 'text-emerald-700' : 'text-amber-700'
+                          ex.status === 'published' ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700'
                         }`}
                       >
                         {ex.status === 'published' ? 'Đã xuất bản' : 'Bản nháp'}
                       </span>
                       <span>·</span>
-                      <span className="tabular-nums text-slate-500">
+                      <span className="tabular-nums text-slate-500 dark:text-slate-400">
                         {ex.questionCount} câu · v{ex.version}
                       </span>
                     </div>
-                    <div className="font-bold text-slate-900">{ex.title}</div>
+                    <div className="font-bold text-slate-900 dark:text-slate-100">{ex.title}</div>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
@@ -687,7 +687,7 @@ export const JlptAdminPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleDeleteExam(ex.id)}
-                        className="p-2 rounded-xl border border-slate-200 hover:border-rose-300 text-slate-500 hover:text-rose-600 cursor-pointer"
+                        className="p-2 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:border-rose-300 text-slate-500 dark:text-slate-400 hover:text-rose-600 cursor-pointer"
                         title="Xóa đề"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -707,21 +707,21 @@ export const JlptAdminPage: React.FC = () => {
   return (
     <div className="w-full space-y-5 pb-12">
       {/* Top Workbench Header (non-sticky to avoid clipping metadata strip) */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-2xs">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-2xs">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={() => setEditingExam(null)}
-            className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Danh sách</span>
           </button>
           <div className="min-w-0">
-            <div className="text-xs font-bold text-teal-800">
+            <div className="text-xs font-bold text-teal-800 dark:text-teal-300">
               {editingExam.level} · {editingExam.status === 'published' ? 'Đã xuất bản' : 'Bản nháp'} · {editingExam.questions.length} câu
             </div>
-            <div className="text-sm font-bold text-slate-900 truncate">{editingExam.title}</div>
+            <div className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">{editingExam.title}</div>
           </div>
         </div>
 
@@ -729,9 +729,9 @@ export const JlptAdminPage: React.FC = () => {
           <button
             type="button"
             onClick={() => openUnifiedImport('session')}
-            className="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-900 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="px-3.5 py-2 rounded-xl bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 text-teal-900 dark:text-teal-200 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <FileJson className="w-4 h-4 text-teal-700" />
+            <FileJson className="w-4 h-4 text-teal-700 dark:text-teal-400" />
             <span>Import cả Ca / Cả đề</span>
           </button>
 
@@ -739,7 +739,7 @@ export const JlptAdminPage: React.FC = () => {
             type="button"
             disabled={saving}
             onClick={() => handleSaveExam(false)}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <Save className="w-4 h-4" />
             <span>Lưu bản nháp</span>
@@ -761,8 +761,8 @@ export const JlptAdminPage: React.FC = () => {
         <div
           className={`px-4 py-3 rounded-2xl border text-xs font-semibold flex items-center gap-2 ${
             statusBanner.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-              : 'bg-rose-50 border-rose-200 text-rose-900'
+              ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-200'
+              : 'bg-rose-50 dark:bg-rose-950/45 border-rose-200 dark:border-rose-800/70 text-rose-900'
           }`}
         >
           {statusBanner.type === 'success' ? (
@@ -775,31 +775,31 @@ export const JlptAdminPage: React.FC = () => {
       )}
 
       {/* Exam Metadata Strip */}
-      <section className="bg-white rounded-2xl border border-slate-200 p-5 grid grid-cols-1 md:grid-cols-12 gap-4">
+      <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 grid grid-cols-1 md:grid-cols-12 gap-4">
         <div className="md:col-span-5 space-y-1">
-          <label className="text-xs font-bold text-slate-700">Tiêu đề đề thi</label>
+          <label className="text-xs font-bold text-slate-700 dark:text-slate-200">Tiêu đề đề thi</label>
           <input
             type="text"
             value={editingExam.title}
             onChange={(e) =>
               setEditingExam((prev) => (prev ? { ...prev, title: e.target.value } : prev))
             }
-            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 text-sm"
           />
         </div>
         <div className="md:col-span-5 space-y-1">
-          <label className="text-xs font-bold text-slate-700">Mô tả ngắn</label>
+          <label className="text-xs font-bold text-slate-700 dark:text-slate-200">Mô tả ngắn</label>
           <input
             type="text"
             value={editingExam.subtitle || ''}
             onChange={(e) =>
               setEditingExam((prev) => (prev ? { ...prev, subtitle: e.target.value } : prev))
             }
-            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+            className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 text-sm"
           />
         </div>
         <div className="md:col-span-2 space-y-1">
-          <label className="text-xs font-bold text-slate-700">Loại đề</label>
+          <label className="text-xs font-bold text-slate-700 dark:text-slate-200">Loại đề</label>
           <select
             value={editingExam.kind}
             onChange={(e) =>
@@ -807,7 +807,7 @@ export const JlptAdminPage: React.FC = () => {
                 prev ? { ...prev, kind: e.target.value as any } : prev
               )
             }
-            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 text-sm bg-white dark:bg-[#131c2e]"
           >
             <option value="full_mock">Thi thử trọn bộ</option>
             <option value="skill_practice">Luyện kỹ năng lẻ</option>
@@ -817,14 +817,14 @@ export const JlptAdminPage: React.FC = () => {
 
       {/* Workbench Mode Switch: Soạn chi tiết & Media VS Xem trước & Sửa nhanh */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/70">
+        <div className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200/70 dark:border-slate-700/80">
           <button
             type="button"
             onClick={() => setWorkbenchMode('editor')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
               workbenchMode === 'editor'
-                ? 'bg-white text-teal-800 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             <Pencil className="w-3.5 h-3.5" />
@@ -836,8 +836,8 @@ export const JlptAdminPage: React.FC = () => {
             onClick={() => setWorkbenchMode('preview')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
               workbenchMode === 'preview'
-                ? 'bg-white text-teal-800 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             <Eye className="w-3.5 h-3.5" />
@@ -845,16 +845,16 @@ export const JlptAdminPage: React.FC = () => {
           </button>
         </div>
 
-        <div className="text-xs text-slate-500">
-          Cú pháp nhanh: <code className="bg-slate-100 px-1.5 py-0.5 rounded">{'{漢字|かな}'}</code> và{' '}
-          <code className="bg-slate-100 px-1.5 py-0.5 rounded">[[gạch chân]]</code>
+        <div className="text-xs text-slate-500 dark:text-slate-400">
+          Cú pháp nhanh: <code className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">{'{漢字|かな}'}</code> và{' '}
+          <code className="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">[[gạch chân]]</code>
         </div>
       </div>
 
       {/* ===================== MODE 2: ADMIN PREVIEW & INLINE QUICK EDIT ===================== */}
       {workbenchMode === 'preview' ? (
         <section className="space-y-4">
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
@@ -862,7 +862,7 @@ export const JlptAdminPage: React.FC = () => {
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap ${
                   previewSessionFilter === 'all'
                     ? 'bg-teal-700 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
                 Mọi Ca thi ({editingExam.questions.length})
@@ -877,7 +877,7 @@ export const JlptAdminPage: React.FC = () => {
                     className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap ${
                       previewSessionFilter === s.index
                         ? 'bg-teal-700 text-white'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                     }`}
                   >
                     Ca {s.index} ({count})
@@ -891,8 +891,8 @@ export const JlptAdminPage: React.FC = () => {
               onClick={() => setPreviewFurigana((v) => !v)}
               className={`px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer whitespace-nowrap ${
                 previewFurigana
-                  ? 'bg-teal-50 border-teal-300 text-teal-800'
-                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                  ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-300 dark:border-teal-700/80 text-teal-800 dark:text-teal-300'
+                  : 'bg-white dark:bg-[#131c2e] border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70'
               }`}
             >
               Furigana: {previewFurigana ? 'Bật' : 'Tắt'}
@@ -900,9 +900,9 @@ export const JlptAdminPage: React.FC = () => {
           </div>
 
           {editingExam.questions.length === 0 ? (
-            <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center space-y-3">
-              <div className="text-sm font-bold text-slate-800">Đề thi chưa có câu hỏi nào</div>
-              <p className="text-xs text-slate-500">
+            <div className="bg-white dark:bg-[#131c2e] rounded-3xl border border-slate-200 dark:border-slate-700/80 p-12 text-center space-y-3">
+              <div className="text-sm font-bold text-slate-800 dark:text-slate-100">Đề thi chưa có câu hỏi nào</div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Bấm <strong>Import cả Ca / Cả đề</strong> để đổ hàng loạt JSON vào xem trước và chỉnh sửa nhanh.
               </p>
             </div>
@@ -919,7 +919,7 @@ export const JlptAdminPage: React.FC = () => {
                   return (
                     <div key={mondai.id} className="space-y-3">
                       <div className="flex items-center justify-between px-1">
-                        <h3 className="text-sm font-extrabold text-teal-800">
+                        <h3 className="text-sm font-extrabold text-teal-800 dark:text-teal-300">
                           Ca {mondai.sessionIndex} · {mondai.code} — {mondai.titleVi} ({mQuestions.length} câu)
                         </h3>
                       </div>
@@ -930,17 +930,17 @@ export const JlptAdminPage: React.FC = () => {
                           return (
                             <article
                               key={q.id}
-                              className={`bg-white rounded-2xl border p-5 space-y-4 transition-colors ${
-                                isQuickEditing ? 'border-teal-500 ring-2 ring-teal-500/15' : 'border-slate-200'
+                              className={`bg-white dark:bg-[#131c2e] rounded-2xl border p-5 space-y-4 transition-colors ${
+                                isQuickEditing ? 'border-teal-500 ring-2 ring-teal-500/15' : 'border-slate-200 dark:border-slate-700/80'
                               }`}
                             >
-                              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
                                 <div className="flex items-center gap-2 text-xs">
-                                  <span className="font-extrabold text-slate-900 tabular-nums">
+                                  <span className="font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
                                     Câu {qIdx + 1}
                                   </span>
-                                  <span className="text-slate-300">·</span>
-                                  <span className="font-semibold text-teal-800">{mondai.code}</span>
+                                  <span className="text-slate-300 dark:text-slate-600">·</span>
+                                  <span className="font-semibold text-teal-800 dark:text-teal-300">{mondai.code}</span>
                                 </div>
 
                                 <div className="flex items-center gap-2">
@@ -952,7 +952,7 @@ export const JlptAdminPage: React.FC = () => {
                                     className={`px-3 py-1 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                                       isQuickEditing
                                         ? 'bg-teal-700 text-white border-teal-700'
-                                        : 'bg-teal-50 hover:bg-teal-100 border-teal-200 text-teal-800'
+                                        : 'bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border-teal-200 dark:border-teal-800/70 text-teal-800 dark:text-teal-300'
                                     }`}
                                   >
                                     {isQuickEditing ? (
@@ -975,7 +975,7 @@ export const JlptAdminPage: React.FC = () => {
                                       setSelectedQuestionId(q.id);
                                       setWorkbenchMode('editor');
                                     }}
-                                    className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-600 cursor-pointer whitespace-nowrap"
+                                    className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer whitespace-nowrap"
                                   >
                                     Media / Chi tiết
                                   </button>
@@ -983,7 +983,7 @@ export const JlptAdminPage: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => handleDeleteQuestion(q.id)}
-                                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer"
                                     title="Xóa câu này"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
@@ -995,7 +995,7 @@ export const JlptAdminPage: React.FC = () => {
                                 /* INLINE QUICK EDIT FORM INSIDE PREVIEW CARD */
                                 <div className="space-y-3">
                                   {(mondai.scoringCategory === 'reading' || mondai.hasSharedPassage || q.passageText) && (
-                                    <div className="space-y-2 p-3 rounded-xl border border-slate-200 bg-slate-50/70">
+                                    <div className="space-y-2 p-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900">
                                       <input
                                         type="text"
                                         value={q.passageTitle || ''}
@@ -1006,7 +1006,7 @@ export const JlptAdminPage: React.FC = () => {
                                           }))
                                         }
                                         placeholder="Tiêu đề đoạn văn..."
-                                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold"
+                                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] text-xs font-semibold"
                                       />
                                       <textarea
                                         rows={3}
@@ -1018,13 +1018,13 @@ export const JlptAdminPage: React.FC = () => {
                                           }))
                                         }
                                         placeholder="Đoạn văn đọc hiểu..."
-                                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm"
+                                        className="w-full px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] text-sm"
                                       />
                                     </div>
                                   )}
 
                                   <div className="space-y-1">
-                                    <label className="text-[11px] font-bold text-slate-600">
+                                    <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
                                       Nội dung câu hỏi
                                     </label>
                                     <textarea
@@ -1036,10 +1036,10 @@ export const JlptAdminPage: React.FC = () => {
                                           prompt: e.target.value,
                                         }))
                                       }
-                                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 text-sm"
                                     />
                                     {q.prompt && (
-                                      <div className="px-3 py-1.5 rounded-lg bg-slate-50 text-xs text-slate-700">
+                                      <div className="px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-900 text-xs text-slate-700 dark:text-slate-200">
                                         Xem chữ: <JlptRichText text={q.prompt} showFurigana={previewFurigana} />
                                       </div>
                                     )}
@@ -1047,7 +1047,7 @@ export const JlptAdminPage: React.FC = () => {
 
                                   {mondai.scoringCategory === 'listening' && (
                                     <div className="space-y-1">
-                                      <label className="text-[11px] font-bold text-slate-600">
+                                      <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
                                         Script lời thoại
                                       </label>
                                       <textarea
@@ -1059,7 +1059,7 @@ export const JlptAdminPage: React.FC = () => {
                                             script: e.target.value,
                                           }))
                                         }
-                                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 text-xs"
                                       />
                                     </div>
                                   )}
@@ -1077,9 +1077,9 @@ export const JlptAdminPage: React.FC = () => {
                                               correctIndex: idx,
                                             }))
                                           }
-                                          className="text-teal-700 focus:ring-teal-600 cursor-pointer"
+                                          className="text-teal-700 dark:text-teal-400 focus:ring-teal-600 cursor-pointer"
                                         />
-                                        <span className="text-xs font-bold text-slate-500 tabular-nums">
+                                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums">
                                           {idx + 1}.
                                         </span>
                                         <input
@@ -1092,7 +1092,7 @@ export const JlptAdminPage: React.FC = () => {
                                               return { ...prev, options: next };
                                             })
                                           }
-                                          className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-sm"
+                                          className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700/80 text-sm"
                                         />
                                       </div>
                                     ))}
@@ -1109,7 +1109,7 @@ export const JlptAdminPage: React.FC = () => {
                                         }))
                                       }
                                       placeholder="Bẫy cần chú ý..."
-                                      className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs"
+                                      className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700/80 text-xs"
                                     />
                                     <input
                                       type="text"
@@ -1121,7 +1121,7 @@ export const JlptAdminPage: React.FC = () => {
                                         }))
                                       }
                                       placeholder="Giải thích đáp án..."
-                                      className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs"
+                                      className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700/80 text-xs"
                                     />
                                   </div>
                                 </div>
@@ -1129,15 +1129,15 @@ export const JlptAdminPage: React.FC = () => {
                                 /* STUDENT-LAYOUT VISUAL PREVIEW CARD */
                                 <div className="space-y-3">
                                   {q.passageText && (
-                                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-1">
-                                      <div className="text-xs font-bold text-teal-800 flex items-center gap-1.5">
+                                    <div className="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 p-3.5 space-y-1">
+                                      <div className="text-xs font-bold text-teal-800 dark:text-teal-300 flex items-center gap-1.5">
                                         <BookOpen className="w-3.5 h-3.5" />
                                         <JlptRichText
                                           text={q.passageTitle || 'Đoạn văn Đọc hiểu'}
                                           showFurigana={previewFurigana}
                                         />
                                       </div>
-                                      <div className="text-sm text-slate-800 whitespace-pre-line leading-loose">
+                                      <div className="text-sm text-slate-800 dark:text-slate-100 whitespace-pre-line leading-loose">
                                         <JlptRichText
                                           text={q.passageText}
                                           showFurigana={previewFurigana}
@@ -1157,7 +1157,7 @@ export const JlptAdminPage: React.FC = () => {
                                     <audio controls src={q.audioUrl} className="w-full h-9" />
                                   )}
 
-                                  <div className="text-base font-bold text-slate-900 whitespace-pre-line leading-relaxed">
+                                  <div className="text-base font-bold text-slate-900 dark:text-slate-100 whitespace-pre-line leading-relaxed">
                                     <JlptRichText text={q.prompt} showFurigana={previewFurigana} />
                                   </div>
 
@@ -1169,8 +1169,8 @@ export const JlptAdminPage: React.FC = () => {
                                           key={idx}
                                           className={`px-3 py-2 rounded-xl border text-sm flex items-center justify-between gap-2 ${
                                             isCorrect
-                                              ? 'border-emerald-400 bg-emerald-50 text-emerald-950 font-semibold'
-                                              : 'border-slate-200 bg-white text-slate-700'
+                                              ? 'border-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-950 font-semibold'
+                                              : 'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] text-slate-700 dark:text-slate-200'
                                           }`}
                                         >
                                           <div className="flex items-start gap-2">
@@ -1188,22 +1188,22 @@ export const JlptAdminPage: React.FC = () => {
                                   </div>
 
                                   {(q.script || q.trapNote || q.explanation) && (
-                                    <div className="pt-2 border-t border-slate-100 space-y-1 text-xs text-slate-600">
+                                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1 text-xs text-slate-600 dark:text-slate-300">
                                       {q.script && (
                                         <div className="whitespace-pre-line">
-                                          <strong className="text-slate-700">Script:</strong>{' '}
+                                          <strong className="text-slate-700 dark:text-slate-200">Script:</strong>{' '}
                                           <JlptRichText text={q.script} showFurigana={previewFurigana} />
                                         </div>
                                       )}
                                       {q.trapNote && (
                                         <div>
-                                          <strong className="text-amber-800">Bẫy:</strong>{' '}
+                                          <strong className="text-amber-800 dark:text-amber-300">Bẫy:</strong>{' '}
                                           <JlptRichText text={q.trapNote} showFurigana={previewFurigana} />
                                         </div>
                                       )}
                                       {q.explanation && (
                                         <div>
-                                          <strong className="text-teal-800">Giải thích:</strong>{' '}
+                                          <strong className="text-teal-800 dark:text-teal-300">Giải thích:</strong>{' '}
                                           <JlptRichText text={q.explanation} showFurigana={previewFurigana} />
                                         </div>
                                       )}
@@ -1225,16 +1225,16 @@ export const JlptAdminPage: React.FC = () => {
         /* ===================== MODE 1: DETAILED EDITOR & MEDIA WORKBENCH ===================== */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* LEFT MONDAI NAVIGATOR */}
-          <aside className="lg:col-span-4 bg-white rounded-3xl border border-slate-200 p-4 space-y-4">
+          <aside className="lg:col-span-4 bg-white dark:bg-[#131c2e] rounded-3xl border border-slate-200 dark:border-slate-700/80 p-4 space-y-4">
             {editingExam.sessions.map((sess) => {
               const sessMondais = editingExam.mondaiList.filter(
                 (m) => m.sessionIndex === sess.index
               );
               return (
                 <div key={sess.index} className="space-y-1.5">
-                  <div className="text-xs font-extrabold text-slate-700 px-2 py-1 bg-slate-50 rounded-lg flex items-center justify-between">
+                  <div className="text-xs font-extrabold text-slate-700 dark:text-slate-200 px-2 py-1 bg-slate-50 dark:bg-slate-900 rounded-lg flex items-center justify-between">
                     <span>{sess.titleVi}</span>
-                    <span className="tabular-nums text-slate-500">{sess.durationMinutes}p</span>
+                    <span className="tabular-nums text-slate-500 dark:text-slate-400">{sess.durationMinutes}p</span>
                   </div>
                   <div className="space-y-1">
                     {sessMondais.map((m) => {
@@ -1256,7 +1256,7 @@ export const JlptAdminPage: React.FC = () => {
                           className={`w-full text-left px-3 py-2 rounded-xl text-xs transition-colors flex items-center justify-between gap-2 cursor-pointer ${
                             isSelected
                               ? 'bg-teal-700 text-white font-bold'
-                              : 'hover:bg-slate-100 text-slate-700'
+                              : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
                           }`}
                         >
                           <span className="truncate">
@@ -1265,7 +1265,7 @@ export const JlptAdminPage: React.FC = () => {
                           </span>
                           <span
                             className={`tabular-nums shrink-0 font-bold ${
-                              isSelected ? 'text-teal-100' : 'text-slate-500'
+                              isSelected ? 'text-teal-100' : 'text-slate-500 dark:text-slate-400'
                             }`}
                           >
                             {count}/{m.defaultQuestionCount}
@@ -1282,13 +1282,13 @@ export const JlptAdminPage: React.FC = () => {
           {/* RIGHT QUESTION WORKBENCH */}
           <div className="lg:col-span-8 space-y-4">
             {activeMondai && (
-              <div className="bg-white rounded-3xl border border-slate-200 p-5 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div className="bg-white dark:bg-[#131c2e] rounded-3xl border border-slate-200 dark:border-slate-700/80 p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
                   <div>
-                    <div className="text-xs font-bold text-teal-800">
+                    <div className="text-xs font-bold text-teal-800 dark:text-teal-300">
                       Ca {activeMondai.sessionIndex} · {activeMondai.code} ({activeMondai.titleJa})
                     </div>
-                    <h2 className="text-base font-extrabold text-slate-900">
+                    <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                       {activeMondai.titleVi}
                     </h2>
                   </div>
@@ -1297,9 +1297,9 @@ export const JlptAdminPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => openUnifiedImport('mondai')}
-                      className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
-                      <FileJson className="w-3.5 h-3.5 text-teal-700" />
+                      <FileJson className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                       <span>Import JSON &amp; Prompt mẫu</span>
                     </button>
 
@@ -1315,18 +1315,18 @@ export const JlptAdminPage: React.FC = () => {
                 </div>
 
                 {/* [DISABLED] AI Question Generator Strip
-                <div className="p-3.5 rounded-2xl border border-teal-200 bg-teal-50/50 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <div className="p-3.5 rounded-2xl border border-teal-200 dark:border-teal-800/70 bg-teal-50/50 dark:bg-teal-950/60 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                   <input
                     type="text"
                     value={aiTopicHint}
                     onChange={(e) => setAiTopicHint(e.target.value)}
                     placeholder="Nhập chủ đề hoặc ngữ cảnh muốn AI tạo câu..."
-                    className="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs"
+                    className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] text-xs"
                   />
                   <select
                     value={aiDraftCount}
                     onChange={(e) => setAiDraftCount(Number(e.target.value))}
-                    className="px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold"
+                    className="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] text-xs font-semibold"
                   >
                     {[1, 2, 3, 5].map((n) => (
                       <option key={n} value={n}>
@@ -1357,7 +1357,7 @@ export const JlptAdminPage: React.FC = () => {
                         className={`px-3 py-1.5 rounded-xl border text-xs font-bold tabular-nums cursor-pointer ${
                           activeQuestion?.id === q.id
                             ? 'bg-teal-700 text-white border-teal-700'
-                            : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                            : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
                         }`}
                       >
                         Câu #{idx + 1}
@@ -1368,21 +1368,21 @@ export const JlptAdminPage: React.FC = () => {
 
                 {/* Active Question Form */}
                 {!activeQuestion ? (
-                  <div className="py-10 text-center text-xs text-slate-500">
+                  <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
                     Chưa có câu hỏi nào trong {activeMondai.code}. Bấm{' '}
                     <strong>Import JSON &amp; Prompt mẫu</strong> hoặc{' '}
                     <strong>Thêm câu thủ công</strong>.
                   </div>
                 ) : (
-                  <div className="space-y-4 pt-2 border-t border-slate-100">
+                  <div className="space-y-4 pt-2 border-t border-slate-100 dark:border-slate-800">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-700">
+                      <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
                         Câu #{questionsInActiveMondai.findIndex((x) => x.id === activeQuestion.id) + 1} · {activeMondai.code}
                       </span>
                       <button
                         type="button"
                         onClick={() => handleDeleteQuestion(activeQuestion.id)}
-                        className="text-xs font-semibold text-rose-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                        className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>Xóa câu này</span>
@@ -1392,7 +1392,7 @@ export const JlptAdminPage: React.FC = () => {
                     {/* Reading / Shared Passage fields */}
                     {(activeMondai.scoringCategory === 'reading' ||
                       activeMondai.hasSharedPassage) && (
-                      <div className="grid grid-cols-1 gap-3 p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70">
+                      <div className="grid grid-cols-1 gap-3 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <input
                             type="text"
@@ -1404,7 +1404,7 @@ export const JlptAdminPage: React.FC = () => {
                               }))
                             }
                             placeholder="Mã nhóm bài chung (nếu nhiều câu dùng chung đoạn văn)"
-                            className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs"
+                            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] text-xs"
                           />
                           <input
                             type="text"
@@ -1416,7 +1416,7 @@ export const JlptAdminPage: React.FC = () => {
                               }))
                             }
                             placeholder="Tiêu đề đoạn văn / email"
-                            className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs"
+                            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] text-xs"
                           />
                         </div>
                         <textarea
@@ -1429,13 +1429,13 @@ export const JlptAdminPage: React.FC = () => {
                             }))
                           }
                           placeholder="Nội dung đoạn văn đọc hiểu..."
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] text-sm"
                         />
                       </div>
                     )}
 
                     <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-slate-700">
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
                         Nội dung câu hỏi (Prompt)
                       </label>
                       <textarea
@@ -1448,10 +1448,10 @@ export const JlptAdminPage: React.FC = () => {
                           }))
                         }
                         placeholder="Nhập câu hỏi tiếng Nhật (hỗ trợ {Kanji|kana} và [[gạch chân]])..."
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80 text-sm"
                       />
                       {activeQuestion.prompt && (
-                        <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/70 text-sm text-slate-800">
+                        <div className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700/80 text-sm text-slate-800 dark:text-slate-100">
                           <JlptRichText text={activeQuestion.prompt} showFurigana />
                         </div>
                       )}
@@ -1459,13 +1459,13 @@ export const JlptAdminPage: React.FC = () => {
 
                     {/* Listening Script + Audio Upload / Gemini TTS */}
                     {activeMondai.scoringCategory === 'listening' && (
-                      <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3">
+                      <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <label className="text-xs font-bold text-slate-700">
+                          <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
                             Script hội thoại &amp; Âm thanh MP3/WAV
                           </label>
                           <div className="flex flex-wrap items-center gap-2">
-                            <label className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                            <label className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
                               <Upload className="w-3.5 h-3.5" />
                               <span>
                                 {aiBusy === 'upload-audio' ? 'Đang tải...' : 'Upload MP3/WAV'}
@@ -1505,7 +1505,7 @@ export const JlptAdminPage: React.FC = () => {
                             }))
                           }
                           placeholder="男：すみません、会議室の予約はもう終わりましたか。&#10;女：はい、さきほど予約しておきました。"
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] text-sm"
                         />
 
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1519,7 +1519,7 @@ export const JlptAdminPage: React.FC = () => {
                               }))
                             }
                             placeholder="URL file audio"
-                            className="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs"
+                            className="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] text-xs"
                           />
                           <input
                             type="number"
@@ -1535,7 +1535,7 @@ export const JlptAdminPage: React.FC = () => {
                               }))
                             }
                             placeholder="Giây đọc trước"
-                            className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs tabular-nums"
+                            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] text-xs tabular-nums"
                           />
                         </div>
 
@@ -1547,14 +1547,14 @@ export const JlptAdminPage: React.FC = () => {
 
                     {/* Image & Interactive Speaker Arrow Editor */}
                     {(activeMondai.hasImage || activeQuestion.imageUrl) && (
-                      <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3">
+                      <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                            <ImageIcon className="w-4 h-4 text-teal-700" />
+                          <span className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                            <ImageIcon className="w-4 h-4 text-teal-700 dark:text-teal-400" />
                             <span>Tranh minh họa &amp; Mũi tên chỉ người nói</span>
                           </span>
 
-                          <label className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                          <label className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
                             <Upload className="w-3.5 h-3.5" />
                             <span>{aiBusy === 'upload-image' ? 'Đang tải...' : 'Upload ảnh (JPG/PNG)'}</span>
                             <input
@@ -1579,12 +1579,12 @@ export const JlptAdminPage: React.FC = () => {
                             }))
                           }
                           placeholder="Dán URL ảnh hoặc upload tệp ở trên"
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] text-xs"
                         />
 
                         {activeQuestion.imageUrl && (
                           <div className="space-y-2">
-                            <p className="text-[11px] text-slate-500">
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
                               Nhấp trực tiếp vào vị trí nhân vật trên ảnh để đặt mũi tên chỉ người nói:
                             </p>
                             <JlptSpeakerImage
@@ -1622,7 +1622,7 @@ export const JlptAdminPage: React.FC = () => {
                                       className={`px-2.5 py-1 rounded-lg border cursor-pointer ${
                                         activeQuestion.speakerArrow?.direction === dir
                                           ? 'bg-teal-700 text-white border-teal-700'
-                                          : 'bg-white border-slate-200 text-slate-600'
+                                          : 'bg-white dark:bg-[#131c2e] border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300'
                                       }`}
                                     >
                                       {dir}
@@ -1637,7 +1637,7 @@ export const JlptAdminPage: React.FC = () => {
                                       speakerArrow: null,
                                     }))
                                   }
-                                  className="ml-auto text-rose-600 hover:underline cursor-pointer"
+                                  className="ml-auto text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
                                 >
                                   Gỡ mũi tên
                                 </button>
@@ -1650,7 +1650,7 @@ export const JlptAdminPage: React.FC = () => {
 
                     {/* Options Editor */}
                     <div className="space-y-2">
-                      <label className="text-xs font-bold text-slate-700">
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
                         Các lựa chọn ({activeQuestion.options.length} đáp án) &amp; Đáp án đúng
                       </label>
                       <div className="space-y-2">
@@ -1666,9 +1666,9 @@ export const JlptAdminPage: React.FC = () => {
                                   correctIndex: idx,
                                 }))
                               }
-                              className="text-teal-700 focus:ring-teal-600 cursor-pointer"
+                              className="text-teal-700 dark:text-teal-400 focus:ring-teal-600 cursor-pointer"
                             />
-                            <span className="text-xs font-bold text-slate-500 w-4 tabular-nums">
+                            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 w-4 tabular-nums">
                               {idx + 1}.
                             </span>
                             <input
@@ -1681,7 +1681,7 @@ export const JlptAdminPage: React.FC = () => {
                                   return { ...q, options: next };
                                 })
                               }
-                              className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                              className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 text-sm"
                             />
                           </div>
                         ))}
@@ -1689,9 +1689,9 @@ export const JlptAdminPage: React.FC = () => {
                     </div>
 
                     {/* Trap Note & Explanation */}
-                    <div className="space-y-3 pt-2 border-t border-slate-100">
+                    <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-700">
+                        <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
                           Phân tích bẫy &amp; Giải thích tiếng Việt
                         </span>
                         {/* [DISABLED]
@@ -1699,7 +1699,7 @@ export const JlptAdminPage: React.FC = () => {
                           type="button"
                           disabled={aiBusy !== null}
                           onClick={() => handleAiGenerateExplanation(activeQuestion)}
-                          className="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-teal-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                          className="px-3 py-1.5 rounded-xl bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 text-teal-800 dark:text-teal-300 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                         >
                           <Wand2 className="w-3.5 h-3.5" />
                           <span>
@@ -1719,7 +1719,7 @@ export const JlptAdminPage: React.FC = () => {
                           }))
                         }
                         placeholder="Bẫy đặc trưng cần lưu ý (tùy chọn)..."
-                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm"
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm"
                       />
 
                       <textarea
@@ -1732,7 +1732,7 @@ export const JlptAdminPage: React.FC = () => {
                           }))
                         }
                         placeholder="Giải thích chi tiết đáp án..."
-                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm"
+                        className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm"
                       />
                     </div>
                   </div>
@@ -1746,20 +1746,20 @@ export const JlptAdminPage: React.FC = () => {
       {/* Unified Scoped Bulk Import + Embedded Copy Prompt Modal */}
       {isImportOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] overflow-y-auto shadow-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="bg-white dark:bg-[#131c2e] rounded-3xl max-w-3xl w-full max-h-[92vh] overflow-y-auto shadow-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <div>
-                <h3 className="text-lg font-extrabold text-slate-900">
+                <h3 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
                   Import hàng loạt câu hỏi JLPT {editingExam.level}
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Copy prompt đưa cho AI bóc tách PDF/ảnh đề gốc, rồi dán JSON hàng loạt vào đây để nạp 1 lần.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsImportOpen(false)}
-                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 cursor-pointer"
+                className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1767,14 +1767,14 @@ export const JlptAdminPage: React.FC = () => {
 
             {/* Scope Selector + Session picker */}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl">
+              <div className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
                 <button
                   type="button"
                   onClick={() => setImportScope('mondai')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
                     importScope === 'mondai'
-                      ? 'bg-white text-teal-800 shadow-2xs'
-                      : 'text-slate-600'
+                      ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-300'
                   }`}
                 >
                   Mondai ({activeMondai?.code || 'Hiện tại'})
@@ -1784,8 +1784,8 @@ export const JlptAdminPage: React.FC = () => {
                   onClick={() => setImportScope('session')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
                     importScope === 'session'
-                      ? 'bg-white text-teal-800 shadow-2xs'
-                      : 'text-slate-600'
+                      ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-300'
                   }`}
                 >
                   Toàn bộ 1 Ca thi
@@ -1795,8 +1795,8 @@ export const JlptAdminPage: React.FC = () => {
                   onClick={() => setImportScope('exam')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
                     importScope === 'exam'
-                      ? 'bg-white text-teal-800 shadow-2xs'
-                      : 'text-slate-600'
+                      ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-300'
                   }`}
                 >
                   Cả đề {editingExam.level}
@@ -1807,7 +1807,7 @@ export const JlptAdminPage: React.FC = () => {
                 <select
                   value={importSessionIdx}
                   onChange={(e) => setImportSessionIdx(Number(e.target.value))}
-                  className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700"
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] text-xs font-bold text-slate-700 dark:text-slate-200"
                 >
                   {editingExam.sessions.map((s) => (
                     <option key={s.index} value={s.index}>
@@ -1819,16 +1819,16 @@ export const JlptAdminPage: React.FC = () => {
             </div>
 
             {/* Embedded Copy Prompt Box */}
-            <div className="rounded-2xl border border-teal-200 bg-teal-50/50 p-3.5 space-y-2.5">
+            <div className="rounded-2xl border border-teal-200 dark:border-teal-800/70 bg-teal-50/50 dark:bg-teal-950/60 p-3.5 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-1 p-0.5 bg-white rounded-lg border border-teal-200">
+                <div className="inline-flex items-center gap-1 p-0.5 bg-white dark:bg-[#131c2e] rounded-lg border border-teal-200 dark:border-teal-800/70">
                   <button
                     type="button"
                     onClick={() => setPromptMode('extract')}
                     className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer ${
                       promptMode === 'extract'
                         ? 'bg-teal-700 text-white'
-                        : 'text-slate-600 hover:text-slate-900'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     Bóc tách PDF / Ảnh đề gốc
@@ -1839,7 +1839,7 @@ export const JlptAdminPage: React.FC = () => {
                     className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer ${
                       promptMode === 'generate'
                         ? 'bg-teal-700 text-white'
-                        : 'text-slate-600 hover:text-slate-900'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     Tạo câu mới
@@ -1856,7 +1856,7 @@ export const JlptAdminPage: React.FC = () => {
                 </button>
               </div>
 
-              <pre className="text-[11px] text-slate-700 bg-white border border-teal-100 rounded-xl p-2.5 max-h-28 overflow-y-auto whitespace-pre-wrap font-mono">
+              <pre className="text-[11px] text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] border border-teal-100 dark:border-teal-800/70 rounded-xl p-2.5 max-h-28 overflow-y-auto whitespace-pre-wrap font-mono">
                 {generatedPromptPreview}
               </pre>
             </div>
@@ -1864,16 +1864,16 @@ export const JlptAdminPage: React.FC = () => {
             {/* JSON Paste Area */}
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="text-xs font-bold text-slate-700">
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
                   Dán kết quả JSON (có thể dán nhiều câu / nhiều Mondai cùng lúc)
                 </label>
 
-                <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={importReplaceExisting}
                     onChange={(e) => setImportReplaceExisting(e.target.checked)}
-                    className="rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+                    className="rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400 focus:ring-teal-600"
                   />
                   <span>Thay thế câu cũ trong phạm vi đã chọn</span>
                 </label>
@@ -1884,16 +1884,16 @@ export const JlptAdminPage: React.FC = () => {
                 value={importText}
                 onChange={(e) => setImportText(e.target.value)}
                 placeholder='[{"mondaiCode": "問題1", "prompt": "この {地域|ちいき}の [[特徴]] ...", "options": ["...", "...", "...", "..."], "correctIndex": 0, "explanation": "..."}]'
-                className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50 font-mono text-xs"
+                className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 font-mono text-xs"
               />
             </div>
 
             {importPreview && (
-              <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50 space-y-2 text-xs">
+              <div className="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 space-y-2 text-xs">
                 {importPreview.error ? (
-                  <div className="text-rose-700 font-semibold">{importPreview.error}</div>
+                  <div className="text-rose-700 dark:text-rose-400 font-semibold">{importPreview.error}</div>
                 ) : (
-                  <div className="text-emerald-700 font-bold">
+                  <div className="text-emerald-700 dark:text-emerald-400 font-bold">
                     Hợp lệ: {importPreview.questions.length} câu hỏi sẵn sàng nạp.
                   </div>
                 )}
@@ -1902,7 +1902,7 @@ export const JlptAdminPage: React.FC = () => {
                     {importPreview.summaryByMondai.map((item, idx) => (
                       <span
                         key={idx}
-                        className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 tabular-nums"
+                        className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-[11px] font-semibold text-slate-700 dark:text-slate-200 tabular-nums"
                       >
                         {item.mondaiCode}: {item.count} câu
                       </span>
@@ -1910,7 +1910,7 @@ export const JlptAdminPage: React.FC = () => {
                   </div>
                 )}
                 {importPreview.warnings.map((w, idx) => (
-                  <div key={idx} className="text-amber-800">
+                  <div key={idx} className="text-amber-800 dark:text-amber-300">
                     • {w}
                   </div>
                 ))}
@@ -1921,7 +1921,7 @@ export const JlptAdminPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsImportOpen(false)}
-                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
               >
                 Đóng
               </button>

@@ -191,21 +191,21 @@ export const TranslationView: React.FC = () => {
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
       {/* Header Banner */}
-      <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 shadow-xs p-5 sm:p-6 space-y-2">
+      <div className="bg-white dark:bg-[#131c2e] rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-5 sm:p-6 space-y-2">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-800 flex items-center gap-2">
-              <Languages className="w-5 h-5 text-teal-700 shrink-0" />
+            <h2 className="text-lg sm:text-xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+              <Languages className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0" />
               <span>Dịch câu song ngữ &amp; Ngữ pháp AI</span>
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
               Dịch nhanh Google Dịch, dịch ngữ cảnh Gemini AI và mổ xẻ ngữ pháp · chia thể từng từ.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
             {/* Translation Engine Picker */}
-            <div className="inline-flex p-1 bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold items-center">
+            <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs font-semibold items-center">
               <button
                 type="button"
                 onClick={() => {
@@ -215,7 +215,7 @@ export const TranslationView: React.FC = () => {
                 className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   engine === 'google'
                     ? 'bg-teal-700 text-white shadow-2xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Google Dịch
@@ -234,7 +234,7 @@ export const TranslationView: React.FC = () => {
                 className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
                   engine === 'gemini'
                     ? 'bg-indigo-700 text-white shadow-2xs font-bold'
-                    : 'text-slate-600 hover:text-slate-900'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {!user && <Lock className="w-3 h-3 opacity-70" />}
@@ -245,9 +245,9 @@ export const TranslationView: React.FC = () => {
         </div>
 
         {guestPromptVisible && !user && (
-          <div className="mt-2 px-3.5 py-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900 flex flex-wrap items-center justify-between gap-2">
+          <div className="mt-2 px-3.5 py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/45 border border-indigo-200 dark:border-indigo-800/70 text-xs text-indigo-900 dark:text-indigo-200 flex flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 font-medium">
-              <Lock className="w-3.5 h-3.5 text-indigo-700 shrink-0" />
+              <Lock className="w-3.5 h-3.5 text-indigo-700 dark:text-indigo-300 shrink-0" />
               <span>Các tính năng AI (Gemini Dịch ngữ cảnh &amp; Phân tích ngữ pháp) chỉ mở cho thành viên đã đăng nhập.</span>
             </span>
             <button
@@ -264,9 +264,9 @@ export const TranslationView: React.FC = () => {
       {/* Input / Output Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         {/* Japanese Source */}
-        <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5 flex flex-col justify-between space-y-3">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2 text-xs">
-            <div className="flex items-center gap-2 font-bold text-slate-700">
+        <div className="bg-white dark:bg-[#131c2e] rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-4 sm:p-5 flex flex-col justify-between space-y-3">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2 text-xs">
+            <div className="flex items-center gap-2 font-bold text-slate-700 dark:text-slate-200">
               <span className="w-2 h-2 rounded-full bg-teal-600" />
               <span>Câu tiếng Nhật</span>
             </div>
@@ -275,7 +275,7 @@ export const TranslationView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => speakJapanese(inputText)}
-                  className="p-1.5 text-slate-500 hover:text-teal-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+                  className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
                   title="Phát âm tiếng Nhật"
                 >
                   <Volume2 className="w-4 h-4" />
@@ -304,7 +304,7 @@ export const TranslationView: React.FC = () => {
             maxLength={2000}
             placeholder="Nhập hoặc dán câu tiếng Nhật vào đây để dịch nghĩa hoặc phân tích ngữ pháp..."
             rows={6}
-            className="w-full p-3.5 bg-slate-50/70 focus:bg-white rounded-2xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 text-sm font-kanji text-slate-800 resize-y leading-relaxed"
+            className="w-full p-3.5 bg-slate-50/70 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 text-sm font-kanji text-slate-800 dark:text-slate-100 resize-y leading-relaxed"
           />
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-1">
@@ -353,15 +353,15 @@ export const TranslationView: React.FC = () => {
         </div>
 
         {/* Vietnamese Target */}
-        <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5 flex flex-col justify-between space-y-3">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2 text-xs">
-            <div className="flex items-center gap-2 font-bold text-slate-700">
+        <div className="bg-white dark:bg-[#131c2e] rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-4 sm:p-5 flex flex-col justify-between space-y-3">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2 text-xs">
+            <div className="flex items-center gap-2 font-bold text-slate-700 dark:text-slate-200">
               <span className="w-2 h-2 rounded-full bg-emerald-600" />
               <span>Bản dịch Tiếng Việt</span>
               {sourceName && (
                 <>
-                  <span aria-hidden="true" className="text-slate-300">·</span>
-                  <span className="font-semibold text-emerald-700">{sourceName}</span>
+                  <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-400">{sourceName}</span>
                 </>
               )}
             </div>
@@ -370,7 +370,7 @@ export const TranslationView: React.FC = () => {
               <button
                 type="button"
                 onClick={handleCopy}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 border border-emerald-200 dark:border-emerald-800/70 rounded-lg cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
               >
                 {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copied ? 'Đã sao chép' : 'Sao chép'}</span>
@@ -379,12 +379,12 @@ export const TranslationView: React.FC = () => {
           </div>
 
           {isTranslating ? (
-            <div className="flex items-center justify-center py-16 text-xs text-teal-800 font-medium gap-2">
+            <div className="flex items-center justify-center py-16 text-xs text-teal-800 dark:text-teal-300 font-medium gap-2">
               <RefreshCw className="w-5 h-5 animate-spin text-teal-600" />
               <span>Đang dịch câu song ngữ bằng {engine === 'google' ? 'Google Dịch' : 'Gemini AI'}...</span>
             </div>
           ) : translatedText ? (
-            <div className="p-3.5 bg-emerald-50/20 rounded-2xl border border-emerald-100 text-sm sm:text-base font-semibold text-slate-800 leading-relaxed min-h-[140px] select-text">
+            <div className="p-3.5 bg-emerald-50/20 dark:bg-emerald-950/50 rounded-2xl border border-emerald-100 text-sm sm:text-base font-semibold text-slate-800 dark:text-slate-100 leading-relaxed min-h-[140px] select-text">
               {translatedText}
             </div>
           ) : (
@@ -400,14 +400,14 @@ export const TranslationView: React.FC = () => {
       </div>
 
       {error && (
-        <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-xs text-rose-700 flex items-center gap-2.5">
+        <div className="p-4 bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 rounded-2xl text-xs text-rose-700 dark:text-rose-400 flex items-center gap-2.5">
           <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {grammarError && (
-        <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-xs text-rose-700 flex items-center gap-2.5">
+        <div className="p-4 bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 rounded-2xl text-xs text-rose-700 dark:text-rose-400 flex items-center gap-2.5">
           <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
           <span>{grammarError}</span>
         </div>
@@ -415,16 +415,16 @@ export const TranslationView: React.FC = () => {
 
       {/* AI Grammar & Token Breakdown Skeleton */}
       {isAnalyzingGrammar && (
-        <div className="bg-white rounded-xl sm:rounded-2xl border border-indigo-200/80 shadow-xs p-5 space-y-4">
-          <div className="flex items-center gap-2 text-xs font-bold text-indigo-800">
-            <RefreshCw className="w-4 h-4 animate-spin text-indigo-700" />
+        <div className="bg-white dark:bg-[#131c2e] rounded-xl sm:rounded-2xl border border-indigo-200/80 dark:border-indigo-800/70 shadow-xs p-5 space-y-4">
+          <div className="flex items-center gap-2 text-xs font-bold text-indigo-800 dark:text-indigo-300">
+            <RefreshCw className="w-4 h-4 animate-spin text-indigo-700 dark:text-indigo-300" />
             <span>Gemini AI đang phân tích cấu trúc ngữ pháp, chia thể động từ và nghĩa từ vựng...</span>
           </div>
           <div className="space-y-2.5 animate-pulse">
-            <div className="h-4 bg-slate-100 rounded w-3/4" />
+            <div className="h-4 bg-slate-100 dark:bg-slate-800 rounded w-3/4" />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-              <div className="h-24 bg-slate-100 rounded-xl" />
-              <div className="h-24 bg-slate-100 rounded-xl" />
+              <div className="h-24 bg-slate-100 dark:bg-slate-800 rounded-xl" />
+              <div className="h-24 bg-slate-100 dark:bg-slate-800 rounded-xl" />
             </div>
           </div>
         </div>
@@ -432,21 +432,21 @@ export const TranslationView: React.FC = () => {
 
       {/* AI Grammar & Token Breakdown Panel */}
       {!isAnalyzingGrammar && grammarAnalysis && (
-        <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 shadow-xs p-5 sm:p-6 space-y-6">
+        <div className="bg-white dark:bg-[#131c2e] rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-5 sm:p-6 space-y-6">
           {/* Panel Header + Folder Target */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
             <div className="space-y-1">
-              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <ScanSearch className="w-4 h-4 text-indigo-700 shrink-0" />
+              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <ScanSearch className="w-4 h-4 text-indigo-700 dark:text-indigo-300 shrink-0" />
                 <span>Mổ xẻ Ngữ pháp &amp; Thể chia AI</span>
               </h3>
               {grammarAnalysis.sentenceSummary && (
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                   {grammarAnalysis.sentenceSummary}
                 </p>
               )}
               {grammarAnalysis.naturalTranslation && (
-                <p className="text-xs text-teal-800 font-semibold">
+                <p className="text-xs text-teal-800 dark:text-teal-300 font-semibold">
                   Dịch sát ngữ cảnh: &ldquo;{grammarAnalysis.naturalTranslation}&rdquo;
                 </p>
               )}
@@ -454,13 +454,13 @@ export const TranslationView: React.FC = () => {
 
             {folderOptions.length > 0 && (
               <div className="flex items-center gap-2 shrink-0">
-                <label className="text-xs font-semibold text-slate-600 whitespace-nowrap">
+                <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
                   Lưu từ vào:
                 </label>
                 <select
                   value={selectedFolderId}
                   onChange={(e) => setSelectedFolderId(e.target.value)}
-                  className="h-9 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:border-teal-700 max-w-[210px]"
+                  className="h-9 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-teal-700 max-w-[210px]"
                 >
                   {folderOptions.map((opt) => (
                     <option key={opt.id} value={opt.id}>
@@ -475,27 +475,27 @@ export const TranslationView: React.FC = () => {
           {/* Section 1: Key Grammar Points */}
           {grammarAnalysis.grammarPoints.length > 0 && (
             <div className="space-y-3">
-              <div className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                <BookOpen className="w-3.5 h-3.5 text-indigo-700" />
+              <div className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                <BookOpen className="w-3.5 h-3.5 text-indigo-700 dark:text-indigo-300" />
                 <span>Cấu trúc ngữ pháp trong câu ({grammarAnalysis.grammarPoints.length})</span>
               </div>
-              <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl bg-slate-50/40">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl bg-slate-50/40 dark:bg-slate-900">
                 {grammarAnalysis.grammarPoints.map((gp, idx) => (
                   <div key={`${gp.pattern}-${idx}`} className="p-3.5 sm:p-4 space-y-1">
                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                      <span className="font-kanji text-sm sm:text-base font-bold text-indigo-800">
+                      <span className="font-kanji text-sm sm:text-base font-bold text-indigo-800 dark:text-indigo-300">
                         {gp.pattern}
                       </span>
-                      <span className="text-xs font-semibold text-slate-500">
+                      <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                         · {gp.jlptLevel}
                       </span>
                       {gp.usage && (
-                        <span className="text-xs text-slate-600 font-mono">
+                        <span className="text-xs text-slate-600 dark:text-slate-300 font-mono">
                           · {gp.usage}
                         </span>
                       )}
                     </div>
-                    <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
                       {gp.explanation}
                     </p>
                   </div>
@@ -507,7 +507,7 @@ export const TranslationView: React.FC = () => {
           {/* Section 2: Token & Conjugation Cards */}
           {grammarAnalysis.tokens.length > 0 && (
             <div className="space-y-3">
-              <div className="text-xs font-bold text-slate-700 tabular-nums">
+              <div className="text-xs font-bold text-slate-700 dark:text-slate-200 tabular-nums">
                 Chi tiết từng từ &amp; Thể chia ({grammarAnalysis.tokens.length} thành phần)
               </div>
 
@@ -521,47 +521,47 @@ export const TranslationView: React.FC = () => {
                   return (
                     <div
                       key={`${tok.surface}-${idx}`}
-                      className="p-3.5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 transition-colors flex flex-col justify-between gap-2.5"
+                      className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] hover:border-slate-300 dark:hover:border-slate-600 transition-colors flex flex-col justify-between gap-2.5"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 space-y-0.5">
                           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                            <span className="font-kanji text-base font-bold text-slate-900">
+                            <span className="font-kanji text-base font-bold text-slate-900 dark:text-slate-100">
                               <InteractiveKanjiText
                                 text={tok.surface}
                                 stripCloze={false}
-                                kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
+                                kanjiClassName="hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-4"
                               />
                             </span>
                             {tok.baseForm && tok.baseForm !== tok.surface && (
-                              <span className="font-kanji text-xs font-semibold text-teal-800">
+                              <span className="font-kanji text-xs font-semibold text-teal-800 dark:text-teal-300">
                                 →{' '}
                                 <InteractiveKanjiText
                                   text={tok.baseForm}
                                   stripCloze={false}
-                                  kanjiClassName="hover:text-teal-700 hover:bg-teal-50 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-2"
+                                  kanjiClassName="hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 underline-offset-2"
                                 />
                               </span>
                             )}
                             {tok.reading && (
-                              <span className="font-kanji text-xs text-slate-500">
+                              <span className="font-kanji text-xs text-slate-500 dark:text-slate-400">
                                 ({tok.reading})
                               </span>
                             )}
                           </div>
 
-                          <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-x-1.5">
-                            <span className="font-semibold text-slate-700">{tok.partOfSpeech}</span>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-1.5">
+                            <span className="font-semibold text-slate-700 dark:text-slate-200">{tok.partOfSpeech}</span>
                             {tok.conjugation && tok.conjugation !== 'Từ gốc' && (
                               <>
                                 <span aria-hidden="true">·</span>
-                                <span className="text-indigo-700 font-medium">{tok.conjugation}</span>
+                                <span className="text-indigo-700 dark:text-indigo-300 font-medium">{tok.conjugation}</span>
                               </>
                             )}
                             {tok.hanViet && (
                               <>
                                 <span aria-hidden="true">·</span>
-                                <span className="uppercase font-semibold text-teal-700">
+                                <span className="uppercase font-semibold text-teal-700 dark:text-teal-400">
                                   {tok.hanViet}
                                 </span>
                               </>
@@ -573,7 +573,7 @@ export const TranslationView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => speakJapanese(tok.reading || tok.surface)}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-slate-100 cursor-pointer"
+                            className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                             title="Nghe phát âm"
                           >
                             <Volume2 className="w-3.5 h-3.5" />
@@ -585,10 +585,10 @@ export const TranslationView: React.FC = () => {
                               onClick={() => handleSaveTokenToVocab(tok, idx)}
                               className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 ${
                                 saveStatus
-                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                  ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70'
                                   : alreadyInFolder
-                                  ? 'bg-slate-50 hover:bg-teal-50 text-slate-600 hover:text-teal-800 border-slate-200'
-                                  : 'bg-teal-50 hover:bg-teal-100 text-teal-800 border-teal-200'
+                                  ? 'bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 border-slate-200 dark:border-slate-700/80'
+                                  : 'bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800/70'
                               }`}
                               title={
                                 alreadyInFolder
@@ -612,7 +612,7 @@ export const TranslationView: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="text-xs sm:text-sm font-medium text-slate-800 leading-snug pt-1 border-t border-slate-100">
+                      <div className="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 leading-snug pt-1 border-t border-slate-100 dark:border-slate-800">
                         {tok.meaning}
                       </div>
                     </div>

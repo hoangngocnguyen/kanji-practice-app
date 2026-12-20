@@ -995,39 +995,39 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[94dvh] flex flex-col overflow-hidden border border-slate-200"
+        className="bg-white dark:bg-[#131c2e] rounded-2xl shadow-2xl w-full max-w-6xl max-h-[94dvh] flex flex-col overflow-hidden border border-slate-200 dark:border-slate-700/80"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="shrink-0 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 bg-white flex items-center justify-between gap-3">
+        <div className="shrink-0 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center shrink-0">
-              <Table className="w-4 h-4 text-teal-700" />
+            <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 flex items-center justify-center shrink-0">
+              <Table className="w-4 h-4 text-teal-700 dark:text-teal-400" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm sm:text-base font-bold text-slate-900 truncate">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 truncate">
                 Xuất Bảng Tổng Quan Bộ Thẻ
               </h2>
-              <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-xs text-slate-500 tabular-nums">
-                <span className="font-semibold text-slate-700 truncate max-w-[260px] sm:max-w-[380px]">
+              <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                <span className="font-semibold text-slate-700 dark:text-slate-200 truncate max-w-[260px] sm:max-w-[380px]">
                   {folderPathLabel || folderName}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>
-                  <strong className="text-slate-800">{exportGroups.length}</strong> chữ Kanji
+                  <strong className="text-slate-800 dark:text-slate-100">{exportGroups.length}</strong> chữ Kanji
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>
-                  <strong className="text-slate-800">{totalCompoundCount}</strong> từ ghép
+                  <strong className="text-slate-800 dark:text-slate-100">{totalCompoundCount}</strong> từ ghép
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>
-                  <strong className="text-teal-700">{uniqueStrokeEntries.length}</strong> ảnh nét vẽ
+                  <strong className="text-teal-700 dark:text-teal-400">{uniqueStrokeEntries.length}</strong> ảnh nét vẽ
                 </span>
                 {isSelectionScoped && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="text-teal-700 font-semibold">Theo mục đang chọn</span>
+                    <span className="text-teal-700 dark:text-teal-400 font-semibold">Theo mục đang chọn</span>
                   </>
                 )}
               </div>
@@ -1038,16 +1038,16 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Đóng"
-            className="w-9 h-9 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            className="w-9 h-9 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Column Selection Bar */}
-        <div className="shrink-0 px-4 sm:px-6 py-3 bg-slate-50 border-b border-slate-200 space-y-2">
+        <div className="shrink-0 px-4 sm:px-6 py-3 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700/80 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-slate-700">
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
               Chọn các cột hiển thị để sao chép, in hoặc tải về:
             </span>
             <div className="flex items-center gap-3">
@@ -1055,21 +1055,21 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setIncludeStrokeGrid((v) => !v)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-teal-800 cursor-pointer select-none whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 cursor-pointer select-none whitespace-nowrap"
                 >
                   {includeStrokeGrid ? (
-                    <CheckSquare className="w-4 h-4 text-teal-700 shrink-0" />
+                    <CheckSquare className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
                   ) : (
                     <Square className="w-4 h-4 text-slate-400 shrink-0" />
                   )}
-                  <Grid className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <Grid className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
                   <span>Kèm lưới ô nét vẽ</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={toggleAllColumns}
-                className="text-xs font-semibold text-teal-700 hover:text-teal-900 hover:underline cursor-pointer whitespace-nowrap"
+                className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 hover:underline cursor-pointer whitespace-nowrap"
               >
                 Bật tất cả / Mặc định
               </button>
@@ -1082,10 +1082,10 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                 key={opt.key}
                 type="button"
                 onClick={opt.onToggle}
-                className="inline-flex items-center gap-1.5 font-medium text-slate-700 hover:text-slate-900 cursor-pointer select-none whitespace-nowrap min-h-[28px]"
+                className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white cursor-pointer select-none whitespace-nowrap min-h-[28px]"
               >
                 {opt.checked ? (
-                  <CheckSquare className="w-4 h-4 text-teal-700 shrink-0" />
+                  <CheckSquare className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
                 ) : (
                   <Square className="w-4 h-4 text-slate-400 shrink-0" />
                 )}
@@ -1096,17 +1096,17 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
         </div>
 
         {/* Action Buttons Toolbar */}
-        <div className="shrink-0 px-4 sm:px-6 py-3 bg-white border-b border-slate-200 space-y-2.5">
+        <div className="shrink-0 px-4 sm:px-6 py-3 bg-white dark:bg-[#131c2e] border-b border-slate-200 dark:border-slate-700/80 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={handleDownloadCsv}
                 disabled={isBusy || !hasAnySelection || exportGroups.length === 0}
-                className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap min-h-[40px]"
+                className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border border-slate-300 dark:border-slate-600 rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap min-h-[40px]"
                 title="Tải file CSV chuẩn UTF-8 mở bằng Excel hoặc Google Sheets"
               >
-                <Download className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
                 <span>Tải CSV (Excel)</span>
               </button>
 
@@ -1114,13 +1114,13 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                 type="button"
                 onClick={handleDownloadExcelXls}
                 disabled={isBusy || !hasAnySelection || exportGroups.length === 0}
-                className="px-3.5 py-2 text-xs font-semibold text-teal-800 bg-teal-50/80 hover:bg-teal-100 border border-teal-200 rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap min-h-[40px]"
+                className="px-3.5 py-2 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50/80 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap min-h-[40px]"
                 title="Tải file Excel (.xls) giữ nguyên bố cục nhóm và ảnh nét vẽ"
               >
                 {busyAction === 'excel' ? (
-                  <div className="w-3.5 h-3.5 border-2 border-teal-300 border-t-teal-700 rounded-full animate-spin shrink-0" />
+                  <div className="w-3.5 h-3.5 border-2 border-teal-300 dark:border-teal-700/80 border-t-teal-700 rounded-full animate-spin shrink-0" />
                 ) : (
-                  <FileSpreadsheet className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                 )}
                 <span>Tải Excel có ảnh (.xls)</span>
               </button>
@@ -1129,10 +1129,10 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                 type="button"
                 onClick={handleDownloadHtml}
                 disabled={isBusy || !hasAnySelection || exportGroups.length === 0}
-                className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap min-h-[40px]"
+                className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border border-slate-300 dark:border-slate-600 rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap min-h-[40px]"
                 title="Tải file HTML độc lập để xem hoặc mở bằng Word"
               >
-                <FileText className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                <FileText className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
                 <span>Tải HTML</span>
               </button>
 
@@ -1140,10 +1140,10 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                 type="button"
                 onClick={handlePrintTable}
                 disabled={isBusy || !hasAnySelection || exportGroups.length === 0}
-                className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap min-h-[40px]"
+                className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border border-slate-300 dark:border-slate-600 rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap min-h-[40px]"
                 title="In bảng tổng quan theo đúng các cột đang chọn"
               >
-                <Printer className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                <Printer className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                 <span>In bảng</span>
               </button>
             </div>
@@ -1178,7 +1178,7 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
           </div>
 
           {!hasAnySelection && (
-            <div className="px-3 py-2 rounded-xl text-xs font-medium bg-amber-50 border border-amber-200 text-amber-800">
+            <div className="px-3 py-2 rounded-xl text-xs font-medium bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-800 dark:text-amber-300">
               Vui lòng chọn ít nhất một cột thông tin hoặc hàng ảnh nét vẽ để hiển thị và xuất bảng.
             </div>
           )}
@@ -1187,10 +1187,10 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
             <div
               className={`px-3 py-2 rounded-xl text-xs font-medium border ${
                 feedback.type === 'success'
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300'
                   : feedback.type === 'error'
-                  ? 'bg-rose-50 border-rose-200 text-rose-800'
-                  : 'bg-sky-50 border-sky-200 text-sky-800'
+                  ? 'bg-rose-50 dark:bg-rose-950/45 border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-300'
+                  : 'bg-sky-50 dark:bg-sky-950/45 border-sky-200 dark:border-sky-800/70 text-sky-800 dark:text-sky-300'
               }`}
             >
               {feedback.text}
@@ -1199,45 +1199,45 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
         </div>
 
         {/* Scrollable Live Preview Table */}
-        <div className="flex-1 min-h-0 overflow-auto overscroll-contain p-3.5 sm:p-5 bg-slate-100/70 space-y-3">
+        <div className="flex-1 min-h-0 overflow-auto overscroll-contain p-3.5 sm:p-5 bg-slate-100/70 dark:bg-slate-800 space-y-3">
           {exportGroups.length === 0 ? (
-            <div className="bg-white rounded-xl border border-slate-200 p-10 text-center text-xs text-slate-500">
+            <div className="bg-white dark:bg-[#131c2e] rounded-xl border border-slate-200 dark:border-slate-700/80 p-10 text-center text-xs text-slate-500 dark:text-slate-400">
               Không có chữ Kanji nào để xuất bảng trong phạm vi hiện tại.
             </div>
           ) : !hasAnySelection ? (
-            <div className="bg-white rounded-xl border border-slate-200 p-10 text-center text-xs text-slate-500">
+            <div className="bg-white dark:bg-[#131c2e] rounded-xl border border-slate-200 dark:border-slate-700/80 p-10 text-center text-xs text-slate-500 dark:text-slate-400">
               Hãy tích chọn ít nhất một cột ở thanh tùy chọn phía trên để xem trước bảng.
             </div>
           ) : (
             <>
-              <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+              <div className="bg-white dark:bg-[#131c2e] rounded-xl border border-slate-200 dark:border-slate-700/80 overflow-x-auto">
                 <table className="w-full min-w-[640px] border-collapse text-xs">
                   <thead>
-                    <tr className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
+                    <tr className="bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 font-bold border-b border-slate-200 dark:border-slate-700/80">
                       {hasMainColumns ? (
                         <>
                           {includeStt && (
-                            <th className="p-2.5 border-r border-slate-200 text-center w-12">
+                            <th className="p-2.5 border-r border-slate-200 dark:border-slate-700/80 text-center w-12">
                               STT
                             </th>
                           )}
                           {includeKanji && (
-                            <th className="p-2.5 border-r border-slate-200 text-center w-24">
+                            <th className="p-2.5 border-r border-slate-200 dark:border-slate-700/80 text-center w-24">
                               Kanji
                             </th>
                           )}
                           {includeHanViet && (
-                            <th className="p-2.5 border-r border-slate-200 text-center w-28">
+                            <th className="p-2.5 border-r border-slate-200 dark:border-slate-700/80 text-center w-28">
                               Hán-Việt
                             </th>
                           )}
                           {includeOnKun && (
-                            <th className="p-2.5 border-r border-slate-200 text-left w-56">
+                            <th className="p-2.5 border-r border-slate-200 dark:border-slate-700/80 text-left w-56">
                               Âm On / Kun &amp; Nghĩa
                             </th>
                           )}
                           {includeCompounds && (
-                            <th className="p-2.5 border-r border-slate-200 text-left w-52">
+                            <th className="p-2.5 border-r border-slate-200 dark:border-slate-700/80 text-left w-52">
                               Từ ghép
                             </th>
                           )}
@@ -1265,20 +1265,20 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                     return (
                       <tbody
                         key={group.id}
-                        className="border-b-2 border-slate-300 last:border-b-0"
+                        className="border-b-2 border-slate-300 dark:border-slate-600 last:border-b-0"
                       >
                         {hasMainColumns &&
                           compoundsToRender.map((cw, rowIdx) => (
                             <tr
                               key={cw ? `${group.id}-${cw.id}` : `${group.id}-empty`}
-                              className="border-b border-slate-200/90 hover:bg-slate-50/50 transition-colors"
+                              className="border-b border-slate-200/90 dark:border-slate-700/80 hover:bg-slate-50/50 dark:hover:bg-slate-800/70 transition-colors"
                             >
                               {rowIdx === 0 && (
                                 <>
                                   {includeStt && (
                                     <td
                                       rowSpan={rowSpan}
-                                      className="p-2.5 border-r border-slate-200 text-center align-middle font-bold text-slate-500 tabular-nums bg-white"
+                                      className="p-2.5 border-r border-slate-200 dark:border-slate-700/80 text-center align-middle font-bold text-slate-500 dark:text-slate-400 tabular-nums bg-white dark:bg-[#131c2e]"
                                     >
                                       {groupIdx + 1}
                                     </td>
@@ -1286,13 +1286,13 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                                   {includeKanji && (
                                     <td
                                       rowSpan={rowSpan}
-                                      className="p-2.5 border-r border-slate-200 text-center align-middle bg-white"
+                                      className="p-2.5 border-r border-slate-200 dark:border-slate-700/80 text-center align-middle bg-white dark:bg-[#131c2e]"
                                     >
-                                      <div className="font-kanji text-3xl font-black text-slate-900 leading-none">
+                                      <div className="font-kanji text-3xl font-black text-slate-900 dark:text-slate-100 leading-none">
                                         {group.kanji}
                                       </div>
                                       {group.strokeCount && (
-                                        <div className="text-[10px] text-slate-500 mt-1 tabular-nums">
+                                        <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
                                           {group.strokeCount} nét
                                         </div>
                                       )}
@@ -1301,7 +1301,7 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                                   {includeHanViet && (
                                     <td
                                       rowSpan={rowSpan}
-                                      className="p-2.5 border-r border-slate-200 text-center align-middle font-bold text-teal-800 uppercase bg-white"
+                                      className="p-2.5 border-r border-slate-200 dark:border-slate-700/80 text-center align-middle font-bold text-teal-800 dark:text-teal-300 uppercase bg-white dark:bg-[#131c2e]"
                                     >
                                       {group.hanViet || '—'}
                                     </td>
@@ -1309,11 +1309,11 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                                   {includeOnKun && (
                                     <td
                                       rowSpan={rowSpan}
-                                      className="p-2.5 border-r border-slate-200 align-top text-slate-700 space-y-1 bg-white"
+                                      className="p-2.5 border-r border-slate-200 dark:border-slate-700/80 align-top text-slate-700 dark:text-slate-200 space-y-1 bg-white dark:bg-[#131c2e]"
                                     >
                                       {group.onReadings.length > 0 && (
                                         <div>
-                                          <strong className="text-slate-900">On: </strong>
+                                          <strong className="text-slate-900 dark:text-slate-100">On: </strong>
                                           <span className="font-kanji">
                                             {group.onReadings.map((r, i) => {
                                               const hira = katakanaToHiragana(r);
@@ -1335,15 +1335,15 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                                       )}
                                       {group.kunReadings.length > 0 && (
                                         <div>
-                                          <strong className="text-slate-900">Kun: </strong>
+                                          <strong className="text-slate-900 dark:text-slate-100">Kun: </strong>
                                           <span className="font-kanji">
                                             {group.kunReadings.join(', ')}
                                           </span>
                                         </div>
                                       )}
                                       {group.meanings.length > 0 && (
-                                        <div className="text-slate-600 pt-0.5">
-                                          <strong className="text-slate-900">Nghĩa: </strong>
+                                        <div className="text-slate-600 dark:text-slate-300 pt-0.5">
+                                          <strong className="text-slate-900 dark:text-slate-100">Nghĩa: </strong>
                                           {group.meanings.join(', ')}
                                         </div>
                                       )}
@@ -1360,21 +1360,21 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                               {showCompoundColumns && (
                                 <>
                                   {includeCompounds && (
-                                    <td className="p-2.5 border-r border-slate-200 align-middle bg-white">
+                                    <td className="p-2.5 border-r border-slate-200 dark:border-slate-700/80 align-middle bg-white dark:bg-[#131c2e]">
                                       {cw ? (
                                         <div>
                                           <div className="flex items-baseline flex-wrap gap-1.5">
-                                            <span className="font-kanji text-sm font-bold text-slate-900">
+                                            <span className="font-kanji text-sm font-bold text-slate-900 dark:text-slate-100">
                                               {cw.word}
                                             </span>
                                             {cw.reading && (
-                                              <span className="font-kanji text-[11px] font-medium text-teal-700">
+                                              <span className="font-kanji text-[11px] font-medium text-teal-700 dark:text-teal-400">
                                                 ({cw.reading})
                                               </span>
                                             )}
                                           </div>
                                           {cw.hanViet && (
-                                            <div className="text-[10px] font-semibold text-slate-500 uppercase mt-0.5">
+                                            <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase mt-0.5">
                                               {cw.hanViet}
                                             </div>
                                           )}
@@ -1387,7 +1387,7 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                                     </td>
                                   )}
                                   {includeCompoundMeanings && (
-                                    <td className="p-2.5 align-middle text-slate-700 bg-white">
+                                    <td className="p-2.5 align-middle text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e]">
                                       {cw ? cw.meaning || '—' : '—'}
                                     </td>
                                   )}
@@ -1397,12 +1397,12 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                           ))}
 
                         {includeStrokeRow && (
-                          <tr className="bg-slate-50/90">
+                          <tr className="bg-slate-50/90 dark:bg-slate-900">
                             <td colSpan={tableColSpan} className="p-2.5 sm:p-3">
-                              <div className="flex items-center justify-between gap-2 mb-2 text-[11px] font-semibold text-slate-500">
+                              <div className="flex items-center justify-between gap-2 mb-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                                 <span>
                                   {!hasMainColumns && (
-                                    <strong className="text-slate-800 mr-1.5">
+                                    <strong className="text-slate-800 dark:text-slate-100 mr-1.5">
                                       Cụm {group.kanji}
                                       {group.hanViet ? ` (${group.hanViet})` : ''} ·
                                     </strong>
@@ -1414,7 +1414,7 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                                 {group.strokeChars.map((sc) => (
                                   <div
                                     key={`${group.id}-${sc.char}`}
-                                    className="w-[74px] rounded-lg border border-slate-200 bg-white p-1.5 flex flex-col items-center gap-1"
+                                    className="w-[74px] rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] p-1.5 flex flex-col items-center gap-1"
                                   >
                                     <div className="relative w-14 h-14 flex items-center justify-center">
                                       {includeStrokeGrid && <KanjiGridOverlay />}
@@ -1424,10 +1424,10 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                                         className="w-full h-full object-contain relative z-10"
                                       />
                                     </div>
-                                    <div className="text-[11px] font-bold text-slate-900 leading-tight text-center truncate w-full">
+                                    <div className="text-[11px] font-bold text-slate-900 dark:text-slate-100 leading-tight text-center truncate w-full">
                                       {sc.char}
                                       {sc.hanViet && (
-                                        <span className="text-[9px] font-semibold text-slate-500 ml-0.5">
+                                        <span className="text-[9px] font-semibold text-slate-500 dark:text-slate-400 ml-0.5">
                                           · {sc.hanViet}
                                         </span>
                                       )}
@@ -1445,7 +1445,7 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
               </div>
 
               {exportGroups.length > PREVIEW_INITIAL_LIMIT && !showAllPreview && (
-                <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-white rounded-xl border border-slate-200 text-xs text-slate-600">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-white dark:bg-[#131c2e] rounded-xl border border-slate-200 dark:border-slate-700/80 text-xs text-slate-600 dark:text-slate-300">
                   <span className="tabular-nums">
                     Đang xem trước <strong>{PREVIEW_INITIAL_LIMIT}</strong> /{' '}
                     <strong>{exportGroups.length}</strong> cụm Kanji (khi sao chép hoặc tải file
@@ -1454,7 +1454,7 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowAllPreview(true)}
-                    className="px-3 py-1.5 text-xs font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                    className="px-3 py-1.5 text-xs font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                   >
                     Hiển thị tất cả ({exportGroups.length})
                   </button>
@@ -1465,16 +1465,16 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="shrink-0 px-4 sm:px-6 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <div className="shrink-0 px-4 sm:px-6 py-3 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
           <span>
-            Mẹo: Dùng <strong className="text-slate-700">Sao chép bảng</strong> để dán vào Google
-            Docs/Word, hoặc <strong className="text-slate-700">Tải Excel (.xls)</strong> để giữ cả
+            Mẹo: Dùng <strong className="text-slate-700 dark:text-slate-200">Sao chép bảng</strong> để dán vào Google
+            Docs/Word, hoặc <strong className="text-slate-700 dark:text-slate-200">Tải Excel (.xls)</strong> để giữ cả
             ảnh nét vẽ trong Excel.
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+            className="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-100 font-semibold rounded-xl transition-colors cursor-pointer whitespace-nowrap"
           >
             Đóng
           </button>

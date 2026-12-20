@@ -53,11 +53,11 @@ function getNotificationIcon(type: string) {
     case 'freeze_recharged':
       return <Snowflake className="w-4 h-4 text-sky-600" />;
     case 'new_follower':
-      return <UserPlus className="w-4 h-4 text-teal-700" />;
+      return <UserPlus className="w-4 h-4 text-teal-700 dark:text-teal-400" />;
     case 'deck_liked':
       return <Heart className="w-4 h-4 text-rose-500" />;
     default:
-      return <Users className="w-4 h-4 text-teal-700" />;
+      return <Users className="w-4 h-4 text-teal-700 dark:text-teal-400" />;
   }
 }
 
@@ -121,15 +121,15 @@ export const NotificationListView: React.FC<NotificationListViewProps> = ({
   return (
     <div className="flex flex-col">
       {/* Top Filter & Mark-All-Read Controls */}
-      <div className="px-3.5 py-2.5 border-b border-slate-100 flex items-center justify-between gap-2">
-        <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200/70">
+      <div className="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+        <div className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200/70 dark:border-slate-700/80">
           <button
             type="button"
             onClick={() => setActiveFilter('all')}
             className={`px-2.5 py-1 text-[11px] font-bold rounded-md cursor-pointer transition-colors ${
               activeFilter === 'all'
-                ? 'bg-white text-slate-900 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100 shadow-2xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             Tất cả
@@ -139,8 +139,8 @@ export const NotificationListView: React.FC<NotificationListViewProps> = ({
             onClick={() => setActiveFilter('unread')}
             className={`px-2.5 py-1 text-[11px] font-bold rounded-md cursor-pointer tabular-nums transition-colors ${
               activeFilter === 'unread'
-                ? 'bg-white text-teal-800 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             Chưa đọc ({unreadCount})
@@ -151,7 +151,7 @@ export const NotificationListView: React.FC<NotificationListViewProps> = ({
           <button
             type="button"
             onClick={() => void markAllAsRead()}
-            className="text-[11px] font-bold text-teal-700 hover:text-teal-800 hover:bg-teal-50 px-2 py-1 rounded-lg inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0"
+            className="text-[11px] font-bold text-teal-700 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 px-2 py-1 rounded-lg inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0"
           >
             <CheckCheck className="w-3.5 h-3.5" />
             <span>Đọc tất cả</span>
@@ -161,24 +161,24 @@ export const NotificationListView: React.FC<NotificationListViewProps> = ({
 
       {/* Web Push Opt-In Bar */}
       {pushSupported && (
-        <div className="px-3.5 py-2 bg-slate-50/90 border-b border-slate-100 space-y-1">
+        <div className="px-3.5 py-2 bg-slate-50/90 dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 space-y-1">
           {needsIosHomeScreenInstall ? (
-            <p className="text-[11px] text-slate-600 leading-snug">
+            <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">
               Trên iPhone/iPad: chọn <strong>Chia sẻ &gt; Thêm vào MH chính</strong> để nhận thông báo đẩy khi đóng app.
             </p>
           ) : !pushServerConfigured ? (
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
               Thông báo trong ứng dụng đang bật (Realtime). Web Push nền cần cấu hình khóa VAPID trên máy chủ.
             </p>
           ) : (
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 {isPushSubscribed ? (
-                  <BellRing className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                  <BellRing className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                 ) : (
                   <BellOff className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 )}
-                <span className="text-[11px] font-semibold text-slate-700 truncate">
+                <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 truncate">
                   {isPushSubscribed
                     ? 'Đang bật thông báo đẩy thiết bị'
                     : 'Nhận thông báo kể cả khi đóng web'}
@@ -190,7 +190,7 @@ export const NotificationListView: React.FC<NotificationListViewProps> = ({
                 onClick={() => void handleTogglePush()}
                 className={`px-2.5 py-1 text-[11px] font-bold rounded-lg border cursor-pointer disabled:opacity-50 shrink-0 transition-colors ${
                   isPushSubscribed
-                    ? 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                    ? 'bg-white dark:bg-[#131c2e] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800'
                     : 'bg-teal-700 text-white border-teal-700 hover:bg-teal-800'
                 }`}
               >
@@ -211,18 +211,18 @@ export const NotificationListView: React.FC<NotificationListViewProps> = ({
         }`}
       >
         {!tableReady ? (
-          <div className="p-5 text-center text-xs text-amber-800 bg-amber-50/70">
+          <div className="p-5 text-center text-xs text-amber-800 dark:text-amber-300 bg-amber-50/70 dark:bg-amber-950/40">
             Chưa chạy script migration <code className="font-mono font-bold">docs/supabase_friend_streak_notifications_migration.sql</code> trên Supabase.
           </div>
         ) : isLoading && notifications.length === 0 ? (
-          <div className="py-10 flex items-center justify-center gap-2 text-xs text-slate-500">
-            <Loader2 className="w-4 h-4 animate-spin text-teal-700" />
+          <div className="py-10 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <Loader2 className="w-4 h-4 animate-spin text-teal-700 dark:text-teal-400" />
             <span>Đang tải thông báo...</span>
           </div>
         ) : visibleList.length === 0 ? (
           <div className="py-10 px-4 text-center space-y-1.5">
-            <Bell className="w-7 h-7 text-slate-300 mx-auto" />
-            <p className="text-xs font-semibold text-slate-600">
+            <Bell className="w-7 h-7 text-slate-300 dark:text-slate-600 mx-auto" />
+            <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
               {activeFilter === 'unread'
                 ? 'Bạn đã đọc hết tất cả thông báo.'
                 : 'Chưa có thông báo nào.'}
@@ -234,8 +234,8 @@ export const NotificationListView: React.FC<NotificationListViewProps> = ({
               key={item.id}
               className={`group flex items-stretch transition-colors ${
                 item.isRead
-                  ? 'bg-white hover:bg-slate-50/80'
-                  : 'bg-teal-50/45 hover:bg-teal-50/80 border-l-2 border-l-teal-700'
+                  ? 'bg-white dark:bg-[#131c2e] hover:bg-slate-50/80 dark:hover:bg-slate-800/70'
+                  : 'bg-teal-50/45 dark:bg-teal-950/60 hover:bg-teal-50/80 dark:hover:bg-teal-950/60 border-l-2 border-l-teal-700'
               }`}
             >
               <button
@@ -252,7 +252,7 @@ export const NotificationListView: React.FC<NotificationListViewProps> = ({
                       textSizeClass="text-[11px]"
                     />
                   ) : (
-                    <div className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 flex items-center justify-center">
                       {getNotificationIcon(item.type)}
                     </div>
                   )}
@@ -263,15 +263,15 @@ export const NotificationListView: React.FC<NotificationListViewProps> = ({
                     <p
                       className={`text-xs leading-snug ${
                         item.isRead
-                          ? 'font-medium text-slate-700'
-                          : 'font-bold text-slate-900'
+                          ? 'font-medium text-slate-700 dark:text-slate-200'
+                          : 'font-bold text-slate-900 dark:text-slate-100'
                       }`}
                     >
                       {item.title}
                     </p>
                   </div>
                   {item.body && (
-                    <p className="text-[11px] text-slate-500 line-clamp-2 leading-snug">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 leading-snug">
                       {item.body}
                     </p>
                   )}
@@ -280,7 +280,7 @@ export const NotificationListView: React.FC<NotificationListViewProps> = ({
                     {!item.isRead && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="font-bold text-teal-700">Chưa đọc</span>
+                        <span className="font-bold text-teal-700 dark:text-teal-400">Chưa đọc</span>
                       </>
                     )}
                   </div>
@@ -290,7 +290,7 @@ export const NotificationListView: React.FC<NotificationListViewProps> = ({
               <button
                 type="button"
                 onClick={() => void deleteNotification(item.id)}
-                className="px-2.5 text-slate-300 hover:text-rose-600 hover:bg-rose-50/60 transition-colors cursor-pointer flex items-center justify-center shrink-0"
+                className="px-2.5 text-slate-300 dark:text-slate-600 hover:text-rose-600 hover:bg-rose-50/60 dark:hover:bg-rose-950/50 transition-colors cursor-pointer flex items-center justify-center shrink-0"
                 title="Xóa thông báo"
                 aria-label="Xóa thông báo"
               >

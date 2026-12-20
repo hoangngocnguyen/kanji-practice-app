@@ -337,7 +337,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
     <div className="h-full flex flex-col overflow-hidden select-none">
       {/* Top Header + Grouped Scrollable Navigation */}
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-        <div className="h-16 shrink-0 flex items-center justify-between px-3 border-b border-slate-200/90 bg-white">
+        <div className="h-16 shrink-0 flex items-center justify-between px-3 border-b border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-[#131c2e]">
           <button
             type="button"
             onClick={onToggleCollapse}
@@ -348,11 +348,11 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
             aria-label={isCollapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
           >
             {isCollapsed ? (
-              <PanelLeftOpen className="w-5 h-5 text-teal-700 group-hover:scale-110 transition-transform mx-auto" />
+              <PanelLeftOpen className="w-5 h-5 text-teal-700 dark:text-teal-400 group-hover:scale-110 transition-transform mx-auto" />
             ) : (
               <div className="flex items-center gap-2.5">
-                <PanelLeftClose className="w-5 h-5 text-teal-700 group-hover:scale-105 transition-transform" />
-                <span className="font-bold text-xs text-slate-800">Thu gọn danh mục</span>
+                <PanelLeftClose className="w-5 h-5 text-teal-700 dark:text-teal-400 group-hover:scale-105 transition-transform" />
+                <span className="font-bold text-xs text-slate-800 dark:text-slate-100">Thu gọn danh mục</span>
               </div>
             )}
           </button>
@@ -365,8 +365,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               </div>
               <div className="flex flex-col">
                 <div className="flex items-center gap-1">
-                  <span className="font-black text-slate-900 text-sm tracking-tight">Luyện Kanji</span>
-                  <span className="text-[9px] font-bold px-1 rounded bg-teal-50 text-teal-700 border border-teal-200">Pro</span>
+                  <span className="font-black text-slate-900 dark:text-slate-100 text-sm tracking-tight">Luyện Kanji</span>
+                  <span className="text-[9px] font-bold px-1 rounded bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 border border-teal-200 dark:border-teal-800/70">Pro</span>
                 </div>
               </div>
             </NavLink>
@@ -374,7 +374,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
             <button
               type="button"
               onClick={onCloseMobile}
-              className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+              className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
               title="Đóng menu"
             >
               <X className="w-5 h-5" />
@@ -404,19 +404,19 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
             } rounded-xl text-xs sm:text-[13px] transition-all cursor-pointer ${
               isActive
                 ? 'bg-teal-700 text-white font-bold shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 font-medium'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800 font-medium'
             }`}
             aria-label="Trang chủ"
           >
             {({ isActive }) => (
               <>
-                <Home className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-500 group-hover:text-teal-700'}`} />
+                <Home className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-500 dark:text-slate-400 group-hover:text-teal-700'}`} />
                 {!effectiveCollapsed && <span className="truncate">Trang chủ</span>}
               </>
             )}
           </NavLink>
 
-          <div className="pt-1.5 border-t border-slate-100" />
+          <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800" />
 
           {navGroups.map((group, groupIdx) => {
             const isOpen = openGroups[group.id];
@@ -431,8 +431,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                 className={
                   groupIdx > 0
                     ? effectiveCollapsed
-                      ? 'pt-1 border-t border-slate-200/80'
-                      : 'pt-1.5 border-t border-slate-100'
+                      ? 'pt-1 border-t border-slate-200/80 dark:border-slate-700/80'
+                      : 'pt-1.5 border-t border-slate-100 dark:border-slate-800'
                     : ''
                 }
               >
@@ -443,8 +443,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                     aria-expanded={isOpen}
                     className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 min-h-[36px] rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                       !isOpen && hasActiveItem
-                        ? 'text-teal-800 bg-teal-50/70'
-                        : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100/70'
+                        ? 'text-teal-800 dark:text-teal-300 bg-teal-50/70 dark:bg-teal-950/60'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800'
                     }`}
                   >
                     <span className="truncate">{group.label}</span>
@@ -452,7 +452,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                       {!isOpen && group.summaryCount != null && (
                         <span
                           title={group.summaryTitle}
-                          className="text-[11px] font-bold text-teal-700 tabular-nums"
+                          className="text-[11px] font-bold text-teal-700 dark:text-teal-400 tabular-nums"
                         >
                           {group.summaryCount}
                         </span>
@@ -489,7 +489,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                             } rounded-xl text-xs sm:text-[13px] transition-all cursor-pointer ${
                               active
                                 ? 'bg-teal-700 text-white font-bold shadow-xs'
-                                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 font-medium'
+                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800 font-medium'
                             }`;
                           }}
                           aria-label={item.label}
@@ -502,7 +502,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                                   className={`w-4 h-4 sm:w-5 sm:h-5 shrink-0 transition-transform group-hover:scale-110 ${
                                     active
                                       ? 'text-white'
-                                      : 'text-slate-500 group-hover:text-teal-700'
+                                      : 'text-slate-500 dark:text-slate-400 group-hover:text-teal-700'
                                   }`}
                                 />
 
@@ -514,7 +514,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                                         className={`ml-2 px-1.5 py-0.5 text-[10px] font-bold rounded-full shrink-0 tabular-nums ${
                                           active
                                             ? 'bg-white/20 text-white'
-                                            : 'bg-slate-100 text-slate-600 group-hover:bg-teal-100 group-hover:text-teal-800'
+                                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 group-hover:bg-teal-100 dark:group-hover:bg-teal-900/50 group-hover:text-teal-800 dark:group-hover:text-teal-200'
                                         }`}
                                       >
                                         {item.badge}
@@ -537,7 +537,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       </div>
 
       {/* Bottom Utility Actions */}
-      <div className="shrink-0 p-2 border-t border-slate-200/90 bg-slate-50/60 space-y-1">
+      <div className="shrink-0 p-2 border-t border-slate-200/90 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-900 space-y-1">
         <PWAInstallButton
           collapsed={effectiveCollapsed}
           onMouseEnter={showCollapsedTooltip}
@@ -562,14 +562,14 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
             } py-2 rounded-xl text-xs transition-all cursor-pointer ${
               isActive
                 ? 'bg-teal-700 text-white font-bold'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-medium'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'
             }`
           }
           aria-label="Hướng dẫn sử dụng"
         >
           {({ isActive }) => (
             <>
-              <HelpCircle className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-500 group-hover:text-teal-700'}`} />
+              <HelpCircle className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-500 dark:text-slate-400 group-hover:text-teal-700'}`} />
               {!effectiveCollapsed && <span className="truncate">Hướng dẫn sử dụng</span>}
             </>
           )}
@@ -590,7 +590,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           } py-2 rounded-xl text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all cursor-pointer`}
           aria-label="Cài đặt ứng dụng"
         >
-          <Settings className="w-4 h-4 shrink-0 text-slate-500 group-hover:text-teal-700" />
+          <Settings className="w-4 h-4 shrink-0 text-slate-500 dark:text-slate-400 group-hover:text-teal-700" />
           {!effectiveCollapsed && <span className="truncate">Cài đặt ứng dụng</span>}
         </button>
       </div>
@@ -601,7 +601,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
     <>
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden md:flex flex-col shrink-0 sticky top-0 h-screen border-r border-slate-200/90 bg-white transition-all duration-300 z-20 ${
+        className={`hidden md:flex flex-col shrink-0 sticky top-0 h-screen border-r border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] transition-all duration-300 z-20 ${
           effectiveCollapsed ? 'w-[68px]' : 'w-[250px] lg:w-[260px]'
         }`}
       >
@@ -630,7 +630,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
             className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"
             onClick={onCloseMobile}
           />
-          <div className="relative w-72 max-w-[85vw] bg-white h-full shadow-2xl flex flex-col z-50 animate-in slide-in-from-left duration-200">
+          <div className="relative w-72 max-w-[85vw] bg-white dark:bg-[#131c2e] h-full shadow-2xl flex flex-col z-50 animate-in slide-in-from-left duration-200">
             {sidebarContent}
           </div>
         </div>

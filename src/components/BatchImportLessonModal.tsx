@@ -179,24 +179,24 @@ export const BatchImportLessonModal: React.FC<BatchImportLessonModalProps> = ({
       onClick={handleClose}
     >
       <div
-        className="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden"
+        className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <ListPlus className="w-4 h-4 text-teal-700 shrink-0" />
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <ListPlus className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
               <span className="truncate">Nhập hàng loạt vào bài học</span>
             </h3>
-            <p className="text-xs text-slate-500 truncate mt-0.5">
-              Bài học: <span className="font-semibold text-slate-700">{folderName}</span> · Kanji trùng sẽ được gộp thêm từ ghép mới
+            <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+              Bài học: <span className="font-semibold text-slate-700 dark:text-slate-200">{folderName}</span> · Kanji trùng sẽ được gộp thêm từ ghép mới
             </p>
           </div>
           <button
             type="button"
             onClick={handleClose}
-            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer shrink-0"
+            className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer shrink-0"
             aria-label="Đóng"
           >
             <X className="w-4 h-4" />
@@ -205,7 +205,7 @@ export const BatchImportLessonModal: React.FC<BatchImportLessonModalProps> = ({
 
         {/* Segmented Tabs */}
         <div className="px-5 pt-3">
-          <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-xl">
+          <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
             <button
               type="button"
               onClick={() => {
@@ -214,11 +214,11 @@ export const BatchImportLessonModal: React.FC<BatchImportLessonModalProps> = ({
               }}
               className={`py-2 px-3 text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                 activeTab === 'text'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <FileText className="w-3.5 h-3.5 text-teal-700" />
+              <FileText className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
               <span>Cú pháp Text nhanh</span>
             </button>
             <button
@@ -229,11 +229,11 @@ export const BatchImportLessonModal: React.FC<BatchImportLessonModalProps> = ({
               }}
               className={`py-2 px-3 text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                 activeTab === 'json'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              <FileJson className="w-3.5 h-3.5 text-teal-700" />
+              <FileJson className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
               <span>JSON tối gian (AI)</span>
             </button>
           </div>
@@ -241,7 +241,7 @@ export const BatchImportLessonModal: React.FC<BatchImportLessonModalProps> = ({
 
         {/* Scrollable Body */}
         <div className="px-5 py-4 overflow-y-auto space-y-3.5 flex-1">
-          <div className="pb-2.5 border-b border-slate-100">
+          <div className="pb-2.5 border-b border-slate-100 dark:border-slate-800">
             <CardStudyModeSelector
               value={defaultCardMode}
               onChange={setDefaultCardMode}
@@ -251,15 +251,15 @@ export const BatchImportLessonModal: React.FC<BatchImportLessonModalProps> = ({
 
           {activeTab === 'text' ? (
             <div className="space-y-2.5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5">
-                <div className="text-xs text-slate-600 space-y-0.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 rounded-xl px-3.5 py-2.5">
+                <div className="text-xs text-slate-600 dark:text-slate-300 space-y-0.5">
                   <div>
                     Cú pháp mỗi dòng:{' '}
-                    <code className="font-mono font-semibold text-teal-800">
+                    <code className="font-mono font-semibold text-teal-800 dark:text-teal-300">
                       Kanji | TừGhép:CáchĐọc:HánViệt:Nghĩa ; TừGhép2:...
                     </code>
                   </div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
                     Hỗ trợ rút gọn <code className="font-mono">TừGhép:Nghĩa</code> hoặc{' '}
                     <code className="font-mono">TừGhép:CáchĐọc:Nghĩa</code>.
                   </div>
@@ -267,7 +267,7 @@ export const BatchImportLessonModal: React.FC<BatchImportLessonModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setTextInput(SAMPLE_QUICK_TEXT)}
-                  className="px-2.5 py-1.5 text-xs font-semibold text-teal-800 bg-white hover:bg-teal-50 border border-teal-200 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-center"
+                  className="px-2.5 py-1.5 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-center"
                 >
                   Chèn ví dụ mẫu
                 </button>
@@ -282,7 +282,7 @@ export const BatchImportLessonModal: React.FC<BatchImportLessonModalProps> = ({
                 }}
                 rows={7}
                 placeholder={SAMPLE_QUICK_TEXT}
-                className="w-full p-3 text-xs font-mono bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 transition-all leading-relaxed"
+                className="w-full p-3 text-xs font-mono bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 transition-all leading-relaxed"
               />
             </div>
           ) : (
@@ -291,25 +291,25 @@ export const BatchImportLessonModal: React.FC<BatchImportLessonModalProps> = ({
                 <button
                   type="button"
                   onClick={handleDownloadSampleJson}
-                  className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5 text-slate-500" />
+                  <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                   <span>Tải file JSON mẫu</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleCopyPrompt}
-                  className="px-3 py-1.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   {copiedPrompt ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-emerald-700" />
+                      <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                       <span>Đã sao chép Prompt</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3.5 h-3.5 text-teal-700" />
+                      <Copy className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                       <span>Sao chép Prompt cho AI</span>
                     </>
                   )}
@@ -318,9 +318,9 @@ export const BatchImportLessonModal: React.FC<BatchImportLessonModalProps> = ({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ml-auto"
+                  className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ml-auto"
                 >
-                  <Upload className="w-3.5 h-3.5 text-slate-500" />
+                  <Upload className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                   <span>Chọn file .json</span>
                 </button>
                 <input
@@ -341,14 +341,14 @@ export const BatchImportLessonModal: React.FC<BatchImportLessonModalProps> = ({
                 }}
                 rows={7}
                 placeholder={JSON.stringify(SAMPLE_MINIMAL_JSON, null, 2)}
-                className="w-full p-3 text-xs font-mono bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 transition-all leading-relaxed"
+                className="w-full p-3 text-xs font-mono bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 transition-all leading-relaxed"
               />
             </div>
           )}
 
           {/* Parse Errors */}
           {parsed.errors.length > 0 && (
-            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 space-y-1">
+            <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded-xl text-xs text-amber-900 dark:text-amber-200 space-y-1">
               <div className="font-semibold flex items-center gap-1.5">
                 <AlertCircle className="w-3.5 h-3.5 text-amber-700 shrink-0" />
                 <span>Lưu ý cú pháp ({parsed.errors.length}):</span>
@@ -366,33 +366,33 @@ export const BatchImportLessonModal: React.FC<BatchImportLessonModalProps> = ({
 
           {/* Live Preview */}
           {parsed.items.length > 0 && (
-            <div className="border border-slate-200 rounded-xl overflow-hidden">
-              <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between flex-wrap gap-2 text-xs">
-                <span className="font-semibold text-slate-700">Xem trước dữ liệu sẽ nhập</span>
-                <div className="flex items-center gap-2 text-slate-600 tabular-nums">
+            <div className="border border-slate-200 dark:border-slate-700/80 rounded-xl overflow-hidden">
+              <div className="px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between flex-wrap gap-2 text-xs">
+                <span className="font-semibold text-slate-700 dark:text-slate-200">Xem trước dữ liệu sẽ nhập</span>
+                <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300 tabular-nums">
                   <span>
-                    <strong className="text-teal-700">+{previewStats.newKanji}</strong> Kanji mới
+                    <strong className="text-teal-700 dark:text-teal-400">+{previewStats.newKanji}</strong> Kanji mới
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>
-                    Gộp <strong className="text-slate-900">{previewStats.mergeKanji}</strong> Kanji có sẵn
+                    Gộp <strong className="text-slate-900 dark:text-slate-100">{previewStats.mergeKanji}</strong> Kanji có sẵn
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>
-                    <strong className="text-teal-700">+{previewStats.newCompoundWords}</strong> từ ghép
+                    <strong className="text-teal-700 dark:text-teal-400">+{previewStats.newCompoundWords}</strong> từ ghép
                   </span>
                   {previewStats.totalExamples > 0 && (
                     <>
                       <span aria-hidden="true">·</span>
                       <span>
-                        <strong className="text-teal-700">{previewStats.totalExamples}</strong> câu ví dụ
+                        <strong className="text-teal-700 dark:text-teal-400">{previewStats.totalExamples}</strong> câu ví dụ
                       </span>
                     </>
                   )}
                 </div>
               </div>
 
-              <div className="divide-y divide-slate-100 max-h-44 overflow-y-auto bg-white">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-44 overflow-y-auto bg-white dark:bg-[#131c2e]">
                 {previewSlice.map((entry) => {
                   const isMerge = existingByKanji.has(entry.kanji);
                   const effectiveMode = entry.cardMode ?? defaultCardMode;
@@ -407,45 +407,45 @@ export const BatchImportLessonModal: React.FC<BatchImportLessonModalProps> = ({
                       key={entry.kanji}
                       className="px-3.5 py-2 flex items-start gap-3 text-xs"
                     >
-                      <span className="w-8 h-8 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center font-kanji font-bold text-base text-slate-900 shrink-0">
+                      <span className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 flex items-center justify-center font-kanji font-bold text-base text-slate-900 dark:text-slate-100 shrink-0">
                         {entry.kanji}
                       </span>
                       <div className="min-w-0 flex-1 space-y-0.5">
                         <div className="flex items-center gap-2">
                           <span
                             className={`text-[11px] font-semibold ${
-                              isMerge ? 'text-amber-700' : 'text-teal-700'
+                              isMerge ? 'text-amber-700' : 'text-teal-700 dark:text-teal-400'
                             }`}
                           >
                             {isMerge ? 'Gộp / cập nhật thẻ có sẵn' : 'Tạo thẻ mới'}
                           </span>
-                          <span aria-hidden="true" className="text-slate-300">
+                          <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                             ·
                           </span>
-                          <span className="text-slate-500 tabular-nums">
+                          <span className="text-slate-500 dark:text-slate-400 tabular-nums">
                             {entry.compoundWords.length} từ ghép
                           </span>
                           {effectiveMode === 'both' && (
                             <>
-                              <span aria-hidden="true" className="text-slate-300">
+                              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                                 ·
                               </span>
-                              <span className="text-teal-700 font-semibold">2 chiều</span>
+                              <span className="text-teal-700 dark:text-teal-400 font-semibold">2 chiều</span>
                             </>
                           )}
                           {entryExCount > 0 && (
                             <>
-                              <span aria-hidden="true" className="text-slate-300">
+                              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                                 ·
                               </span>
-                              <span className="text-teal-700 font-medium tabular-nums">
+                              <span className="text-teal-700 dark:text-teal-400 font-medium tabular-nums">
                                 {entryExCount} ví dụ
                               </span>
                             </>
                           )}
                         </div>
                         {entry.compoundWords.length > 0 && (
-                          <p className="text-[11px] text-slate-600 truncate">
+                          <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
                             {entry.compoundWords
                               .map((cw) => `${cw.word} (${cw.meaning})`)
                               .join(' · ')}
@@ -456,7 +456,7 @@ export const BatchImportLessonModal: React.FC<BatchImportLessonModalProps> = ({
                   );
                 })}
                 {parsed.items.length > previewSlice.length && (
-                  <div className="px-3.5 py-2 text-[11px] text-slate-500 text-center bg-slate-50/50">
+                  <div className="px-3.5 py-2 text-[11px] text-slate-500 dark:text-slate-400 text-center bg-slate-50/50 dark:bg-slate-900">
                     ...và {parsed.items.length - previewSlice.length} chữ Kanji nữa
                   </div>
                 )}
@@ -466,27 +466,27 @@ export const BatchImportLessonModal: React.FC<BatchImportLessonModalProps> = ({
 
           {/* Feedback */}
           {submitError && (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 flex items-center gap-2">
+            <div className="p-3 bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 rounded-xl text-xs text-rose-800 dark:text-rose-300 flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{submitError}</span>
             </div>
           )}
 
           {successMsg && (
-            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-medium flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700" />
+            <div className="p-3 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 rounded-xl text-xs text-emerald-800 dark:text-emerald-300 font-medium flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
               <span>{successMsg}</span>
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-slate-100 bg-slate-50/60 flex items-center justify-end gap-2">
+        <div className="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900 flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={handleClose}
             disabled={isSubmitting}
-            className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+            className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
           >
             Hủy
           </button>

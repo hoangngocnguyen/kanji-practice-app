@@ -264,28 +264,28 @@ export const KanjiCompareView: React.FC = () => {
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
       {/* Top Navigation & Header */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => navigate('/kanji')}
-              className="p-2 text-slate-500 hover:text-teal-800 hover:bg-teal-50 rounded-xl border border-slate-200 transition-colors cursor-pointer"
+              className="p-2 text-slate-500 dark:text-slate-400 hover:text-teal-800 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded-xl border border-slate-200 dark:border-slate-700/80 transition-colors cursor-pointer"
               title="Quay lại danh sách nét Kanji"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-base sm:text-lg font-black text-slate-800 flex items-center gap-1.5">
-                  <Columns3 className="w-5 h-5 text-teal-700" />
+                <h1 className="text-base sm:text-lg font-black text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                  <Columns3 className="w-5 h-5 text-teal-700 dark:text-teal-400" />
                   So Sánh Kanji Song Song
                 </h1>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800/70">
                   {compareChars.length} / 6 chữ
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Đặt các chữ Hán cạnh nhau để phân tích tách bộ thủ, nhận diện nét dị biệt, đối chiếu âm On/Kun và ngữ nghĩa.
               </p>
             </div>
@@ -293,14 +293,14 @@ export const KanjiCompareView: React.FC = () => {
 
           {/* Tab Switcher + Action Toolbar */}
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-0.5 p-1 bg-slate-100 rounded-xl border border-slate-200/80">
+            <div className="flex items-center gap-0.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
               <button
                 type="button"
                 onClick={() => setActiveTab('compare')}
                 className={`px-3 py-1 text-xs font-bold rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                   activeTab === 'compare'
-                    ? 'bg-white text-teal-800 shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Columns3 className="w-3.5 h-3.5" />
@@ -312,7 +312,7 @@ export const KanjiCompareView: React.FC = () => {
                 className={`px-3 py-1 text-xs font-bold rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                   activeTab === 'trainer'
                     ? 'bg-teal-700 text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <Zap className="w-3.5 h-3.5" />
@@ -337,8 +337,8 @@ export const KanjiCompareView: React.FC = () => {
                   onClick={() => setIncludeGrid((g) => !g)}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                     includeGrid
-                      ? 'bg-teal-50 text-teal-900 border-teal-300 shadow-xs'
-                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                      ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-900 dark:text-teal-200 border-teal-300 dark:border-teal-700/80 shadow-xs'
+                      : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   <span>{includeGrid ? 'Lưới ô: BẬT' : 'Lưới ô: TẮT'}</span>
@@ -348,7 +348,7 @@ export const KanjiCompareView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setCompareChars([])}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer border border-slate-200"
+                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-xl transition-colors cursor-pointer border border-slate-200 dark:border-slate-700/80"
                     title="Xóa tất cả các chữ đang so sánh"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -377,14 +377,14 @@ export const KanjiCompareView: React.FC = () => {
                 }
               }}
               placeholder="Nhập hoặc dán thêm chữ Kanji cần so sánh (hỗ trợ gõ Romaji + Space)..."
-              className="w-full px-3.5 pr-18 h-10 text-xs sm:text-sm bg-slate-50 focus:bg-white rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 transition-all font-medium"
+              className="w-full px-3.5 pr-18 h-10 text-xs sm:text-sm bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 transition-all font-medium"
             />
             <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => setImeMode(!imeMode)}
                 className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-all cursor-pointer ${
-                  imeMode ? 'bg-teal-700 text-white shadow-2xs' : 'bg-slate-200 text-slate-500'
+                  imeMode ? 'bg-teal-700 text-white shadow-2xs' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
                 }`}
                 title={imeMode ? 'IME đang Bật' : 'IME Tắt'}
               >
@@ -427,8 +427,8 @@ export const KanjiCompareView: React.FC = () => {
 
         {/* Các bộ Preset gợi ý sẵn */}
         <div className="space-y-1.5 pt-1">
-          <div className="flex items-center gap-1.5 text-xs text-slate-500 font-semibold">
-            <Layers3 className="w-3.5 h-3.5 text-teal-700" />
+          <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-semibold">
+            <Layers3 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
             <span>Bộ Kanji dễ nhầm lẫn gợi ý:</span>
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 no-scrollbar">
@@ -442,7 +442,7 @@ export const KanjiCompareView: React.FC = () => {
                   className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${
                     isCurrent
                       ? 'bg-teal-700 text-white border-teal-800 shadow-xs'
-                      : 'bg-slate-50 hover:bg-teal-50/70 text-slate-700 hover:text-teal-900 border-slate-200'
+                      : 'bg-slate-50 dark:bg-slate-900 hover:bg-teal-50/70 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-900 dark:hover:text-teal-200 border-slate-200 dark:border-slate-700/80'
                   }`}
                   title={`${p.label} - ${p.desc}`}
                 >
@@ -472,12 +472,12 @@ export const KanjiCompareView: React.FC = () => {
 
       {/* Main Comparison Matrix Area */}
       {compareChars.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-12 text-center space-y-3">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-teal-50 border border-teal-100 flex items-center justify-center text-teal-600">
+        <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-12 text-center space-y-3">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-100 dark:border-teal-800/70 flex items-center justify-center text-teal-600">
             <Columns3 className="w-8 h-8" />
           </div>
-          <h3 className="font-bold text-slate-800 text-base">Chưa có chữ Kanji nào được chọn</h3>
-          <p className="text-xs text-slate-500 max-w-md mx-auto">
+          <h3 className="font-bold text-slate-800 dark:text-slate-100 text-base">Chưa có chữ Kanji nào được chọn</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
             Nhập chữ Hán vào ô trên hoặc chọn một trong các bộ chữ gợi ý sẵn để bắt đầu so sánh.
           </p>
         </div>
@@ -485,22 +485,22 @@ export const KanjiCompareView: React.FC = () => {
         <div className="space-y-4">
           {/* Box phân tích tổng quan: Bộ thủ chung & Điểm phân biệt */}
           {comparisonAnalysis && comparisonAnalysis.sharedComponents.length > 0 && (
-            <div className="bg-gradient-to-r from-amber-50/90 via-teal-50/50 to-blue-50/70 border border-amber-200/90 rounded-2xl p-4 shadow-2xs space-y-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-amber-950">
+            <div className="bg-gradient-to-r from-amber-50/90 via-teal-50/50 to-blue-50/70 border border-amber-200/90 dark:border-amber-800/70 rounded-2xl p-4 shadow-2xs space-y-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-amber-950 dark:text-amber-100">
                 <Lightbulb className="w-4 h-4 text-amber-600 shrink-0" />
                 <span>Phân tích đối chiếu & Điểm chung giữa các chữ:</span>
               </div>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-700">
-                <span className="font-semibold text-slate-600">Thành phần chung:</span>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-700 dark:text-slate-200">
+                <span className="font-semibold text-slate-600 dark:text-slate-300">Thành phần chung:</span>
                 {comparisonAnalysis.sharedComponents.map((item) => (
                   <span
                     key={item.radical}
-                    className="inline-flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-xl border border-amber-300 font-medium shadow-2xs text-amber-950"
+                    className="inline-flex items-center gap-1.5 bg-white dark:bg-[#131c2e] px-2.5 py-1 rounded-xl border border-amber-300 dark:border-amber-700/80 font-medium shadow-2xs text-amber-950 dark:text-amber-100"
                   >
-                    <span className="font-kanji font-bold text-sm text-teal-800">{item.radical}</span>
+                    <span className="font-kanji font-bold text-sm text-teal-800 dark:text-teal-300">{item.radical}</span>
                     {item.hanViet && <span className="font-bold text-xs">{item.hanViet}</span>}
-                    {item.meaning && <span className="text-[11px] text-slate-500">({item.meaning})</span>}
-                    <span className="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.2 rounded-full font-bold">
+                    {item.meaning && <span className="text-[11px] text-slate-500 dark:text-slate-400">({item.meaning})</span>}
+                    <span className="text-[10px] bg-amber-100 dark:bg-amber-900/45 text-amber-800 dark:text-amber-300 px-1.5 py-0.2 rounded-full font-bold">
                       {item.count}/{compareChars.length} chữ
                     </span>
                   </span>
@@ -546,12 +546,12 @@ export const KanjiCompareView: React.FC = () => {
                 return (
                   <div
                     key={char}
-                    className="bg-white rounded-2xl border-2 border-slate-200/90 shadow-xs hover:border-teal-400 transition-all flex flex-col justify-between overflow-hidden group"
+                    className="bg-white dark:bg-[#131c2e] rounded-2xl border-2 border-slate-200/90 dark:border-slate-700/80 shadow-xs hover:border-teal-400 transition-all flex flex-col justify-between overflow-hidden group"
                   >
                     {/* Header Cột: Chữ Hán, STT, Nút xóa (h-12) */}
-                    <div className="h-12 px-3.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between shrink-0">
+                    <div className="h-12 px-3.5 bg-slate-50/80 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700/80 flex items-center justify-between shrink-0">
                       <div className="flex items-center gap-2">
-                        <span className="w-6 h-6 rounded-full bg-teal-100 text-teal-800 text-xs font-bold font-mono flex items-center justify-center">
+                        <span className="w-6 h-6 rounded-full bg-teal-100 dark:bg-teal-900/50 text-teal-800 dark:text-teal-300 text-xs font-bold font-mono flex items-center justify-center">
                           #{index + 1}
                         </span>
                         {detail?.jlpt && (
@@ -560,7 +560,7 @@ export const KanjiCompareView: React.FC = () => {
                           </span>
                         )}
                         {detail?.strokeCount && (
-                          <span className="text-[11px] font-medium text-slate-500 bg-white px-2 py-0.5 rounded-md border border-slate-200">
+                          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 bg-white dark:bg-[#131c2e] px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700/80">
                             {detail.strokeCount} nét
                           </span>
                         )}
@@ -569,7 +569,7 @@ export const KanjiCompareView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleRemoveKanji(char)}
-                        className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                        className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
                         title="Bỏ chữ này ra khỏi so sánh"
                       >
                         <X className="w-4 h-4" />
@@ -581,20 +581,20 @@ export const KanjiCompareView: React.FC = () => {
                       {/* Hàng 1: Tiêu đề Chữ & Hán-Việt (h-22) */}
                       <div className="h-22 flex flex-col items-center justify-center shrink-0 space-y-1">
                         <div className="relative inline-flex items-center justify-center">
-                          <span className="font-kanji font-black text-5xl text-slate-900 group-hover:text-teal-700 transition-colors leading-none">
+                          <span className="font-kanji font-black text-5xl text-slate-900 dark:text-slate-100 group-hover:text-teal-700 transition-colors leading-none">
                             {char}
                           </span>
                           <button
                             type="button"
                             onClick={() => speakJapanese(char)}
-                            className="p-1.5 text-slate-400 hover:text-teal-700 hover:bg-teal-50 rounded-lg transition-colors cursor-pointer absolute -right-8 top-1/2 -translate-y-1/2"
+                            className="p-1.5 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded-lg transition-colors cursor-pointer absolute -right-8 top-1/2 -translate-y-1/2"
                             title="Nghe phát âm"
                           >
                             <Volume2 className="w-4 h-4" />
                           </button>
                         </div>
                         <div>
-                          <span className="inline-block text-xs font-bold text-teal-900 bg-teal-50 border border-teal-200 px-2.5 py-0.5 rounded-lg shadow-2xs">
+                          <span className="inline-block text-xs font-bold text-teal-900 dark:text-teal-200 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 px-2.5 py-0.5 rounded-lg shadow-2xs">
                             {detail?.hanViet || 'Chưa rõ âm'}
                           </span>
                         </div>
@@ -602,7 +602,7 @@ export const KanjiCompareView: React.FC = () => {
 
                       {/* Hàng 2: Khung Hoạt ảnh Nét Vẽ SVG (h-[195px]) */}
                       <div className="h-[195px] flex items-center justify-center shrink-0">
-                        <div className="relative w-full aspect-square max-w-[190px] mx-auto bg-slate-50/70 rounded-xl border border-slate-200/90 p-2 shadow-inner flex items-center justify-center overflow-hidden">
+                        <div className="relative w-full aspect-square max-w-[190px] mx-auto bg-slate-50/70 dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-700/80 p-2 shadow-inner flex items-center justify-center overflow-hidden">
                           {includeGrid && <KanjiGridOverlay dashed={true} type="mi" />}
                           <KanjiSvgView
                             svgUrl={svgUrl}
@@ -615,11 +615,11 @@ export const KanjiCompareView: React.FC = () => {
                       </div>
 
                       {/* Hàng 3: Ý nghĩa (Cố định h-[68px] đồng bộ ngang hàng) */}
-                      <div className="h-[68px] bg-slate-50 rounded-xl p-2.5 border border-slate-100 flex flex-col justify-start shrink-0 overflow-hidden">
+                      <div className="h-[68px] bg-slate-50 dark:bg-slate-900 rounded-xl p-2.5 border border-slate-100 dark:border-slate-800 flex flex-col justify-start shrink-0 overflow-hidden">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5 shrink-0">
                           Ý nghĩa
                         </span>
-                        <p className="text-xs font-semibold text-slate-800 line-clamp-2 leading-snug">
+                        <p className="text-xs font-semibold text-slate-800 dark:text-slate-100 line-clamp-2 leading-snug">
                           {hasValidMeaning ? (
                             detail.meanings.join(', ')
                           ) : (
@@ -629,26 +629,26 @@ export const KanjiCompareView: React.FC = () => {
                       </div>
 
                       {/* Hàng 4: TÁCH BỘ THỦ NGẮN GỌN (Cố định h-[112px] ngang hàng, mở modal để bóc tách đa cấp) */}
-                      <div className="h-[112px] bg-gradient-to-br from-teal-50/70 via-slate-50 to-teal-50/30 rounded-xl p-2.5 border border-teal-200/90 shadow-2xs flex flex-col justify-between shrink-0">
+                      <div className="h-[112px] bg-gradient-to-br from-teal-50/70 via-slate-50 to-teal-50/30 rounded-xl p-2.5 border border-teal-200/90 dark:border-teal-800/70 shadow-2xs flex flex-col justify-between shrink-0">
                         <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-extrabold uppercase tracking-wider text-teal-900 flex items-center gap-1">
-                            <Layers3 className="w-3.5 h-3.5 text-teal-700" />
+                          <span className="text-[10px] font-extrabold uppercase tracking-wider text-teal-900 dark:text-teal-200 flex items-center gap-1">
+                            <Layers3 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                             Tách bộ thủ
                           </span>
                           {decomp?.isSelfRadical ? (
-                            <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-900 border border-amber-300">
+                            <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700/80">
                               Bộ thủ độc lập
                             </span>
                           ) : decomp && (decomp.directComponents || decomp.components).length > 0 ? (
-                            <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-teal-100/90 text-teal-900 border border-teal-200">
+                            <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-teal-100/90 dark:bg-teal-900/50 text-teal-900 dark:text-teal-200 border border-teal-200 dark:border-teal-800/70">
                               {(decomp.directComponents || decomp.components).length} thành phần
                             </span>
                           ) : null}
                         </div>
 
                         {/* Công thức phân rã nét trực quan */}
-                        <div className="py-1 px-2 rounded-lg bg-white/90 border border-teal-100 text-xs flex items-center flex-wrap gap-1 overflow-hidden max-h-[36px]">
-                          <span className="font-kanji font-black text-xs text-teal-950">{char}</span>
+                        <div className="py-1 px-2 rounded-lg bg-white/90 dark:bg-[#131c2e] border border-teal-100 dark:border-teal-800/70 text-xs flex items-center flex-wrap gap-1 overflow-hidden max-h-[36px]">
+                          <span className="font-kanji font-black text-xs text-teal-950 dark:text-teal-100">{char}</span>
                           <span className="text-slate-400 font-bold">=</span>
                           {decomp && (decomp.directComponents || decomp.components).length > 0 ? (
                             (decomp.directComponents || decomp.components).map((comp, cIdx) => (
@@ -657,15 +657,15 @@ export const KanjiCompareView: React.FC = () => {
                                 <span
                                   className={`inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded font-kanji font-bold text-xs border ${
                                     comp.isPrimaryRadical
-                                      ? 'bg-amber-50 text-amber-900 border-amber-300'
-                                      : 'bg-slate-50 text-slate-800 border-slate-200'
+                                      ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700/80'
+                                      : 'bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700/80'
                                   }`}
                                   title={`${comp.positionName || 'Thành phần'}: ${comp.hanViet || ''} ${comp.meaning ? '- ' + comp.meaning : ''}`}
                                 >
                                   <span>{comp.radical}</span>
                                   {comp.isPrimaryRadical && <span className="text-[8px] text-amber-600">★</span>}
                                   {comp.hanViet && (
-                                    <span className="text-[9px] font-sans font-medium text-slate-600">
+                                    <span className="text-[9px] font-sans font-medium text-slate-600 dark:text-slate-300">
                                       {comp.hanViet}
                                     </span>
                                   )}
@@ -681,7 +681,7 @@ export const KanjiCompareView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setSelectedTreeModalChar(char)}
-                          className="w-full py-1 text-[11px] font-bold text-teal-800 hover:text-white bg-white hover:bg-teal-700 border border-teal-300 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs group"
+                          className="w-full py-1 text-[11px] font-bold text-teal-800 dark:text-teal-300 hover:text-white bg-white dark:bg-[#131c2e] hover:bg-teal-700 border border-teal-300 dark:border-teal-700/80 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs group"
                         >
                           <GitBranch className="w-3.5 h-3.5 text-teal-600 group-hover:text-white" />
                           <span>Xem sơ đồ bóc tách đa cấp</span>
@@ -689,8 +689,8 @@ export const KanjiCompareView: React.FC = () => {
                       </div>
 
                       {/* Hàng 5: Âm On (Cố định h-[60px] đồng bộ ngang hàng) */}
-                      <div className="h-[60px] bg-blue-50/60 border border-blue-200/80 rounded-xl p-2.5 flex flex-col justify-center shrink-0">
-                        <span className="text-[10px] font-bold text-blue-800 block mb-0.5">
+                      <div className="h-[60px] bg-blue-50/60 dark:bg-blue-950/45 border border-blue-200/80 dark:border-blue-800/70 rounded-xl p-2.5 flex flex-col justify-center shrink-0">
+                        <span className="text-[10px] font-bold text-blue-800 dark:text-blue-300 block mb-0.5">
                           Âm On (Katakana):
                         </span>
                         <span className="font-mono font-bold text-blue-950 truncate text-xs">
@@ -699,8 +699,8 @@ export const KanjiCompareView: React.FC = () => {
                       </div>
 
                       {/* Hàng 6: Âm Kun (Cố định h-[60px] đồng bộ ngang hàng) */}
-                      <div className="h-[60px] bg-emerald-50/60 border border-emerald-200/80 rounded-xl p-2.5 flex flex-col justify-center shrink-0">
-                        <span className="text-[10px] font-bold text-emerald-800 block mb-0.5">
+                      <div className="h-[60px] bg-emerald-50/60 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/70 rounded-xl p-2.5 flex flex-col justify-center shrink-0">
+                        <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300 block mb-0.5">
                           Âm Kun (Hiragana):
                         </span>
                         <span className="font-mono font-bold text-emerald-950 truncate text-xs">
@@ -719,20 +719,20 @@ export const KanjiCompareView: React.FC = () => {
                             detail.examples.slice(0, 3).map((ex, i) => (
                               <div
                                 key={i}
-                                className="h-[46px] p-1.5 rounded-lg bg-slate-50 border border-slate-200/70 text-[11px] flex flex-col justify-center overflow-hidden"
+                                className="h-[46px] p-1.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700/80 text-[11px] flex flex-col justify-center overflow-hidden"
                               >
-                                <div className="flex items-center justify-between font-bold text-slate-800">
-                                  <span className="font-kanji text-xs text-teal-800 truncate">{ex.word}</span>
-                                  <span className="text-slate-500 font-mono text-[10px] truncate ml-1">{ex.reading}</span>
+                                <div className="flex items-center justify-between font-bold text-slate-800 dark:text-slate-100">
+                                  <span className="font-kanji text-xs text-teal-800 dark:text-teal-300 truncate">{ex.word}</span>
+                                  <span className="text-slate-500 dark:text-slate-400 font-mono text-[10px] truncate ml-1">{ex.reading}</span>
                                 </div>
-                                <div className="text-slate-600 text-[10px] truncate">
-                                  {ex.hanViet ? <strong className="text-slate-700">{ex.hanViet}: </strong> : null}
+                                <div className="text-slate-600 dark:text-slate-300 text-[10px] truncate">
+                                  {ex.hanViet ? <strong className="text-slate-700 dark:text-slate-200">{ex.hanViet}: </strong> : null}
                                   {ex.meaning}
                                 </div>
                               </div>
                             ))
                           ) : (
-                            <div className="h-full flex items-center justify-center p-3 rounded-lg bg-slate-50/60 border border-dashed border-slate-200 text-[10px] text-slate-400 italic">
+                            <div className="h-full flex items-center justify-center p-3 rounded-lg bg-slate-50/60 dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-700/80 text-[10px] text-slate-400 italic">
                               Chưa có từ vựng mẫu
                             </div>
                           )}
@@ -741,7 +741,7 @@ export const KanjiCompareView: React.FC = () => {
                     </div>
 
                     {/* Footer Thẻ Cột (h-14) */}
-                    <div className="h-14 p-2.5 bg-slate-50/80 border-t border-slate-200 text-center flex items-center justify-center shrink-0">
+                    <div className="h-14 p-2.5 bg-slate-50/80 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700/80 text-center flex items-center justify-center shrink-0">
                       <button
                         type="button"
                         onClick={() => {
@@ -755,7 +755,7 @@ export const KanjiCompareView: React.FC = () => {
                           };
                           handleInspectKanji(item);
                         }}
-                        className="w-full py-1.5 px-3 text-xs font-semibold text-teal-800 bg-white hover:bg-teal-50 border border-teal-200 rounded-xl transition-all shadow-2xs hover:shadow-xs cursor-pointer"
+                        className="w-full py-1.5 px-3 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-all shadow-2xs hover:shadow-xs cursor-pointer"
                       >
                         Xem chi tiết & Luyện tập
                       </button>
@@ -771,11 +771,11 @@ export const KanjiCompareView: React.FC = () => {
       {/* Modal Sơ đồ Cây Bóc Tách Bộ Thủ (khi nhấn "Xem sơ đồ cây bóc tách") */}
       {selectedTreeModalChar && decompositions[selectedTreeModalChar] && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 shadow-2xl border border-slate-200 relative animate-in zoom-in-95 duration-200">
+          <div className="bg-white dark:bg-[#131c2e] rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-700/80 relative animate-in zoom-in-95 duration-200">
             <button
               type="button"
               onClick={() => setSelectedTreeModalChar(null)}
-              className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+              className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
               title="Đóng"
             >
               <X className="w-5 h-5" />

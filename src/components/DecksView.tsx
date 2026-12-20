@@ -632,11 +632,11 @@ export const DecksView: React.FC = () => {
           } ${
             isDropOver
               ? isInvalidDrop
-                ? 'bg-rose-50/70 ring-2 ring-inset ring-rose-400 border-l-rose-500'
-                : 'bg-teal-50/90 ring-2 ring-inset ring-teal-600 border-l-teal-700'
+                ? 'bg-rose-50/70 dark:bg-rose-950/45 ring-2 ring-inset ring-rose-400 border-l-rose-500'
+                : 'bg-teal-50/90 dark:bg-teal-950/60 ring-2 ring-inset ring-teal-600 border-l-teal-700'
               : isSelected
-              ? 'bg-teal-50/75 border-l-teal-700'
-              : 'border-l-transparent hover:bg-slate-50/90'
+              ? 'bg-teal-50/75 dark:bg-teal-950/60 border-l-teal-700'
+              : 'border-l-transparent hover:bg-slate-50/90 dark:hover:bg-slate-800/70'
           }`}
           style={{ paddingLeft: `${depth * 24 + 14}px` }}
         >
@@ -651,7 +651,7 @@ export const DecksView: React.FC = () => {
               onDoubleClick={(e) => e.stopPropagation()}
               className={`p-1 rounded-lg transition-colors shrink-0 ${
                 hasChildren
-                  ? 'text-slate-500 hover:bg-slate-200/70 cursor-pointer'
+                  ? 'text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-700 cursor-pointer'
                   : 'text-transparent pointer-events-none'
               }`}
               aria-label={isExpanded ? 'Thu gọn' : 'Mở rộng'}
@@ -666,8 +666,8 @@ export const DecksView: React.FC = () => {
             <div
               className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${
                 isSelected
-                  ? 'bg-teal-100/80 border-teal-300 text-teal-800'
-                  : 'bg-teal-50/80 border-teal-100 text-teal-700'
+                  ? 'bg-teal-100/80 dark:bg-teal-900/50 border-teal-300 dark:border-teal-700/80 text-teal-800 dark:text-teal-300'
+                  : 'bg-teal-50/80 dark:bg-teal-950/60 border-teal-100 dark:border-teal-800/70 text-teal-700 dark:text-teal-400'
               }`}
             >
               {isExpanded && hasChildren ? (
@@ -703,14 +703,14 @@ export const DecksView: React.FC = () => {
                       }
                     }}
                     onBlur={commitInlineRename}
-                    className={`w-full px-2.5 py-1 text-sm font-semibold text-slate-900 bg-white border rounded-lg focus:outline-none focus:ring-2 ${
+                    className={`w-full px-2.5 py-1 text-sm font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-[#1e293b] border rounded-lg focus:outline-none focus:ring-2 ${
                       renameError
                         ? 'border-rose-400 focus:ring-rose-500/20'
                         : 'border-teal-600 focus:ring-teal-600/20'
                     }`}
                   />
                   {renameError && (
-                    <p className="text-[11px] text-rose-600 font-medium">{renameError}</p>
+                    <p className="text-[11px] text-rose-600 dark:text-rose-400 font-medium">{renameError}</p>
                   )}
                 </div>
               ) : (
@@ -718,21 +718,21 @@ export const DecksView: React.FC = () => {
                   <div
                     className={`text-sm font-semibold transition-colors truncate ${
                       isSelected
-                        ? 'text-teal-900'
-                        : 'text-slate-900 group-hover:text-teal-800'
+                        ? 'text-teal-900 dark:text-teal-200'
+                        : 'text-slate-900 dark:text-slate-100 group-hover:text-teal-800'
                     }`}
                   >
                     {folder.name}
                   </div>
                   {isDropOver && !isInvalidDrop && (
-                    <span className="text-[11px] font-semibold text-teal-700 shrink-0">
+                    <span className="text-[11px] font-semibold text-teal-700 dark:text-teal-400 shrink-0">
                       · Thả vào đây
                     </span>
                   )}
                 </div>
               )}
 
-              <div className="flex items-center flex-wrap gap-2 text-xs text-slate-500 tabular-nums mt-0.5">
+              <div className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
                 <span>{totalKanji} chữ Kanji</span>
                 {hasChildren && (
                   <>
@@ -743,7 +743,7 @@ export const DecksView: React.FC = () => {
                 {dueCount > 0 && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="text-teal-700 font-semibold">
+                    <span className="text-teal-700 dark:text-teal-400 font-semibold">
                       {dueCount} thẻ đến hạn ôn
                     </span>
                   </>
@@ -766,7 +766,7 @@ export const DecksView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate(`/decks/${folder.id}?review=1`)}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Play className="w-3 h-3 fill-current" />
                 <span>Ôn ({dueCount})</span>
@@ -782,8 +782,8 @@ export const DecksView: React.FC = () => {
               }}
               className={`p-2 rounded-xl border transition-colors cursor-pointer ${
                 isMenuOpen
-                  ? 'bg-slate-100 border-slate-300 text-slate-900'
-                  : 'bg-white border-transparent hover:border-slate-200 hover:bg-slate-100 text-slate-500 hover:text-slate-800'
+                  ? 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100'
+                  : 'bg-white dark:bg-[#131c2e] border-transparent hover:border-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
               }`}
               title="Thao tác thư mục"
               aria-label="Thao tác thư mục"
@@ -796,14 +796,14 @@ export const DecksView: React.FC = () => {
                 ref={menuContainerRef}
                 className="absolute right-0 top-full pt-1 z-30"
               >
-                <div className="w-56 bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 text-xs">
+                <div className="w-56 bg-white dark:bg-[#131c2e] rounded-xl border border-slate-200 dark:border-slate-700/80 shadow-xl py-1.5 text-xs">
                 <button
                   type="button"
                   onClick={() => {
                     setOpenMenuId(null);
                     navigate(`/decks/${folder.id}`);
                   }}
-                  className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center justify-between gap-2 cursor-pointer"
+                  className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center justify-between gap-2 cursor-pointer"
                 >
                   <span className="flex items-center gap-2.5">
                     <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
@@ -824,7 +824,7 @@ export const DecksView: React.FC = () => {
                       folder: null,
                     });
                   }}
-                  className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+                  className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                 >
                   <FolderPlus className="w-3.5 h-3.5 text-slate-400" />
                   <span>Thêm thư mục con</span>
@@ -833,7 +833,7 @@ export const DecksView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => startInlineRename(folder)}
-                  className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center justify-between gap-2 cursor-pointer"
+                  className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center justify-between gap-2 cursor-pointer"
                 >
                   <span className="flex items-center gap-2.5">
                     <Pencil className="w-3.5 h-3.5 text-slate-400" />
@@ -848,7 +848,7 @@ export const DecksView: React.FC = () => {
                     setOpenMenuId(null);
                     setMoveTarget(folder);
                   }}
-                  className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+                  className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                 >
                   <FolderInput className="w-3.5 h-3.5 text-slate-400" />
                   <span>Di chuyển đến...</span>
@@ -860,13 +860,13 @@ export const DecksView: React.FC = () => {
                     setOpenMenuId(null);
                     handleExportFolder(folder.id);
                   }}
-                  className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+                  className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5 text-slate-400" />
                   <span>Xuất file JSON</span>
                 </button>
 
-                <div className="my-1 border-t border-slate-100" />
+                <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
 
                 <button
                   type="button"
@@ -874,7 +874,7 @@ export const DecksView: React.FC = () => {
                     setOpenMenuId(null);
                     setDeleteTarget(folder);
                   }}
-                  className="w-full px-3.5 py-2 text-left text-rose-600 hover:bg-rose-50 flex items-center justify-between gap-2 cursor-pointer"
+                  className="w-full px-3.5 py-2 text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center justify-between gap-2 cursor-pointer"
                 >
                   <span className="flex items-center gap-2.5">
                     <Trash2 className="w-3.5 h-3.5" />
@@ -889,7 +889,7 @@ export const DecksView: React.FC = () => {
         </div>
 
         {hasChildren && isExpanded && !matchingFolders && (
-          <div className="divide-y divide-slate-100 border-t border-slate-100">
+          <div className="divide-y divide-slate-100 dark:divide-slate-800 border-t border-slate-100 dark:border-slate-800">
             {children.map((child) => renderFolderRow(child, depth + 1))}
           </div>
         )}
@@ -905,13 +905,13 @@ export const DecksView: React.FC = () => {
   return (
     <div className="w-full space-y-4 sm:space-y-5">
       {/* Top Workspace Header & Utility Toolbar */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 space-y-3 sm:space-y-4">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-3.5 sm:p-5 space-y-3 sm:space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-0.5 sm:space-y-1">
-            <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
               Thư mục bài học Kanji
             </h1>
-            <p className="text-xs sm:text-[13px] text-slate-500 leading-relaxed">
+            <p className="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 leading-relaxed">
               Quản lý thư mục &amp; mở bài học SRS
               <span className="hidden sm:inline"> · Kéo thả trực quan như Google Drive</span>
             </p>
@@ -925,8 +925,8 @@ export const DecksView: React.FC = () => {
               onClick={() => triggerAnkiSync()}
               className={`sm:hidden flex-1 min-w-0 justify-center px-3 py-2.5 min-h-[42px] text-xs font-bold border rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60 ${
                 cloudUser
-                  ? 'text-teal-800 bg-teal-50/90 hover:bg-teal-100 border-teal-200'
-                  : 'text-slate-700 bg-slate-50 hover:bg-slate-100 border-slate-200'
+                  ? 'text-teal-800 dark:text-teal-300 bg-teal-50/90 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border-teal-200 dark:border-teal-800/70'
+                  : 'text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700/80'
               }`}
               title={
                 cloudUser
@@ -937,9 +937,9 @@ export const DecksView: React.FC = () => {
               <Cloud
                 className={`w-4 h-4 shrink-0 ${
                   isSyncing
-                    ? 'animate-spin text-teal-700'
+                    ? 'animate-spin text-teal-700 dark:text-teal-400'
                     : cloudUser
-                    ? 'text-teal-700'
+                    ? 'text-teal-700 dark:text-teal-400'
                     : 'text-slate-400'
                 }`}
               />
@@ -977,7 +977,7 @@ export const DecksView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsUtilityMenuOpen((prev) => !prev)}
-                className="w-[42px] h-[42px] rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 flex items-center justify-center cursor-pointer transition-colors"
+                className="w-[42px] h-[42px] rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer transition-colors"
                 aria-label="Thao tác khác"
                 aria-expanded={isUtilityMenuOpen}
                 aria-haspopup="menu"
@@ -988,7 +988,7 @@ export const DecksView: React.FC = () => {
               {isUtilityMenuOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 top-full mt-2 w-52 bg-white rounded-2xl border border-slate-200 shadow-xl py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100"
+                  className="absolute right-0 top-full mt-2 w-52 bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-xl py-1.5 z-40 animate-in fade-in zoom-in-95 duration-100"
                 >
                   <button
                     type="button"
@@ -998,13 +998,13 @@ export const DecksView: React.FC = () => {
                       setIsUtilityMenuOpen(false);
                       openCloudInspector();
                     }}
-                    className="w-full px-3.5 py-2.5 min-h-[44px] text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 flex items-center gap-2.5 cursor-pointer"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] text-left text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 disabled:opacity-60 flex items-center gap-2.5 cursor-pointer"
                   >
-                    <Eye className="w-4 h-4 text-teal-700 shrink-0" />
+                    <Eye className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
                     <span>Xem Cloud</span>
                   </button>
 
-                  <div className="my-1 border-t border-slate-100" />
+                  <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
 
                   <button
                     type="button"
@@ -1013,9 +1013,9 @@ export const DecksView: React.FC = () => {
                       setIsUtilityMenuOpen(false);
                       setIsImportOpen(true);
                     }}
-                    className="w-full px-3.5 py-2.5 min-h-[44px] text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] text-left text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 flex items-center gap-2.5 cursor-pointer"
                   >
-                    <Upload className="w-4 h-4 text-teal-700 shrink-0" />
+                    <Upload className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
                     <span>Nhập JSON</span>
                   </button>
 
@@ -1027,9 +1027,9 @@ export const DecksView: React.FC = () => {
                       setIsUtilityMenuOpen(false);
                       handleExportAllFolders();
                     }}
-                    className="w-full px-3.5 py-2.5 min-h-[44px] text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-45 flex items-center gap-2.5 cursor-pointer"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] text-left text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 disabled:opacity-45 flex items-center gap-2.5 cursor-pointer"
                   >
-                    <Download className="w-4 h-4 text-slate-500 shrink-0" />
+                    <Download className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
                     <span>Xuất toàn bộ</span>
                   </button>
                 </div>
@@ -1038,7 +1038,7 @@ export const DecksView: React.FC = () => {
           </div>
         </div>
 
-        <div className="hidden sm:flex pt-3.5 border-t border-slate-100 flex-wrap items-center justify-between gap-2">
+        <div className="hidden sm:flex pt-3.5 border-t border-slate-100 dark:border-slate-800 flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -1046,8 +1046,8 @@ export const DecksView: React.FC = () => {
               onClick={() => triggerAnkiSync()}
               className={`px-3.5 py-2 text-xs sm:text-[13px] font-semibold border rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60 ${
                 cloudUser
-                  ? 'text-teal-800 bg-teal-50/80 hover:bg-teal-100 border-teal-200'
-                  : 'text-slate-700 bg-slate-50 hover:bg-slate-100 border-slate-200'
+                  ? 'text-teal-800 dark:text-teal-300 bg-teal-50/80 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border-teal-200 dark:border-teal-800/70'
+                  : 'text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700/80'
               }`}
               title={
                 cloudUser
@@ -1058,9 +1058,9 @@ export const DecksView: React.FC = () => {
               <Cloud
                 className={`w-3.5 h-3.5 shrink-0 ${
                   isSyncing
-                    ? 'animate-spin text-teal-700'
+                    ? 'animate-spin text-teal-700 dark:text-teal-400'
                     : cloudUser
-                    ? 'text-teal-700'
+                    ? 'text-teal-700 dark:text-teal-400'
                     : 'text-slate-400'
                 }`}
               />
@@ -1081,10 +1081,10 @@ export const DecksView: React.FC = () => {
               type="button"
               disabled={isSyncing}
               onClick={() => openCloudInspector()}
-              className="px-3.5 py-2 text-xs sm:text-[13px] font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60"
+              className="px-3.5 py-2 text-xs sm:text-[13px] font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60"
               title="Xem dữ liệu hiện có trên Cloud và so sánh khác biệt trước/sau khi sync"
             >
-              <Eye className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+              <Eye className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
               <span>Xem Cloud</span>
             </button>
           </div>
@@ -1093,9 +1093,9 @@ export const DecksView: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsImportOpen(true)}
-              className="px-3.5 py-2 text-xs sm:text-[13px] font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="px-3.5 py-2 text-xs sm:text-[13px] font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <Upload className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+              <Upload className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
               <span>Nhập JSON</span>
             </button>
 
@@ -1103,10 +1103,10 @@ export const DecksView: React.FC = () => {
               type="button"
               onClick={handleExportAllFolders}
               disabled={folders.length === 0}
-              className="px-3.5 py-2 text-xs sm:text-[13px] font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 disabled:opacity-45 border border-slate-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+              className="px-3.5 py-2 text-xs sm:text-[13px] font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-45 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
               title="Xuất toàn bộ cây thư mục và thẻ Kanji ra 1 file JSON"
             >
-              <Download className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
               <span>Xuất toàn bộ</span>
             </button>
           </div>
@@ -1118,12 +1118,12 @@ export const DecksView: React.FC = () => {
         <div
           className={`px-4 py-2.5 rounded-xl border text-xs font-medium flex items-center gap-2 ${
             actionToast.type === 'error'
-              ? 'bg-rose-50 border-rose-200 text-rose-800'
-              : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              ? 'bg-rose-50 dark:bg-rose-950/45 border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-300'
+              : 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300'
           }`}
         >
           {actionToast.type === 'error' ? (
-            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
           ) : (
             <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
           )}
@@ -1153,17 +1153,17 @@ export const DecksView: React.FC = () => {
 
       {/* View Switcher: Thư mục của tôi | Quản lý chia sẻ */}
       <div className="flex items-center justify-between gap-3">
-        <div className="inline-flex p-1 bg-slate-200/70 rounded-xl">
+        <div className="inline-flex p-1 bg-slate-200/70 dark:bg-slate-700 rounded-xl">
           <button
             type="button"
             onClick={() => setActiveTab('folders')}
             className={`px-3.5 py-1.5 text-xs sm:text-[13px] font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               activeTab === 'folders'
-                ? 'bg-white text-slate-900 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100 shadow-2xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <Folder className="w-3.5 h-3.5 text-teal-700" />
+            <Folder className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
             <span>Thư mục của tôi</span>
           </button>
           <button
@@ -1171,11 +1171,11 @@ export const DecksView: React.FC = () => {
             onClick={() => setActiveTab('shares')}
             className={`px-3.5 py-1.5 text-xs sm:text-[13px] font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
               activeTab === 'shares'
-                ? 'bg-white text-slate-900 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100 shadow-2xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <Globe className="w-3.5 h-3.5 text-teal-700" />
+            <Globe className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
             <span>Quản lý chia sẻ</span>
           </button>
         </div>
@@ -1186,21 +1186,21 @@ export const DecksView: React.FC = () => {
       ) : (
         <>
           {/* Search & Folder List */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 overflow-visible">
-        <div className="p-3.5 border-b border-slate-100 flex items-center gap-2.5">
+          <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 overflow-visible">
+        <div className="p-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2.5">
           <Search className="w-4 h-4 text-slate-400 shrink-0 ml-1" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Tìm kiếm thư mục hoặc tìm thẻ theo Hán-Việt, nghĩa, Kanji..."
-            className="flex-1 text-xs sm:text-sm bg-transparent focus:outline-none text-slate-800 placeholder:text-slate-400"
+            className="flex-1 text-xs sm:text-sm bg-transparent focus:outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="text-xs text-slate-400 hover:text-slate-700 px-2 cursor-pointer"
+              className="text-xs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 px-2 cursor-pointer"
             >
               Xóa
             </button>
@@ -1227,27 +1227,27 @@ export const DecksView: React.FC = () => {
             }}
             className={`mx-4 my-2.5 px-4 py-2.5 rounded-xl border-2 border-dashed text-xs font-semibold flex items-center justify-center gap-2 transition-colors ${
               dropTargetId === '__ROOT__'
-                ? 'border-teal-600 bg-teal-50 text-teal-800'
-                : 'border-slate-300 bg-slate-50/80 text-slate-600'
+                ? 'border-teal-600 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300'
+                : 'border-slate-300 dark:border-slate-600 bg-slate-50/80 dark:bg-slate-900 text-slate-600 dark:text-slate-300'
             }`}
           >
-            <ArrowUpToLine className="w-4 h-4 text-teal-700" />
+            <ArrowUpToLine className="w-4 h-4 text-teal-700 dark:text-teal-400" />
             <span>Thả vào đây để đưa ra thư mục gốc (cấp cao nhất)</span>
           </div>
         )}
 
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-slate-100 dark:divide-slate-800">
           {matchingFolders ? (
             matchingFolders.length > 0 || matchingKanjiItems.length > 0 ? (
               <>
                 {matchingFolders.map((folder) => renderFolderRow(folder, 0))}
                 {matchingKanjiItems.length > 0 && (
-                  <div className="bg-slate-50/50">
-                    <div className="px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100">
+                  <div className="bg-slate-50/50 dark:bg-slate-900">
+                    <div className="px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800">
                       Thẻ Kanji khớp ({matchingKanjiItems.length}
                       {items.filter((it) => doesKanjiItemMatchQuery(it, searchQuery)).length > 30 ? '+' : ''})
                     </div>
-                    <div className="divide-y divide-slate-100">
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800">
                       {matchingKanjiItems.map((it) => {
                         const pathLabel = getFolderPath(it.folderId)
                           .map((p) => p.name)
@@ -1260,24 +1260,24 @@ export const DecksView: React.FC = () => {
                             onClick={() =>
                               navigate(`/decks/${it.folderId}?q=${encodeURIComponent(searchQuery.trim())}`)
                             }
-                            className="w-full px-4 py-2.5 text-left hover:bg-teal-50/60 transition-colors flex items-center justify-between gap-3 cursor-pointer"
+                            className="w-full px-4 py-2.5 text-left hover:bg-teal-50/60 dark:hover:bg-teal-950/60 transition-colors flex items-center justify-between gap-3 cursor-pointer"
                           >
                             <div className="flex items-center gap-3 min-w-0 flex-1">
-                              <span className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center font-kanji text-xl font-black text-slate-900 shrink-0">
+                              <span className="w-9 h-9 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 flex items-center justify-center font-kanji text-xl font-black text-slate-900 dark:text-slate-100 shrink-0">
                                 {it.kanji}
                               </span>
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-2 min-w-0">
-                                  <span className="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                                  <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
                                     {it.hanViet || '—'}
                                   </span>
                                   {pathLabel && (
-                                    <span className="text-[11px] text-teal-700 font-medium truncate">
+                                    <span className="text-[11px] text-teal-700 dark:text-teal-400 font-medium truncate">
                                       · {pathLabel}
                                     </span>
                                   )}
                                 </div>
-                                <p className="text-xs text-slate-600 truncate">
+                                <p className="text-xs text-slate-600 dark:text-slate-300 truncate">
                                   {meaningsLabel || 'Chưa có nghĩa'}
                                 </p>
                               </div>
@@ -1291,7 +1291,7 @@ export const DecksView: React.FC = () => {
                 )}
               </>
             ) : (
-              <div className="p-10 text-center text-xs text-slate-500">
+              <div className="p-10 text-center text-xs text-slate-500 dark:text-slate-400">
                 Không tìm thấy thư mục hoặc thẻ Kanji nào khớp với "{searchQuery}".
               </div>
             )
@@ -1299,11 +1299,11 @@ export const DecksView: React.FC = () => {
             rootFolders.map((folder) => renderFolderRow(folder, 0))
           ) : (
             <div className="p-12 text-center space-y-2">
-              <Folder className="w-8 h-8 text-slate-300 mx-auto" />
-              <p className="text-sm font-semibold text-slate-700">
+              <Folder className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
+              <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                 Chưa có thư mục bài học nào
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Bấm "Thư mục mới" hoặc "Nhập JSON" để bắt đầu tạo bộ thẻ ôn tập.
               </p>
             </div>
@@ -1312,9 +1312,9 @@ export const DecksView: React.FC = () => {
 
         {/* Subtle Desktop Shortcut Hint Bar */}
         {visibleFolders.length > 0 && (
-          <div className="hidden sm:flex items-center justify-between gap-3 px-4 py-2.5 bg-slate-50/70 border-t border-slate-100 text-[11px] text-slate-500 rounded-b-2xl">
+          <div className="hidden sm:flex items-center justify-between gap-3 px-4 py-2.5 bg-slate-50/70 dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 rounded-b-2xl">
             <span>
-              Click để chọn · Nhấn đúp hoặc <strong className="font-semibold text-slate-700">Enter</strong> để mở · <strong className="font-semibold text-slate-700">F2</strong> đổi tên · Kéo thả để di chuyển · Chuột phải mở menu · <strong className="font-semibold text-slate-700">Del</strong> xóa
+              Click để chọn · Nhấn đúp hoặc <strong className="font-semibold text-slate-700 dark:text-slate-200">Enter</strong> để mở · <strong className="font-semibold text-slate-700 dark:text-slate-200">F2</strong> đổi tên · Kéo thả để di chuyển · Chuột phải mở menu · <strong className="font-semibold text-slate-700 dark:text-slate-200">Del</strong> xóa
             </span>
           </div>
         )}
@@ -1328,7 +1328,7 @@ export const DecksView: React.FC = () => {
           ref={contextMenuRef}
           onMouseLeave={() => setContextMenu(null)}
           style={{ left: contextMenu.x, top: contextMenu.y }}
-          className="fixed w-56 bg-white rounded-xl border border-slate-200 shadow-xl py-1.5 z-50 text-xs"
+          className="fixed w-56 bg-white dark:bg-[#131c2e] rounded-xl border border-slate-200 dark:border-slate-700/80 shadow-xl py-1.5 z-50 text-xs"
         >
           <button
             type="button"
@@ -1337,7 +1337,7 @@ export const DecksView: React.FC = () => {
               setContextMenu(null);
               navigate(`/decks/${id}`);
             }}
-            className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center justify-between gap-2 cursor-pointer"
+            className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center justify-between gap-2 cursor-pointer"
           >
             <span className="flex items-center gap-2.5">
               <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
@@ -1359,7 +1359,7 @@ export const DecksView: React.FC = () => {
                 folder: null,
               });
             }}
-            className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+            className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
           >
             <FolderPlus className="w-3.5 h-3.5 text-slate-400" />
             <span>Thêm thư mục con</span>
@@ -1368,7 +1368,7 @@ export const DecksView: React.FC = () => {
           <button
             type="button"
             onClick={() => startInlineRename(contextMenu.folder)}
-            className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center justify-between gap-2 cursor-pointer"
+            className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center justify-between gap-2 cursor-pointer"
           >
             <span className="flex items-center gap-2.5">
               <Pencil className="w-3.5 h-3.5 text-slate-400" />
@@ -1384,7 +1384,7 @@ export const DecksView: React.FC = () => {
               setContextMenu(null);
               setMoveTarget(folder);
             }}
-            className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+            className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
           >
             <FolderInput className="w-3.5 h-3.5 text-slate-400" />
             <span>Di chuyển đến...</span>
@@ -1397,13 +1397,13 @@ export const DecksView: React.FC = () => {
               setContextMenu(null);
               handleExportFolder(id);
             }}
-            className="w-full px-3.5 py-2 text-left text-slate-700 hover:bg-slate-50 hover:text-teal-800 flex items-center gap-2.5 cursor-pointer"
+            className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5 text-slate-400" />
             <span>Xuất file JSON</span>
           </button>
 
-          <div className="my-1 border-t border-slate-100" />
+          <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
 
           <button
             type="button"
@@ -1412,7 +1412,7 @@ export const DecksView: React.FC = () => {
               setContextMenu(null);
               setDeleteTarget(folder);
             }}
-            className="w-full px-3.5 py-2 text-left text-rose-600 hover:bg-rose-50 flex items-center justify-between gap-2 cursor-pointer"
+            className="w-full px-3.5 py-2 text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center justify-between gap-2 cursor-pointer"
           >
             <span className="flex items-center gap-2.5">
               <Trash2 className="w-3.5 h-3.5" />

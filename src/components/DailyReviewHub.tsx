@@ -165,22 +165,22 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
   return (
     <div className="space-y-3">
       {/* Main Full-Width Daily Review Command Card */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-3.5 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
           <div className="space-y-1 min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
                 Trung tâm ôn tập hằng ngày
               </span>
             </div>
-            <h2 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight tabular-nums">
+            <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100 tracking-tight tabular-nums">
               {combinedDueTotal > 0
                 ? `${combinedDueTotal} thẻ đến hạn ôn hôm nay`
                 : totalAllCards + vocabCards.length > 0
                 ? 'Bạn đã hoàn thành hết thẻ đến hạn hôm nay!'
                 : 'Chưa có thẻ ôn tập trong thư mục'}
             </h2>
-            <p className="text-xs text-slate-500 tabular-nums">
+            <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
               {combinedDueTotal > 0 ? (
                 <>
                   {dueBreakdown.kanji} thẻ Kanji · {dueBreakdown.compound} từ ghép ·{' '}
@@ -222,7 +222,7 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
                     navigate('/vocab');
                   }
                 }}
-                className="justify-center px-3 sm:px-3.5 py-2.5 text-xs font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[42px] sm:min-h-[40px]"
+                className="justify-center px-3 sm:px-3.5 py-2.5 text-xs font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[42px] sm:min-h-[40px]"
               >
                 <BookOpen className="w-3.5 h-3.5 shrink-0" />
                 <span className="tabular-nums">
@@ -237,7 +237,7 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
               <button
                 type="button"
                 onClick={onStartInteractiveDrills}
-                className="justify-center px-3 py-2.5 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[42px] sm:min-h-[40px]"
+                className="justify-center px-3 py-2.5 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[42px] sm:min-h-[40px]"
                 title="Luyện ghép bộ thủ thành chữ Kanji & nối từ ghép"
               >
                 <Layers3 className="w-3.5 h-3.5 shrink-0" />
@@ -249,10 +249,10 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
               <button
                 type="button"
                 onClick={() => setIsJlptModalOpen(true)}
-                className="justify-center px-3 py-2.5 text-xs font-semibold text-slate-700 hover:text-teal-900 bg-slate-50 hover:bg-teal-50/70 border border-slate-200 hover:border-teal-300 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[42px] sm:min-h-[40px]"
+                className="justify-center px-3 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-teal-900 dark:hover:text-teal-200 bg-slate-50 dark:bg-slate-900 hover:bg-teal-50/70 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[42px] sm:min-h-[40px]"
                 title="Xem tiến độ ghi nhớ Kanji theo cấp độ JLPT N5 → N1"
               >
-                <GraduationCap className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                <GraduationCap className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                 <span>Tiến độ JLPT</span>
               </button>
             )}
@@ -261,8 +261,8 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
 
         {/* Quick Per-Folder Due Shortcuts */}
         {foldersWithDue.length > 0 && (
-          <div className="pt-2.5 sm:pt-3 border-t border-slate-100 flex items-center gap-2 flex-nowrap overflow-x-auto sm:flex-wrap pb-0.5 sm:pb-0">
-            <span className="text-[11px] font-semibold text-slate-500 shrink-0 whitespace-nowrap">
+          <div className="pt-2.5 sm:pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2 flex-nowrap overflow-x-auto sm:flex-wrap pb-0.5 sm:pb-0">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap">
               Thư mục:
             </span>
             {foldersWithDue.map(({ folder, dueCount }) => (
@@ -270,11 +270,11 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
                 key={folder.id}
                 type="button"
                 onClick={() => onStartUnifiedReview(folder.id, 'all', true)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 text-xs font-medium text-slate-700 hover:text-teal-900 bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 rounded-lg transition-colors cursor-pointer max-w-[180px] sm:max-w-[200px] shrink-0 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:text-teal-900 dark:hover:text-teal-200 bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 rounded-lg transition-colors cursor-pointer max-w-[180px] sm:max-w-[200px] shrink-0 whitespace-nowrap"
                 title={`Ôn riêng thư mục ${folder.name}`}
               >
                 <span className="truncate">{folder.name}</span>
-                <span className="text-[11px] font-bold text-teal-700 tabular-nums shrink-0">
+                <span className="text-[11px] font-bold text-teal-700 dark:text-teal-400 tabular-nums shrink-0">
                   ({dueCount})
                 </span>
               </button>
@@ -300,19 +300,19 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-3xl max-h-[92dvh] bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+            className="w-full max-w-3xl max-h-[92dvh] bg-white dark:bg-[#131c2e] rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-700/80 shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
           >
             {/* Modal Header */}
-            <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
+            <div className="px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-700/80 flex items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 text-teal-700 dark:text-teal-400 flex items-center justify-center shrink-0">
                   <GraduationCap className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-sm sm:text-base font-extrabold text-slate-900 truncate">
+                  <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100 truncate">
                     Tiến độ ghi nhớ JLPT (N5 → N1)
                   </h2>
-                  <p className="text-[11px] sm:text-xs text-slate-500 truncate tabular-nums">
+                  <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate tabular-nums">
                     Đã nhớ vững {totalMasteredAll} chữ · Tổng {items.length} chữ trong bộ thẻ
                   </p>
                 </div>
@@ -321,7 +321,7 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
               <button
                 type="button"
                 onClick={() => setIsJlptModalOpen(false)}
-                className="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+                className="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
                 aria-label="Đóng"
               >
                 <X className="w-4 h-4" />
@@ -330,10 +330,10 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
 
             {/* Modal Body */}
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <span>
-                  &ldquo;Đã nhớ vững&rdquo;: thẻ có <strong className="text-slate-700">≥ 2 lần nhớ đúng</strong> và chu kỳ ôn{' '}
-                  <strong className="text-slate-700">≥ 7 ngày</strong>. Bấm từng cấp để học chữ còn thiếu.
+                  &ldquo;Đã nhớ vững&rdquo;: thẻ có <strong className="text-slate-700 dark:text-slate-200">≥ 2 lần nhớ đúng</strong> và chu kỳ ôn{' '}
+                  <strong className="text-slate-700 dark:text-slate-200">≥ 7 ngày</strong>. Bấm từng cấp để học chữ còn thiếu.
                 </span>
                 <div className="flex items-center gap-3 shrink-0">
                   <span className="inline-flex items-center gap-1.5">
@@ -356,23 +356,23 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
                       setIsJlptModalOpen(false);
                       navigate(`/levels?level=${lvl.key}`);
                     }}
-                    className="p-3.5 rounded-2xl border border-slate-200/90 hover:border-teal-400 bg-slate-50/60 hover:bg-teal-50/35 text-left transition-colors cursor-pointer space-y-2.5"
+                    className="p-3.5 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 hover:border-teal-400 bg-slate-50/60 dark:bg-slate-900 hover:bg-teal-50/35 dark:hover:bg-teal-950/60 text-left transition-colors cursor-pointer space-y-2.5"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
-                        <BookOpen className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                      <span className="text-xs font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                        <BookOpen className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                         <span>{lvl.label}</span>
                       </span>
-                      <span className="text-[11px] font-bold text-slate-700 tabular-nums">
-                        <strong className="text-emerald-700">{lvl.mastered}</strong>
+                      <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200 tabular-nums">
+                        <strong className="text-emerald-700 dark:text-emerald-400">{lvl.mastered}</strong>
                         {lvl.learning > 0 && (
-                          <span className="text-teal-700"> (+{lvl.learning})</span>
+                          <span className="text-teal-700 dark:text-teal-400"> (+{lvl.learning})</span>
                         )}{' '}
                         / {lvl.total} · {lvl.masteredPct}%
                       </span>
                     </div>
 
-                    <div className="h-2 w-full bg-slate-200/80 rounded-full overflow-hidden flex">
+                    <div className="h-2 w-full bg-slate-200/80 dark:bg-slate-700 rounded-full overflow-hidden flex">
                       {lvl.mastered > 0 && (
                         <div
                           className="h-full bg-emerald-600 transition-all duration-300"

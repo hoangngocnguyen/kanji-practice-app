@@ -76,8 +76,8 @@ export const StreakInvitePage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="max-w-lg mx-auto bg-white rounded-2xl border border-slate-200 p-10 flex flex-col items-center gap-3 text-xs text-slate-500">
-        <Loader2 className="w-6 h-6 animate-spin text-teal-700" />
+      <div className="max-w-lg mx-auto bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-10 flex flex-col items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+        <Loader2 className="w-6 h-6 animate-spin text-teal-700 dark:text-teal-400" />
         <span>Đang tải lời mời nối Streak...</span>
       </div>
     );
@@ -87,12 +87,12 @@ export const StreakInvitePage: React.FC = () => {
 
   if (!preview?.tableReady || !inv) {
     return (
-      <div className="max-w-lg mx-auto bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-4">
+      <div className="max-w-lg mx-auto bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-8 text-center space-y-4">
         <AlertCircle className="w-9 h-9 text-rose-500 mx-auto" />
-        <h1 className="text-base font-bold text-slate-900">
+        <h1 className="text-base font-bold text-slate-900 dark:text-slate-100">
           Không thể mở lời mời nối Streak
         </h1>
-        <p className="text-xs text-slate-600">
+        <p className="text-xs text-slate-600 dark:text-slate-300">
           {error || 'Lời mời không tồn tại hoặc chưa được kích hoạt trên hệ thống.'}
         </p>
         <Link
@@ -107,8 +107,8 @@ export const StreakInvitePage: React.FC = () => {
   }
 
   return (
-    <section className="max-w-lg mx-auto bg-white rounded-2xl border border-slate-200/90 p-6 sm:p-8 text-center space-y-5">
-      <div className="w-12 h-12 rounded-2xl bg-orange-50 border border-orange-200 text-orange-500 flex items-center justify-center mx-auto">
+    <section className="max-w-lg mx-auto bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-6 sm:p-8 text-center space-y-5">
+      <div className="w-12 h-12 rounded-2xl bg-orange-50 dark:bg-orange-950/45 border border-orange-200 text-orange-500 flex items-center justify-center mx-auto">
         <Flame className="w-6 h-6 fill-orange-400" />
       </div>
 
@@ -121,10 +121,10 @@ export const StreakInvitePage: React.FC = () => {
           className="ring-4 ring-orange-50"
         />
         <div className="space-y-1">
-          <h1 className="text-lg font-extrabold text-slate-900">
+          <h1 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
             {inv.inviter.displayName} mời bạn nối Streak!
           </h1>
-          <p className="text-xs text-slate-500 tabular-nums">
+          <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
             Chuỗi hiện tại của {inv.inviter.displayName}:{' '}
             <strong className="text-orange-600">{inv.inviter.currentStreak} ngày</strong>
           </p>
@@ -132,19 +132,19 @@ export const StreakInvitePage: React.FC = () => {
       </div>
 
       {error && (
-        <div className="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
+        <div className="px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-xs font-semibold text-rose-700 dark:text-rose-400">
           {error}
         </div>
       )}
 
       {accepted ? (
-        <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center justify-center gap-2">
+        <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300 text-xs font-bold flex items-center justify-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           <span>Đã nối Streak thành công! Đang chuyển trang...</span>
         </div>
       ) : inv.isOwnInvite ? (
         <div className="space-y-3">
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-slate-600 dark:text-slate-300">
             Đây là link mời của chính bạn. Hãy gửi link này cho bạn học của bạn nhé!
           </p>
           <Link
@@ -157,7 +157,7 @@ export const StreakInvitePage: React.FC = () => {
         </div>
       ) : inv.alreadyConnected ? (
         <div className="space-y-3">
-          <p className="text-xs font-semibold text-teal-800">
+          <p className="text-xs font-semibold text-teal-800 dark:text-teal-300">
             Hai bạn đã đang nối Streak cùng nhau rồi!
           </p>
           <Link
@@ -169,23 +169,23 @@ export const StreakInvitePage: React.FC = () => {
         </div>
       ) : inv.status !== 'pending' ? (
         <div className="space-y-3">
-          <p className="text-xs text-amber-800 font-semibold">
+          <p className="text-xs text-amber-800 dark:text-amber-300 font-semibold">
             Lời mời này đã {inv.status === 'expired' ? 'hết hạn' : 'được sử dụng hoặc đã hủy'}.
           </p>
           <Link
             to="/leaderboard?tab=friends"
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-teal-800 bg-teal-50 border border-teal-200 rounded-xl"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 rounded-xl"
           >
             <span>Về trang Streak Bạn Bè</span>
           </Link>
         </div>
       ) : inv.isTargetedToOther ? (
-        <p className="text-xs font-semibold text-amber-800">
+        <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">
           Lời mời này được gửi riêng cho một thành viên khác.
         </p>
       ) : inv.viewerSlotsFull ? (
         <div className="space-y-3">
-          <p className="text-xs font-semibold text-amber-800">
+          <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">
             Bạn đã đạt tối đa 6 kết nối Streak bạn bè. Hãy ngắt bớt 1 kết nối cũ để nhận lời mời mới.
           </p>
           <Link

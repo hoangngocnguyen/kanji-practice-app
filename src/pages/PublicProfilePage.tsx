@@ -158,12 +158,12 @@ export const PublicProfilePage: React.FC = () => {
 
   if (error || !data) {
     return (
-      <div className="max-w-xl mx-auto bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-4">
-        <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto">
+      <div className="max-w-xl mx-auto bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-8 text-center space-y-4">
+        <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
           <AlertCircle className="w-6 h-6" />
         </div>
-        <h2 className="text-base font-bold text-slate-900">Không tìm thấy hồ sơ</h2>
-        <p className="text-xs text-slate-600">{error}</p>
+        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Không tìm thấy hồ sơ</h2>
+        <p className="text-xs text-slate-600 dark:text-slate-300">{error}</p>
         <Link
           to="/decks"
           className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-colors"
@@ -186,7 +186,7 @@ export const PublicProfilePage: React.FC = () => {
   return (
     <div className="w-full space-y-5">
       {/* Header Profile Card */}
-      <section className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-8 space-y-5">
+      <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-5 sm:p-8 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0">
             <UserAvatar
@@ -197,36 +197,36 @@ export const PublicProfilePage: React.FC = () => {
               className="ring-4 ring-teal-50"
             />
             <div className="space-y-1.5 min-w-0">
-              <h1 className="text-lg sm:text-xl font-bold text-slate-900 truncate">
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 truncate">
                 {data.profile.displayName}
               </h1>
 
               {/* Instagram/Facebook-style clickable followers & following counts */}
-              <div className="flex items-center flex-wrap gap-x-2.5 gap-y-1 text-xs text-slate-600 tabular-nums">
+              <div className="flex items-center flex-wrap gap-x-2.5 gap-y-1 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
                 <button
                   type="button"
                   onClick={() => {
                     setFollowModalTab('followers');
                     setFollowModalOpen(true);
                   }}
-                  className="hover:text-teal-800 transition-colors cursor-pointer py-0.5"
+                  className="hover:text-teal-800 dark:hover:text-teal-300 transition-colors cursor-pointer py-0.5"
                 >
-                  <strong className="text-slate-900">{data.followersCount}</strong> người theo dõi
+                  <strong className="text-slate-900 dark:text-slate-100">{data.followersCount}</strong> người theo dõi
                 </button>
-                <span aria-hidden="true" className="text-slate-300">·</span>
+                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
                 <button
                   type="button"
                   onClick={() => {
                     setFollowModalTab('following');
                     setFollowModalOpen(true);
                   }}
-                  className="hover:text-teal-800 transition-colors cursor-pointer py-0.5"
+                  className="hover:text-teal-800 dark:hover:text-teal-300 transition-colors cursor-pointer py-0.5"
                 >
-                  Đang theo dõi <strong className="text-slate-900">{data.followingCount}</strong>
+                  Đang theo dõi <strong className="text-slate-900 dark:text-slate-100">{data.followingCount}</strong>
                 </button>
-                <span aria-hidden="true" className="text-slate-300">·</span>
+                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
                 <span>
-                  <strong className="text-teal-700">{data.sharedDecks.length}</strong> bộ thẻ chia sẻ
+                  <strong className="text-teal-700 dark:text-teal-400">{data.sharedDecks.length}</strong> bộ thẻ chia sẻ
                 </span>
               </div>
 
@@ -243,7 +243,7 @@ export const PublicProfilePage: React.FC = () => {
             {data.isSelf ? (
               <Link
                 to="/profile"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition-colors whitespace-nowrap min-h-[40px]"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors whitespace-nowrap min-h-[40px]"
               >
                 <span>Quản lý trang cá nhân</span>
               </Link>
@@ -253,7 +253,7 @@ export const PublicProfilePage: React.FC = () => {
                   type="button"
                   disabled={streakInviteBusy || Boolean(streakInviteStatus)}
                   onClick={() => void handleInviteFriendStreak()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-800 transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap min-h-[40px]"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl border border-orange-200 bg-orange-50 dark:bg-orange-950/45 hover:bg-orange-100 text-orange-800 transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap min-h-[40px]"
                 >
                   <Flame className="w-4 h-4 text-orange-500" />
                   <span>{streakInviteStatus || 'Mời nối Streak'}</span>
@@ -264,7 +264,7 @@ export const PublicProfilePage: React.FC = () => {
                   onClick={handleToggleFollow}
                   className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl border transition-colors cursor-pointer whitespace-nowrap min-h-[40px] active:scale-95 ${
                     data.viewerIsFollowing
-                      ? 'bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100'
+                      ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800/70 hover:bg-teal-100 dark:hover:bg-teal-900/50'
                       : 'bg-teal-700 text-white border-teal-700 hover:bg-teal-800'
                   }`}
                 >
@@ -286,7 +286,7 @@ export const PublicProfilePage: React.FC = () => {
         </div>
 
         {actionError && (
-          <div className="px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center justify-between gap-2">
+          <div className="px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-xs text-rose-700 dark:text-rose-400 flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               <span>{actionError}</span>
@@ -302,17 +302,17 @@ export const PublicProfilePage: React.FC = () => {
         )}
 
         {/* Navigation Tabs */}
-        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl w-full sm:w-fit overflow-x-auto">
+        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl w-full sm:w-fit overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveTab('decks')}
             className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer tabular-nums whitespace-nowrap min-h-[34px] ${
               activeTab === 'decks'
-                ? 'bg-white text-slate-900 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100 shadow-2xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <Globe className="w-3.5 h-3.5 text-teal-700" />
+            <Globe className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
             <span>Bộ thẻ chia sẻ ({data.sharedDecks.length})</span>
           </button>
 
@@ -321,11 +321,11 @@ export const PublicProfilePage: React.FC = () => {
             onClick={() => setActiveTab('followers')}
             className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer tabular-nums whitespace-nowrap min-h-[34px] ${
               activeTab === 'followers'
-                ? 'bg-white text-slate-900 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100 shadow-2xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <Users className="w-3.5 h-3.5 text-teal-700" />
+            <Users className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
             <span>Người theo dõi ({data.followersCount})</span>
           </button>
 
@@ -334,11 +334,11 @@ export const PublicProfilePage: React.FC = () => {
             onClick={() => setActiveTab('following')}
             className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer tabular-nums whitespace-nowrap min-h-[34px] ${
               activeTab === 'following'
-                ? 'bg-white text-slate-900 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100 shadow-2xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <UserCheck className="w-3.5 h-3.5 text-teal-700" />
+            <UserCheck className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
             <span>Đang theo dõi ({data.followingCount})</span>
           </button>
         </div>
@@ -346,26 +346,26 @@ export const PublicProfilePage: React.FC = () => {
 
       {/* Tab Content */}
       {activeTab === 'decks' && (
-        <section className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden divide-y divide-slate-100">
+        <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
           {data.sharedDecks.length === 0 ? (
-            <div className="p-10 text-center text-xs text-slate-500">
+            <div className="p-10 text-center text-xs text-slate-500 dark:text-slate-400">
               Thành viên này chưa chia sẻ bộ thẻ công khai nào.
             </div>
           ) : (
             data.sharedDecks.map((deck) => (
               <div
                 key={deck.slug}
-                className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/50 transition-colors"
+                className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/50 dark:hover:bg-slate-800/70 transition-colors"
               >
                 <div className="space-y-1 min-w-0">
                   <Link
                     to={`/share/${deck.slug}`}
-                    className="text-sm font-bold text-slate-900 hover:text-teal-800 block truncate"
+                    className="text-sm font-bold text-slate-900 dark:text-slate-100 hover:text-teal-800 dark:hover:text-teal-300 block truncate"
                   >
                     {deck.title}
                   </Link>
-                  <div className="flex items-center flex-wrap gap-2 text-xs text-slate-500 tabular-nums">
-                    <span className="font-semibold text-teal-700">
+                  <div className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    <span className="font-semibold text-teal-700 dark:text-teal-400">
                       {deck.deckType === 'vocab' ? 'Từ vựng' : 'Kanji'}
                     </span>
                     <span aria-hidden="true">·</span>
@@ -380,7 +380,7 @@ export const PublicProfilePage: React.FC = () => {
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="inline-flex items-center gap-1">
-                      <Download className="w-3.5 h-3.5 text-teal-700" />
+                      <Download className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                       <span>{deck.downloadsCount}</span>
                     </span>
                     <span aria-hidden="true">·</span>
@@ -396,7 +396,7 @@ export const PublicProfilePage: React.FC = () => {
 
                 <Link
                   to={`/share/${deck.slug}`}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl transition-colors shrink-0 self-start sm:self-center whitespace-nowrap min-h-[38px]"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors shrink-0 self-start sm:self-center whitespace-nowrap min-h-[38px]"
                 >
                   <span>Xem bộ thẻ</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -408,9 +408,9 @@ export const PublicProfilePage: React.FC = () => {
       )}
 
       {activeTab === 'followers' && (
-        <section className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden divide-y divide-slate-100">
+        <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
           {data.followers.length === 0 ? (
-            <div className="p-10 text-center text-xs text-slate-500">
+            <div className="p-10 text-center text-xs text-slate-500 dark:text-slate-400">
               Chưa có người theo dõi nào.
             </div>
           ) : (
@@ -418,7 +418,7 @@ export const PublicProfilePage: React.FC = () => {
               <Link
                 key={person.id}
                 to={`/u/${person.id}`}
-                className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors min-h-[56px]"
+                className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/70 transition-colors min-h-[56px]"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <UserAvatar
@@ -428,7 +428,7 @@ export const PublicProfilePage: React.FC = () => {
                     textSizeClass="text-xs"
                   />
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold text-slate-900 truncate">
+                    <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
                       {person.displayName}
                     </div>
                     <div className="text-[11px] text-slate-400 tabular-nums">
@@ -441,7 +441,7 @@ export const PublicProfilePage: React.FC = () => {
                     </div>
                   </div>
                 </div>
-                <span className="text-xs font-semibold text-teal-700 shrink-0">Xem hồ sơ</span>
+                <span className="text-xs font-semibold text-teal-700 dark:text-teal-400 shrink-0">Xem hồ sơ</span>
               </Link>
             ))
           )}
@@ -449,9 +449,9 @@ export const PublicProfilePage: React.FC = () => {
       )}
 
       {activeTab === 'following' && (
-        <section className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden divide-y divide-slate-100">
+        <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
           {data.following.length === 0 ? (
-            <div className="p-10 text-center text-xs text-slate-500">
+            <div className="p-10 text-center text-xs text-slate-500 dark:text-slate-400">
               Chưa theo dõi thành viên nào.
             </div>
           ) : (
@@ -459,7 +459,7 @@ export const PublicProfilePage: React.FC = () => {
               <Link
                 key={person.id}
                 to={`/u/${person.id}`}
-                className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors min-h-[56px]"
+                className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/70 transition-colors min-h-[56px]"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <UserAvatar
@@ -469,7 +469,7 @@ export const PublicProfilePage: React.FC = () => {
                     textSizeClass="text-xs"
                   />
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold text-slate-900 truncate">
+                    <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
                       {person.displayName}
                     </div>
                     <div className="text-[11px] text-slate-400 tabular-nums">
@@ -482,7 +482,7 @@ export const PublicProfilePage: React.FC = () => {
                     </div>
                   </div>
                 </div>
-                <span className="text-xs font-semibold text-teal-700 shrink-0">Xem hồ sơ</span>
+                <span className="text-xs font-semibold text-teal-700 dark:text-teal-400 shrink-0">Xem hồ sơ</span>
               </Link>
             ))
           )}

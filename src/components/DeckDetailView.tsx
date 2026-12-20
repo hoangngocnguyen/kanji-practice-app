@@ -97,11 +97,11 @@ export const DeckDetailView: React.FC = () => {
 
   if (!folder) {
     return (
-      <div className="max-w-xl mx-auto bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-4">
-        <Folder className="w-10 h-10 text-slate-300 mx-auto" />
+      <div className="max-w-xl mx-auto bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-10 text-center space-y-4">
+        <Folder className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto" />
         <div className="space-y-1">
-          <h2 className="text-base font-bold text-slate-900">Không tìm thấy thư mục</h2>
-          <p className="text-xs text-slate-500">
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Không tìm thấy thư mục</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Thư mục này có thể đã bị xóa hoặc đường dẫn không hợp lệ.
           </p>
         </div>
@@ -121,7 +121,7 @@ export const DeckDetailView: React.FC = () => {
       <div className="flex items-center justify-between">
         <Link
           to="/decks"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-teal-800 transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Quay lại danh sách thư mục</span>

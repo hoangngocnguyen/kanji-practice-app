@@ -62,17 +62,17 @@ function getPositionTextClass(type?: string): string {
     case 'hen':
       return 'text-cyan-700';
     case 'tsukuri':
-      return 'text-indigo-700';
+      return 'text-indigo-700 dark:text-indigo-300';
     case 'kanmuri':
       return 'text-amber-700';
     case 'ashi':
-      return 'text-emerald-700';
+      return 'text-emerald-700 dark:text-emerald-400';
     case 'kamae':
     case 'tare':
     case 'nyo':
-      return 'text-rose-700';
+      return 'text-rose-700 dark:text-rose-400';
     default:
-      return 'text-slate-500';
+      return 'text-slate-500 dark:text-slate-400';
   }
 }
 
@@ -134,12 +134,12 @@ const MindmapBranchNode: React.FC<MindmapNodeProps> = ({
           }}
           className={`relative flex items-center gap-2.5 px-2.5 py-2 rounded-xl border transition-all duration-150 cursor-pointer shrink-0 select-none ${
             isSelected
-              ? 'bg-teal-50 border-teal-600 ring-2 ring-teal-500/25 shadow-sm'
+              ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-600 ring-2 ring-teal-500/25 shadow-sm'
               : comp.isPrimaryRadical
-              ? 'bg-white border-teal-400 hover:border-teal-600 shadow-2xs'
+              ? 'bg-white dark:bg-[#131c2e] border-teal-400 hover:border-teal-600 shadow-2xs'
               : !hasChildren
-              ? 'bg-white border-slate-200 hover:border-teal-300 shadow-2xs'
-              : 'bg-white border-slate-200 hover:border-teal-400 shadow-2xs'
+              ? 'bg-white dark:bg-[#131c2e] border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 shadow-2xs'
+              : 'bg-white dark:bg-[#131c2e] border-slate-200 dark:border-slate-700/80 hover:border-teal-400 shadow-2xs'
           }`}
           title={`${comp.radical}${comp.hanViet ? ` (${comp.hanViet})` : ''}${
             comp.meaning ? ` — ${comp.meaning}` : ''
@@ -151,8 +151,8 @@ const MindmapBranchNode: React.FC<MindmapNodeProps> = ({
               isSelected
                 ? 'bg-teal-700 border-teal-800 text-white'
                 : comp.isPrimaryRadical
-                ? 'bg-teal-50 border-teal-200 text-teal-900'
-                : 'bg-slate-50 border-slate-200 text-slate-900'
+                ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-200 dark:border-teal-800/70 text-teal-900 dark:text-teal-200'
+                : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-slate-100'
             }`}
           >
             <span className="font-kanji font-black text-xl leading-none">{comp.radical}</span>
@@ -161,7 +161,7 @@ const MindmapBranchNode: React.FC<MindmapNodeProps> = ({
           {/* Node text info (no pill soup) */}
           <div className="min-w-0 max-w-[138px]">
             <div className="flex items-center gap-1.5">
-              <span className="text-xs font-bold text-slate-900 truncate">
+              <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
                 {comp.hanViet || (comp.variant ? comp.variant : 'Thành phần')}
               </span>
               <span className="text-[10px] font-mono font-semibold text-slate-400 tabular-nums shrink-0">
@@ -170,7 +170,7 @@ const MindmapBranchNode: React.FC<MindmapNodeProps> = ({
             </div>
 
             {comp.meaning ? (
-              <p className="text-[11px] text-slate-500 truncate leading-tight mt-0.5">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate leading-tight mt-0.5">
                 {comp.meaning}
               </p>
             ) : (
@@ -186,10 +186,10 @@ const MindmapBranchNode: React.FC<MindmapNodeProps> = ({
             {(comp.isPrimaryRadical || !hasChildren) && (
               <div className="flex items-center gap-1 mt-0.5 text-[10px] font-semibold">
                 {comp.isPrimaryRadical && (
-                  <span className="text-teal-700">Bộ chính</span>
+                  <span className="text-teal-700 dark:text-teal-400">Bộ chính</span>
                 )}
                 {comp.isPrimaryRadical && !hasChildren && (
-                  <span className="text-slate-300">·</span>
+                  <span className="text-slate-300 dark:text-slate-600">·</span>
                 )}
                 {!hasChildren && (
                   <span className="text-slate-400">Gốc</span>
@@ -209,7 +209,7 @@ const MindmapBranchNode: React.FC<MindmapNodeProps> = ({
               className={`ml-0.5 w-6 h-6 rounded-full border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
                 isCollapsed
                   ? 'bg-teal-600 hover:bg-teal-700 text-white border-teal-700 shadow-2xs'
-                  : 'bg-slate-100 hover:bg-teal-100 text-slate-600 hover:text-teal-800 border-slate-200'
+                  : 'bg-slate-100 dark:bg-slate-800 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 border-slate-200 dark:border-slate-700/80'
               }`}
               title={
                 isCollapsed
@@ -405,27 +405,27 @@ export const KanjiRadicalTree: React.FC<KanjiRadicalTreeProps> = ({
   }, [isPanning]);
 
   return (
-    <div className="bg-slate-50/90 border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3.5">
+    <div className="bg-slate-50/90 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3.5">
       {/* Header Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/80">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200/80 dark:border-slate-700/80">
         <div className="flex items-start gap-2.5 min-w-0">
-          <div className="p-2 bg-teal-50 border border-teal-200 rounded-xl text-teal-700 shrink-0">
+          <div className="p-2 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 rounded-xl text-teal-700 dark:text-teal-400 shrink-0">
             <Layers3 className="w-5 h-5" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
+              <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100">
                 Mindmap bóc tách bộ thủ
               </h3>
-              <span className="text-xs font-semibold text-slate-500 tabular-nums">
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
                 {treeStats.maxDepth} tầng · {treeStats.leafCount} bộ gốc
               </span>
             </div>
-            <p className="text-xs text-slate-600 mt-0.5">
+            <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
               Bộ chính:{' '}
-              <span className="text-teal-800 font-bold">{decomposition.primaryRadical}</span>
+              <span className="text-teal-800 dark:text-teal-300 font-bold">{decomposition.primaryRadical}</span>
               {decomposition.isSelfRadical && (
-                <span className="text-teal-700 font-semibold"> · Tự thân làm bộ thủ</span>
+                <span className="text-teal-700 dark:text-teal-400 font-semibold"> · Tự thân làm bộ thủ</span>
               )}
             </p>
           </div>
@@ -439,7 +439,7 @@ export const KanjiRadicalTree: React.FC<KanjiRadicalTreeProps> = ({
                 type="button"
                 onClick={handleExpandAll}
                 disabled={!hasAnyCollapsed}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-teal-50 disabled:opacity-45 text-teal-800 border border-slate-200 hover:border-teal-300 text-xs font-semibold transition-colors cursor-pointer disabled:cursor-default"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 disabled:opacity-45 text-teal-800 dark:text-teal-300 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 text-xs font-semibold transition-colors cursor-pointer disabled:cursor-default"
                 title="Mở rộng toàn bộ các nhánh bộ thủ"
               >
                 <Maximize2 className="w-3.5 h-3.5 text-teal-600" />
@@ -449,10 +449,10 @@ export const KanjiRadicalTree: React.FC<KanjiRadicalTreeProps> = ({
               <button
                 type="button"
                 onClick={handleCollapseToLevel1}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold transition-colors cursor-pointer"
                 title="Thu gọn các nhánh sâu về cấp 1"
               >
-                <Minimize2 className="w-3.5 h-3.5 text-slate-500" />
+                <Minimize2 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                 <span>Thu gọn cấp 1</span>
               </button>
             </>
@@ -461,10 +461,10 @@ export const KanjiRadicalTree: React.FC<KanjiRadicalTreeProps> = ({
           <button
             type="button"
             onClick={handleResetView}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold transition-colors cursor-pointer"
             title="Đưa góc nhìn về nút gốc"
           >
-            <LocateFixed className="w-3.5 h-3.5 text-slate-500" />
+            <LocateFixed className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
             <span className="hidden sm:inline">Về gốc</span>
           </button>
         </div>
@@ -476,19 +476,19 @@ export const KanjiRadicalTree: React.FC<KanjiRadicalTreeProps> = ({
           ref={viewportRef}
           onContextMenu={(e) => e.preventDefault()}
           onMouseDown={handleViewportMouseDown}
-          className={`w-full overflow-auto max-h-[420px] sm:max-h-[480px] rounded-xl border border-slate-200 bg-white bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] [background-size:18px_18px] p-4 sm:p-6 select-none ${
+          className={`w-full overflow-auto max-h-[420px] sm:max-h-[480px] rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#0f172a] bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:18px_18px] p-4 sm:p-6 select-none ${
             isPanning ? 'cursor-grabbing [&_*]:!cursor-grabbing' : 'cursor-grab'
           }`}
         >
           <div className="inline-flex items-center min-w-max py-2 pr-8">
             {/* Root Kanji Node (Left) */}
             <div className="flex items-center shrink-0">
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-teal-50/90 border-2 border-teal-600 shadow-sm flex flex-col items-center justify-center px-2 text-center select-none">
-                <span className="font-kanji font-black text-3xl sm:text-4xl text-teal-950 leading-none">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-teal-50/90 dark:bg-teal-950/60 border-2 border-teal-600 shadow-sm flex flex-col items-center justify-center px-2 text-center select-none">
+                <span className="font-kanji font-black text-3xl sm:text-4xl text-teal-950 dark:text-teal-100 leading-none">
                   {decomposition.kanji}
                 </span>
                 {decomposition.hanViet && (
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-teal-800 mt-1 truncate max-w-full">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300 mt-1 truncate max-w-full">
                     {decomposition.hanViet}
                   </span>
                 )}
@@ -524,12 +524,12 @@ export const KanjiRadicalTree: React.FC<KanjiRadicalTreeProps> = ({
         </div>
 
         {/* Pan instruction strip */}
-        <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-500 px-1">
+        <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 px-1">
           <span className="inline-flex items-center gap-1.5">
-            <Hand className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+            <Hand className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
             <span>
-              Giữ <strong className="font-semibold text-slate-700">chuột trái hoặc phải</strong> và kéo để
-              di chuyển sơ đồ · Bấm <strong className="font-semibold text-slate-700">+ / −</strong>{' '}
+              Giữ <strong className="font-semibold text-slate-700 dark:text-slate-200">chuột trái hoặc phải</strong> và kéo để
+              di chuyển sơ đồ · Bấm <strong className="font-semibold text-slate-700 dark:text-slate-200">+ / −</strong>{' '}
               để gấp gọn hoặc mở nhánh
             </span>
           </span>
@@ -539,19 +539,19 @@ export const KanjiRadicalTree: React.FC<KanjiRadicalTreeProps> = ({
 
       {/* Selected Component Inspector Panel */}
       {activeRadical && (
-        <div className="p-4 rounded-xl bg-white border border-teal-200 shadow-xs animate-in fade-in slide-in-from-top-1 duration-150 space-y-3">
+        <div className="p-4 rounded-xl bg-white dark:bg-[#131c2e] border border-teal-200 dark:border-teal-800/70 shadow-xs animate-in fade-in slide-in-from-top-1 duration-150 space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-800 font-kanji font-black text-2xl shrink-0">
+              <div className="w-12 h-12 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 flex items-center justify-center text-teal-800 dark:text-teal-300 font-kanji font-black text-2xl shrink-0">
                 {activeRadical.radical}
               </div>
               <div className="min-w-0">
-                <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2 flex-wrap">
+                <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2 flex-wrap">
                   <span>
                     Bộ phận: {activeRadical.hanViet || activeRadical.radical} (
                     {activeRadical.radical})
                   </span>
-                  <span className="text-xs font-normal text-slate-500 tabular-nums">
+                  <span className="text-xs font-normal text-slate-500 dark:text-slate-400 tabular-nums">
                     · {activeRadical.strokeCount} nét chuẩn
                     {activeRadical.actualPathCount &&
                     activeRadical.actualPathCount !== activeRadical.strokeCount
@@ -560,7 +560,7 @@ export const KanjiRadicalTree: React.FC<KanjiRadicalTreeProps> = ({
                   </span>
                 </h4>
                 {activeRadical.meaning && (
-                  <p className="text-xs text-teal-800 font-medium mt-0.5">
+                  <p className="text-xs text-teal-800 dark:text-teal-300 font-medium mt-0.5">
                     {activeRadical.meaning}
                   </p>
                 )}
@@ -571,7 +571,7 @@ export const KanjiRadicalTree: React.FC<KanjiRadicalTreeProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectRadical(activeRadical.radical)}
-                className="px-3 py-1.5 text-xs font-semibold text-teal-800 hover:text-teal-950 bg-teal-50 hover:bg-teal-100 border border-teal-200/80 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
+                className="px-3 py-1.5 text-xs font-semibold text-teal-800 dark:text-teal-300 hover:text-teal-950 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200/80 dark:border-teal-800/70 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
               >
                 <span>Tra 214 Bộ thủ</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -581,8 +581,8 @@ export const KanjiRadicalTree: React.FC<KanjiRadicalTreeProps> = ({
 
           {/* Direct children inside selected component */}
           {activeRadical.subComponents && activeRadical.subComponents.length > 0 && (
-            <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs space-y-1.5">
-              <span className="text-[11px] font-bold text-slate-700 block">
+            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 text-xs space-y-1.5">
+              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200 block">
                 Thành phần bên trong [{activeRadical.radical}]:
               </span>
               <div className="flex flex-wrap gap-1.5">
@@ -595,12 +595,12 @@ export const KanjiRadicalTree: React.FC<KanjiRadicalTreeProps> = ({
                       setActiveRadical(sc);
                       setSelectedPath(nextPath);
                     }}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-teal-400 text-xs font-medium cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 hover:border-teal-400 text-xs font-medium cursor-pointer transition-colors"
                   >
-                    <span className="font-kanji font-bold text-base text-teal-900 leading-none">
+                    <span className="font-kanji font-bold text-base text-teal-900 dark:text-teal-200 leading-none">
                       {sc.radical}
                     </span>
-                    {sc.hanViet && <span className="text-slate-700 text-xs">{sc.hanViet}</span>}
+                    {sc.hanViet && <span className="text-slate-700 dark:text-slate-200 text-xs">{sc.hanViet}</span>}
                     {sc.meaning && (
                       <span className="text-slate-400 text-[11px] max-w-[140px] truncate">
                         · {sc.meaning}
@@ -615,10 +615,10 @@ export const KanjiRadicalTree: React.FC<KanjiRadicalTreeProps> = ({
 
           {/* Related Kanji Chips */}
           {getRelatedKanjiForRadical(activeRadical.radical).length > 0 && (
-            <div className="pt-2 border-t border-slate-100">
-              <span className="text-[11px] text-slate-500 font-medium block mb-2">
+            <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium block mb-2">
                 Các chữ Kanji cùng chứa bộ{' '}
-                <strong className="text-slate-900 font-kanji">{activeRadical.radical}</strong>:
+                <strong className="text-slate-900 dark:text-slate-100 font-kanji">{activeRadical.radical}</strong>:
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {getRelatedKanjiForRadical(activeRadical.radical).map((k, i) => (
@@ -626,7 +626,7 @@ export const KanjiRadicalTree: React.FC<KanjiRadicalTreeProps> = ({
                     key={i}
                     type="button"
                     onClick={() => onSelectKanji && onSelectKanji(k)}
-                    className="w-9 h-9 rounded-xl bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-slate-900 hover:text-teal-800 font-kanji font-bold text-base transition-colors flex items-center justify-center cursor-pointer"
+                    className="w-9 h-9 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 text-slate-900 dark:text-slate-100 hover:text-teal-800 dark:hover:text-teal-300 font-kanji font-bold text-base transition-colors flex items-center justify-center cursor-pointer"
                     title={`Xem chi tiết chữ ${k}`}
                   >
                     {k}

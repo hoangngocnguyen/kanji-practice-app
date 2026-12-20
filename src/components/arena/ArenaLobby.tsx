@@ -73,19 +73,19 @@ export const ArenaLobby: React.FC<ArenaLobbyProps> = ({
   return (
     <div className="max-w-5xl mx-auto space-y-5 pb-10">
       {/* Top Action Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-700/80 pb-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             {is1v1 ? (
-              <Swords className="w-5 h-5 text-teal-700" />
+              <Swords className="w-5 h-5 text-teal-700 dark:text-teal-400" />
             ) : (
-              <Users className="w-5 h-5 text-teal-700" />
+              <Users className="w-5 h-5 text-teal-700 dark:text-teal-400" />
             )}
-            <h1 className="text-lg sm:text-xl font-extrabold text-slate-900">
+            <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-slate-100">
               {room.title}
             </h1>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 tabular-nums">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
             <span>{is1v1 ? 'Đối kháng 1v1' : 'Phòng thi nhóm'}</span>
             <span aria-hidden="true">·</span>
             <span>{room.questionCount} câu hỏi</span>
@@ -110,7 +110,7 @@ export const ArenaLobby: React.FC<ArenaLobbyProps> = ({
         <button
           type="button"
           onClick={() => void onLeaveRoom()}
-          className="h-10 px-3.5 text-xs font-semibold text-slate-600 hover:text-rose-700 hover:bg-rose-50 border border-slate-200 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+          className="h-10 px-3.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-slate-200 dark:border-slate-700/80 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
         >
           <LogOut className="w-4 h-4" />
           <span>Rời phòng</span>
@@ -118,19 +118,19 @@ export const ArenaLobby: React.FC<ArenaLobbyProps> = ({
       </div>
 
       {errorMessage && (
-        <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">
+        <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-xs font-semibold text-rose-800 dark:text-rose-300">
           {errorMessage}
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left: Room Invite Code & Host Settings */}
-        <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 space-y-5">
-          <div className="text-center space-y-2 pb-4 border-b border-slate-100">
-            <p className="text-xs font-semibold text-slate-500">
+        <div className="lg:col-span-5 bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 space-y-5">
+          <div className="text-center space-y-2 pb-4 border-b border-slate-100 dark:border-slate-800">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               Gửi mã hoặc link này cho bạn bè để vào ngay
             </p>
-            <div className="py-3 px-4 bg-slate-50 border border-slate-200 rounded-2xl font-mono text-3xl sm:text-4xl font-black tracking-[0.28em] text-teal-800 select-all">
+            <div className="py-3 px-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl font-mono text-3xl sm:text-4xl font-black tracking-[0.28em] text-teal-800 dark:text-teal-300 select-all">
               {room.roomCode}
             </div>
 
@@ -138,7 +138,7 @@ export const ArenaLobby: React.FC<ArenaLobbyProps> = ({
               <button
                 type="button"
                 onClick={() => void handleCopyCode()}
-                className="h-10 px-3 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="h-10 px-3 text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 {copiedCode ? (
                   <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -151,7 +151,7 @@ export const ArenaLobby: React.FC<ArenaLobbyProps> = ({
               <button
                 type="button"
                 onClick={() => void handleCopyLink()}
-                className="h-10 px-3 text-xs font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="h-10 px-3 text-xs font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 {copiedLink ? (
                   <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -166,15 +166,15 @@ export const ArenaLobby: React.FC<ArenaLobbyProps> = ({
           {isHost ? (
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-semibold text-slate-700">Nhịp chuyển câu</span>
-                <div className="inline-flex p-0.5 bg-slate-100 rounded-lg">
+                <span className="font-semibold text-slate-700 dark:text-slate-200">Nhịp chuyển câu</span>
+                <div className="inline-flex p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg">
                   <button
                     type="button"
                     onClick={() => void onUpdateSettings({ advanceMode: 'auto' })}
                     className={`px-2.5 py-1 text-[11px] font-semibold rounded-md cursor-pointer ${
                       room.advanceMode === 'auto'
-                        ? 'bg-white text-slate-900 shadow-2xs'
-                        : 'text-slate-600'
+                        ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100 shadow-2xs'
+                        : 'text-slate-600 dark:text-slate-300'
                     }`}
                   >
                     Tự động
@@ -184,8 +184,8 @@ export const ArenaLobby: React.FC<ArenaLobbyProps> = ({
                     onClick={() => void onUpdateSettings({ advanceMode: 'host' })}
                     className={`px-2.5 py-1 text-[11px] font-semibold rounded-md cursor-pointer ${
                       room.advanceMode === 'host'
-                        ? 'bg-white text-slate-900 shadow-2xs'
-                        : 'text-slate-600'
+                        ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100 shadow-2xs'
+                        : 'text-slate-600 dark:text-slate-300'
                     }`}
                   >
                     Chủ phòng bấm
@@ -194,13 +194,13 @@ export const ArenaLobby: React.FC<ArenaLobbyProps> = ({
               </div>
 
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-semibold text-slate-700">Thời gian / câu</span>
+                <span className="font-semibold text-slate-700 dark:text-slate-200">Thời gian / câu</span>
                 <select
                   value={room.timePerQuestion}
                   onChange={(e) =>
                     void onUpdateSettings({ timePerQuestion: Number(e.target.value) })
                   }
-                  className="h-9 px-2.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg tabular-nums"
+                  className="h-9 px-2.5 text-xs font-semibold bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-lg tabular-nums"
                 >
                   <option value={10}>10 giây</option>
                   <option value={15}>15 giây</option>
@@ -224,11 +224,11 @@ export const ArenaLobby: React.FC<ArenaLobbyProps> = ({
               </button>
             </div>
           ) : (
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-1">
-              <p className="text-xs font-bold text-slate-800">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-center space-y-1">
+              <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
                 Bạn đã sẵn sàng trong phòng
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Hãy giữ màn hình này mở, trận đấu sẽ tự động bắt đầu ngay khi chủ phòng nhấn Bắt đầu.
               </p>
             </div>
@@ -236,13 +236,13 @@ export const ArenaLobby: React.FC<ArenaLobbyProps> = ({
         </div>
 
         {/* Right: Players Roster */}
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h2 className="text-sm font-bold text-slate-900 tabular-nums">
+        <div className="lg:col-span-7 bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 tabular-nums">
               Người chơi trong sảnh ({room.players.length}
               {is1v1 ? ' / 2' : ' / 30'})
             </h2>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-slate-500 dark:text-slate-400">
               {is1v1 ? 'Chế độ tay đôi' : 'Chế độ nhiều người'}
             </span>
           </div>
@@ -258,8 +258,8 @@ export const ArenaLobby: React.FC<ArenaLobbyProps> = ({
                   key={p.playerId}
                   className={`p-3 rounded-xl border flex items-center justify-between gap-2 ${
                     isMe
-                      ? 'bg-teal-50/70 border-teal-300'
-                      : 'bg-slate-50 border-slate-200'
+                      ? 'bg-teal-50/70 dark:bg-teal-950/60 border-teal-300 dark:border-teal-700/80'
+                      : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700/80'
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -268,7 +268,7 @@ export const ArenaLobby: React.FC<ArenaLobbyProps> = ({
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-slate-900 truncate">
+                        <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
                           {p.displayName}
                         </span>
                         {p.isHost && (
@@ -277,7 +277,7 @@ export const ArenaLobby: React.FC<ArenaLobbyProps> = ({
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
                         {isMe ? 'Bạn' : isOnlineInChannel ? 'Đang kết nối' : 'Đang đồng bộ'}
                       </p>
                     </div>

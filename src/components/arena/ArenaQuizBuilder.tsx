@@ -187,11 +187,11 @@ export const ArenaQuizBuilder: React.FC<ArenaQuizBuilderProps> = ({
   return (
     <div className="max-w-5xl mx-auto space-y-5 pb-10">
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-700/80 pb-4">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Quay lại sảnh</span>
@@ -202,7 +202,7 @@ export const ArenaQuizBuilder: React.FC<ArenaQuizBuilderProps> = ({
             type="button"
             disabled={isSaving}
             onClick={() => void handleSave()}
-            className="h-10 px-4 text-xs font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="h-10 px-4 text-xs font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <Save className="w-3.5 h-3.5" />
             <span>{isSaving ? 'Đang lưu...' : 'Lưu bộ đề'}</span>
@@ -221,15 +221,15 @@ export const ArenaQuizBuilder: React.FC<ArenaQuizBuilderProps> = ({
       </div>
 
       {formError && (
-        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">
+        <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-xs font-semibold text-rose-800 dark:text-rose-300">
           {formError}
         </div>
       )}
 
       {/* Quiz Metadata */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 grid grid-cols-1 md:grid-cols-12 gap-4">
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 grid grid-cols-1 md:grid-cols-12 gap-4">
         <div className="md:col-span-6">
-          <label className="block text-xs font-semibold text-slate-700 mb-1">
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
             Tên bộ đề
           </label>
           <input
@@ -238,18 +238,18 @@ export const ArenaQuizBuilder: React.FC<ArenaQuizBuilderProps> = ({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Ví dụ: Kiểm tra nhanh Kanji N4 Tuần 3"
-            className="w-full h-10 px-3 text-sm bg-slate-50 focus:bg-white rounded-xl border border-slate-200 focus:outline-none focus:border-teal-700"
+            className="w-full h-10 px-3 text-sm bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:border-teal-700"
           />
         </div>
 
         <div className="md:col-span-3">
-          <label className="block text-xs font-semibold text-slate-700 mb-1">
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
             Nhãn cấp độ
           </label>
           <select
             value={levelTag}
             onChange={(e) => setLevelTag(e.target.value)}
-            className="w-full h-10 px-3 text-xs font-medium bg-slate-50 rounded-xl border border-slate-200 focus:outline-none focus:border-teal-700"
+            className="w-full h-10 px-3 text-xs font-medium bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:border-teal-700"
           >
             {LEVEL_METADATA.map((l) => (
               <option key={l.key} value={l.key}>
@@ -261,13 +261,13 @@ export const ArenaQuizBuilder: React.FC<ArenaQuizBuilderProps> = ({
         </div>
 
         <div className="md:col-span-3">
-          <label className="block text-xs font-semibold text-slate-700 mb-1">
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
             Thời gian mỗi câu
           </label>
           <select
             value={timePerQuestion}
             onChange={(e) => setTimePerQuestion(Number(e.target.value))}
-            className="w-full h-10 px-3 text-xs font-medium bg-slate-50 rounded-xl border border-slate-200 focus:outline-none focus:border-teal-700 tabular-nums"
+            className="w-full h-10 px-3 text-xs font-medium bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:border-teal-700 tabular-nums"
           >
             <option value={10}>10 giây</option>
             <option value={15}>15 giây</option>
@@ -278,7 +278,7 @@ export const ArenaQuizBuilder: React.FC<ArenaQuizBuilderProps> = ({
         </div>
 
         <div className="md:col-span-12">
-          <label className="block text-xs font-semibold text-slate-700 mb-1">
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
             Mô tả ngắn (không bắt buộc)
           </label>
           <input
@@ -287,21 +287,21 @@ export const ArenaQuizBuilder: React.FC<ArenaQuizBuilderProps> = ({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Chủ đề bài học hoặc ghi chú cho bạn bè trước khi thi..."
-            className="w-full h-10 px-3 text-xs bg-slate-50 focus:bg-white rounded-xl border border-slate-200 focus:outline-none focus:border-teal-700"
+            className="w-full h-10 px-3 text-xs bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:border-teal-700"
           />
         </div>
       </div>
 
       {/* Quick Auto-populate Bar */}
-      <div className="bg-slate-50 rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="text-xs text-slate-700">
-          <strong className="text-slate-900">Nạp nhanh từ kho JLPT:</strong> Thêm nhanh câu hỏi chuẩn để tiết kiệm thời gian soạn.
+      <div className="bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="text-xs text-slate-700 dark:text-slate-200">
+          <strong className="text-slate-900 dark:text-slate-100">Nạp nhanh từ kho JLPT:</strong> Thêm nhanh câu hỏi chuẩn để tiết kiệm thời gian soạn.
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={genLevel}
             onChange={(e) => setGenLevel(e.target.value as KanjiLevelTab)}
-            className="h-9 px-2.5 text-xs font-semibold bg-white border border-slate-200 rounded-lg"
+            className="h-9 px-2.5 text-xs font-semibold bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 rounded-lg"
           >
             {LEVEL_METADATA.map((l) => (
               <option key={l.key} value={l.key}>
@@ -312,7 +312,7 @@ export const ArenaQuizBuilder: React.FC<ArenaQuizBuilderProps> = ({
           <select
             value={genCount}
             onChange={(e) => setGenCount(Number(e.target.value))}
-            className="h-9 px-2.5 text-xs font-semibold bg-white border border-slate-200 rounded-lg tabular-nums"
+            className="h-9 px-2.5 text-xs font-semibold bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 rounded-lg tabular-nums"
           >
             <option value={3}>+ 3 câu</option>
             <option value={5}>+ 5 câu</option>
@@ -335,10 +335,10 @@ export const ArenaQuizBuilder: React.FC<ArenaQuizBuilderProps> = ({
         {questions.map((q, qIdx) => (
           <div
             key={q.id}
-            className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4"
+            className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 space-y-4"
           >
             <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-extrabold text-slate-900 tabular-nums">
+              <span className="text-xs font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
                 Câu {qIdx + 1} / {questions.length}
               </span>
               <button
@@ -354,7 +354,7 @@ export const ArenaQuizBuilder: React.FC<ArenaQuizBuilderProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
               <div className="sm:col-span-2">
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
                   Chữ Kanji chính
                 </label>
                 <input
@@ -362,11 +362,11 @@ export const ArenaQuizBuilder: React.FC<ArenaQuizBuilderProps> = ({
                   maxLength={4}
                   value={q.kanji}
                   onChange={(e) => updateQuestion(qIdx, { kanji: e.target.value })}
-                  className="w-full h-11 px-2 text-center font-kanji text-xl font-bold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-teal-700"
+                  className="w-full h-11 px-2 text-center font-kanji text-xl font-bold bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:border-teal-700"
                 />
               </div>
               <div className="sm:col-span-6">
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
                   Nội dung câu hỏi
                 </label>
                 <input
@@ -374,11 +374,11 @@ export const ArenaQuizBuilder: React.FC<ArenaQuizBuilderProps> = ({
                   value={q.promptPrimary}
                   onChange={(e) => updateQuestion(qIdx, { promptPrimary: e.target.value })}
                   placeholder="VD: Chữ 「駅」 có nghĩa là gì?"
-                  className="w-full h-11 px-3 text-sm bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-teal-700"
+                  className="w-full h-11 px-3 text-sm bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:border-teal-700"
                 />
               </div>
               <div className="sm:col-span-4">
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
                   Gợi ý phụ (không bắt buộc)
                 </label>
                 <input
@@ -386,7 +386,7 @@ export const ArenaQuizBuilder: React.FC<ArenaQuizBuilderProps> = ({
                   value={q.promptSub || ''}
                   onChange={(e) => updateQuestion(qIdx, { promptSub: e.target.value })}
                   placeholder="VD: Hán-Việt: DỊCH"
-                  className="w-full h-11 px-3 text-xs bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-teal-700"
+                  className="w-full h-11 px-3 text-xs bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:border-teal-700"
                 />
               </div>
             </div>
@@ -399,8 +399,8 @@ export const ArenaQuizBuilder: React.FC<ArenaQuizBuilderProps> = ({
                     key={opt.id}
                     className={`flex items-center gap-2 p-2 rounded-xl border transition-colors ${
                       isCorrect
-                        ? 'bg-emerald-50/70 border-emerald-500'
-                        : 'bg-slate-50 border-slate-200'
+                        ? 'bg-emerald-50/70 dark:bg-emerald-950/50 border-emerald-500'
+                        : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700/80'
                     }`}
                   >
                     <button
@@ -409,7 +409,7 @@ export const ArenaQuizBuilder: React.FC<ArenaQuizBuilderProps> = ({
                       className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
                         isCorrect
                           ? 'bg-emerald-600 text-white'
-                          : 'bg-white border border-slate-200 text-slate-400 hover:text-emerald-600'
+                          : 'bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-slate-400 hover:text-emerald-600'
                       }`}
                       title="Đặt làm đáp án đúng"
                     >
@@ -420,7 +420,7 @@ export const ArenaQuizBuilder: React.FC<ArenaQuizBuilderProps> = ({
                       value={opt.label}
                       onChange={(e) => updateOptionLabel(qIdx, optIdx, e.target.value)}
                       placeholder={`Đáp án ${String.fromCharCode(65 + optIdx)}`}
-                      className="flex-1 min-w-0 bg-transparent text-xs font-medium text-slate-800 focus:outline-none"
+                      className="flex-1 min-w-0 bg-transparent text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none"
                     />
                   </div>
                 );
@@ -433,7 +433,7 @@ export const ArenaQuizBuilder: React.FC<ArenaQuizBuilderProps> = ({
       <button
         type="button"
         onClick={() => setQuestions((prev) => [...prev, createEmptyQuestion(prev.length)])}
-        className="w-full py-3.5 border border-dashed border-slate-300 hover:border-teal-600 hover:bg-teal-50/40 rounded-2xl text-xs font-bold text-slate-600 hover:text-teal-800 flex items-center justify-center gap-2 cursor-pointer transition-colors"
+        className="w-full py-3.5 border border-dashed border-slate-300 dark:border-slate-600 hover:border-teal-600 hover:bg-teal-50/40 dark:hover:bg-teal-950/60 rounded-2xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 flex items-center justify-center gap-2 cursor-pointer transition-colors"
       >
         <Plus className="w-4 h-4" />
         <span>Thêm câu hỏi mới</span>

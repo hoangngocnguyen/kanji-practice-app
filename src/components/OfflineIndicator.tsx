@@ -29,8 +29,8 @@ export const OfflineIndicator: React.FC = () => {
       aria-live="polite"
       className={`w-full px-3 py-1.5 text-xs font-semibold flex items-center justify-center gap-2 border-b transition-colors ${
         !isOnline
-          ? 'bg-amber-50 border-amber-200 text-amber-900'
-          : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+          ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200'
+          : 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300'
       }`}
     >
       {!isOnline ? (
@@ -40,7 +40,7 @@ export const OfflineIndicator: React.FC = () => {
         </>
       ) : (
         <>
-          <Wifi className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+          <Wifi className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
           <span>Đã kết nối mạng trở lại</span>
         </>
       )}

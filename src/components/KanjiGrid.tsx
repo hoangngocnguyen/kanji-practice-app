@@ -68,8 +68,8 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
   };
 
   const renderReloadButton = (hex: string, mode: 'off' | 'once' | 'infinite') => {
-    let icon = <RotateCcw className="w-3.5 h-3.5 text-teal-700" />;
-    let btnStyle = "bg-white hover:bg-teal-50 text-slate-600 hover:text-teal-800 border-slate-200 shadow-md hover:shadow-lg";
+    let icon = <RotateCcw className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />;
+    let btnStyle = "bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 border-slate-200 dark:border-slate-700/80 shadow-md hover:shadow-lg";
     let title = "Phát nét vẽ (1 lần)";
 
     if (mode === 'once') {
@@ -113,10 +113,10 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
         return (
           <div
             key={item.hex}
-            className={`bg-white rounded-xl sm:rounded-2xl border-2 p-4 sm:p-5 flex flex-col items-center justify-between gap-3 sm:gap-3.5 transition-all shadow-xs hover:shadow-md group ${
+            className={`bg-white dark:bg-[#131c2e] rounded-xl sm:rounded-2xl border-2 p-4 sm:p-5 flex flex-col items-center justify-between gap-3 sm:gap-3.5 transition-all shadow-xs hover:shadow-md group ${
               isCompareSelectionMode && selectedCompareKanji.includes(item.kanji)
-                ? 'border-teal-600 bg-teal-50/20 ring-2 ring-teal-500/20'
-                : 'border-slate-200/90 hover:border-teal-400'
+                ? 'border-teal-600 bg-teal-50/20 dark:bg-teal-950/60 ring-2 ring-teal-500/20'
+                : 'border-slate-200/90 dark:border-slate-700/80 hover:border-teal-400'
             }`}
           >
             {/* Top row: Checkbox, STT, JLPT & Stroke Count & Remove button */}
@@ -127,10 +127,10 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
                     type="checkbox"
                     checked={selectedCompareKanji.includes(item.kanji)}
                     onChange={() => onToggleCompareKanji(item.kanji)}
-                    className="w-4 h-4 rounded text-teal-700 focus:ring-teal-500 cursor-pointer accent-teal-700"
+                    className="w-4 h-4 rounded text-teal-700 dark:text-teal-400 focus:ring-teal-500 cursor-pointer accent-teal-700"
                   />
                 )}
-                <span className="font-semibold text-teal-700">#{item.id}</span>
+                <span className="font-semibold text-teal-700 dark:text-teal-400">#{item.id}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 {detail?.jlpt && (
@@ -139,7 +139,7 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
                   </span>
                 )}
                 {detail?.strokeCount && (
-                  <span className="bg-slate-100 text-slate-600 px-2 py-0.5 rounded text-[11px] font-medium">
+                  <span className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded text-[11px] font-medium">
                     {detail.strokeCount} nét
                   </span>
                 )}
@@ -162,9 +162,9 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
             {/* Kanji & Hán Việt Header */}
             <div className="text-center cursor-pointer space-y-1 w-full" onClick={() => onInspect(item)}>
               <div className="relative inline-flex items-center justify-center">
-                <ruby className="font-kanji font-black text-4xl sm:text-5xl text-slate-800 group-hover:text-teal-700 transition-colors leading-none inline-flex flex-col items-center">
+                <ruby className="font-kanji font-black text-4xl sm:text-5xl text-slate-800 dark:text-slate-100 group-hover:text-teal-700 transition-colors leading-none inline-flex flex-col items-center">
                   {showFurigana && detail && getPrimaryHiragana(detail) && (
-                    <rt className="text-xs font-semibold text-teal-700 select-none pb-0.5 tracking-normal font-sans">
+                    <rt className="text-xs font-semibold text-teal-700 dark:text-teal-400 select-none pb-0.5 tracking-normal font-sans">
                       {getPrimaryHiragana(detail)}
                     </rt>
                   )}
@@ -175,7 +175,7 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
                     e.stopPropagation();
                     speakJapanese(item.kanji);
                   }}
-                  className="opacity-0 group-hover:opacity-100 absolute -right-6 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-teal-700 transition-opacity"
+                  className="opacity-0 group-hover:opacity-100 absolute -right-6 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 transition-opacity"
                   title="Nghe phát âm"
                 >
                   <Volume2 className="w-4 h-4" />
@@ -184,7 +184,7 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
 
               {detail?.hanViet && (
                 <div>
-                  <span className="text-xs font-bold text-teal-900 bg-teal-50 border border-teal-200 px-2.5 py-0.5 rounded-lg shadow-2xs">
+                  <span className="text-xs font-bold text-teal-900 dark:text-teal-200 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 px-2.5 py-0.5 rounded-lg shadow-2xs">
                     {detail.hanViet}
                   </span>
                 </div>
@@ -193,12 +193,12 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
               {/* On & Kun readings preview */}
               <div className="flex flex-wrap items-center justify-center gap-1 pt-1 text-[11px]">
                 {hasOn && (
-                  <span className="text-blue-800 bg-blue-50/80 border border-blue-200 px-1.5 py-0.2 rounded font-medium truncate max-w-full">
+                  <span className="text-blue-800 dark:text-blue-300 bg-blue-50/80 dark:bg-blue-950/45 border border-blue-200 dark:border-blue-800/70 px-1.5 py-0.2 rounded font-medium truncate max-w-full">
                     On: {detail.on.slice(0, 2).join(', ')}
                   </span>
                 )}
                 {hasKun && (
-                  <span className="text-emerald-800 bg-emerald-50/80 border border-emerald-200 px-1.5 py-0.2 rounded font-medium truncate max-w-full">
+                  <span className="text-emerald-800 dark:text-emerald-300 bg-emerald-50/80 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 px-1.5 py-0.2 rounded font-medium truncate max-w-full">
                     Kun: {detail.kun.slice(0, 2).join(', ')}
                   </span>
                 )}
@@ -206,7 +206,7 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
 
               {/* Meanings */}
               {hasMeanings && (
-                <p className="text-[11px] text-slate-600 line-clamp-1 font-medium px-2 pt-0.5">
+                <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-1 font-medium px-2 pt-0.5">
                   {detail.meanings.join(', ')}
                 </p>
               )}
@@ -216,7 +216,7 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
             <div className="relative w-full aspect-square max-w-[170px] sm:max-w-[190px]">
               <div
                 onClick={() => onInspect(item)}
-                className="relative w-full h-full bg-white rounded-xl border-2 border-slate-100 p-2 shadow-inner flex items-center justify-center cursor-pointer hover:border-teal-300 transition-colors overflow-hidden group/box"
+                className="relative w-full h-full bg-white dark:bg-[#131c2e] rounded-xl border-2 border-slate-100 dark:border-slate-800 p-2 shadow-inner flex items-center justify-center cursor-pointer hover:border-teal-300 dark:hover:border-teal-700 transition-colors overflow-hidden group/box"
                 title={`Click để xem chi tiết nét vẽ chữ ${item.kanji}`}
               >
                 {/* Lưới ô nét đứt mảnh */}
@@ -231,7 +231,7 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
                 />
 
                 <div className="absolute inset-0 bg-slate-900/10 opacity-0 group-hover/box:opacity-100 flex items-center justify-center transition-opacity rounded-2xl backdrop-blur-2xs">
-                  <span className="bg-white/95 text-slate-800 font-bold text-xs px-2.5 py-1 rounded-lg shadow-sm flex items-center gap-1 border border-slate-200">
+                  <span className="bg-white/95 dark:bg-[#131c2e] text-slate-800 dark:text-slate-100 font-bold text-xs px-2.5 py-1 rounded-lg shadow-sm flex items-center gap-1 border border-slate-200 dark:border-slate-700/80">
                     <Info className="w-3.5 h-3.5 text-teal-600" /> Chi tiết
                   </span>
                 </div>
@@ -246,7 +246,7 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
               <button
                 type="button"
                 onClick={() => onInspect(item)}
-                className="w-full h-9 rounded-xl text-xs font-semibold bg-slate-50 hover:bg-teal-50 text-slate-700 hover:text-teal-900 flex items-center justify-center gap-1.5 transition-all cursor-pointer border border-slate-200 hover:border-teal-300 shadow-2xs hover:shadow-xs active:scale-95 whitespace-nowrap"
+                className="w-full h-9 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-900 dark:hover:text-teal-200 flex items-center justify-center gap-1.5 transition-all cursor-pointer border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 shadow-2xs hover:shadow-xs active:scale-95 whitespace-nowrap"
               >
                 <Info className="w-3.5 h-3.5 text-teal-600 shrink-0" />
                 <span>Chi tiết</span>
@@ -261,7 +261,7 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
                     isCopied
                       ? 'bg-emerald-600 text-white border-emerald-700 ring-2 ring-emerald-300/40 shadow-xs'
                       : isCopying
-                      ? 'bg-teal-100 text-teal-900 border-teal-200'
+                      ? 'bg-teal-100 dark:bg-teal-900/50 text-teal-900 dark:text-teal-200 border-teal-200 dark:border-teal-800/70'
                       : 'bg-teal-700 hover:bg-teal-800 text-white border-teal-800 hover:shadow-xs shadow-teal-900/15'
                   }`}
                 >
@@ -286,7 +286,7 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
                 <button
                   type="button"
                   onClick={() => onDownloadPng(item)}
-                  className="h-9 w-9 text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 cursor-pointer transition-all flex items-center justify-center shadow-2xs hover:shadow-xs active:scale-95 shrink-0"
+                  className="h-9 w-9 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700/80 cursor-pointer transition-all flex items-center justify-center shadow-2xs hover:shadow-xs active:scale-95 shrink-0"
                   title="Tải ảnh PNG về máy"
                 >
                   <Download className="w-3.5 h-3.5" />
