@@ -9,7 +9,9 @@ import {
   LogIn,
   Users,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
+import { useLocale } from '../context/LocaleContext';
 import {
   apiGetFriendStreakInvitePreview,
   apiRespondFriendStreakInvite,
@@ -18,6 +20,8 @@ import {
 import { UserAvatar } from '../components/UserAvatar';
 
 export const StreakInvitePage: React.FC = () => {
+  const { t } = useTranslation('social');
+  const { toLocalePath } = useLocale();
   const { code } = useParams<{ code: string }>();
   const navigate = useNavigate();
   const { user, openAuthModal } = useAuth();
@@ -30,7 +34,7 @@ export const StreakInvitePage: React.FC = () => {
 
   const loadPreview = useCallback(async () => {
     if (!code) {
-      setError('Mã lời mời nối Streak không hợp lệ.');
+      setError(t('streakInvite.invalidCode'));
       setLoading(false);
       return;
     }
@@ -40,11 +44,11 @@ export const StreakInvitePage: React.FC = () => {
       const res = await apiGetFriendStreakInvitePreview(code);
       setPreview(res);
     } catch (err: any) {
-      setError(err?.message || 'Không tìm thấy lời mời nối Streak này.');
+      setError(err?.message || t('streakInvite.notFound'));
     } finally {
       setLoading(false);
     }
-  }, [code]);
+  }, [code, t]);
 
   useEffect(() => {
     void loadPreview();
@@ -65,10 +69,10 @@ export const StreakInvitePage: React.FC = () => {
       });
       setAccepted(true);
       window.setTimeout(() => {
-        navigate('/leaderboard?tab=friends');
+        navigate(toLocalePath('/leaderboard?tab=friends'));
       }, 900);
     } catch (err: any) {
-      setError(err?.message || 'Không thể chấp nhận lời mời nối Streak.');
+      setError(err?.message || t('streakInvite.acceptError'));
     } finally {
       setAccepting(false);
     }
@@ -78,7 +82,7 @@ export const StreakInvitePage: React.FC = () => {
     return (
       <div className="max-w-lg mx-auto bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-10 flex flex-col items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
         <Loader2 className="w-6 h-6 animate-spin text-teal-700 dark:text-teal-400" />
-        <span>Đang tải lời mời nối Streak...</span>
+        <span>{t('streakInvite.loading')}</span>
       </div>
     );
   }
@@ -90,17 +94,17 @@ export const StreakInvitePage: React.FC = () => {
       <div className="max-w-lg mx-auto bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-8 text-center space-y-4">
         <AlertCircle className="w-9 h-9 text-rose-500 mx-auto" />
         <h1 className="text-base font-bold text-slate-900 dark:text-slate-100">
-          Không thể mở lời mời nối Streak
+          {t('streakInvite.errorTitle')}
         </h1>
         <p className="text-xs text-slate-600 dark:text-slate-300">
-          {error || 'Lời mời không tồn tại hoặc chưa được kích hoạt trên hệ thống.'}
+          {error || t('streakInvite.errorFallback')}
         </p>
         <Link
-          to="/leaderboard?tab=friends"
+          to={toLocalePath('/leaderboard?tab=friends')}
           className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Về trang Streak Bạn Bè</span>
+          <span>{t('streakInvite.backToFriends')}</span>
         </Link>
       </div>
     );
@@ -122,11 +126,13 @@ export const StreakInvitePage: React.FC = () => {
         />
         <div className="space-y-1">
           <h1 className="text-lg font-extrabold text-slate-900 dark:text-slate-100">
-            {inv.inviter.displayName} mời bạn nối Streak!
+            {t('streakInvite.invitedByTitle', { name: inv.inviter.displayName })}
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-            Chuỗi hiện tại của {inv.inviter.displayName}:{' '}
-            <strong className="text-orange-600">{inv.inviter.currentStreak} ngày</strong>
+            {t('streakInvite.inviterCurrentStreak', { name: inv.inviter.displayName })}{' '}
+            <strong className="text-orange-600">
+              {t('streakInvite.daysCount', { count: inv.inviter.currentStreak })}
+            </strong>
           </p>
         </div>
       </div>
@@ -140,59 +146,61 @@ export const StreakInvitePage: React.FC = () => {
       {accepted ? (
         <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-300 text-xs font-bold flex items-center justify-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-          <span>Đã nối Streak thành công! Đang chuyển trang...</span>
+          <span>{t('streakInvite.acceptedRedirect')}</span>
         </div>
       ) : inv.isOwnInvite ? (
         <div className="space-y-3">
           <p className="text-xs text-slate-600 dark:text-slate-300">
-            Đây là link mời của chính bạn. Hãy gửi link này cho bạn học của bạn nhé!
+            {t('streakInvite.ownInviteDesc')}
           </p>
           <Link
-            to="/leaderboard?tab=friends"
+            to={toLocalePath('/leaderboard?tab=friends')}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl"
           >
             <Users className="w-4 h-4" />
-            <span>Quản lý Streak Bạn Bè</span>
+            <span>{t('streakInvite.manageFriendsBtn')}</span>
           </Link>
         </div>
       ) : inv.alreadyConnected ? (
         <div className="space-y-3">
           <p className="text-xs font-semibold text-teal-800 dark:text-teal-300">
-            Hai bạn đã đang nối Streak cùng nhau rồi!
+            {t('streakInvite.alreadyConnectedDesc')}
           </p>
           <Link
-            to="/leaderboard?tab=friends"
+            to={toLocalePath('/leaderboard?tab=friends')}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl"
           >
-            <span>Xem Streak Bạn Bè</span>
+            <span>{t('streakInvite.viewFriendsBtn')}</span>
           </Link>
         </div>
       ) : inv.status !== 'pending' ? (
         <div className="space-y-3">
           <p className="text-xs text-amber-800 dark:text-amber-300 font-semibold">
-            Lời mời này đã {inv.status === 'expired' ? 'hết hạn' : 'được sử dụng hoặc đã hủy'}.
+            {inv.status === 'expired'
+              ? t('streakInvite.statusExpired')
+              : t('streakInvite.statusUsedOrCanceled')}
           </p>
           <Link
-            to="/leaderboard?tab=friends"
+            to={toLocalePath('/leaderboard?tab=friends')}
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 rounded-xl"
           >
-            <span>Về trang Streak Bạn Bè</span>
+            <span>{t('streakInvite.backToFriends')}</span>
           </Link>
         </div>
       ) : inv.isTargetedToOther ? (
         <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">
-          Lời mời này được gửi riêng cho một thành viên khác.
+          {t('streakInvite.targetedToOther')}
         </p>
       ) : inv.viewerSlotsFull ? (
         <div className="space-y-3">
           <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">
-            Bạn đã đạt tối đa 6 kết nối Streak bạn bè. Hãy ngắt bớt 1 kết nối cũ để nhận lời mời mới.
+            {t('streakInvite.slotsFull')}
           </p>
           <Link
-            to="/leaderboard?tab=friends"
+            to={toLocalePath('/leaderboard?tab=friends')}
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-teal-700 rounded-xl"
           >
-            <span>Mở danh sách Streak Bạn Bè</span>
+            <span>{t('streakInvite.openFriendsBtn')}</span>
           </Link>
         </div>
       ) : !user ? (
@@ -202,7 +210,7 @@ export const StreakInvitePage: React.FC = () => {
           className="w-full py-3 min-h-[44px] text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer"
         >
           <LogIn className="w-4 h-4" />
-          <span>Đăng nhập để chấp nhận nối Streak</span>
+          <span>{t('streakInvite.loginToAccept')}</span>
         </button>
       ) : (
         <button
@@ -214,8 +222,8 @@ export const StreakInvitePage: React.FC = () => {
           <Flame className="w-4 h-4" />
           <span>
             {accepting
-              ? 'Đang kết nối...'
-              : `Chấp nhận nối Streak cùng ${inv.inviter.displayName}`}
+              ? t('streakInvite.connecting')
+              : t('streakInvite.acceptBtn', { name: inv.inviter.displayName })}
           </span>
         </button>
       )}

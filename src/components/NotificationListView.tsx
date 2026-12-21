@@ -13,7 +13,9 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useNotifications } from '../context/NotificationContext';
+import { useLocale } from '../context/LocaleContext';
 import { AppNotification } from '../services/notificationService';
 import { UserAvatar } from './UserAvatar';
 
@@ -22,18 +24,22 @@ interface NotificationListViewProps {
   compact?: boolean;
 }
 
-function formatRelativeVi(iso: string): string {
+function formatRelativeTime(
+  iso: string,
+  t: ReturnType<typeof useTranslation<'social'>>['t'],
+  isEn: boolean
+): string {
   const ts = new Date(iso).getTime();
   if (!Number.isFinite(ts)) return '';
   const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-  if (diffSec < 60) return 'Vừa xong';
+  if (diffSec < 60) return t('notifications.justNow');
   const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin} phút trước`;
+  if (diffMin < 60) return t('notifications.minutesAgo', { count: diffMin });
   const diffHour = Math.floor(diffMin / 60);
-  if (diffHour < 24) return `${diffHour} giờ trước`;
+  if (diffHour < 24) return t('notifications.hoursAgo', { count: diffHour });
   const diffDay = Math.floor(diffHour / 24);
-  if (diffDay < 7) return `${diffDay} ngày trước`;
-  return new Date(iso).toLocaleDateString('vi-VN', {
+  if (diffDay < 7) return t('notifications.daysAgo', { count: diffDay });
+  return new Date(iso).toLocaleDateString(isEn ? 'en-US' : 'vi-VN', {
     day: '2-digit',
     month: '2-digit',
   });
@@ -65,6 +71,8 @@ export const NotificationListView: React.FC<NotificationListViewProps> = ({
   onNavigate,
   compact = false,
 }) => {
+  const { t } = useTranslation('social');
+  const { isEn } = useLocale();
   const {
     tableReady,
     notifications,
@@ -97,19 +105,19 @@ export const NotificationListView: React.FC<NotificationListViewProps> = ({
     try {
       if (isPushSubscribed) {
         await disableWebPush();
-        setPushMessage('Đã tắt thông báo đẩy trên thiết bị này.');
+        setPushMessage(t('notifications.pushDisabledMsg'));
       } else {
         const granted = await enableWebPush();
         if (!granted) {
           setPushMessage(
             pushPermission === 'denied'
-              ? 'Bạn đã chặn thông báo trong cài đặt trình duyệt.'
-              : 'Chưa cấp quyền hiển thị thông báo trên thiết bị.'
+              ? t('notifications.pushDeniedMsg')
+              : t('notifications.pushNotGrantedMsg')
           );
         }
       }
     } catch (err: any) {
-      setPushMessage(err?.message || 'Không thể bật thông báo đẩy lúc này.');
+      setPushMessage(err?.message || t('notifications.pushErrorMsg'));
     }
   };
 
@@ -132,7 +140,7 @@ export const NotificationListView: React.FC<NotificationListViewProps> = ({
                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            Tất cả
+            {t('notifications.filterAll')}
           </button>
           <button
             type="button"
@@ -143,7 +151,7 @@ export const NotificationListView: React.FC<NotificationListViewProps> = ({
                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            Chưa đọc ({unreadCount})
+            {t('notifications.filterUnread', { count: unreadCount })}
           </button>
         </div>
 
@@ -154,7 +162,7 @@ export const NotificationListView: React.FC<NotificationListViewProps> = ({
             className="text-[11px] font-bold text-teal-700 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 px-2 py-1 rounded-lg inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0"
           >
             <CheckCheck className="w-3.5 h-3.5" />
-            <span>Đọc tất cả</span>
+            <span>{t('notifications.markAllRead')}</span>
           </button>
         )}
       </div>
@@ -164,11 +172,11 @@ export const NotificationListView: React.FC<NotificationListViewProps> = ({
         <div className="px-3.5 py-2 bg-slate-50/90 dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 space-y-1">
           {needsIosHomeScreenInstall ? (
             <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">
-              Trên iPhone/iPad: chọn <strong>Chia sẻ &gt; Thêm vào MH chính</strong> để nhận thông báo đẩy khi đóng app.
+              {t('notifications.iosInstallHint')}
             </p>
           ) : !pushServerConfigured ? (
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Thông báo trong ứng dụng đang bật (Realtime). Web Push nền cần cấu hình khóa VAPID trên máy chủ.
+              {t('notifications.vapidMissingHint')}
             </p>
           ) : (
             <div className="flex items-center justify-between gap-2">
@@ -180,8 +188,8 @@ export const NotificationListView: React.FC<NotificationListViewProps> = ({
                 )}
                 <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 truncate">
                   {isPushSubscribed
-                    ? 'Đang bật thông báo đẩy thiết bị'
-                    : 'Nhận thông báo kể cả khi đóng web'}
+                    ? t('notifications.pushEnabledLabel')
+                    : t('notifications.pushDisabledLabel')}
                 </span>
               </div>
               <button
@@ -194,7 +202,7 @@ export const NotificationListView: React.FC<NotificationListViewProps> = ({
                     : 'bg-teal-700 text-white border-teal-700 hover:bg-teal-800'
                 }`}
               >
-                {isPushBusy ? '...' : isPushSubscribed ? 'Tắt' : 'Bật ngay'}
+                {isPushBusy ? '...' : isPushSubscribed ? t('notifications.turnOff') : t('notifications.turnOn')}
               </button>
             </div>
           )}
@@ -212,20 +220,22 @@ export const NotificationListView: React.FC<NotificationListViewProps> = ({
       >
         {!tableReady ? (
           <div className="p-5 text-center text-xs text-amber-800 dark:text-amber-300 bg-amber-50/70 dark:bg-amber-950/40">
-            Chưa chạy script migration <code className="font-mono font-bold">docs/supabase_friend_streak_notifications_migration.sql</code> trên Supabase.
+            {t('notifications.migrationMissingPrefix')}{' '}
+            <code className="font-mono font-bold">docs/supabase_friend_streak_notifications_migration.sql</code>{' '}
+            {t('notifications.migrationMissingSuffix')}
           </div>
         ) : isLoading && notifications.length === 0 ? (
           <div className="py-10 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
             <Loader2 className="w-4 h-4 animate-spin text-teal-700 dark:text-teal-400" />
-            <span>Đang tải thông báo...</span>
+            <span>{t('notifications.loading')}</span>
           </div>
         ) : visibleList.length === 0 ? (
           <div className="py-10 px-4 text-center space-y-1.5">
             <Bell className="w-7 h-7 text-slate-300 dark:text-slate-600 mx-auto" />
             <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
               {activeFilter === 'unread'
-                ? 'Bạn đã đọc hết tất cả thông báo.'
-                : 'Chưa có thông báo nào.'}
+                ? t('notifications.emptyUnread')
+                : t('notifications.emptyAll')}
             </p>
           </div>
         ) : (
@@ -276,11 +286,13 @@ export const NotificationListView: React.FC<NotificationListViewProps> = ({
                     </p>
                   )}
                   <div className="flex items-center gap-1.5 text-[10px] text-slate-400 tabular-nums pt-0.5">
-                    <span>{formatRelativeVi(item.createdAt)}</span>
+                    <span>{formatRelativeTime(item.createdAt, t, isEn)}</span>
                     {!item.isRead && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="font-bold text-teal-700 dark:text-teal-400">Chưa đọc</span>
+                        <span className="font-bold text-teal-700 dark:text-teal-400">
+                          {t('notifications.unreadBadge')}
+                        </span>
                       </>
                     )}
                   </div>
@@ -291,8 +303,8 @@ export const NotificationListView: React.FC<NotificationListViewProps> = ({
                 type="button"
                 onClick={() => void deleteNotification(item.id)}
                 className="px-2.5 text-slate-300 dark:text-slate-600 hover:text-rose-600 hover:bg-rose-50/60 dark:hover:bg-rose-950/50 transition-colors cursor-pointer flex items-center justify-center shrink-0"
-                title="Xóa thông báo"
-                aria-label="Xóa thông báo"
+                title={t('notifications.deleteAria')}
+                aria-label={t('notifications.deleteAria')}
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>

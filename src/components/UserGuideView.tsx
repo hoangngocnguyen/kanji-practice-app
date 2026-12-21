@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   BookOpen,
   Keyboard,
@@ -26,6 +27,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useLocale } from '../context/LocaleContext';
 
 interface UserGuideViewProps {
   onOpenScanner?: () => void;
@@ -37,7 +39,6 @@ type GuideTabKey =
   | 'input'
   | 'strokes'
   | 'romaji'
-  // [DISABLED] | 'translate'
   | 'converter'
   | 'radicals'
   | 'extension'
@@ -46,69 +47,64 @@ type GuideTabKey =
 
 export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) => {
   const navigate = useNavigate();
+  const { t } = useTranslation('guide');
+  const { toLocalePath } = useLocale();
   const [activeTab, setActiveTab] = useState<GuideTabKey>('decks');
 
   const tabs: { id: GuideTabKey; label: string; icon: React.ReactNode }[] = [
     {
       id: 'decks',
-      label: 'Bộ thẻ & Ôn tập SRS',
+      label: t('view.tabs.decks'),
       icon: <FolderKanban className="w-4 h-4 shrink-0" />,
     },
     {
       id: 'account',
-      label: 'Tài khoản & Đồng bộ',
+      label: t('view.tabs.account'),
       icon: <Cloud className="w-4 h-4 shrink-0" />,
     },
     {
       id: 'input',
-      label: 'Nhập & Kanji IME',
+      label: t('view.tabs.input'),
       icon: <Keyboard className="w-4 h-4 shrink-0" />,
     },
     {
       id: 'strokes',
-      label: 'Nét viết & Luyện vẽ',
+      label: t('view.tabs.strokes'),
       icon: <PenTool className="w-4 h-4 shrink-0" />,
     },
     {
       id: 'romaji',
-      label: 'Phiên âm Romaji',
+      label: t('view.tabs.romaji'),
       icon: <BookOpen className="w-4 h-4 shrink-0" />,
     },
-    /* [DISABLED]
-    {
-      id: 'translate',
-      label: 'Dịch câu song ngữ',
-      icon: <Languages className="w-4 h-4 shrink-0" />,
-    },
-    */
     {
       id: 'converter',
-      label: 'Chuyển Romaji ⇄ Kana',
+      label: t('view.tabs.converter'),
       icon: <ArrowLeftRight className="w-4 h-4 shrink-0" />,
     },
     {
       id: 'radicals',
-      label: '214 Bộ thủ Khang Hy',
+      label: t('view.tabs.radicals'),
       icon: <Bookmark className="w-4 h-4 shrink-0" />,
     },
     {
       id: 'extension',
-      label: 'Chrome Extension',
+      label: t('view.tabs.extension'),
       icon: <Chrome className="w-4 h-4 shrink-0" />,
     },
     {
       id: 'history',
-      label: 'Lịch sử ngoại tuyến',
+      label: t('view.tabs.history'),
       icon: <History className="w-4 h-4 shrink-0" />,
     },
     {
       id: 'export',
-      label: 'In A4 & Google Docs',
+      label: t('view.tabs.export'),
       icon: <Printer className="w-4 h-4 shrink-0" />,
     },
   ];
 
-  const activeIndex = tabs.findIndex((t) => t.id === activeTab) + 1;
+  const activeIndex = tabs.findIndex((tab) => tab.id === activeTab) + 1;
 
   return (
     <div className="w-full animate-in fade-in duration-150">
@@ -118,12 +114,12 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
         <aside className="lg:w-64 shrink-0 bg-slate-50/80 dark:bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-slate-700/80 p-3">
           <div className="px-2.5 pb-2.5 mb-2 border-b border-slate-200/70 dark:border-slate-700/80 hidden lg:block">
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Danh mục hướng dẫn
+              {t('view.sidebarHeading')}
             </h2>
           </div>
 
           <nav
-            aria-label="Mục hướng dẫn sử dụng"
+            aria-label={t('view.navAria')}
             className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1"
           >
             {tabs.map((tab, idx) => {
@@ -156,7 +152,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
 
         {/* Right Tab Content Panel */}
         <div className="flex-1 p-4 sm:p-6 text-slate-700 dark:text-slate-200 min-w-0">
-          {/* TAB: BỘ THẺ & ÔN TẬP SRS */}
+          {/* TAB: DECKS & SRS */}
           {activeTab === 'decks' && (
             <div className="space-y-4 animate-in fade-in duration-100">
               <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800 flex-wrap">
@@ -165,15 +161,15 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
                     {activeIndex}
                   </div>
                   <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-                    Quản lý Bộ thẻ kiểu Google Drive &amp; Ôn tập Flashcard SRS
+                    {t('view.decks.title')}
                   </h2>
                 </div>
                 <button
                   type="button"
-                  onClick={() => navigate('/decks')}
+                  onClick={() => navigate(toLocalePath('/decks'))}
                   className="px-3 py-1.5 text-xs font-semibold text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
                 >
-                  Tới trang Bộ thẻ <ChevronRight className="w-3.5 h-3.5" />
+                  {t('view.decks.cta')} <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
@@ -181,47 +177,51 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
                     <MousePointerClick className="w-4 h-4 text-teal-600" />
-                    Thao tác thư mục như Google Drive
+                    {t('view.decks.card1Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Trên máy tính: <strong>Click 1 lần</strong> để chọn, <strong>Double-click / Enter</strong> để mở bài học, bấm <strong>F2</strong> đổi tên ngay trên dòng, <strong>Chuột phải</strong> mở menu ngữ cảnh, <strong>Kéo-thả</strong> để di chuyển thư mục và dùng phím mũi tên / <strong>Del</strong> để điều hướng nhanh. Trên điện thoại: chạm 1 lần để mở.
+                    {t('view.decks.card1Desc')}
                   </p>
                 </div>
 
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
                     <Download className="w-4 h-4 text-teal-600" />
-                    Tạo cả cấu trúc &amp; Xuất/Nhập toàn bộ
+                    {t('view.decks.card2Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Trong hộp thoại <strong>Thư mục mới</strong>, chọn tab <strong>Tạo cả cấu trúc</strong> để tạo nhanh hàng loạt thư mục cha–con bằng thụt đầu dòng hoặc dấu <code className="bg-white dark:bg-[#131c2e] px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700/80 font-mono">/</code>. Nút <strong>Xuất toàn bộ</strong> cạnh <strong>Nhập JSON</strong> giúp sao lưu toàn bộ cây thư mục chỉ với 1 file.
+                    {t('view.decks.card2Desc')}
                   </p>
                 </div>
 
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
                     <ListPlus className="w-4 h-4 text-emerald-600" />
-                    Nhập hàng loạt Kanji &amp; Từ ghép (Text / AI JSON)
+                    {t('view.decks.card3Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Dùng nút <strong>Nhập hàng loạt</strong> trong bài học để nhập nhanh theo cú pháp <code className="bg-white dark:bg-[#131c2e] px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700/80 font-mono text-teal-800 dark:text-teal-300">Kanji | TừGhép:CáchĐọc:HánViệt:Nghĩa</code> hoặc dán <strong>JSON tối giản</strong> (có sẵn nút tải file mẫu &amp; sao chép Prompt AI; nghĩa Kanji được tự tra cứu). Bấm vào từng chữ Kanji để mở Modal <strong>Xem chi tiết</strong>, sửa hoặc nhập thêm từ ghép.
+                    {t('view.decks.card3DescPrefix')}{' '}
+                    <code className="bg-white dark:bg-[#131c2e] px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700/80 font-mono text-teal-800 dark:text-teal-300">
+                      {t('view.decks.card3Syntax')}
+                    </code>{' '}
+                    {t('view.decks.card3DescSuffix')}
                   </p>
                 </div>
 
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
                     <Layers className="w-4 h-4 text-teal-600" />
-                    Ôn tập Flashcard SRS tập trung
+                    {t('view.decks.card4Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Phiên ôn tập mở dưới dạng <strong>Modal toàn màn hình</strong> khóa cuộn nền giúp bạn tập trung 100% vào thẻ ở chính giữa. Hỗ trợ lật thẻ bằng <strong>Space</strong>, chuyển thẻ bằng phím <strong>← / →</strong>, và chấm điểm SRS 3 mức <strong>1 (Khó) · 2 (Tốt) · 3 (Dễ)</strong> tùy chỉnh theo chuẩn Anki.
+                    {t('view.decks.card4Desc')}
                   </p>
                 </div>
               </div>
             </div>
           )}
 
-          {/* TAB: TÀI KHOẢN & ĐỒNG BỘ CLOUD */}
+          {/* TAB: ACCOUNT & CLOUD SYNC */}
           {activeTab === 'account' && (
             <div className="space-y-4 animate-in fade-in duration-100">
               <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800 flex-wrap">
@@ -230,15 +230,15 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
                     {activeIndex}
                   </div>
                   <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-                    Tài khoản cá nhân &amp; Đồng bộ Cloud chuẩn AnkiDroid
+                    {t('view.account.title')}
                   </h2>
                 </div>
                 <button
                   type="button"
-                  onClick={() => navigate('/profile')}
+                  onClick={() => navigate(toLocalePath('/profile'))}
                   className="px-3 py-1.5 text-xs font-semibold text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
                 >
-                  Mở trang Hồ sơ <ChevronRight className="w-3.5 h-3.5" />
+                  {t('view.account.cta')} <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
@@ -246,47 +246,47 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
                     <UserCheck className="w-4 h-4 text-teal-600" />
-                    Chế độ Khách (Guest) &amp; Đăng nhập
+                    {t('view.account.card1Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Bạn luôn có thể học và lưu bộ thẻ offline ngay lập tức mà không bị ép đăng nhập. Khi cần đồng bộ nhiều thiết bị, bấm nút <strong>Đăng nhập</strong> ở bên trái nút <em>In tập viết</em> trên Header để đăng nhập hoặc đăng ký tài khoản (kèm <strong>Tên hiển thị</strong>).
+                    {t('view.account.card1Desc')}
                   </p>
                 </div>
 
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
                     <ShieldCheck className="w-4 h-4 text-teal-600" />
-                    Avatar &amp; Trang Thông tin cá nhân
+                    {t('view.account.card2Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Sau khi đăng nhập, góc phải Header (ngay bên trái nút Cài đặt) sẽ hiển thị <strong>Avatar hình tròn</strong> của bạn. Nhấn vào Avatar để mở trang <strong>Thông tin cá nhân</strong>, đổi tên hiển thị, xem tiến độ đồng bộ hoặc đăng xuất.
+                    {t('view.account.card2Desc')}
                   </p>
                 </div>
 
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
                     <Cloud className="w-4 h-4 text-emerald-600" />
-                    Đồng bộ 2 chiều tự động
+                    {t('view.account.card3Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Tại trang <strong>Bộ thẻ</strong> hoặc <strong>Hồ sơ</strong>, bấm <strong>Đồng bộ Cloud</strong> để đối chiếu phiên bản và mã băm nội dung với máy chủ. Nếu chỉ một bên có thay đổi, hệ thống tự động hợp nhất và ghi nhận các thẻ/thư mục đã xóa để không bị hồi sinh trên máy khác.
+                    {t('view.account.card3Desc')}
                   </p>
                 </div>
 
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
                     <RefreshCw className="w-4 h-4 text-teal-600" />
-                    Giải quyết xung đột kiểu AnkiDroid
+                    {t('view.account.card4Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Khi phát hiện cả máy hiện tại và Cloud đều có thay đổi khác nhau, hệ thống sẽ dừng ghi đè và bật <strong>Modal Giải quyết xung đột</strong> hiển thị đối chiếu số lượng thẻ của cả 2 bên để bạn chủ động chọn <strong>Tải lên Cloud (Upload)</strong> hoặc <strong>Tải về máy (Download)</strong>.
+                    {t('view.account.card4Desc')}
                   </p>
                 </div>
               </div>
             </div>
           )}
 
-          {/* TAB: NHẬP VĂN BẢN & BỘ GÕ IME */}
+          {/* TAB: TEXT INPUT & IME */}
           {activeTab === 'input' && (
             <div className="space-y-4 animate-in fade-in duration-100">
               <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800 flex-wrap">
@@ -295,15 +295,15 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
                     {activeIndex}
                   </div>
                   <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-                    Nhập văn bản tiếng Nhật &amp; Bộ gõ Romaji IME
+                    {t('view.input.title')}
                   </h2>
                 </div>
                 <button
                   type="button"
-                  onClick={() => navigate('/input')}
+                  onClick={() => navigate(toLocalePath('/input'))}
                   className="px-3 py-1.5 text-xs font-semibold text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
                 >
-                  Tới trang Nhập <ChevronRight className="w-3.5 h-3.5" />
+                  {t('view.input.cta')} <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
@@ -311,30 +311,35 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
                     <Keyboard className="w-4 h-4 text-teal-600" />
-                    Bộ gõ Kanji IME trực tiếp (Space / Tab)
+                    {t('view.input.card1Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Bật chế độ <strong>漢 Kanji IME</strong> ngay trên khung nhập để gõ Romaji tự nhiên (như <code className="bg-white dark:bg-[#131c2e] px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700/80 font-mono text-teal-800 dark:text-teal-300">nihon</code>, <code className="bg-white dark:bg-[#131c2e] px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700/80 font-mono text-teal-800 dark:text-teal-300">gakusei</code>). Nhấn phím <strong>Space</strong> hoặc <strong>Tab</strong> để chọn gợi ý Hán tự chuẩn xác mà không cần cài thêm bàn phím tiếng Nhật.
+                    {t('view.input.card1Desc')}
                   </p>
                 </div>
 
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
                     <Languages className="w-4 h-4 text-teal-600" />
-                    Gõ Hiragana &amp; Katakana tự động
+                    {t('view.input.card2Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Chọn chế độ <strong>あ Hiragana</strong> hoặc <strong>ア Katakana</strong> để ký tự Romaji được chuyển sang Kana ngay trong lúc gõ (ví dụ gõ <code className="bg-white dark:bg-[#131c2e] px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700/80 font-mono text-teal-800 dark:text-teal-300">sakura</code> thành <span className="font-japanese font-bold text-teal-800 dark:text-teal-300">さくら</span>).
+                    {t('view.input.card2DescBefore')}{' '}
+                    <code className="bg-white dark:bg-[#131c2e] px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700/80 font-mono text-teal-800 dark:text-teal-300">
+                      sakura
+                    </code>{' '}
+                    {t('view.input.card2DescAfter')}{' '}
+                    <span className="font-japanese font-bold text-teal-800 dark:text-teal-300">さくら</span>).
                   </p>
                 </div>
 
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
                     <Camera className="w-4 h-4 text-emerald-600" />
-                    Quét ảnh OCR nhận diện chữ Hán
+                    {t('view.input.card3Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Nhấp nút <strong>Chọn ảnh / Dán ảnh</strong> để tải ảnh chụp sách báo, bảng hiệu hoặc dán ảnh từ clipboard (<code className="bg-white dark:bg-[#131c2e] px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700/80 font-mono">Ctrl + V</code>). Hệ thống sẽ tự động quét và trích xuất chữ Kanji.
+                    {t('view.input.card3Desc')}
                   </p>
                   {onOpenScanner && (
                     <button
@@ -342,7 +347,7 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
                       onClick={onOpenScanner}
                       className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 dark:text-teal-400 hover:underline cursor-pointer"
                     >
-                      Mở trình quét ảnh OCR ngay <ChevronRight className="w-3 h-3" />
+                      {t('view.input.openScanner')} <ChevronRight className="w-3 h-3" />
                     </button>
                   )}
                 </div>
@@ -350,17 +355,17 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
                     <ArrowLeftRight className="w-4 h-4 text-teal-600" />
-                    Nhận diện &amp; Chuyển đổi từ Latinh
+                    {t('view.input.card4Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Khi dán đoạn văn bản có xen kẽ từ phiên âm Romaji, hộp thông báo thông minh sẽ xuất hiện gợi ý bạn chuyển đổi nhanh sang Hiragana hoặc Katakana chỉ với 1 cú nhấp.
+                    {t('view.input.card4Desc')}
                   </p>
                 </div>
               </div>
             </div>
           )}
 
-          {/* TAB: NÉT VIẾT & LUYỆN VẼ */}
+          {/* TAB: STROKES & HANDWRITING */}
           {activeTab === 'strokes' && (
             <div className="space-y-4 animate-in fade-in duration-100">
               <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800 flex-wrap">
@@ -369,15 +374,15 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
                     {activeIndex}
                   </div>
                   <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-                    Nét viết Kanji, ảnh động SVG &amp; Luyện viết tay
+                    {t('view.strokes.title')}
                   </h2>
                 </div>
                 <button
                   type="button"
-                  onClick={() => navigate('/kanji')}
+                  onClick={() => navigate(toLocalePath('/kanji'))}
                   className="px-3 py-1.5 text-xs font-semibold text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
                 >
-                  Tới trang Nét viết <ChevronRight className="w-3.5 h-3.5" />
+                  {t('view.strokes.cta')} <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
@@ -385,47 +390,47 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
                     <Play className="w-4 h-4 text-emerald-600" />
-                    Hoạt ảnh thứ tự nét vẽ (Stroke Animation)
+                    {t('view.strokes.card1Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Mỗi chữ Kanji trong văn bản được hiển thị kèm ảnh nét động SVG chuẩn KanjiVG. Bạn có thể nhấn xem từng nét, phát lại hoặc điều chỉnh tốc độ vẽ.
+                    {t('view.strokes.card1Desc')}
                   </p>
                 </div>
 
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
                     <Grid className="w-4 h-4 text-teal-600" />
-                    Lưới căn tỷ lệ ô Mễ (米)
+                    {t('view.strokes.card2Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Bật công tắc <strong>+ Ô lưới</strong> để hiển thị các đường tâm và đường chéo mễ tự, hỗ trợ căn chỉnh bố cục chữ Hán cân đối chuẩn thư pháp.
+                    {t('view.strokes.card2Desc')}
                   </p>
                 </div>
 
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
                     <PenTool className="w-4 h-4 text-teal-600" />
-                    Bảng luyện viết tay trên Canvas
+                    {t('view.strokes.card3Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Bấm vào biểu tượng <strong>Phóng to / Luyện viết</strong> trên từng chữ để mở cửa sổ phóng to. Bạn có thể dùng chuột hoặc bút cảm ứng vẽ đè lên nét mờ để rèn nét viết.
+                    {t('view.strokes.card3Desc')}
                   </p>
                 </div>
 
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
                     <BookOpen className="w-4 h-4 text-teal-600" />
-                    Từ điển Hán-Việt, Onyomi &amp; Kunyomi
+                    {t('view.strokes.card4Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Cung cấp đầy đủ âm Hán-Việt in hoa, giải nghĩa tiếng Việt, cách đọc âm On/Kun và phát âm bản xứ bằng giọng đọc chuẩn.
+                    {t('view.strokes.card4Desc')}
                   </p>
                 </div>
               </div>
             </div>
           )}
 
-          {/* TAB: PHIÊN ÂM ROMAJI */}
+          {/* TAB: ROMAJI READER */}
           {activeTab === 'romaji' && (
             <div className="space-y-4 animate-in fade-in duration-100">
               <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800 flex-wrap">
@@ -434,85 +439,41 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
                     {activeIndex}
                   </div>
                   <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-                    Phiên âm Romaji xen dòng song song
+                    {t('view.romaji.title')}
                   </h2>
                 </div>
                 <button
                   type="button"
-                  onClick={() => navigate('/romaji')}
+                  onClick={() => navigate(toLocalePath('/romaji'))}
                   className="px-3 py-1.5 text-xs font-semibold text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
                 >
-                  Tới trang Romaji <ChevronRight className="w-3.5 h-3.5" />
+                  {t('view.romaji.cta')} <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
               <div className="space-y-3">
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
-                    Bố cục đối chiếu từng câu song song
+                    {t('view.romaji.card1Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Trang <strong>Phiên âm Romaji</strong> được thiết kế theo cấu trúc xen dòng sạch sẽ: Dòng trên là câu tiếng Nhật gốc, dòng dưới là phiên âm Romaji chuẩn Hepburn với khoảng cách từ ngữ rõ ràng.
+                    {t('view.romaji.card1Desc')}
                   </p>
                 </div>
 
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
-                    Nghe phát âm từng câu &amp; Sao chép
+                    {t('view.romaji.card2Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Mỗi dòng có sẵn nút <strong>Nghe giọng đọc</strong> tiếng Nhật tự nhiên và nút <strong>Sao chép câu</strong> giúp bạn dễ dàng luyện đọc và lưu vào tài liệu cá nhân.
+                    {t('view.romaji.card2Desc')}
                   </p>
                 </div>
               </div>
             </div>
           )}
 
-          {/* [DISABLED] TAB: DỊCH CÂU SONG NGỮ
-          {activeTab === 'translate' && (
-            <div className="space-y-4 animate-in fade-in duration-100">
-              <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800 flex-wrap">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 flex items-center justify-center font-bold text-xs tabular-nums">
-                    {activeIndex}
-                  </div>
-                  <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-                    Dịch câu song ngữ Nhật - Việt
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => navigate('/translate')}
-                  className="px-3 py-1.5 text-xs font-semibold text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
-                >
-                  Tới trang Dịch câu <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              <div className="space-y-3">
-                <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
-                  <div className="font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
-                    Tách câu thông minh &amp; Dịch nghĩa chuẩn xác
-                  </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Văn bản được tách theo từng câu văn độc lập kèm bản dịch tiếng Việt tương ứng. Bạn có thể tra cứu nhanh nghĩa của toàn đoạn văn dài mà không cần thoát ứng dụng.
-                  </p>
-                </div>
-
-                <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
-                  <div className="font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
-                    Hỗ trợ công cụ dịch Google &amp; Gemini AI
-                  </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Tự động kết nối cơ chế dịch câu mượt mà, phân tích văn phong tiếng Nhật chuẩn xác với ngữ cảnh tự nhiên.
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-          */}
-
-          {/* TAB: CHUYỂN ĐỔI ROMAJI ⇄ KANA */}
+          {/* TAB: ROMAJI CONVERTER */}
           {activeTab === 'converter' && (
             <div className="space-y-4 animate-in fade-in duration-100">
               <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800 flex-wrap">
@@ -521,15 +482,15 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
                     {activeIndex}
                   </div>
                   <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-                    Chuyển đổi Romaji sang Hiragana &amp; Katakana
+                    {t('view.converter.title')}
                   </h2>
                 </div>
                 <button
                   type="button"
-                  onClick={() => navigate('/converter')}
+                  onClick={() => navigate(toLocalePath('/converter'))}
                   className="px-3 py-1.5 text-xs font-semibold text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
                 >
-                  Tới trang Chuyển đổi <ChevronRight className="w-3.5 h-3.5" />
+                  {t('view.converter.cta')} <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
@@ -537,27 +498,27 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
                     <ArrowLeftRight className="w-4 h-4 text-teal-600" />
-                    Chuyển đổi 2 khung Input / Output tách bạch
+                    {t('view.converter.card1Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Khung nhập văn bản Romaji và khung kết quả Kana được bố trí song song trực quan, giúp bạn chuyển đổi toàn bộ đoạn văn nhanh chóng mà không làm ảnh hưởng đến văn bản gốc đang học.
+                    {t('view.converter.card1Desc')}
                   </p>
                 </div>
 
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
                     <RotateCcw className="w-4 h-4 text-teal-600" />
-                    Nút Hoàn tác (Undo) &amp; Làm lại (Redo)
+                    {t('view.converter.card2Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Nếu bạn chuyển nhầm giữa Hiragana và Katakana, hãy bấm nút <strong>Hoàn tác (Undo)</strong> để khôi phục lại trạng thái ký tự trước đó ngay lập tức mà không lo mất chữ.
+                    {t('view.converter.card2Desc')}
                   </p>
                 </div>
               </div>
             </div>
           )}
 
-          {/* TAB: 214 BỘ THỦ KHANG HY */}
+          {/* TAB: 214 KANGXI RADICALS */}
           {activeTab === 'radicals' && (
             <div className="space-y-4 animate-in fade-in duration-100">
               <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800 flex-wrap">
@@ -566,34 +527,34 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
                     {activeIndex}
                   </div>
                   <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-                    214 Bộ thủ Khang Hy (Kangxi Radicals)
+                    {t('view.radicals.title')}
                   </h2>
                 </div>
                 <button
                   type="button"
-                  onClick={() => navigate('/radicals')}
+                  onClick={() => navigate(toLocalePath('/bo-thu'))}
                   className="px-3 py-1.5 text-xs font-semibold text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
                 >
-                  Tới trang Bộ thủ <ChevronRight className="w-3.5 h-3.5" />
+                  {t('view.radicals.cta')} <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="font-bold text-xs sm:text-sm text-amber-900 dark:text-amber-200">
-                    Phân loại theo số nét (1 nét đến 17 nét)
+                    {t('view.radicals.card1Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Bộ thủ được nhóm khoa học theo số nét viết, kèm theo tên gọi Hán-Việt, biến thể bộ thủ và ý nghĩa gốc giúp ghi nhớ căn bản chữ Hán vững chắc.
+                    {t('view.radicals.card1Desc')}
                   </p>
                 </div>
 
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
-                    Xem danh sách Kanji chứa bộ thủ
+                    {t('view.radicals.card2Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Bấm vào bất kỳ bộ thủ nào để mở danh sách toàn bộ các chữ Kanji được cấu tạo từ bộ thủ đó, hỗ trợ học chữ Hán theo họ từ vựng.
+                    {t('view.radicals.card2Desc')}
                   </p>
                 </div>
               </div>
@@ -609,15 +570,15 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
                     {activeIndex}
                   </div>
                   <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-                    Tiện ích Chrome Extension (Khoanh vùng Snipping OCR &amp; Tra cứu)
+                    {t('view.extension.title')}
                   </h2>
                 </div>
                 <button
                   type="button"
-                  onClick={() => navigate('/extension')}
+                  onClick={() => navigate(toLocalePath('/extension'))}
                   className="px-3 py-1.5 text-xs font-semibold text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
                 >
-                  Tới trang Tải Extension <ChevronRight className="w-3.5 h-3.5" />
+                  {t('view.extension.cta')} <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
@@ -625,27 +586,27 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
                     <Scissors className="w-4 h-4 text-teal-600" />
-                    Khoanh vùng chụp màn hình (Ctrl + Shift + K)
+                    {t('view.extension.card1Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Sử dụng phím tắt để kéo chuột khoanh vùng bất kỳ đoạn văn bản, hình ảnh bìa truyện Manga hoặc video YouTube để quét trích xuất chữ Kanji tức thì mà không cần chuyển tab.
+                    {t('view.extension.card1Desc')}
                   </p>
                 </div>
 
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
                     <Layers className="w-4 h-4 text-teal-600" />
-                    Cửa sổ nổi &amp; Đồng bộ sang Web
+                    {t('view.extension.card2Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Cửa sổ tra cứu có thể di chuyển tự do trên màn hình, xem nét vẽ SVG hoạt ảnh động và nút <strong>Mở trên Web</strong> chuyển toàn bộ câu tới Web App để học sâu.
+                    {t('view.extension.card2Desc')}
                   </p>
                 </div>
               </div>
             </div>
           )}
 
-          {/* TAB: LỊCH SỬ NGOẠI TUYẾN */}
+          {/* TAB: OFFLINE HISTORY */}
           {activeTab === 'history' && (
             <div className="space-y-4 animate-in fade-in duration-100">
               <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800 flex-wrap">
@@ -654,41 +615,41 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
                     {activeIndex}
                   </div>
                   <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-                    Lịch sử tra cứu ngoại tuyến &amp; Tái sử dụng
+                    {t('view.history.title')}
                   </h2>
                 </div>
                 <button
                   type="button"
-                  onClick={() => navigate('/history')}
+                  onClick={() => navigate(toLocalePath('/history'))}
                   className="px-3 py-1.5 text-xs font-semibold text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
                 >
-                  Tới trang Lịch sử <ChevronRight className="w-3.5 h-3.5" />
+                  {t('view.history.cta')} <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
               <div className="space-y-3">
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
-                    Lưu trữ không giới hạn vào bộ nhớ trình duyệt
+                    {t('view.history.card1Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Mọi chữ Kanji bạn đã tra cứu đều được lưu tự động vào bộ nhớ cục bộ (localStorage). Bạn có thể mở lại ứng dụng bất kỳ lúc nào để ôn tập ngoại tuyến mà không cần kết nối Internet hay gọi lại API.
+                    {t('view.history.card1Desc')}
                   </p>
                 </div>
 
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
-                    Chuyển đổi linh hoạt giữa dạng lưới nét vẽ và danh sách
+                    {t('view.history.card2Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Trang Lịch sử tra cứu dùng chung thành phần trực quan như trang Nét viết: xem ảnh nét vẽ SVG, tra nghĩa nhanh, tìm kiếm từ vựng và mở luyện viết trực tiếp.
+                    {t('view.history.card2Desc')}
                   </p>
                 </div>
               </div>
             </div>
           )}
 
-          {/* TAB: IN A4 & XUẤT GOOGLE DOCS */}
+          {/* TAB: PRINT A4 & GOOGLE DOCS EXPORT */}
           {activeTab === 'export' && (
             <div className="space-y-4 animate-in fade-in duration-100">
               <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800 flex-wrap">
@@ -697,15 +658,15 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
                     {activeIndex}
                   </div>
                   <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-                    In phiếu tập viết A4 tùy chọn &amp; Xuất Google Docs
+                    {t('view.export.title')}
                   </h2>
                 </div>
                 <button
                   type="button"
-                  onClick={() => navigate('/kanji')}
+                  onClick={() => navigate(toLocalePath('/kanji'))}
                   className="px-3 py-1.5 text-xs font-semibold text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 rounded-lg transition-colors cursor-pointer flex items-center gap-1"
                 >
-                  Tới Nét viết Kanji <ChevronRight className="w-3.5 h-3.5" />
+                  {t('view.export.cta')} <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
@@ -713,20 +674,20 @@ export const UserGuideView: React.FC<UserGuideViewProps> = ({ onOpenScanner }) =
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
                     <Printer className="w-4 h-4 text-teal-600" />
-                    In phiếu tập viết A4 có chọn lọc
+                    {t('view.export.card1Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Nhấn nút <strong>In tập viết</strong> ngay tại trang <strong>Nét viết Kanji</strong>, <strong>Kanji theo cấp độ</strong>, <strong>Chi tiết bộ thẻ</strong> hoặc <strong>Lịch sử tra cứu</strong>. Cửa sổ in tự động nạp đúng danh sách chữ đang xem (hoặc các chữ bạn đang tick chọn) để xuất ra giấy A4 có ô luyện viết tay.
+                    {t('view.export.card1Desc')}
                   </p>
                 </div>
 
                 <div className="p-3.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-xs sm:text-sm text-teal-900 dark:text-teal-200">
                     <Layers className="w-4 h-4 text-emerald-600" />
-                    Dán nhanh vào Google Docs &amp; Word
+                    {t('view.export.card2Title')}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    Bấm <strong>Dán Google Docs</strong> trên thanh điều hướng để tạo bảng danh sách Kanji. Bạn có thể bật/tắt các cột theo nhu cầu và nhấn nút <strong>Sao chép bảng</strong> để dán trực tiếp vào Google Docs hoặc Microsoft Word.
+                    {t('view.export.card2Desc')}
                   </p>
                 </div>
               </div>

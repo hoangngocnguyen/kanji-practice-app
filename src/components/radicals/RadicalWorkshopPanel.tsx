@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   ArrowRight,
   BookOpen,
@@ -33,6 +34,12 @@ import {
   normalizeRadicalKey,
 } from '../../services/kanjiFamilyService';
 import { useDecks } from '../../context/DeckContext';
+import { useLocale } from '../../context/LocaleContext';
+import {
+  getEnglishMeaningsSync,
+  getPrimaryEnglishMeaningSync,
+  preloadEnglishMeanings,
+} from '../../services/kanjiEnService';
 
 interface RadicalWorkshopPanelProps {
   catalog: KanjiCatalogEntry[];
@@ -54,16 +61,16 @@ function formatHanVietLabel(raw?: string): string {
     .join(' ');
 }
 
-function getRikushoLabel(type: RikushoType): string {
+function getRikushoKey(type: RikushoType): string {
   switch (type) {
     case 'hinh_thanh':
-      return 'Hình thanh';
+      return 'decoder.rikushoHinhThanh';
     case 'hoi_y':
-      return 'Hội ý';
+      return 'decoder.rikushoHoiY';
     case 'tuong_hinh':
-      return 'Tượng hình';
+      return 'decoder.rikushoTuongHinh';
     case 'chi_su':
-      return 'Chỉ sự';
+      return 'decoder.rikushoChiSu';
   }
 }
 
@@ -76,6 +83,22 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
   onInspectKanji,
 }) => {
   const navigate = useNavigate();
+  const { t } = useTranslation('tools');
+  const { isEn, showHanViet, toLocalePath } = useLocale();
+  const [enReady, setEnReady] = useState(false);
+
+  useEffect(() => {
+    if (!isEn) return;
+    let active = true;
+    preloadEnglishMeanings()
+      .then(() => {
+        if (active) setEnReady(true);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isEn]);
   const {
     folders,
     items,
@@ -210,7 +233,10 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
     const hv = cat?.hv || dict?.hanViet || SINO_VIETNAMESE_MAP[k] || '';
     const on = (cat?.on && cat.on[0]) || (dict?.on && dict.on[0]) || '';
     const lv = cat?.lv || dict?.jlpt || '';
-    const meaning = (cat?.vi && cat.vi[0]) || (dict?.meanings && dict.meanings[0]) || '';
+    const enMeaning = isEn && enReady ? getPrimaryEnglishMeaningSync(k) : '';
+    const meaning = isEn
+      ? enMeaning
+      : (cat?.vi && cat.vi[0]) || (dict?.meanings && dict.meanings[0]) || '';
     return { hv, on, lv, meaning };
   };
 
@@ -241,15 +267,15 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
       let resolvedFolderName = '';
 
       if (!folderId || folderId === '__NEW__') {
-        const baseTitle = customFolderTitle || 'Bộ thủ & Thanh phù';
+        const baseTitle = customFolderTitle || t('decoder.defaultDeckTitle');
         let attemptTitle = baseTitle;
-        let res = createFolder(attemptTitle, null, 'Lưu từ Bộ thủ & Ghép chữ');
+        let res = createFolder(attemptTitle, null, t('decoder.saveOriginTag'));
         if (!res.ok) {
-          attemptTitle = `${baseTitle} (${new Date().toLocaleTimeString('vi-VN', {
+          attemptTitle = `${baseTitle} (${new Date().toLocaleTimeString(isEn ? 'en-US' : 'vi-VN', {
             hour: '2-digit',
             minute: '2-digit',
           })})`;
-          res = createFolder(attemptTitle, null, 'Lưu từ Bộ thủ & Ghép chữ');
+          res = createFolder(attemptTitle, null, t('decoder.saveOriginTag'));
         }
         if (res.ok && res.folder) {
           folderId = res.folder.id;
@@ -264,7 +290,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
       if (!folderId) {
         setPendingSave(null);
         setSaveNotice({
-          text: 'Chưa tìm thấy thư mục đích để lưu.',
+          text: t('decoder.errNoTargetFolder'),
         });
         return;
       }
@@ -283,12 +309,16 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
         resolvedFolderName ||
         folders.find((f) => f.id === folderId)?.name ||
         customFolderTitle ||
-        'bộ thẻ';
+        t('decoder.defaultDeckTitle');
 
       setPendingSave(null);
       if (added > 0) {
         setSaveNotice({
-          text: `Đã lưu ${added} chữ (${newlyAddedChars.join(' ')}) vào "${folderName}".`,
+          text: t('decoder.savedSummary', {
+            count: added,
+            chars: newlyAddedChars.join(' '),
+            folder: folderName,
+          }),
           undoData: {
             folderId,
             folderName,
@@ -298,7 +328,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
         });
       } else {
         setSaveNotice({
-          text: `Các chữ này đã có trong "${folderName}".`,
+          text: t('decoder.alreadySavedSummary', { folder: folderName }),
         });
       }
     } finally {
@@ -324,7 +354,10 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
     }
 
     setSaveNotice({
-      text: `Đã hoàn tác: gỡ ${idsToRemove.length} chữ khỏi "${undo.folderName}".`,
+      text: t('decoder.undoSummary', {
+        count: idsToRemove.length,
+        folder: undo.folderName,
+      }),
     });
   };
 
@@ -337,11 +370,13 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
     activeDict?.hanViet ||
     SINO_VIETNAMESE_MAP[activeKanji] ||
     '—';
-  const activeMeaning =
-    activeMember?.meaning ||
-    (activeCatalogEntry?.vi && activeCatalogEntry.vi.slice(0, 3).join(', ')) ||
-    (activeDict?.meanings && activeDict.meanings.slice(0, 3).join(', ')) ||
-    'Đang cập nhật nghĩa';
+  const activeEnMeanings = isEn && enReady ? getEnglishMeaningsSync(activeKanji) : undefined;
+  const activeMeaning = isEn
+    ? (activeEnMeanings && activeEnMeanings.slice(0, 3).join(', ')) || t('decoder.updatingMeaning')
+    : activeMember?.meaning ||
+      (activeCatalogEntry?.vi && activeCatalogEntry.vi.slice(0, 3).join(', ')) ||
+      (activeDict?.meanings && activeDict.meanings.slice(0, 3).join(', ')) ||
+      t('decoder.updatingMeaning');
   const activeOnList = activeMember?.on || activeCatalogEntry?.on || activeDict?.on || [];
   const activeKunList = activeMember?.kun || activeCatalogEntry?.kun || activeDict?.kun || [];
   const activeJlpt = activeMember?.jlpt || activeCatalogEntry?.lv || activeDict?.jlpt || '';
@@ -378,16 +413,22 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
 
   const semanticPartDisplay =
     activeMember?.semanticPart || (browserMode === 'radical' ? selectedRadicalChar : '');
-  const semanticLabel = activeMember
-    ? `${activeMember.semanticHanViet} · ${activeMember.semanticMeaning}`
-    : activeRadicalProfile
-    ? `${activeRadicalProfile.hanViet} · ${activeRadicalProfile.coreMeaning.split(',')[0]}`
-    : 'Ý phù';
+  const semanticPartEn = isEn && enReady && semanticPartDisplay ? getPrimaryEnglishMeaningSync(semanticPartDisplay) : '';
+  const semanticLabel = showHanViet
+    ? activeMember
+      ? `${activeMember.semanticHanViet} · ${activeMember.semanticMeaning}`
+      : activeRadicalProfile
+      ? `${activeRadicalProfile.hanViet} · ${activeRadicalProfile.coreMeaning.split(',')[0]}`
+      : t('decoder.semanticPartLabel')
+    : semanticPartEn || semanticPartDisplay;
   const phoneticPartDisplay =
     activeMember?.phoneticPart || (browserMode === 'stem' ? activeStemFamily.stem : '');
-  const phoneticLabel = activeMember
-    ? `${activeMember.phoneticHanViet} · ${activeMember.on[0] || activeMember.phoneticMeaning}`
-    : `${activeStemFamily.stemHanViet} · ${activeStemFamily.coreOnyomi[0] || ''}`;
+  const phoneticPartEn = isEn && enReady && phoneticPartDisplay ? getPrimaryEnglishMeaningSync(phoneticPartDisplay) : '';
+  const phoneticLabel = showHanViet
+    ? activeMember
+      ? `${activeMember.phoneticHanViet} · ${activeMember.on[0] || activeMember.phoneticMeaning}`
+      : `${activeStemFamily.stemHanViet} · ${activeStemFamily.coreOnyomi[0] || ''}`
+    : [phoneticPartEn, activeMember?.on[0] || activeStemFamily.coreOnyomi[0] || ''].filter(Boolean).join(' · ');
 
   const builderFamily =
     browserMode === 'stem' ? activeStemFamily : activeMemberOrDynamic.stemFamily;
@@ -446,12 +487,18 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
           {builderFamily && (
             <div className="flex items-center gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
               <div className="px-3 py-1.5 min-w-[56px] rounded-xl bg-sky-50 dark:bg-sky-950/45 border border-sky-200 dark:border-sky-800/70 text-center shrink-0">
-                <span className="block font-kanji text-base font-black text-sky-900 leading-tight">
+                <span className="block font-kanji text-base font-black text-sky-900 dark:text-sky-200 leading-tight">
                   {builderFamily.stem}
                 </span>
-                <span className="block text-[11px] font-bold text-sky-700 dark:text-sky-300 leading-tight mt-0.5">
-                  {formatHanVietLabel(builderFamily.stemHanViet) || builderFamily.stem}
-                </span>
+                {showHanViet ? (
+                  <span className="block text-[11px] font-bold text-sky-700 dark:text-sky-300 leading-tight mt-0.5">
+                    {formatHanVietLabel(builderFamily.stemHanViet) || builderFamily.stem}
+                  </span>
+                ) : (
+                  <span className="block text-[11px] font-mono font-bold text-sky-700 dark:text-sky-300 leading-tight mt-0.5">
+                    {builderFamily.coreOnyomi[0] || builderFamily.stem}
+                  </span>
+                )}
               </div>
 
               <Plus className="w-4 h-4 text-slate-400 shrink-0" />
@@ -462,7 +509,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                     type="button"
                     onClick={() => scrollAssemblyRail('left')}
                     disabled={!canScrollLeft}
-                    aria-label="Cuộn sang trái"
+                    aria-label={t('decoder.scrollLeftAria')}
                     className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
                       canScrollLeft
                         ? 'bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 cursor-pointer'
@@ -480,16 +527,24 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                 >
                   {builderFamily.members.map((member) => {
                     const isCurrent = member.kanji === activeKanji;
-                    const semHv = formatHanVietLabel(member.semanticHanViet) || member.semanticPart;
-                    const kanjiHv = formatHanVietLabel(member.hanViet) || member.kanji;
-                    const stemHv = formatHanVietLabel(builderFamily.stemHanViet) || builderFamily.stem;
+                    const semLabel = showHanViet
+                      ? formatHanVietLabel(member.semanticHanViet) || member.semanticPart
+                      : (isEn && enReady && getPrimaryEnglishMeaningSync(member.semanticPart)) || member.semanticPart;
+                    const kanjiHv = showHanViet ? formatHanVietLabel(member.hanViet) || member.kanji : member.kanji;
+                    const stemHv = showHanViet
+                      ? formatHanVietLabel(builderFamily.stemHanViet) || builderFamily.stem
+                      : builderFamily.stem;
                     return (
                       <button
                         key={member.kanji}
                         data-assembly-kanji={member.kanji}
                         type="button"
                         onClick={() => setActiveKanji(member.kanji)}
-                        title={`${semHv} + ${stemHv} → ${member.kanji} (${kanjiHv})`}
+                        title={
+                          showHanViet
+                            ? `${semLabel} + ${stemHv} → ${member.kanji} (${kanjiHv})`
+                            : `${member.semanticPart} + ${builderFamily.stem} → ${member.kanji}`
+                        }
                         className={`px-3 py-1.5 min-w-[56px] rounded-xl border text-center transition-colors cursor-pointer flex flex-col items-center justify-center shrink-0 ${
                           isCurrent
                             ? 'bg-teal-700 border-teal-700 text-white shadow-2xs'
@@ -508,7 +563,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                             isCurrent ? 'text-teal-100' : 'text-slate-600 dark:text-slate-300'
                           }`}
                         >
-                          {semHv}
+                          {semLabel}
                         </span>
                       </button>
                     );
@@ -520,7 +575,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                     type="button"
                     onClick={() => scrollAssemblyRail('right')}
                     disabled={!canScrollRight}
-                    aria-label="Cuộn sang phải"
+                    aria-label={t('decoder.scrollRightAria')}
                     className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
                       canScrollRight
                         ? 'bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 cursor-pointer'
@@ -540,15 +595,17 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
               <span className="font-kanji text-6xl font-black text-slate-900 dark:text-slate-100 leading-none select-all">
                 {activeKanji}
               </span>
-              <span className="mt-2 text-xs font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-400">
-                {activeHv}
-              </span>
+              {showHanViet && (
+                <span className="mt-2 text-xs font-extrabold uppercase tracking-wider text-teal-700 dark:text-teal-400">
+                  {activeHv}
+                </span>
+              )}
             </div>
 
             <div className="flex-1 min-w-0 space-y-3 text-center sm:text-left">
               <div>
                 <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
-                  <span>{activeMember ? getRikushoLabel(activeMember.rikusho) : 'Cấu tạo chữ'}</span>
+                  <span>{activeMember ? t(getRikushoKey(activeMember.rikusho) as any) : t('decoder.rikushoDefault')}</span>
                   {activeJlpt && (
                     <>
                       <span aria-hidden="true">·</span>
@@ -578,9 +635,9 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                       </span>
                       <div className="text-left leading-tight">
                         <span className="block text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400">
-                          Ý phù
+                          {t('decoder.semanticPartLabel')}
                         </span>
-                        <span className="block text-xs font-bold text-emerald-950">
+                        <span className="block text-xs font-bold text-emerald-950 dark:text-emerald-100">
                           {semanticLabel}
                         </span>
                       </div>
@@ -592,7 +649,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                       className={`px-3 py-1.5 rounded-xl border flex items-center gap-2 ${
                         activeMember?.rikusho === 'hoi_y'
                           ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/70 text-amber-950 dark:text-amber-100'
-                          : 'bg-sky-50 dark:bg-sky-950/45 border-sky-200 dark:border-sky-800/70 text-sky-950'
+                          : 'bg-sky-50 dark:bg-sky-950/45 border-sky-200 dark:border-sky-800/70 text-sky-950 dark:text-sky-100'
                       }`}
                     >
                       <span
@@ -608,7 +665,9 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                             activeMember?.rikusho === 'hoi_y' ? 'text-amber-700' : 'text-sky-700 dark:text-sky-300'
                           }`}
                         >
-                          {activeMember?.rikusho === 'hoi_y' ? 'Hội ý' : 'Thanh phù'}
+                          {activeMember?.rikusho === 'hoi_y'
+                            ? t('decoder.hoiYLabel')
+                            : t('decoder.phoneticPartLabel')}
                         </span>
                         <span className="block text-xs font-bold">{phoneticLabel}</span>
                       </div>
@@ -617,11 +676,13 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                 </div>
               )}
 
-              <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
-                {activeMember?.explanation ||
-                  activeRadicalProfile?.cognitiveTip ||
-                  `Chữ ${activeKanji} (${activeHv}) mang nghĩa "${activeMeaning}".`}
-              </p>
+              {!isEn && (
+                <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                  {activeMember?.explanation ||
+                    activeRadicalProfile?.cognitiveTip ||
+                    `${t('decoder.kanjiLabelPrefix', { kanji: activeKanji })} (${activeHv}): "${activeMeaning}".`}
+                </p>
+              )}
             </div>
           </div>
 
@@ -633,7 +694,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                   value={targetFolderId}
                   onChange={(e) => setTargetFolderId(e.target.value)}
                   className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-teal-600 max-w-[165px] truncate"
-                  aria-label="Chọn thư mục SRS"
+                  aria-label={t('decoder.selectFolderAria')}
                 >
                   {folders.map((f) => (
                     <option key={f.id} value={f.id}>
@@ -645,22 +706,24 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
 
               <button
                 type="button"
-                onClick={() => requestSaveToSrs([activeKanji], `Chữ ${activeKanji}`)}
+                onClick={() =>
+                  requestSaveToSrs([activeKanji], t('decoder.kanjiLabelPrefix', { kanji: activeKanji }))
+                }
                 disabled={isSavingSrs}
                 className="min-h-[38px] px-4 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
               >
                 <FolderPlus className="w-4 h-4 shrink-0" />
-                <span>Lưu SRS</span>
+                <span>{t('decoder.saveSrsBtn')}</span>
               </button>
             </div>
 
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => navigate(`/pronunciation?tab=rules&kanji=${activeKanji}`)}
+                onClick={() => navigate(toLocalePath(`/pronunciation?tab=rules&kanji=${activeKanji}`))}
                 className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 border border-slate-200 dark:border-slate-700/80 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               >
-                <span>Quy luật âm</span>
+                <span>{t('decoder.soundRulesBtn')}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
 
@@ -671,7 +734,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                   className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 border border-slate-200 dark:border-slate-700/80 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <PenTool className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-                  <span>Chi tiết</span>
+                  <span>{t('decoder.quizDetails')}</span>
                 </button>
               )}
             </div>
@@ -691,14 +754,14 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                     className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#131c2e] hover:bg-rose-50 dark:hover:bg-rose-950/50 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/70 text-xs font-bold flex items-center gap-1 cursor-pointer"
                   >
                     <Undo2 className="w-3.5 h-3.5" />
-                    <span>Hoàn tác</span>
+                    <span>{t('decoder.undoBtn')}</span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => setSaveNotice(null)}
                   className="p-1 text-teal-700/70 dark:text-teal-400 hover:text-teal-950 rounded-lg cursor-pointer"
-                  aria-label="Đóng"
+                  aria-label={t('decoder.closeAria')}
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -713,7 +776,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <Columns3 className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-                <span>Chữ dễ nhầm · {confusableGroup.sharedStem}</span>
+                <span>{t('decoder.confusableHeader', { stem: confusableGroup.sharedStem })}</span>
               </h3>
               <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400">
                 {confusableGroup.sharedOnyomi}
@@ -723,6 +786,8 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {confusableGroup.items.map((twin) => {
                 const isSelected = twin.kanji === activeKanji;
+                const twinEn = isEn && enReady ? getPrimaryEnglishMeaningSync(twin.kanji) : '';
+                const radEn = isEn && enReady ? getPrimaryEnglishMeaningSync(twin.radical) : '';
                 return (
                   <button
                     key={twin.kanji}
@@ -741,10 +806,10 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                       <span className="font-mono text-xs font-bold text-sky-700 dark:text-sky-300">{twin.on}</span>
                     </div>
                     <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 mt-1 truncate">
-                      {twin.radical} · {twin.radicalMeaning}
+                      {showHanViet ? `${twin.radical} · ${twin.radicalMeaning}` : radEn ? `${twin.radical} · ${radEn}` : twin.radical}
                     </p>
                     <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
-                      {twin.meaning}
+                      {isEn ? twinEn || twin.on : twin.meaning}
                     </p>
                   </button>
                 );
@@ -769,7 +834,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
               }`}
             >
               <GitBranch className="w-3.5 h-3.5 shrink-0" />
-              <span>Thanh phù</span>
+              <span>{t('decoder.stemModeBtn')}</span>
             </button>
             <button
               type="button"
@@ -781,7 +846,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
               }`}
             >
               <BookOpen className="w-3.5 h-3.5 shrink-0" />
-              <span>Bộ thủ</span>
+              <span>{t('decoder.radicalModeBtn')}</span>
             </button>
           </div>
 
@@ -798,7 +863,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 hover:text-teal-800 dark:hover:text-teal-300'
                 }`}
               >
-                {lv === 'ALL' ? 'Tất cả' : lv}
+                {lv === 'ALL' ? t('decoder.quizAllLevels') : lv}
               </button>
             ))}
           </div>
@@ -809,7 +874,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                 type="text"
                 value={stemSearch}
                 onChange={(e) => setStemSearch(e.target.value)}
-                placeholder="Tìm gốc (青, THANH, セイ...)"
+                placeholder={isEn ? t('decoder.stemSearchPlaceholderEn') : t('decoder.stemSearchPlaceholder')}
                 className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-teal-600 focus:bg-white dark:focus:bg-slate-900"
               />
 
@@ -843,21 +908,28 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
               <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
-                    Họ chữ {activeStemFamily.stem} ({activeStemFamily.stemHanViet})
+                    {showHanViet
+                      ? t('decoder.stemFamilyHeader', {
+                          stem: activeStemFamily.stem,
+                          hv: activeStemFamily.stemHanViet,
+                        })
+                      : t('decoder.stemFamilyHeaderEn', { stem: activeStemFamily.stem })}
                   </h4>
                   <button
                     type="button"
                     onClick={() =>
                       requestSaveToSrs(
                         activeStemFamily.members.map((m) => m.kanji),
-                        `Họ ${activeStemFamily.stem}`,
-                        `Họ ${activeStemFamily.stem} (${activeStemFamily.stemHanViet})`
+                        t('decoder.stemOriginTag', { stem: activeStemFamily.stem }),
+                        showHanViet
+                          ? `${t('decoder.stemOriginTag', { stem: activeStemFamily.stem })} (${activeStemFamily.stemHanViet})`
+                          : t('decoder.stemOriginTag', { stem: activeStemFamily.stem })
                       )
                     }
                     disabled={isSavingSrs}
                     className="px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800/70 text-xs font-bold whitespace-nowrap cursor-pointer shrink-0"
                   >
-                    Lưu cả họ
+                    {t('decoder.saveFamilyBtn')}
                   </button>
                 </div>
 
@@ -866,6 +938,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                     .filter((m) => jlptFilter === 'ALL' || m.jlpt === jlptFilter)
                     .map((member) => {
                       const isCurrent = member.kanji === activeKanji;
+                      const mEn = isEn && enReady ? getPrimaryEnglishMeaningSync(member.kanji) : '';
                       return (
                         <button
                           key={member.kanji}
@@ -883,7 +956,9 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                             </span>
                             <div className="min-w-0">
                               <span className="text-xs font-extrabold text-slate-900 dark:text-slate-100 block truncate">
-                                {member.hanViet} · {member.meaning}
+                                {showHanViet
+                                  ? `${member.hanViet} · ${member.meaning}`
+                                  : mEn || member.on[0] || member.kanji}
                               </span>
                               <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
                                 {member.semanticPart} + {member.phoneticPart} · {member.jlpt}
@@ -906,11 +981,13 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                   const isActive =
                     normalizeRadicalKey(selectedRadicalChar) === prof.radical ||
                     prof.variants.includes(selectedRadicalChar);
+                  const radChar = prof.variants[0] || prof.radical;
+                  const profEn = isEn && enReady ? getPrimaryEnglishMeaningSync(prof.radical) : '';
                   return (
                     <button
                       key={prof.radical}
                       type="button"
-                      onClick={() => handleSelectRadicalProfile(prof.variants[0] || prof.radical)}
+                      onClick={() => handleSelectRadicalProfile(radChar)}
                       className={`p-2 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center min-h-[58px] ${
                         isActive
                           ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-400 text-teal-950 dark:text-teal-100'
@@ -918,11 +995,13 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                       }`}
                     >
                       <span className="font-kanji text-xl font-black leading-none">
-                        {prof.variants[0] || prof.radical}
+                        {radChar}
                       </span>
-                      <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 mt-1 truncate w-full">
-                        {prof.hanViet}
-                      </span>
+                      {(showHanViet ? prof.hanViet : profEn) && (
+                        <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 mt-1 truncate w-full">
+                          {showHanViet ? prof.hanViet : profEn}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -931,38 +1010,50 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
               {activeRadicalProfile && (
                 <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
                   <h4 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
-                    {activeRadicalProfile.variants[0] || activeRadicalProfile.radical} ·{' '}
-                    {activeRadicalProfile.hanViet}
+                    {activeRadicalProfile.variants[0] || activeRadicalProfile.radical}
+                    {showHanViet
+                      ? ` · ${activeRadicalProfile.hanViet}`
+                      : isEn && enReady && getPrimaryEnglishMeaningSync(activeRadicalProfile.radical)
+                      ? ` · ${getPrimaryEnglishMeaningSync(activeRadicalProfile.radical)}`
+                      : ''}
                   </h4>
 
                   <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1 scrollbar-thin">
-                    {activeRadicalProfile.clusters.map((cluster) => {
+                    {activeRadicalProfile.clusters.map((cluster, clusterIdx) => {
                       const visibleKanji = cluster.kanjiList.filter((k) => {
                         if (jlptFilter === 'ALL') return true;
                         const meta = getKanjiChipMeta(k);
                         return meta.lv === jlptFilter;
                       });
                       if (visibleKanji.length === 0) return null;
+                      const clusterHeading = showHanViet
+                        ? cluster.title
+                        : `${activeRadicalProfile.variants[0] || activeRadicalProfile.radical} #${clusterIdx + 1} (${visibleKanji.length})`;
 
                       return (
                         <div key={cluster.clusterId} className="pt-2 border-t border-slate-100 dark:border-slate-800 first:pt-0 first:border-t-0 space-y-2">
                           <div className="flex items-center justify-between gap-2">
                             <h5 className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
-                              {cluster.title}
+                              {clusterHeading}
                             </h5>
                             <button
                               type="button"
                               onClick={() =>
                                 requestSaveToSrs(
                                   visibleKanji,
-                                  cluster.title,
-                                  `Bộ ${activeRadicalProfile.hanViet} · ${cluster.title}`
+                                  clusterHeading,
+                                  showHanViet
+                                    ? t('decoder.clusterFolderTag', {
+                                        hv: activeRadicalProfile.hanViet,
+                                        title: cluster.title,
+                                      })
+                                    : `${activeRadicalProfile.radical} · #${clusterIdx + 1}`
                                 )
                               }
                               disabled={isSavingSrs}
                               className="px-2.5 py-1 rounded-lg bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800/70 text-[11px] font-bold whitespace-nowrap cursor-pointer shrink-0"
                             >
-                              Lưu cụm
+                              {t('decoder.saveClusterBtn')}
                             </button>
                           </div>
 
@@ -970,6 +1061,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                             {visibleKanji.map((k) => {
                               const meta = getKanjiChipMeta(k);
                               const isCurrent = k === activeKanji;
+                              const chipSub = showHanViet ? meta.hv || '—' : meta.meaning || meta.on || '—';
                               return (
                                 <button
                                   key={k}
@@ -989,7 +1081,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                                       isCurrent ? 'text-teal-100' : 'text-slate-600 dark:text-slate-300'
                                     }`}
                                   >
-                                    {meta.hv || '—'}
+                                    {chipSub}
                                   </span>
                                 </button>
                               );
@@ -1038,7 +1130,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                   </div>
                   <div>
                     <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
-                      Xác nhận lưu SRS
+                      {t('decoder.confirmSaveTitle')}
                     </h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400">{pendingSave.sourceLabel}</p>
                   </div>
@@ -1047,7 +1139,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                   type="button"
                   onClick={() => !isSavingSrs && setPendingSave(null)}
                   className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
-                  aria-label="Đóng"
+                  aria-label={t('decoder.closeAria')}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1055,10 +1147,10 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
 
               <div className="rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 p-3.5 space-y-2">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-200">
-                  <span>{pendingSave.kanjiChars.length} chữ</span>
+                  <span>{t('decoder.charCount', { count: pendingSave.kanjiChars.length })}</span>
                   <span className="text-teal-700 dark:text-teal-400 font-mono">
-                    {newChars.length} mới
-                    {dupChars.length > 0 ? ` · ${dupChars.length} đã có` : ''}
+                    {t('decoder.newCount', { count: newChars.length })}
+                    {dupChars.length > 0 ? ` ${t('decoder.dupCount', { count: dupChars.length })}` : ''}
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -1082,7 +1174,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
 
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">
-                  Thư mục đích
+                  {t('decoder.destFolderLabel')}
                 </label>
                 <select
                   value={pendingSave.chosenFolderId}
@@ -1099,12 +1191,14 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                     </option>
                   ))}
                   <option value="__NEW__">
-                    + Tạo mới: "{pendingSave.customFolderTitle || 'Bộ thủ & Thanh phù'}"
+                    {t('decoder.createNewFolderOption', {
+                      title: pendingSave.customFolderTitle || t('decoder.defaultDeckTitle'),
+                    })}
                   </option>
                 </select>
                 {targetFolder && dupChars.length > 0 && newChars.length === 0 && (
                   <p className="text-[11px] text-amber-700 font-medium">
-                    Các chữ này đã có trong "{targetFolder.name}".
+                    {t('decoder.allDupWarning', { folder: targetFolder.name })}
                   </p>
                 )}
               </div>
@@ -1116,7 +1210,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                   disabled={isSavingSrs}
                   className="min-h-[38px] px-4 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
                 >
-                  Hủy
+                  {t('decoder.cancelBtn')}
                 </button>
                 <button
                   type="button"
@@ -1125,7 +1219,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                   className="min-h-[38px] px-4 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                 >
                   <Check className="w-4 h-4" />
-                  <span>{isSavingSrs ? 'Đang lưu...' : 'Xác nhận'}</span>
+                  <span>{isSavingSrs ? t('decoder.savingBtn') : t('decoder.confirmBtn')}</span>
                 </button>
               </div>
             </div>
@@ -1148,14 +1242,14 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                 className="px-2.5 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/45 hover:bg-rose-100 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800/70 text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
               >
                 <Undo2 className="w-3.5 h-3.5" />
-                <span>Hoàn tác</span>
+                <span>{t('decoder.undoBtn')}</span>
               </button>
             )}
             <button
               type="button"
               onClick={() => setSaveNotice(null)}
               className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer"
-              aria-label="Đóng"
+              aria-label={t('decoder.closeAria')}
             >
               <X className="w-4 h-4" />
             </button>

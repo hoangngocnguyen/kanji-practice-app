@@ -1,7 +1,9 @@
 import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ArrowRight, Columns3, GitBranch, Layers3 } from 'lucide-react';
 import { getKanjiFamilyContext } from '../services/kanjiFamilyService';
+import { useLocale } from '../context/LocaleContext';
 
 interface PracticeDecoderPanelProps {
   kanji: string;
@@ -25,6 +27,8 @@ export const PracticeDecoderPanel: React.FC<PracticeDecoderPanelProps> = ({
   onCloseModal,
 }) => {
   const navigate = useNavigate();
+  const { t } = useTranslation('tools');
+  const { showHanViet, isEn, toLocalePath } = useLocale();
 
   const ctx = useMemo(
     () =>
@@ -45,12 +49,12 @@ export const PracticeDecoderPanel: React.FC<PracticeDecoderPanelProps> = ({
       params.set('radical', ctx.memberInfo?.semanticPart || primaryRadicalChar || '');
     }
     onCloseModal();
-    navigate(`/radicals?${params.toString()}`);
+    navigate(toLocalePath(`/radicals?${params.toString()}`));
   };
 
   const handleOpenPronunciation = () => {
     onCloseModal();
-    navigate(`/pronunciation?tab=rules&kanji=${kanji}`);
+    navigate(toLocalePath(`/pronunciation?tab=rules&kanji=${kanji}`));
   };
 
   if (mode === 'phonology') {
@@ -62,9 +66,9 @@ export const PracticeDecoderPanel: React.FC<PracticeDecoderPanelProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <h5 className="text-xs font-extrabold text-slate-700 dark:text-slate-200">
-              Quy luật phát âm
+              {t('decoder.phonologyTitle')}
             </h5>
-            {match && (
+            {showHanViet && match && (
               <span
                 className={`text-[11px] font-bold ${
                   match.confidence === 'exact_rule'
@@ -84,12 +88,16 @@ export const PracticeDecoderPanel: React.FC<PracticeDecoderPanelProps> = ({
             onClick={handleOpenPronunciation}
             className="text-xs font-bold text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 flex items-center gap-1 cursor-pointer"
           >
-            <span>Xem thêm</span>
+            <span>{t('decoder.viewMore')}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        {match ? (
+        {!showHanViet || isEn ? (
+          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            {t('decoder.enPhonologyNote')}
+          </p>
+        ) : match ? (
           <div className="space-y-1">
             <p className="font-mono text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
               {match.step3Assembly}
@@ -100,9 +108,9 @@ export const PracticeDecoderPanel: React.FC<PracticeDecoderPanelProps> = ({
           <p className="text-xs text-slate-600 dark:text-slate-300">{phonology.usageTip.summary}</p>
         )}
 
-        {phonology.usageTip.soundChangeAlert && (
+        {showHanViet && !isEn && phonology.usageTip.soundChangeAlert && (
           <p className="text-[11px] text-amber-900 dark:text-amber-200 bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded-lg px-2.5 py-1.5 leading-relaxed">
-            <strong>Mẹo ghép từ:</strong> {phonology.usageTip.soundChangeAlert}
+            <strong>{t('decoder.tipPrefix')}</strong> {phonology.usageTip.soundChangeAlert}
           </p>
         )}
       </div>
@@ -113,14 +121,16 @@ export const PracticeDecoderPanel: React.FC<PracticeDecoderPanelProps> = ({
   if (!ctx.stemFamily && !ctx.confusableGroup && !ctx.memberInfo) {
     return (
       <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-4 flex items-center justify-between gap-3">
-        <span className="text-xs font-bold text-slate-700 dark:text-slate-200">Ghép chữ cùng bộ thủ</span>
+        <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+          {t('decoder.assemblyWorkshopTitle')}
+        </span>
         <button
           type="button"
           onClick={handleOpenWorkshop}
           className="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
         >
           <Layers3 className="w-3.5 h-3.5" />
-          <span>Ghép bộ</span>
+          <span>{t('decoder.assembleBtn')}</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
@@ -132,14 +142,14 @@ export const PracticeDecoderPanel: React.FC<PracticeDecoderPanelProps> = ({
       <div className="flex items-center justify-between gap-2">
         <h4 className="text-xs font-extrabold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
           <GitBranch className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-          <span>Họ Thanh phù</span>
+          <span>{t('decoder.phoneticFamilyTitle')}</span>
         </h4>
         <button
           type="button"
           onClick={handleOpenWorkshop}
           className="text-xs font-bold text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 flex items-center gap-1 cursor-pointer"
         >
-          <span>Ghép bộ</span>
+          <span>{t('decoder.assembleBtn')}</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
@@ -152,11 +162,13 @@ export const PracticeDecoderPanel: React.FC<PracticeDecoderPanelProps> = ({
             </span>
             <div className="min-w-0">
               <span className="block text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400">
-                Ý phù
+                {t('decoder.semanticPartLabel')}
               </span>
-              <span className="block font-bold text-emerald-950 truncate">
-                {ctx.memberInfo.semanticHanViet}
-              </span>
+              {showHanViet && (
+                <span className="block font-bold text-emerald-950 dark:text-emerald-100 truncate">
+                  {ctx.memberInfo.semanticHanViet}
+                </span>
+              )}
             </div>
           </div>
 
@@ -166,10 +178,11 @@ export const PracticeDecoderPanel: React.FC<PracticeDecoderPanelProps> = ({
             </span>
             <div className="min-w-0">
               <span className="block text-[10px] font-bold uppercase text-sky-700 dark:text-sky-300">
-                {ctx.memberInfo.rikusho === 'hoi_y' ? 'Hội ý' : 'Thanh phù'}
+                {ctx.memberInfo.rikusho === 'hoi_y' ? t('decoder.hoiYLabel') : t('decoder.phoneticPartLabel')}
               </span>
-              <span className="block font-bold text-sky-950 truncate">
-                {ctx.memberInfo.phoneticHanViet} · {ctx.memberInfo.on[0] || ''}
+              <span className="block font-bold text-sky-950 dark:text-sky-100 truncate">
+                {showHanViet ? `${ctx.memberInfo.phoneticHanViet} · ` : ''}
+                {ctx.memberInfo.on[0] || ''}
               </span>
             </div>
           </div>
@@ -200,23 +213,23 @@ export const PracticeDecoderPanel: React.FC<PracticeDecoderPanelProps> = ({
         <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-2">
           <p className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
             <Columns3 className="w-3.5 h-3.5 text-amber-600" />
-            <span>Dễ nhầm</span>
+            <span>{t('decoder.confusableTitle')}</span>
           </p>
           <div className="flex flex-wrap gap-1.5">
             {ctx.confusableGroup.items
               .filter((t) => t.kanji !== kanji)
-              .map((t) => (
+              .map((item) => (
                 <button
-                  key={t.kanji}
+                  key={item.kanji}
                   type="button"
-                  onClick={() => onSelectNestedKanji(t.kanji)}
+                  onClick={() => onSelectNestedKanji(item.kanji)}
                   className="px-2.5 py-1 rounded-xl bg-amber-50/70 dark:bg-amber-950/40 hover:bg-amber-100/70 border border-amber-200 dark:border-amber-800/70 text-xs flex items-center gap-1.5 cursor-pointer"
                 >
                   <span className="font-kanji text-base font-black text-slate-900 dark:text-slate-100">
-                    {t.kanji}
+                    {item.kanji}
                   </span>
                   <span className="font-bold text-slate-700 dark:text-slate-200">
-                    {t.hanViet} ({t.on})
+                    {showHanViet ? `${item.hanViet} (${item.on})` : item.on}
                   </span>
                 </button>
               ))}

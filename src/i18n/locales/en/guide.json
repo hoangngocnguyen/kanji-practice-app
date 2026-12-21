@@ -1,1 +1,219 @@
-{}
+{
+  "modal": {
+    "title": "Complete Kanji Learning & Writing Guide",
+    "subtitle": "Explore every Web App & Chrome Extension tool: stroke order, OCR scan, 214 radicals, Anki export & A4 sheets",
+    "closeTitle": "Close",
+    "tabs": {
+      "lookup": "Lookup & Strokes",
+      "extension": "Chrome Extension v3.0",
+      "extensionBadge": "HOT",
+      "scanner": "OCR Scanner & AI",
+      "radicals": "214 Kangxi Radicals",
+      "anki": "Anki & Word Copy",
+      "ankiBadge": "Popular",
+      "export": "CSV & A4 Printing"
+    },
+    "lookup": {
+      "sectionTitle": "1. Sentence Lookup & Automatic Kanji Extraction",
+      "sectionDescBefore": "Enter any Japanese text (for example:",
+      "sectionDescAfter": "), and KanjiFlow automatically extracts unique Kanji characters and displays stroke-order cards and readings.",
+      "animTitle": "Animated Stroke Order (SVG Animation)",
+      "animDesc": "Every Kanji includes a stroke-by-stroke vector animation. Pause, replay, or switch playback speed (0.5x, 1x, 2x) while practicing.",
+      "gridTitle": "Calligraphy Guide Grid (米)",
+      "gridDescBefore": "Toggle",
+      "gridSwitchLabel": "+ Grid",
+      "gridDescAfter": "to display crosshairs and diagonal balance guides just like traditional Japanese kanji practice notebooks.",
+      "imeTitle": "Built-in Japanese IME: Romaji → Hiragana → Kanji (Space / Tab)",
+      "imeDescBefore": "No OS Japanese keyboard needed: switch on",
+      "imeMode": "漢 Kanji IME",
+      "imeDescMid1": "and type Romaji naturally (such as",
+      "imeDescMid2": "). Press Tab (or Space) to open the Kanji candidate bar, Tab to cycle candidates, and keys 1–9 or Enter to commit! Works in the main editor, quick search bar, and deck input.",
+      "romajiTitle": "Hepburn Romaji Word Segmentation",
+      "romajiDescBefore": "Use the",
+      "romajiSwitchLabel": "Romaji [ON/OFF]",
+      "romajiDescAfter": "toggle to display spaced Hepburn Romaji beneath every Kanji and Kana word in the detailed breakdown panel for accurate reading practice.",
+      "navTitle": "Quick Left / Right Navigation (← / →)",
+      "navDesc": "Inside the Kanji detail modal, press Left (←) or Right (→) arrow keys—or click the header arrows—to move between characters without closing the modal.",
+      "tipLabel": "Writing Tip:",
+      "tipDesc": "Click any Kanji tile to open the Practice Modal where you can trace strokes on the canvas, inspect its radical components, and hear native pronunciation!"
+    },
+    "extension": {
+      "sectionTitle": "2. Chrome Extension v3.0.0 (Snipping OCR Lookup)",
+      "sectionDesc": "Look up Kanji instantly while reading Japanese news (NHK, Yahoo), manga, or YouTube subtitles without switching tabs.",
+      "snipTitle": "Screen Snipping Shortcut (Ctrl + Shift + K)",
+      "snipDescBefore": "Press",
+      "snipDescMid": "(or",
+      "snipDescAfter": "on Mac), then drag to capture any Japanese text or image region containing Kanji.",
+      "floatTitle": "Floating Lookup Modal & Quick Search",
+      "floatDesc": "Extracted Kanji appear inside a draggable floating overlay with an integrated search box for follow-up lookups on the spot.",
+      "dictTitle": "11,000+ Kanji Dictionary & SVG Stroke Order",
+      "dictDesc": "Provides English meanings, On/Kun readings, stroke counts, radicals, and animated stroke diagrams for N5–N1 Kanji and beyond.",
+      "footerHintBefore": "Download the ZIP package from the",
+      "footerHintStrong": "\"Chrome Extension\"",
+      "footerHintAfter": "page in the sidebar."
+    },
+    "scanner": {
+      "sectionTitle": "3. Image OCR Kanji Scanner",
+      "sectionDesc": "Extract Japanese text and Kanji straight from photos of books, street signs, or screenshots.",
+      "ocrTitle": "Kanji OCR Scanner",
+      "openScanner": "Open Scanner",
+      "ocrDesc": "Upload or paste a screenshot or photo of printed Japanese text to automatically extract every Kanji into your writing practice grid.",
+      "transTitle": "Instant Japanese Text Parsing",
+      "transDesc": "Send recognized Japanese lines straight to the breakdown editor to inspect vocabulary, readings, and stroke animations."
+    },
+    "radicals": {
+      "sectionTitle": "4. Explore 214 Kangxi Radicals",
+      "sectionDesc": "Study how Kanji are built from traditional 1- to 17-stroke Kangxi radicals.",
+      "strokeTitle": "Grouped by Radical Stroke Count",
+      "strokeDesc": "Browse radicals by stroke count (from 1-stroke 一, 丨 up to 17-stroke 龠) with English names and variants.",
+      "listTitle": "Kanji Containing Each Radical",
+      "listDesc": "Click any radical to inspect all related Kanji characters and learn vocabulary in structured families."
+    },
+    "anki": {
+      "sectionTitle": "5. Copy Stroke Diagrams to Anki, Word & Notion",
+      "sectionDesc": "Copy crisp stroke-order visuals into your Anki decks or study notes in a single click.",
+      "pngTitle": "High-Res PNG Image Copy",
+      "pngBadge": "Copy PNG",
+      "pngDescBefore": "Click",
+      "pngDescMid": ", then switch to Anki or Word and press",
+      "pngDescAfter": "(Cmd + V on Mac) to paste directly.",
+      "svgTitle": "Vector SVG Code Copy",
+      "svgBadge": "Copy SVG",
+      "svgDescBefore": "Click",
+      "svgDescAfter": "to copy clean vector SVG markup for custom Anki card templates.",
+      "batchTitle": "Batch Image Export",
+      "batchDesc": "Use Batch Copy at the top-right of the stroke grid to copy diagrams for an entire character list."
+    },
+    "export": {
+      "sectionTitle": "6. Export to Google Docs, Anki CSV & A4 Practice Sheets",
+      "sectionDesc": "Generate personalized study sheets or export flashcard-ready files for Anki, Excel, and Google Docs.",
+      "gdocsTitle": "Paste to Google Docs",
+      "gdocsDesc": "Click Paste to Google Docs in the toolbar to build a formatted Kanji stroke table with customizable columns and 1-click clipboard copy.",
+      "csvTitle": "Export Anki / Excel CSV",
+      "csvDesc": "Click Export CSV to download a clean spreadsheet containing each Kanji, On/Kun readings, and English meanings ready for Anki import.",
+      "printTitle": "Multi-Page A4 Writing Sheets",
+      "printDesc": "Use Print Sheets to customize columns (Index, Kanji, Readings, Stroke Diagrams, Tracing Boxes) with automatic A4 pagination.",
+      "compatNote": "Compatible with Google Docs, Anki 2.1+, Quizlet, Excel, and Google Sheets."
+    },
+    "footer": {
+      "dontShowAgain": "Don't show automatically on startup",
+      "confirmBtn": "Got it, Let's Start"
+    }
+  },
+  "view": {
+    "sidebarHeading": "Guide Sections",
+    "navAria": "User guide navigation",
+    "tabs": {
+      "decks": "Decks & SRS Review",
+      "account": "Account & Cloud Sync",
+      "input": "Text Input & IME",
+      "strokes": "Strokes & Handwriting",
+      "romaji": "Romaji Reader",
+      "converter": "Romaji ⇄ Kana",
+      "radicals": "214 Kangxi Radicals",
+      "extension": "Chrome Extension",
+      "history": "Offline History",
+      "export": "A4 Print & Google Docs"
+    },
+    "decks": {
+      "title": "Google Drive-Style Decks & SRS Flashcard Review",
+      "cta": "Open Kanji Study",
+      "card1Title": "Drive-style folder management",
+      "card1Desc": "On desktop: click to select, double-click or Enter to open a deck, press F2 for inline rename, right-click for actions, drag and drop to reorganize folders, and use arrow keys or Del to navigate. On mobile: tap once to open.",
+      "card2Title": "Batch folder trees & full JSON backup",
+      "card2Desc": "Inside New Folder, open the Tree Builder tab to create nested parent/child decks using indentation or / paths. Use Export All next to Import JSON to back up your entire library in one file.",
+      "card3Title": "Batch import Kanji & compounds (Text / JSON)",
+      "card3DescPrefix": "Use Batch Import inside any deck with",
+      "card3Syntax": "Kanji | Compound:Reading:Meaning",
+      "card3DescSuffix": "or paste minimal JSON (sample templates and AI prompts included; meanings auto-fill). Click any Kanji to inspect or add compounds.",
+      "card4Title": "Focused 4-mode SRS review",
+      "card4Desc": "Study opens in a distraction-free modal supporting Space to flip, ← / → navigation, blind stroke writing grading, and 3-level Anki-style SRS scheduling (Hard · Good · Easy)."
+    },
+    "account": {
+      "title": "Accounts & Two-Way Cloud Sync",
+      "cta": "Open Profile",
+      "card1Title": "Guest mode & optional sign-in",
+      "card1Desc": "Study and save decks offline immediately with no sign-in wall. When you want cross-device sync, click Sign In in the header to log in or create an account.",
+      "card2Title": "Avatar menu & personal profile",
+      "card2Desc": "Once signed in, your avatar appears on the right side of the header. Click it to manage your display name, inspect cloud sync versions, view your 365-day heatmap, or sign out.",
+      "card3Title": "Automatic two-way synchronization",
+      "card3Desc": "From Kanji Study or Profile, click Cloud Sync to compare local and cloud hashes. Single-sided updates merge automatically while respecting deleted decks and cards.",
+      "card4Title": "Safe conflict resolution",
+      "card4Desc": "If both your device and the cloud changed independently, KanjiFlow pauses overwriting and lets you compare counts before choosing Upload to Cloud or Download to Device."
+    },
+    "input": {
+      "title": "Japanese Text Input & Built-in Romaji IME",
+      "cta": "Open Text & OCR",
+      "card1Title": "Direct Kanji IME (Space / Tab)",
+      "card1Desc": "Enable 漢 Kanji IME right in the editor to type Romaji naturally (like nihon or gakusei). Press Space or Tab to choose Kanji candidates without installing a system Japanese keyboard.",
+      "card2Title": "Instant Hiragana & Katakana typing",
+      "card2DescBefore": "Switch to あ Hiragana or ア Katakana mode to convert Romaji live as you type (for example typing",
+      "card2DescAfter": "becomes",
+      "card3Title": "OCR image scanning",
+      "card3Desc": "Upload book photos, signs, or paste screenshots from your clipboard (Ctrl + V) to extract Japanese text and Kanji automatically.",
+      "openScanner": "Open OCR scanner now",
+      "card4Title": "Smart Romaji detection",
+      "card4Desc": "When pasting text containing Romaji, a quick suggestion bar lets you convert those segments to Hiragana or Katakana in one click."
+    },
+    "strokes": {
+      "title": "Kanji Stroke Order, SVG Animations & Handwriting Canvas",
+      "cta": "Open Writing Pad",
+      "card1Title": "Standard KanjiVG stroke animations",
+      "card1Desc": "Every Kanji displays accurate step-by-step SVG stroke order animations. Step through individual strokes, replay, or adjust speed.",
+      "card2Title": "Calligraphy alignment grid (米)",
+      "card2Desc": "Enable + Grid to show centerlines and diagonals that help balance radical proportions cleanly.",
+      "card3Title": "Interactive handwriting canvas",
+      "card3Desc": "Click Zoom / Practice on any Kanji card to trace over faint stroke guides or test yourself in Blind Writing mode with real-time geometric feedback.",
+      "card4Title": "Meanings, Onyomi & Kunyomi audio",
+      "card4Desc": "View English meanings, On/Kun readings, stroke counts, and listen to spoken Japanese readings."
+    },
+    "romaji": {
+      "title": "Interlinear Romaji & SRS Reader",
+      "cta": "Open Romaji Reader",
+      "card1Title": "Clean line-by-line reading layout",
+      "card1Desc": "The Romaji Reader pairs Japanese text with spaced Hepburn Romaji and Furigana toggles so you can practice reading sentences smoothly.",
+      "card2Title": "Sentence audio & quick copy",
+      "card2Desc": "Each sentence includes natural Japanese audio playback and 1-click copy for your personal notes."
+    },
+    "converter": {
+      "title": "Romaji to Hiragana & Katakana Converter",
+      "cta": "Open Romaji Tool",
+      "card1Title": "Side-by-side Input & Output panels",
+      "card1Desc": "Keep your original Romaji text separate from the converted Kana output for clean comparison and rapid editing.",
+      "card2Title": "Multi-step Undo & Redo",
+      "card2Desc": "Switched between Hiragana and Katakana by mistake? Use Undo / Redo to restore previous text states immediately."
+    },
+    "radicals": {
+      "title": "214 Kangxi Radicals & Composition",
+      "cta": "Open 214 Radicals",
+      "card1Title": "Sorted by stroke count (1 to 17 strokes)",
+      "card1Desc": "Radicals are organized cleanly by stroke count with English meanings and structural variants to build deep visual recognition.",
+      "card2Title": "Discover Kanji by radical family",
+      "card2Desc": "Select any radical to browse all Kanji built with it and study related vocabulary together."
+    },
+    "extension": {
+      "title": "Chrome Extension (Snipping OCR & Popup Lookup)",
+      "cta": "Open Extension Page",
+      "card1Title": "Screen snipping OCR (Ctrl + Shift + K)",
+      "card1Desc": "Use the keyboard shortcut to select any region on web pages, manga, or videos and extract Kanji instantly without leaving your tab.",
+      "card2Title": "Floating overlay & Send to Web App",
+      "card2Desc": "Inspect animated stroke order inside a draggable popup or click Open in Web App to practice the full sentence deeply."
+    },
+    "history": {
+      "title": "Offline Lookup History",
+      "cta": "Open History",
+      "card1Title": "Stored locally in your browser",
+      "card1Desc": "Every Kanji you look up is saved automatically to localStorage so you can revisit and review characters anytime, even offline.",
+      "card2Title": "Switch between grid and detail views",
+      "card2Desc": "Browse your recent Kanji with SVG stroke cards, filter quickly, or jump straight into writing practice."
+    },
+    "export": {
+      "title": "Custom A4 Writing Sheets & Google Docs Export",
+      "cta": "Open Writing Pad",
+      "card1Title": "Printable A4 handwriting worksheets",
+      "card1Desc": "Click Print Sheets from the Writing Pad, 2,136 JLPT Kanji catalog, Deck details, or History to generate multi-page A4 tracing sheets for selected characters.",
+      "card2Title": "One-click Google Docs & Word table",
+      "card2Desc": "Use Paste to Google Docs to format a multi-column Kanji stroke table, toggle the columns you want, and paste straight into Google Docs or Microsoft Word."
+    }
+  }
+}

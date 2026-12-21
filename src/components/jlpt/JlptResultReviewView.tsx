@@ -10,6 +10,8 @@ import {
   Lightbulb,
   BookOpen,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { useLocale } from '../../context/LocaleContext';
 import { JlptAttemptRecord, JlptExamPackage, JlptQuestion } from '../../types/jlptExam';
 import { JlptAudioPlayer } from './JlptAudioPlayer';
 import { JlptSpeakerImage } from './JlptSpeakerImage';
@@ -30,12 +32,59 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
   onRetake,
   onBackToLibrary,
 }) => {
+  const { t } = useTranslation('jlpt');
+  const { isEn } = useLocale();
   const [filter, setFilter] = useState<ReviewFilter>('all');
   const [activeSessionTab, setActiveSessionTab] = useState<number | 'all'>('all');
   const [showFurigana, setShowFurigana] = useState(true);
 
   const { scoring, answers, flaggedQuestionIds } = attempt;
   const flaggedSet = useMemo(() => new Set(flaggedQuestionIds || []), [flaggedQuestionIds]);
+
+  const mondaiMap = useMemo(() => {
+    const map = new Map<string, (typeof exam.mondaiList)[number]>();
+    for (const m of exam.mondaiList) map.set(m.id, m);
+    return map;
+  }, [exam.mondaiList]);
+
+  const getExamDisplayTitle = () =>
+    exam.id === 'jlpt-n3-sample-official-01' ? t('sampleExam.title', exam.title) : exam.title;
+
+  const getMondaiDisplayTitle = (mondaiId: string, fallbackVi: string) => {
+    const def = mondaiMap.get(mondaiId);
+    if (!isEn) return fallbackVi;
+    if (def?.titleJa) {
+      return t(`mondaiTypes.${def.titleJa}`, fallbackVi);
+    }
+    return fallbackVi;
+  };
+
+  const localizedVerdictReason = useMemo(() => {
+    if (!isEn) return scoring.verdictReasonVi;
+    const hasAny = scoring.sections.some((s) => s.rawTotal > 0);
+    if (!hasAny) return t('review.verdictReason.noQuestions');
+    if (scoring.verdict === 'failed_by_sectional_cutoff') {
+      const failedNames = scoring.sections
+        .filter((s) => s.rawTotal > 0 && !s.passedCutoff)
+        .map((s) => {
+          const secTitle = t(`sections.${s.id}`, s.titleVi);
+          return `${secTitle} (${s.scaledScore}/${s.maxScore} < ${s.cutoffScore})`;
+        })
+        .join(', ');
+      return t('review.verdictReason.failedCutoff', { sections: failedNames });
+    }
+    if (scoring.verdict === 'failed_by_total') {
+      return t('review.verdictReason.failedTotal', {
+        level: exam.level,
+        total: scoring.totalScaledScore,
+        pass: scoring.totalPassScore,
+      });
+    }
+    return t('review.verdictReason.passed', {
+      level: exam.level,
+      total: scoring.totalScaledScore,
+    });
+  }, [isEn, scoring, exam.level, t]);
 
   const targetQuestions = useMemo(() => {
     return exam.questions.filter((q) => {
@@ -53,8 +102,13 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
   const formatDuration = (sec: number) => {
     const mins = Math.floor(sec / 60);
     const rem = sec % 60;
-    return `${mins} phút ${rem} giây`;
+    return t('review.durationFmt', { mins, secs: rem });
   };
+
+  const modeDisplayLabel =
+    attempt.runMode === 'real_exam'
+      ? t('review.realExamMode')
+      : attempt.practiceScopeLabel || t('review.practiceFallback');
 
   return (
     <div className="w-full space-y-6 pb-12">
@@ -66,7 +120,7 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
           className="px-3.5 py-2 rounded-xl bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Về thư viện đề</span>
+          <span>{t('review.backToLibrary')}</span>
         </button>
 
         <button
@@ -75,7 +129,7 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
           className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer whitespace-nowrap shadow-xs"
         >
           <RotateCcw className="w-4 h-4" />
-          <span>Làm lại đề này</span>
+          <span>{t('review.retake')}</span>
         </button>
       </div>
 
@@ -84,10 +138,14 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-6">
           <div className="space-y-1.5">
             <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {exam.level} · {attempt.runMode === 'real_exam' ? 'Thi chuẩn theo Ca' : attempt.practiceScopeLabel || 'Luyện tập'} · Thời gian làm bài {formatDuration(attempt.durationSpentSec)}
+              {t('review.metaLine', {
+                level: exam.level,
+                mode: modeDisplayLabel,
+                duration: formatDuration(attempt.durationSpentSec),
+              })}
             </div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100">{exam.title}</h1>
-            <p className="text-sm text-slate-600 dark:text-slate-300">{scoring.verdictReasonVi}</p>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100">{getExamDisplayTitle()}</h1>
+            <p className="text-sm text-slate-600 dark:text-slate-300">{localizedVerdictReason}</p>
           </div>
 
           <div className="flex items-center gap-4 shrink-0">
@@ -108,13 +166,13 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
               <div>
                 <div className="text-[11px] font-bold uppercase tracking-wider">
                   {scoring.passed
-                    ? 'ĐẠT CHUẨN'
+                    ? t('review.verdictPassed')
                     : scoring.verdict === 'failed_by_sectional_cutoff'
-                    ? 'KHÔNG ĐẠT (ĐIỂM LIỆT)'
-                    : 'KHÔNG ĐẠT'}
+                    ? t('review.verdictFailedCutoff')
+                    : t('review.verdictFailed')}
                 </div>
                 <div className="text-xl font-black tabular-nums">
-                  {scoring.totalScaledScore} / {scoring.totalMaxScore}đ
+                  {scoring.totalScaledScore} / {scoring.totalMaxScore}{t('review.scoreUnit')}
                 </div>
               </div>
             </div>
@@ -139,7 +197,9 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="text-xs font-bold text-slate-800 dark:text-slate-100">{sec.titleVi}</div>
+                    <div className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                      {t(`sections.${sec.id}`, sec.titleVi)}
+                    </div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400">{sec.titleJa}</div>
                   </div>
                   {hasQuestions ? (
@@ -153,20 +213,26 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
                       ) : (
                         <AlertTriangle className="w-3.5 h-3.5" />
                       )}
-                      <span>{sec.passedCutoff ? 'Qua liệt' : `Dưới liệt ${sec.cutoffScore}đ`}</span>
+                      <span>
+                        {sec.passedCutoff
+                          ? t('review.passedCutoff')
+                          : t('review.belowCutoff', { score: sec.cutoffScore })}
+                      </span>
                     </span>
                   ) : (
-                    <span className="text-[11px] text-slate-400">Không thi phần này</span>
+                    <span className="text-[11px] text-slate-400">{t('review.notTested')}</span>
                   )}
                 </div>
 
                 <div className="flex items-baseline justify-between">
                   <span className="text-2xl font-black text-slate-900 dark:text-slate-100 tabular-nums">
                     {sec.scaledScore}
-                    <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">/{sec.maxScore}đ</span>
+                    <span className="text-sm font-semibold text-slate-500 dark:text-slate-400">
+                      /{sec.maxScore}{t('review.scoreUnit')}
+                    </span>
                   </span>
                   <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
-                    Đúng {sec.rawCorrect}/{sec.rawTotal} câu
+                    {t('review.correctCount', { correct: sec.rawCorrect, total: sec.rawTotal })}
                   </span>
                 </div>
 
@@ -183,13 +249,13 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
                     style={{ width: `${pct}%` }}
                   />
                   <div
-                    title={`Mốc điểm liệt ${sec.cutoffScore}đ`}
+                    title={t('review.cutoffTitle', { score: sec.cutoffScore })}
                     style={{ left: `${cutoffPct}%` }}
                     className="absolute top-0 bottom-0 w-0.5 bg-slate-700/80"
                   />
                 </div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                  Đạt ≥ {sec.cutoffScore}/{sec.maxScore}đ
+                  {t('review.passCutoffRule', { score: sec.cutoffScore, max: sec.maxScore })}
                 </div>
               </div>
             );
@@ -200,7 +266,7 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
         {scoring.mondaiBreakdown.length > 0 && (
           <div className="space-y-2.5 pt-2">
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Kết quả theo Mondai
+              {t('review.mondaiBreakdown')}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {scoring.mondaiBreakdown.map((m) => (
@@ -210,7 +276,11 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
                 >
                   <div className="min-w-0">
                     <div className="font-bold text-slate-800 dark:text-slate-100 truncate">
-                      Ca {m.sessionIndex} · {m.mondaiCode} — {m.titleVi}
+                      {t('review.mondaiRow', {
+                        session: m.sessionIndex,
+                        code: m.mondaiCode,
+                        title: getMondaiDisplayTitle(m.mondaiId, m.titleVi),
+                      })}
                     </div>
                   </div>
                   <div className="shrink-0 font-bold tabular-nums text-teal-800 dark:text-teal-300">
@@ -228,10 +298,10 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4">
           <div className="flex flex-wrap items-center gap-1.5">
             {[
-              { id: 'all', label: `Tất cả (${exam.questions.length})` },
-              { id: 'wrong', label: 'Câu làm sai' },
-              { id: 'unanswered', label: 'Chưa chọn' },
-              { id: 'flagged', label: `Gắn cờ (${flaggedSet.size})` },
+              { id: 'all', label: t('review.filterAll', { count: exam.questions.length }) },
+              { id: 'wrong', label: t('review.filterWrong') },
+              { id: 'unanswered', label: t('review.filterUnanswered') },
+              { id: 'flagged', label: t('review.filterFlagged', { count: flaggedSet.size }) },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -258,7 +328,7 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
             >
-              Mọi Ca thi
+              {t('review.allSessions')}
             </button>
             {exam.sessions.map((s) => (
               <button
@@ -271,7 +341,7 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
-                Ca {s.index}
+                {t('review.sessionTab', { index: s.index })}
               </button>
             ))}
             <button
@@ -283,14 +353,16 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
                   : 'bg-white dark:bg-[#131c2e] border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70'
               }`}
             >
-              Furigana: {showFurigana ? 'Bật' : 'Tắt'}
+              {t('review.furiganaToggle', {
+                state: showFurigana ? t('runner.on') : t('runner.off'),
+              })}
             </button>
           </div>
         </div>
 
         {targetQuestions.length === 0 ? (
           <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-10 text-center text-sm text-slate-500 dark:text-slate-400">
-            Không có câu hỏi nào khớp với bộ lọc hiện tại.
+            {t('review.noMatchingQuestions')}
           </div>
         ) : (
           <div className="space-y-4">
@@ -308,18 +380,18 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                       <span className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-                        Câu {q.orderInExam}
+                        {t('review.questionNumber', { num: q.orderInExam })}
                       </span>
                       <span>·</span>
                       <span className="font-semibold text-teal-800 dark:text-teal-300">
-                        Ca {q.sessionIndex} · {q.mondaiCode}
+                        {t('review.questionMeta', { session: q.sessionIndex, code: q.mondaiCode })}
                       </span>
                       {isFlagged && (
                         <>
                           <span>·</span>
                           <span className="inline-flex items-center gap-1 text-amber-700 font-semibold">
                             <Flag className="w-3.5 h-3.5" />
-                            <span>Đã gắn cờ</span>
+                            <span>{t('review.flaggedBadge')}</span>
                           </span>
                         </>
                       )}
@@ -340,7 +412,11 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
                         <XCircle className="w-4 h-4" />
                       )}
                       <span>
-                        {isCorrect ? 'Chính xác' : isAnswered ? 'Làm sai' : 'Bỏ trống'}
+                        {isCorrect
+                          ? t('review.statusCorrect')
+                          : isAnswered
+                          ? t('review.statusWrong')
+                          : t('review.statusSkipped')}
                       </span>
                     </div>
                   </div>
@@ -350,7 +426,7 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
                       <div className="text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
                         <BookOpen className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                         <JlptRichText
-                          text={q.passageTitle || 'Đoạn văn bài đọc'}
+                          text={q.passageTitle || t('review.readingPassageFallback')}
                           showFurigana={showFurigana}
                         />
                       </div>
@@ -417,13 +493,13 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
                   </div>
 
                   {/* Listening Script, Trap Analysis & Explanation */}
-                  {(q.script || q.trapNote || q.explanation) && (
+                  {(q.script || (!isEn && (q.trapNote || q.explanation))) && (
                     <div className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
                       {q.script && (
                         <div className="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 p-3.5 space-y-1">
                           <div className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
                             <Volume2 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                            <span>Script</span>
+                            <span>{t('review.script')}</span>
                           </div>
                           <div className="text-sm text-slate-800 dark:text-slate-100 whitespace-pre-line leading-relaxed">
                             <JlptRichText text={q.script} showFurigana={showFurigana} />
@@ -431,11 +507,11 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
                         </div>
                       )}
 
-                      {q.trapNote && (
+                      {!isEn && q.trapNote && (
                         <div className="rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50/80 dark:bg-amber-950/40 p-3.5 space-y-1">
                           <div className="text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
                             <AlertTriangle className="w-3.5 h-3.5 text-amber-700" />
-                            <span>Lưu ý</span>
+                            <span>{t('review.trapNote')}</span>
                           </div>
                           <p className="text-xs sm:text-sm text-amber-950 dark:text-amber-100 leading-relaxed">
                             <JlptRichText text={q.trapNote} showFurigana={showFurigana} />
@@ -443,11 +519,11 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
                         </div>
                       )}
 
-                      {q.explanation && (
+                      {!isEn && q.explanation && (
                         <div className="rounded-xl border border-teal-200 dark:border-teal-800/70 bg-teal-50/70 dark:bg-teal-950/60 p-3.5 space-y-1">
                           <div className="text-xs font-bold text-teal-900 dark:text-teal-200 flex items-center gap-1.5">
                             <Lightbulb className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                            <span>Giải thích</span>
+                            <span>{t('review.explanation')}</span>
                           </div>
                           <div className="text-xs sm:text-sm text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-line">
                             <JlptRichText text={q.explanation} showFurigana={showFurigana} />

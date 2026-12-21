@@ -15,7 +15,9 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
+import { useLocale } from '../context/LocaleContext';
 import { usePageLoadingIndicator } from '../context/LoadingContext';
 import { PublicProfilePageSkeleton } from '../components/PageSkeletons';
 import {
@@ -30,6 +32,8 @@ import { UserAvatar } from '../components/UserAvatar';
 type PublicProfileTab = 'decks' | 'followers' | 'following';
 
 export const PublicProfilePage: React.FC = () => {
+  const { t } = useTranslation('social');
+  const { isEn, toLocalePath } = useLocale();
   const { userId } = useParams<{ userId: string }>();
   const { user, displayName, avatarUrl, openAuthGuard } = useAuth();
 
@@ -48,7 +52,7 @@ export const PublicProfilePage: React.FC = () => {
 
   const loadProfile = useCallback(async () => {
     if (!userId) {
-      setError('Không tìm thấy mã người dùng.');
+      setError(t('publicProfile.missingUserId'));
       setLoading(false);
       return;
     }
@@ -59,11 +63,11 @@ export const PublicProfilePage: React.FC = () => {
       const res = await apiGetPublicProfile(userId);
       setData(res);
     } catch (err: any) {
-      setError(err?.message || 'Không thể tải hồ sơ thành viên.');
+      setError(err?.message || t('publicProfile.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [userId]);
+  }, [userId, t]);
 
   useEffect(() => {
     setActiveTab('decks');
@@ -74,7 +78,7 @@ export const PublicProfilePage: React.FC = () => {
   const handleToggleFollow = () => {
     if (!userId || !data) return;
     if (!user) {
-      openAuthGuard('Theo dõi thành viên');
+      openAuthGuard(t('publicProfile.authFollowAction'));
       return;
     }
     if (data.isSelf) return;
@@ -91,7 +95,7 @@ export const PublicProfilePage: React.FC = () => {
       ? [
           {
             id: user.id,
-            displayName: displayName || 'Thành viên',
+            displayName: displayName || t('publicProfile.memberFallback'),
             avatarUrl: avatarUrl || null,
             followedAt: new Date().toISOString(),
           },
@@ -126,14 +130,14 @@ export const PublicProfilePage: React.FC = () => {
       .catch((err: any) => {
         if (followSeqRef.current !== reqSeq) return;
         setData(prevSnapshot);
-        setActionError(err?.message || 'Không thể cập nhật theo dõi. Vui lòng thử lại.');
+        setActionError(err?.message || t('publicProfile.followError'));
       });
   };
 
   const handleInviteFriendStreak = async () => {
     if (!userId || !data || data.isSelf) return;
     if (!user) {
-      openAuthGuard('Mời nối Streak bạn bè');
+      openAuthGuard(t('publicProfile.authStreakInviteAction'));
       return;
     }
     setStreakInviteBusy(true);
@@ -141,10 +145,12 @@ export const PublicProfilePage: React.FC = () => {
     try {
       const res = await apiCreateFriendStreakInvite(userId);
       setStreakInviteStatus(
-        res.alreadyPending ? 'Đã gửi lời mời (đang chờ)' : 'Đã gửi lời mời nối Streak'
+        res.alreadyPending
+          ? t('publicProfile.invitePending')
+          : t('publicProfile.inviteSent')
       );
     } catch (err: any) {
-      setActionError(err?.message || 'Không thể gửi lời mời nối Streak.');
+      setActionError(err?.message || t('publicProfile.inviteError'));
     } finally {
       setStreakInviteBusy(false);
     }
@@ -162,21 +168,23 @@ export const PublicProfilePage: React.FC = () => {
         <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
           <AlertCircle className="w-6 h-6" />
         </div>
-        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Không tìm thấy hồ sơ</h2>
+        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+          {t('publicProfile.notFoundTitle')}
+        </h2>
         <p className="text-xs text-slate-600 dark:text-slate-300">{error}</p>
         <Link
-          to="/decks"
+          to={toLocalePath('/decks')}
           className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Về thư mục của tôi</span>
+          <span>{t('publicProfile.backToMyDecks')}</span>
         </Link>
       </div>
     );
   }
 
   const joinedLabel = data.profile.createdAt
-    ? new Date(data.profile.createdAt).toLocaleDateString('vi-VN', {
+    ? new Date(data.profile.createdAt).toLocaleDateString(isEn ? 'en-US' : 'vi-VN', {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
@@ -211,7 +219,8 @@ export const PublicProfilePage: React.FC = () => {
                   }}
                   className="hover:text-teal-800 dark:hover:text-teal-300 transition-colors cursor-pointer py-0.5"
                 >
-                  <strong className="text-slate-900 dark:text-slate-100">{data.followersCount}</strong> người theo dõi
+                  <strong className="text-slate-900 dark:text-slate-100">{data.followersCount}</strong>{' '}
+                  {t('publicProfile.followersCount')}
                 </button>
                 <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
                 <button
@@ -222,18 +231,20 @@ export const PublicProfilePage: React.FC = () => {
                   }}
                   className="hover:text-teal-800 dark:hover:text-teal-300 transition-colors cursor-pointer py-0.5"
                 >
-                  Đang theo dõi <strong className="text-slate-900 dark:text-slate-100">{data.followingCount}</strong>
+                  {t('publicProfile.followingPrefix')}{' '}
+                  <strong className="text-slate-900 dark:text-slate-100">{data.followingCount}</strong>
                 </button>
                 <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
                 <span>
-                  <strong className="text-teal-700 dark:text-teal-400">{data.sharedDecks.length}</strong> bộ thẻ chia sẻ
+                  <strong className="text-teal-700 dark:text-teal-400">{data.sharedDecks.length}</strong>{' '}
+                  {t('publicProfile.sharedDecksCount')}
                 </span>
               </div>
 
               {joinedLabel && (
                 <div className="inline-flex items-center gap-1.5 text-[11px] text-slate-400 tabular-nums">
                   <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Tham gia {joinedLabel}</span>
+                  <span>{t('publicProfile.joinedOn', { date: joinedLabel })}</span>
                 </div>
               )}
             </div>
@@ -242,10 +253,10 @@ export const PublicProfilePage: React.FC = () => {
           <div className="shrink-0 flex flex-wrap items-center gap-2">
             {data.isSelf ? (
               <Link
-                to="/profile"
+                to={toLocalePath('/profile')}
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors whitespace-nowrap min-h-[40px]"
               >
-                <span>Quản lý trang cá nhân</span>
+                <span>{t('publicProfile.manageOwnProfile')}</span>
               </Link>
             ) : (
               <>
@@ -256,7 +267,7 @@ export const PublicProfilePage: React.FC = () => {
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl border border-orange-200 bg-orange-50 dark:bg-orange-950/45 hover:bg-orange-100 text-orange-800 transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap min-h-[40px]"
                 >
                   <Flame className="w-4 h-4 text-orange-500" />
-                  <span>{streakInviteStatus || 'Mời nối Streak'}</span>
+                  <span>{streakInviteStatus || t('publicProfile.inviteStreakBtn')}</span>
                 </button>
 
                 <button
@@ -271,12 +282,12 @@ export const PublicProfilePage: React.FC = () => {
                   {data.viewerIsFollowing ? (
                     <>
                       <UserCheck className="w-4 h-4" />
-                      <span>Đang theo dõi</span>
+                      <span>{t('publicProfile.followingBtn')}</span>
                     </>
                   ) : (
                     <>
                       <UserPlus className="w-4 h-4" />
-                      <span>Theo dõi</span>
+                      <span>{t('publicProfile.followBtn')}</span>
                     </>
                   )}
                 </button>
@@ -313,7 +324,7 @@ export const PublicProfilePage: React.FC = () => {
             }`}
           >
             <Globe className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-            <span>Bộ thẻ chia sẻ ({data.sharedDecks.length})</span>
+            <span>{t('publicProfile.tabDecks', { count: data.sharedDecks.length })}</span>
           </button>
 
           <button
@@ -326,7 +337,7 @@ export const PublicProfilePage: React.FC = () => {
             }`}
           >
             <Users className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-            <span>Người theo dõi ({data.followersCount})</span>
+            <span>{t('publicProfile.tabFollowers', { count: data.followersCount })}</span>
           </button>
 
           <button
@@ -339,7 +350,7 @@ export const PublicProfilePage: React.FC = () => {
             }`}
           >
             <UserCheck className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-            <span>Đang theo dõi ({data.followingCount})</span>
+            <span>{t('publicProfile.tabFollowing', { count: data.followingCount })}</span>
           </button>
         </div>
       </section>
@@ -349,7 +360,7 @@ export const PublicProfilePage: React.FC = () => {
         <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
           {data.sharedDecks.length === 0 ? (
             <div className="p-10 text-center text-xs text-slate-500 dark:text-slate-400">
-              Thành viên này chưa chia sẻ bộ thẻ công khai nào.
+              {t('publicProfile.noDecks')}
             </div>
           ) : (
             data.sharedDecks.map((deck) => (
@@ -359,19 +370,23 @@ export const PublicProfilePage: React.FC = () => {
               >
                 <div className="space-y-1 min-w-0">
                   <Link
-                    to={`/share/${deck.slug}`}
+                    to={toLocalePath(`/share/${deck.slug}`)}
                     className="text-sm font-bold text-slate-900 dark:text-slate-100 hover:text-teal-800 dark:hover:text-teal-300 block truncate"
                   >
                     {deck.title}
                   </Link>
                   <div className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                     <span className="font-semibold text-teal-700 dark:text-teal-400">
-                      {deck.deckType === 'vocab' ? 'Từ vựng' : 'Kanji'}
+                      {deck.deckType === 'vocab'
+                        ? t('publicProfile.deckTypeVocab')
+                        : t('publicProfile.deckTypeKanji')}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span>
                       {deck.kanjiCount}{' '}
-                      {deck.deckType === 'vocab' ? 'từ vựng' : 'chữ Kanji'}
+                      {deck.deckType === 'vocab'
+                        ? t('publicProfile.unitVocab')
+                        : t('publicProfile.unitKanji')}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="inline-flex items-center gap-1">
@@ -385,7 +400,7 @@ export const PublicProfilePage: React.FC = () => {
                     </span>
                     <span aria-hidden="true">·</span>
                     <span>
-                      {new Date(deck.updatedAt).toLocaleDateString('vi-VN', {
+                      {new Date(deck.updatedAt).toLocaleDateString(isEn ? 'en-US' : 'vi-VN', {
                         day: '2-digit',
                         month: '2-digit',
                         year: 'numeric',
@@ -395,10 +410,10 @@ export const PublicProfilePage: React.FC = () => {
                 </div>
 
                 <Link
-                  to={`/share/${deck.slug}`}
+                  to={toLocalePath(`/share/${deck.slug}`)}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors shrink-0 self-start sm:self-center whitespace-nowrap min-h-[38px]"
                 >
-                  <span>Xem bộ thẻ</span>
+                  <span>{t('publicProfile.viewDeck')}</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </Link>
               </div>
@@ -411,13 +426,13 @@ export const PublicProfilePage: React.FC = () => {
         <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
           {data.followers.length === 0 ? (
             <div className="p-10 text-center text-xs text-slate-500 dark:text-slate-400">
-              Chưa có người theo dõi nào.
+              {t('publicProfile.noFollowers')}
             </div>
           ) : (
             data.followers.map((person) => (
               <Link
                 key={person.id}
-                to={`/u/${person.id}`}
+                to={toLocalePath(`/u/${person.id}`)}
                 className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/70 transition-colors min-h-[56px]"
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -432,16 +447,22 @@ export const PublicProfilePage: React.FC = () => {
                       {person.displayName}
                     </div>
                     <div className="text-[11px] text-slate-400 tabular-nums">
-                      Theo dõi từ{' '}
-                      {new Date(person.followedAt).toLocaleDateString('vi-VN', {
-                        day: '2-digit',
-                        month: '2-digit',
-                        year: 'numeric',
+                      {t('publicProfile.followedSince', {
+                        date: new Date(person.followedAt).toLocaleDateString(
+                          isEn ? 'en-US' : 'vi-VN',
+                          {
+                            day: '2-digit',
+                            month: '2-digit',
+                            year: 'numeric',
+                          }
+                        ),
                       })}
                     </div>
                   </div>
                 </div>
-                <span className="text-xs font-semibold text-teal-700 dark:text-teal-400 shrink-0">Xem hồ sơ</span>
+                <span className="text-xs font-semibold text-teal-700 dark:text-teal-400 shrink-0">
+                  {t('publicProfile.viewProfile')}
+                </span>
               </Link>
             ))
           )}
@@ -452,13 +473,13 @@ export const PublicProfilePage: React.FC = () => {
         <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
           {data.following.length === 0 ? (
             <div className="p-10 text-center text-xs text-slate-500 dark:text-slate-400">
-              Chưa theo dõi thành viên nào.
+              {t('publicProfile.noFollowing')}
             </div>
           ) : (
             data.following.map((person) => (
               <Link
                 key={person.id}
-                to={`/u/${person.id}`}
+                to={toLocalePath(`/u/${person.id}`)}
                 className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/70 transition-colors min-h-[56px]"
               >
                 <div className="flex items-center gap-3 min-w-0">
@@ -473,16 +494,22 @@ export const PublicProfilePage: React.FC = () => {
                       {person.displayName}
                     </div>
                     <div className="text-[11px] text-slate-400 tabular-nums">
-                      Đã theo dõi từ{' '}
-                      {new Date(person.followedAt).toLocaleDateString('vi-VN', {
-                        day: '2-digit',
-                        month: '2-digit',
-                        year: 'numeric',
+                      {t('publicProfile.followingSince', {
+                        date: new Date(person.followedAt).toLocaleDateString(
+                          isEn ? 'en-US' : 'vi-VN',
+                          {
+                            day: '2-digit',
+                            month: '2-digit',
+                            year: 'numeric',
+                          }
+                        ),
                       })}
                     </div>
                   </div>
                 </div>
-                <span className="text-xs font-semibold text-teal-700 dark:text-teal-400 shrink-0">Xem hồ sơ</span>
+                <span className="text-xs font-semibold text-teal-700 dark:text-teal-400 shrink-0">
+                  {t('publicProfile.viewProfile')}
+                </span>
               </Link>
             ))
           )}

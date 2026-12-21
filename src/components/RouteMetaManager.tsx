@@ -364,6 +364,8 @@ function setAlternateHreflang(hreflang: string, href: string) {
 type SeoKey =
   | 'homeTitle'
   | 'homeDesc'
+  | 'inputTitle'
+  | 'inputDesc'
   | 'searchTitle'
   | 'searchDesc'
   | 'strokesTitle'
@@ -373,13 +375,43 @@ type SeoKey =
   | 'decksTitle'
   | 'decksDesc'
   | 'vocabTitle'
-  | 'vocabDesc';
+  | 'vocabDesc'
+  | 'jlptExamsTitle'
+  | 'jlptExamsDesc'
+  | 'sharesTitle'
+  | 'sharesDesc'
+  | 'leaderboardTitle'
+  | 'leaderboardDesc'
+  | 'radicalsTitle'
+  | 'radicalsDesc'
+  | 'pronunciationTitle'
+  | 'pronunciationDesc'
+  | 'compareTitle'
+  | 'compareDesc'
+  | 'romajiTitle'
+  | 'romajiDesc'
+  | 'converterTitle'
+  | 'converterDesc'
+  | 'printTitle'
+  | 'printDesc'
+  | 'extensionTitle'
+  | 'extensionDesc'
+  | 'historyTitle'
+  | 'historyDesc'
+  | 'guideTitle'
+  | 'guideDesc'
+  | 'profileTitle'
+  | 'profileDesc';
 
 function buildEnRouteSeoMap(t: (key: SeoKey) => string): Record<string, RouteSeoMeta> {
   return {
     '/': {
       title: t('homeTitle'),
       description: t('homeDesc'),
+    },
+    '/input': {
+      title: t('inputTitle'),
+      description: t('inputDesc'),
     },
     '/search': {
       title: t('searchTitle'),
@@ -403,6 +435,72 @@ function buildEnRouteSeoMap(t: (key: SeoKey) => string): Record<string, RouteSeo
       description: t('vocabDesc'),
       robots: PRIVATE_ROBOTS,
     },
+    '/luyen-thi': {
+      title: t('jlptExamsTitle'),
+      description: t('jlptExamsDesc'),
+      canonicalPath: '/en/jlpt-exams',
+    },
+    '/jlpt-exams': {
+      title: t('jlptExamsTitle'),
+      description: t('jlptExamsDesc'),
+      canonicalPath: '/en/jlpt-exams',
+    },
+    '/shares': {
+      title: t('sharesTitle'),
+      description: t('sharesDesc'),
+    },
+    '/leaderboard': {
+      title: t('leaderboardTitle'),
+      description: t('leaderboardDesc'),
+    },
+    '/bo-thu': {
+      title: t('radicalsTitle'),
+      description: t('radicalsDesc'),
+      canonicalPath: '/en/radicals',
+    },
+    '/radicals': {
+      title: t('radicalsTitle'),
+      description: t('radicalsDesc'),
+      canonicalPath: '/en/radicals',
+    },
+    '/pronunciation': {
+      title: t('pronunciationTitle'),
+      description: t('pronunciationDesc'),
+    },
+    '/compare': {
+      title: t('compareTitle'),
+      description: t('compareDesc'),
+    },
+    '/romaji': {
+      title: t('romajiTitle'),
+      description: t('romajiDesc'),
+    },
+    '/converter': {
+      title: t('converterTitle'),
+      description: t('converterDesc'),
+    },
+    '/print': {
+      title: t('printTitle'),
+      description: t('printDesc'),
+    },
+    '/extension': {
+      title: t('extensionTitle'),
+      description: t('extensionDesc'),
+    },
+    '/history': {
+      title: t('historyTitle'),
+      description: t('historyDesc'),
+      robots: PRIVATE_ROBOTS,
+    },
+    '/guide': {
+      title: t('guideTitle'),
+      description: t('guideDesc'),
+    },
+    '/profile': {
+      title: t('profileTitle'),
+      description: t('profileDesc'),
+      robots: PRIVATE_ROBOTS,
+    },
   };
 }
 
@@ -423,7 +521,7 @@ export function RouteMetaManager() {
         if (enSeoMap[barePath]) {
           return {
             ...enSeoMap[barePath],
-            canonicalPath: barePath === '/' ? '/en' : `/en${barePath}`,
+            canonicalPath: enSeoMap[barePath].canonicalPath ?? (barePath === '/' ? '/en' : `/en${barePath}`),
           };
         }
         if (barePath.startsWith('/kanji/')) {
@@ -451,6 +549,78 @@ export function RouteMetaManager() {
               ],
             };
           }
+        }
+        if (barePath.startsWith('/jlpt/')) {
+          const rawLevel = barePath.slice('/jlpt/'.length).split('/')[0];
+          const upper = normalizeJlptUpper(rawLevel);
+          if (upper) {
+            const catalog = await loadKanjiJoyoCatalog().catch(() => []);
+            const count = catalog.filter((e) => e.lv === upper).length;
+            return {
+              title: `JLPT ${upper} Kanji List${count > 0 ? ` (${count} Characters)` : ''} & Writing Practice | ${BRAND_NAMES.en}`,
+              description: `Browse and practice all ${count > 0 ? `${count} ` : ''}JLPT ${upper} kanji with English meanings, On/Kun readings, stroke animations, and writing drills on ${BRAND_NAMES.en}.`,
+              canonicalPath: `/en/jlpt/${upper.toLowerCase()}`,
+            };
+          }
+        }
+        if (barePath.startsWith('/radicals/') || barePath.startsWith('/bo-thu/')) {
+          const prefix = barePath.startsWith('/radicals/') ? '/radicals/' : '/bo-thu/';
+          const rawSlug = barePath.slice(prefix.length).split('/')[0];
+          const rad = findRadicalBySlugOrParam(rawSlug);
+          if (rad) {
+            const readingLabel = rad.hiragana ? ` (${rad.hiragana})` : '';
+            return {
+              title: `Radical #${rad.number}: ${rad.character}${readingLabel} – Strokes & Kanji List | ${BRAND_NAMES.en}`,
+              description: `Explore Kangxi radical #${rad.number} (${rad.character}${rad.variant ? `, variant ${rad.variant}` : ''}, ${rad.strokeCount} strokes) and browse kanji built with this radical.`,
+              canonicalPath: `/en/radicals/${rad.slug}`,
+            };
+          }
+        }
+        if (barePath.startsWith('/decks/')) {
+          return {
+            title: `Deck Details & SRS Flashcards | ${BRAND_NAMES.en}`,
+            description: 'Review kanji lists, compounds, and start focused 4-mode SRS study sessions.',
+            robots: PRIVATE_ROBOTS,
+            canonicalPath: `/en${barePath}`,
+          };
+        }
+        if (barePath.startsWith('/vocab/')) {
+          return {
+            title: `Vocabulary Deck & Cloze Drills | ${BRAND_NAMES.en}`,
+            description: 'Manage vocabulary items, example sentences, and study with Flashcards, Quiz, Fill-in, and Cloze modes.',
+            robots: PRIVATE_ROBOTS,
+            canonicalPath: `/en${barePath}`,
+          };
+        }
+        if (barePath.startsWith('/jlpt-exams/') || barePath.startsWith('/luyen-thi/')) {
+          return {
+            title: `JLPT Mock Test Runner & Answer Review | ${BRAND_NAMES.en}`,
+            description: 'Take timed JLPT mock exams, review listening audio scripts, and check detailed section scores.',
+            robots: PRIVATE_ROBOTS,
+            canonicalPath: `/en${barePath}`,
+          };
+        }
+        if (barePath.startsWith('/share/')) {
+          return {
+            title: `Shared Community Kanji Deck | ${BRAND_NAMES.en}`,
+            description: 'Preview a community-shared kanji deck and save a copy to your study library.',
+            canonicalPath: `/en${barePath}`,
+          };
+        }
+        if (barePath.startsWith('/u/')) {
+          return {
+            title: `Community Learner Profile | ${BRAND_NAMES.en}`,
+            description: 'Inspect learner streak milestones and public kanji flashcard decks.',
+            canonicalPath: `/en${barePath}`,
+          };
+        }
+        if (barePath.startsWith('/invite/')) {
+          return {
+            title: `Friend Streak Invite | ${BRAND_NAMES.en}`,
+            description: 'Accept a friend streak invite to keep daily kanji study momentum together.',
+            robots: PRIVATE_ROBOTS,
+            canonicalPath: `/en${barePath}`,
+          };
         }
         return {
           title: String(i18n.t('homeTitle', { ns: 'seo', lng: 'en' })),

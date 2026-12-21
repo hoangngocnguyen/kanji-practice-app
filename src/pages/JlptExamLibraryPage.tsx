@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
+import { useLocale } from '../context/LocaleContext';
 import {
   fetchJlptExamDetail,
   fetchJlptExamList,
@@ -39,9 +40,11 @@ import {
 } from '../types/jlptExam';
 
 const LEVELS: Array<'ALL' | JlptLevel> = ['ALL', 'N5', 'N4', 'N3', 'N2', 'N1'];
+const SAMPLE_N3_ID = 'jlpt-n3-sample-official-01';
 
 export const JlptExamLibraryPage: React.FC = () => {
   const { t } = useTranslation('jlpt');
+  const { isEn, toLocalePath } = useLocale();
   const navigate = useNavigate();
   const { user, profile } = useAuth();
 
@@ -63,6 +66,12 @@ export const JlptExamLibraryPage: React.FC = () => {
   >({});
   const [syncingAttempts, setSyncingAttempts] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const getExamDisplayTitle = useCallback(
+    (id: string, fallbackTitle: string) =>
+      id === SAMPLE_N3_ID ? t('sampleExam.title', fallbackTitle) : fallbackTitle,
+    [t]
+  );
 
   const isAdmin =
     serverIsAdmin ||
@@ -108,17 +117,22 @@ export const JlptExamLibraryPage: React.FC = () => {
     try {
       setDownloadState((prev) => ({
         ...prev,
-        [examId]: { done: 0, total: 1, currentLabel: 'Đang lấy dữ liệu đề...' },
+        [examId]: { done: 0, total: 1, currentLabel: t('library.fetchingExam') },
       }));
       const { exam } = await fetchJlptExamDetail(examId);
       const meta = await downloadExamPackageOffline(exam, (progress) => {
         setDownloadState((prev) => ({ ...prev, [examId]: progress }));
       });
       setOfflineMetas((prev) => ({ ...prev, [examId]: meta }));
-      setToastMsg(`Đã tải gói đề "${exam.title}" (${formatBytesCompact(meta.totalBytes)}) vào máy.`);
+      setToastMsg(
+        t('library.downloadSuccess', {
+          title: getExamDisplayTitle(exam.id, exam.title),
+          size: formatBytesCompact(meta.totalBytes),
+        })
+      );
       window.setTimeout(() => setToastMsg(null), 3500);
     } catch (err: any) {
-      setToastMsg(err?.message || 'Không thể tải đề về máy lúc này.');
+      setToastMsg(err?.message || t('library.downloadError'));
       window.setTimeout(() => setToastMsg(null), 4000);
     } finally {
       setDownloadState((prev) => {
@@ -145,8 +159,8 @@ export const JlptExamLibraryPage: React.FC = () => {
       await loadLocalState();
       setToastMsg(
         count > 0
-          ? `Đã đồng bộ ${count} bài thi từ máy lên Cloud.`
-          : 'Tất cả lịch sử thi đã được đồng bộ.'
+          ? t('library.syncSuccess', { count })
+          : t('library.syncUpToDate')
       );
       window.setTimeout(() => setToastMsg(null), 3500);
     } finally {
@@ -184,6 +198,8 @@ export const JlptExamLibraryPage: React.FC = () => {
     });
   }, [exams, levelFilter, kindFilter, onlyOffline, offlineMetas]);
 
+  const dateLocale = isEn ? 'en-US' : 'vi-VN';
+
   return (
     <div className="w-full space-y-4 sm:space-y-6 pb-8 sm:pb-12">
       {/* Header Bar */}
@@ -191,14 +207,12 @@ export const JlptExamLibraryPage: React.FC = () => {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-4">
           <div className="space-y-0.5 sm:space-y-1 min-w-0">
             <h1 className="text-lg sm:text-2xl lg:text-3xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight leading-snug">
-              <span className="sm:hidden">{t('library.title', 'Đề thi JLPT (N5–N1)')}</span>
-              <span className="hidden sm:inline">{t('library.title', 'Thư viện Đề thi JLPT (N5–N1)')}</span>
+              <span className="sm:hidden">{t('library.titleMobile')}</span>
+              <span className="hidden sm:inline">{t('library.title')}</span>
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-2xl">
-              <span className="sm:hidden">{t('library.subtitle', 'Thi chuẩn theo ca hoặc luyện từng kỹ năng.')}</span>
-              <span className="hidden sm:inline">
-                {t('library.subtitle', 'Thi thử theo đúng quy chế Ca thi và thang điểm JLPT, hoặc tải trọn bộ đề về máy để làm offline.')}
-              </span>
+              <span className="sm:hidden">{t('library.subtitleMobile')}</span>
+              <span className="hidden sm:inline">{t('library.subtitle')}</span>
             </p>
           </div>
 
@@ -214,19 +228,19 @@ export const JlptExamLibraryPage: React.FC = () => {
                   <CloudUpload className="w-4 h-4 shrink-0" />
                   <span>
                     {syncingAttempts
-                      ? t('library.syncing', 'Đang đồng bộ...')
-                      : t('library.syncButton', { count: pendingSyncCount, defaultValue: `Đồng bộ ${pendingSyncCount} bài` })}
+                      ? t('library.syncing')
+                      : t('library.syncButton', { count: pendingSyncCount })}
                   </span>
                 </button>
               )}
 
               {isAdmin && (
                 <Link
-                  to="/luyen-thi/admin"
+                  to={toLocalePath('/luyen-thi/admin')}
                   className="min-h-[40px] px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shadow-xs whitespace-nowrap"
                 >
                   <FilePlus2 className="w-4 h-4 shrink-0" />
-                  <span>{t('library.manageExams', 'Quản lý đề')}</span>
+                  <span>{t('library.manageExams')}</span>
                 </Link>
               )}
             </div>
@@ -249,7 +263,7 @@ export const JlptExamLibraryPage: React.FC = () => {
                       : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
                   }`}
                 >
-                  {lvl === 'ALL' ? t('library.allLevels', 'Tất cả') : lvl}
+                  {lvl === 'ALL' ? t('library.allLevels') : lvl}
                 </button>
               ))}
             </div>
@@ -257,9 +271,9 @@ export const JlptExamLibraryPage: React.FC = () => {
             {/* Row 2: Kind segmented control - evenly sized grid on mobile so it never overflows */}
             <div className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl w-full sm:w-auto shrink-0">
               {[
-                { id: 'all', label: t('library.allLevels', 'Tất cả'), desktopLabel: t('library.allKinds', 'Mọi dạng đề') },
-                { id: 'full_mock', label: t('library.fullMock', 'Thi thử'), desktopLabel: t('library.fullMock', 'Thi thử trọn bộ') },
-                { id: 'skill_practice', label: t('library.skillPractice', 'Kỹ năng'), desktopLabel: t('library.skillPractice', 'Luyện kỹ năng') },
+                { id: 'all', label: t('library.allLevels'), desktopLabel: t('library.allKinds') },
+                { id: 'full_mock', label: t('library.fullMockShort'), desktopLabel: t('library.fullMock') },
+                { id: 'skill_practice', label: t('library.skillPracticeShort'), desktopLabel: t('library.skillPractice') },
               ].map((k) => (
                 <button
                   key={k.id}
@@ -291,13 +305,17 @@ export const JlptExamLibraryPage: React.FC = () => {
               <CheckCircle2 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
               <span>
                 <span className="sm:hidden">Offline ({Object.keys(offlineMetas).length})</span>
-                <span className="hidden sm:inline">{t('library.downloadedOffline', { count: Object.keys(offlineMetas).length, defaultValue: `Đã tải offline (${Object.keys(offlineMetas).length})` })}</span>
+                <span className="hidden sm:inline">
+                  {t('library.downloadedOffline', { count: Object.keys(offlineMetas).length })}
+                </span>
               </span>
             </button>
 
             <span className="tabular-nums text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
               <span className="sm:hidden">{formatBytesCompact(totalOfflineBytes)}</span>
-              <span className="hidden sm:inline">{t('library.storage', { size: formatBytesCompact(totalOfflineBytes), defaultValue: `Bộ nhớ máy: ${formatBytesCompact(totalOfflineBytes)}` })}</span>
+              <span className="hidden sm:inline">
+                {t('library.storage', { size: formatBytesCompact(totalOfflineBytes) })}
+              </span>
             </span>
           </div>
         </div>
@@ -314,7 +332,7 @@ export const JlptExamLibraryPage: React.FC = () => {
         <div className="px-4 py-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 text-xs flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <WifiOff className="w-4 h-4 text-amber-700 shrink-0" />
-            <span>{notice || 'Đang dùng chế độ ngoại tuyến với bộ đề đã tải về máy.'}</span>
+            <span>{isEn ? t('library.offlineFallbackNotice') : notice || t('library.offlineFallbackNotice')}</span>
           </div>
           <button
             type="button"
@@ -322,7 +340,7 @@ export const JlptExamLibraryPage: React.FC = () => {
             className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#131c2e] border border-amber-300 dark:border-amber-700/80 text-amber-900 dark:text-amber-200 font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
           >
             <RefreshCw className="w-3 h-3" />
-            <span>Tải lại</span>
+            <span>{t('library.reload')}</span>
           </button>
         </div>
       )}
@@ -330,13 +348,13 @@ export const JlptExamLibraryPage: React.FC = () => {
       {/* Exam Grid */}
       {loading ? (
         <div className="bg-white dark:bg-[#131c2e] rounded-3xl border border-slate-200 dark:border-slate-700/80 p-12 text-center text-sm text-slate-500 dark:text-slate-400">
-          {t('library.loadingExams', 'Đang tải danh sách đề thi JLPT...')}
+          {t('library.loadingExams')}
         </div>
       ) : filteredExams.length === 0 ? (
         <div className="bg-white dark:bg-[#131c2e] rounded-3xl border border-slate-200 dark:border-slate-700/80 p-12 text-center space-y-2">
-          <div className="text-base font-bold text-slate-800 dark:text-slate-100">{t('library.noExamsFound', 'Không tìm thấy đề thi phù hợp')}</div>
+          <div className="text-base font-bold text-slate-800 dark:text-slate-100">{t('library.noExamsFound')}</div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            {t('library.noExamsDesc', 'Hãy đổi bộ lọc cấp độ hoặc tắt chế độ chỉ xem đề đã tải offline.')}
+            {t('library.noExamsDesc')}
           </p>
         </div>
       ) : (
@@ -347,6 +365,7 @@ export const JlptExamLibraryPage: React.FC = () => {
             const dlProgress = downloadState[exam.id];
             const draft = draftsByExam[exam.id];
             const best = bestAttemptByExam[exam.id];
+            const displayTitle = getExamDisplayTitle(exam.id, exam.title);
 
             return (
               <article
@@ -358,19 +377,19 @@ export const JlptExamLibraryPage: React.FC = () => {
                     <div className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
                       <span className="font-extrabold text-teal-800 dark:text-teal-300">{exam.level}</span>
                       <span>·</span>
-                      <span>{t('library.sessions', { count: exam.sessionCount, defaultValue: `${exam.sessionCount} ca` })}</span>
+                      <span>{t('library.sessions', { count: exam.sessionCount })}</span>
                       <span>·</span>
-                      <span className="tabular-nums">{t('library.minutes', { count: exam.totalMinutes, defaultValue: `${exam.totalMinutes}p` })}</span>
+                      <span className="tabular-nums">{t('library.minutes', { count: exam.totalMinutes })}</span>
                     </div>
 
                     {exam.status === 'draft' && (
-                      <span className="text-[11px] font-bold text-amber-800 dark:text-amber-300">{t('library.draftBadge', 'Bản nháp')}</span>
+                      <span className="text-[11px] font-bold text-amber-800 dark:text-amber-300">{t('library.draftBadge')}</span>
                     )}
                   </div>
 
                   <div className="space-y-1">
                     <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 leading-snug">
-                      {exam.title}
+                      {displayTitle}
                     </h2>
                     {exam.subtitle && (
                       <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400 leading-relaxed line-clamp-2">
@@ -382,11 +401,11 @@ export const JlptExamLibraryPage: React.FC = () => {
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
                     <span className="inline-flex items-center gap-1">
                       <Layers className="w-3.5 h-3.5 text-slate-400" />
-                      {t('library.questions', { count: exam.questionCount, defaultValue: `${exam.questionCount} câu hỏi` })}
+                      {t('library.questions', { count: exam.questionCount })}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <Award className="w-3.5 h-3.5 text-slate-400" />
-                      {t('library.passScore', { score: exam.passScore, defaultValue: `Đỗ ≥ ${exam.passScore}/180đ` })}
+                      {t('library.passScore', { score: exam.passScore })}
                     </span>
                     {best && (
                       <span
@@ -395,7 +414,7 @@ export const JlptExamLibraryPage: React.FC = () => {
                         }`}
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        {t('library.bestScore', { score: best.scoring.totalScaledScore, defaultValue: `Cao nhất: ${best.scoring.totalScaledScore}/180đ` })}
+                        {t('library.bestScore', { score: best.scoring.totalScaledScore })}
                       </span>
                     )}
                   </div>
@@ -404,9 +423,12 @@ export const JlptExamLibraryPage: React.FC = () => {
                     <div className="px-3 py-2 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 text-teal-900 dark:text-teal-200 text-xs flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 font-semibold">
                         <Clock className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                        {t('library.inProgressDraft', { session: draft.currentSessionIndex, count: Object.keys(draft.answers).length, defaultValue: `Đang làm dở Ca ${draft.currentSessionIndex} · Đã chọn ${Object.keys(draft.answers).length} câu` })}
+                        {t('library.inProgressDraft', {
+                          session: draft.currentSessionIndex,
+                          count: Object.keys(draft.answers).length,
+                        })}
                       </span>
-                      <span className="text-[11px] text-teal-700 dark:text-teal-400">Lưu cục bộ</span>
+                      <span className="text-[11px] text-teal-700 dark:text-teal-400">{t('library.savedLocally')}</span>
                     </div>
                   )}
 
@@ -445,7 +467,7 @@ export const JlptExamLibraryPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleRemoveOffline(exam.id)}
-                          title="Xóa bản offline khỏi máy"
+                          title={t('library.removeOfflineTitle')}
                           className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer shrink-0"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -459,18 +481,18 @@ export const JlptExamLibraryPage: React.FC = () => {
                         className="w-full sm:w-auto justify-center min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                       >
                         <Download className="w-3.5 h-3.5 shrink-0" />
-                        <span>{needsUpdate ? t('library.update', 'Cập nhật') : t('library.downloadOffline', 'Tải offline')}</span>
+                        <span>{needsUpdate ? t('library.update') : t('library.downloadOffline')}</span>
                       </button>
                     )}
                   </div>
 
                   <button
                     type="button"
-                    onClick={() => navigate(`/luyen-thi/${encodeURIComponent(exam.id)}`)}
+                    onClick={() => navigate(toLocalePath(`/luyen-thi/${encodeURIComponent(exam.id)}`))}
                     className="w-full sm:w-auto justify-center min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs"
                   >
                     <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                    <span>{draft ? t('library.continueTest', 'Làm tiếp') : t('library.startTest', 'Vào thi')}</span>
+                    <span>{draft ? t('library.continueTest') : t('library.startTest')}</span>
                   </button>
                 </div>
               </article>
@@ -484,10 +506,10 @@ export const JlptExamLibraryPage: React.FC = () => {
         <section className="bg-white dark:bg-[#131c2e] rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-700/80 p-4 sm:p-6 space-y-3 sm:space-y-4 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
-              {t('library.historyTitle', 'Lịch sử luyện thi')}
+              {t('library.historyTitle')}
             </h2>
             <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap shrink-0">
-              {t('library.attemptsCount', { count: attempts.length, defaultValue: `${attempts.length} lượt` })}
+              {t('library.attemptsCount', { count: attempts.length })}
             </span>
           </div>
 
@@ -498,10 +520,10 @@ export const JlptExamLibraryPage: React.FC = () => {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 text-xs font-semibold text-slate-900 dark:text-slate-100 leading-snug">
                     <span className="text-teal-800 dark:text-teal-300 font-extrabold mr-1.5">{att.level}</span>
-                    <span>{att.examTitle}</span>
+                    <span>{getExamDisplayTitle(att.examId, att.examTitle)}</span>
                   </div>
                   <span className="text-xs font-extrabold tabular-nums text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0">
-                    {att.scoring.totalScaledScore}/180đ
+                    {t('library.scoreValue', { score: att.scoring.totalScaledScore })}
                   </span>
                 </div>
 
@@ -517,17 +539,19 @@ export const JlptExamLibraryPage: React.FC = () => {
                       ) : (
                         <AlertCircle className="w-3 h-3 shrink-0" />
                       )}
-                      <span>{att.scoring.passed ? t('library.passed', 'Đạt') : t('library.failed', 'Chưa đạt')}</span>
+                      <span>{att.scoring.passed ? t('library.passedShort') : t('library.failed')}</span>
                     </span>
                     <span className="text-slate-300 dark:text-slate-600">·</span>
                     <span className="truncate">
                       {att.runMode === 'real_exam'
-                        ? t('library.realExamMode', 'Thi theo ca')
-                        : att.practiceScopeLabel || 'Kỹ năng'}
+                        ? t('library.realExamModeShort')
+                        : isEn
+                        ? t('library.practiceModeShort')
+                        : att.practiceScopeLabel || t('library.practiceModeShort')}
                     </span>
                     <span className="text-slate-300 dark:text-slate-600">·</span>
                     <span className="tabular-nums whitespace-nowrap shrink-0">
-                      {new Date(att.submittedAt).toLocaleDateString('vi-VN', {
+                      {new Date(att.submittedAt).toLocaleDateString(dateLocale, {
                         day: '2-digit',
                         month: '2-digit',
                       })}
@@ -538,14 +562,16 @@ export const JlptExamLibraryPage: React.FC = () => {
                     type="button"
                     onClick={() =>
                       navigate(
-                        `/luyen-thi/${encodeURIComponent(
-                          att.examId
-                        )}?attemptId=${encodeURIComponent(att.id)}`
+                        toLocalePath(
+                          `/luyen-thi/${encodeURIComponent(
+                            att.examId
+                          )}?attemptId=${encodeURIComponent(att.id)}`
+                        )
                       )
                     }
                     className="min-h-[32px] px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    {t('library.reviewAnswerBtn', 'Chữa bài')}
+                    {t('library.reviewAnswerBtn')}
                   </button>
                 </div>
               </div>
@@ -557,12 +583,12 @@ export const JlptExamLibraryPage: React.FC = () => {
             <table className="w-full text-left text-xs sm:text-sm border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-700/80 text-xs text-slate-500 dark:text-slate-400">
-                  <th className="py-2.5 pr-4 font-semibold">{t('library.tableExam', 'Đề thi')}</th>
-                  <th className="py-2.5 px-3 font-semibold">{t('library.tableMode', 'Hình thức')}</th>
-                  <th className="py-2.5 px-3 font-semibold">{t('library.tableScore', 'Điểm quy đổi')}</th>
-                  <th className="py-2.5 px-3 font-semibold">{t('library.tableResult', 'Kết luận')}</th>
-                  <th className="py-2.5 px-3 font-semibold">{t('library.tableDate', 'Ngày nộp')}</th>
-                  <th className="py-2.5 pl-3 text-right font-semibold">{t('library.tableReview', 'Xem lại')}</th>
+                  <th className="py-2.5 pr-4 font-semibold">{t('library.tableExam')}</th>
+                  <th className="py-2.5 px-3 font-semibold">{t('library.tableMode')}</th>
+                  <th className="py-2.5 px-3 font-semibold">{t('library.tableScore')}</th>
+                  <th className="py-2.5 px-3 font-semibold">{t('library.tableResult')}</th>
+                  <th className="py-2.5 px-3 font-semibold">{t('library.tableDate')}</th>
+                  <th className="py-2.5 pl-3 text-right font-semibold">{t('library.tableReview')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -570,15 +596,17 @@ export const JlptExamLibraryPage: React.FC = () => {
                   <tr key={att.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/70">
                     <td className="py-3 pr-4 font-semibold text-slate-900 dark:text-slate-100">
                       <span className="text-teal-800 dark:text-teal-300 font-bold mr-1.5">{att.level}</span>
-                      {att.examTitle}
+                      {getExamDisplayTitle(att.examId, att.examTitle)}
                     </td>
                     <td className="py-3 px-3 text-xs text-slate-600 dark:text-slate-300">
                       {att.runMode === 'real_exam'
-                        ? t('library.realExamMode', 'Thi chuẩn theo Ca')
-                        : att.practiceScopeLabel || 'Luyện kỹ năng'}
+                        ? t('library.realExamMode')
+                        : isEn
+                        ? t('library.practiceModeFallback')
+                        : att.practiceScopeLabel || t('library.practiceModeFallback')}
                     </td>
                     <td className="py-3 px-3 font-bold tabular-nums text-slate-900 dark:text-slate-100">
-                      {att.scoring.totalScaledScore}/180đ
+                      {t('library.scoreValue', { score: att.scoring.totalScaledScore })}
                     </td>
                     <td className="py-3 px-3">
                       <span
@@ -591,25 +619,27 @@ export const JlptExamLibraryPage: React.FC = () => {
                         ) : (
                           <AlertCircle className="w-3.5 h-3.5" />
                         )}
-                        <span>{att.scoring.passed ? t('library.passed', 'Đạt chuẩn') : t('library.failed', 'Chưa đạt')}</span>
+                        <span>{att.scoring.passed ? t('library.passed') : t('library.failed')}</span>
                       </span>
                     </td>
                     <td className="py-3 px-3 text-xs text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
-                      {new Date(att.submittedAt).toLocaleString('vi-VN')}
+                      {new Date(att.submittedAt).toLocaleString(dateLocale)}
                     </td>
                     <td className="py-3 pl-3 text-right">
                       <button
                         type="button"
                         onClick={() =>
                           navigate(
-                            `/luyen-thi/${encodeURIComponent(
-                              att.examId
-                            )}?attemptId=${encodeURIComponent(att.id)}`
+                            toLocalePath(
+                              `/luyen-thi/${encodeURIComponent(
+                                att.examId
+                              )}?attemptId=${encodeURIComponent(att.id)}`
+                            )
                           )
                         }
                         className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 text-xs font-semibold cursor-pointer whitespace-nowrap"
                       >
-                        {t('library.reviewAnswerBtn', 'Chữa bài')}
+                        {t('library.reviewAnswerBtn')}
                       </button>
                     </td>
                   </tr>
@@ -622,3 +652,4 @@ export const JlptExamLibraryPage: React.FC = () => {
     </div>
   );
 };
+

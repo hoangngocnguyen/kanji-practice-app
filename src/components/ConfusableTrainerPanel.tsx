@@ -13,6 +13,7 @@ import { SrsMatchGradeResult, useDecks } from '../context/DeckContext';
 import { recordKanjiMistake, recordKanjiSuccess } from '../services/mistakeBankService';
 import { useTranslation } from 'react-i18next';
 import { useLocale } from '../context/LocaleContext';
+import { getEnglishMeaningsSync, preloadEnglishMeanings } from '../services/kanjiEnService';
 
 export interface ConfusableGroupSet {
   id: string;
@@ -130,8 +131,20 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
   onSendToCompare,
 }) => {
   const { t } = useTranslation(['srs']);
-  const { showHanViet } = useLocale();
+  const { isEn, showHanViet } = useLocale();
   const { gradeKanjiCharSrs } = useDecks();
+  const [enReady, setEnReady] = useState(false);
+
+  useEffect(() => {
+    if (!isEn) return;
+    let active = true;
+    preloadEnglishMeanings().then(() => {
+      if (active) setEnReady(true);
+    }).catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isEn]);
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'visual' | 'phonetic'>('all');
   const [selectedSetId, setSelectedSetId] = useState<string>('vis-tera');
   const [phase, setPhase] = useState<'setup' | 'playing' | 'summary'>('setup');
@@ -184,8 +197,12 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
         const targetChar = shuffledPool[i % shuffledPool.length];
         const info = getKanjiInfo(targetChar);
         const hanViet = info?.hanViet || '';
-        const meaning =
-          info?.meanings?.slice(0, 2).join(', ') || (showHanViet && hanViet ? hanViet : targetChar);
+        const enList = isEn ? getEnglishMeaningsSync(targetChar) : undefined;
+        const meaning = isEn
+          ? (enList && enList.length > 0
+              ? enList.slice(0, 2).join(', ')
+              : info?.on?.slice(0, 2).join(' · ') || info?.kun?.slice(0, 2).join(' · ') || targetChar)
+          : (info?.meanings?.slice(0, 2).join(', ') || (showHanViet && hanViet ? hanViet : targetChar));
 
         // If mixing all, pull distractors from the SAME confusable group for true challenge
         let candidateDistractorPool = pool;
@@ -221,7 +238,7 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
       setPhase('playing');
       questionStartRef.current = Date.now();
     },
-    [currentCompareChars, showHanViet]
+    [currentCompareChars, isEn, showHanViet]
   );
 
   const currentQuestion = questions[qIndex] || null;
@@ -462,6 +479,10 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
             <div className="flex flex-wrap gap-2">
               {wrongChars.map((ch) => {
                 const info = getKanjiInfo(ch);
+                const enList = isEn && enReady ? getEnglishMeaningsSync(ch) : isEn ? getEnglishMeaningsSync(ch) : undefined;
+                const displayMeaning = isEn
+                  ? (enList?.[0] || info?.on?.[0] || info?.kun?.[0] || '')
+                  : (info?.meanings?.[0] || '');
                 return (
                   <div
                     key={ch}
@@ -473,7 +494,7 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
                         <div className="font-bold text-teal-800 dark:text-teal-300">{info.hanViet}</div>
                       )}
                       <div className="text-[11px] text-slate-600 dark:text-slate-300">
-                        {info?.meanings?.[0] || ''}
+                        {displayMeaning}
                       </div>
                     </div>
                   </div>

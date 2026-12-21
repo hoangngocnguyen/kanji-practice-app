@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Volume2, Play, Pause, RotateCcw, Lock, Clock } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { JlptExamRunMode, JlptQuestion } from '../../types/jlptExam';
 import { resolveOfflineMediaUrl } from '../../services/jlptOfflineDb';
 
@@ -30,6 +31,7 @@ export const JlptAudioPlayer: React.FC<JlptAudioPlayerProps> = ({
   onPreReadDone,
   compact = false,
 }) => {
+  const { t } = useTranslation('jlpt');
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [resolvedSrc, setResolvedSrc] = useState<string>('');
   const [isPlaying, setIsPlaying] = useState(false);
@@ -193,7 +195,7 @@ export const JlptAudioPlayer: React.FC<JlptAudioPlayerProps> = ({
         >
           <div className="flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-            <span>Đọc trước đáp án</span>
+            <span>{t('audio.preRead')}</span>
           </div>
           <span className="tabular-nums font-bold">{preReadLeft}s</span>
         </div>
@@ -248,12 +250,12 @@ export const JlptAudioPlayer: React.FC<JlptAudioPlayerProps> = ({
             )}
             <span>
               {isRealExamLocked
-                ? 'Đã phát 1/1'
+                ? t('audio.playedOnce')
                 : isPlaying || ttsSpeaking
                 ? runMode === 'real_exam'
-                  ? 'Đang phát...'
-                  : 'Tạm dừng'
-                : 'Nghe'}
+                  ? t('audio.playing')
+                  : t('audio.pause')
+                : t('audio.listen')}
             </span>
           </button>
 
@@ -264,10 +266,10 @@ export const JlptAudioPlayer: React.FC<JlptAudioPlayerProps> = ({
               className={`${
                 compact ? 'min-h-[36px] px-2.5 py-1.5 rounded-lg' : 'min-h-[42px] px-3 py-2 rounded-xl'
               } bg-white dark:bg-[#1e293b] hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap`}
-              title="Nghe lại từ đầu"
+              title={t('audio.replayTitle')}
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span className={compact ? 'hidden sm:inline' : ''}>Nghe lại</span>
+              <span className={compact ? 'hidden sm:inline' : ''}>{t('audio.replay')}</span>
             </button>
           )}
         </div>
@@ -308,9 +310,9 @@ export const JlptAudioPlayer: React.FC<JlptAudioPlayerProps> = ({
                 {formatAudioSeconds(relativePos)} / {formatAudioSeconds(effectiveDuration)}
               </span>
             ) : question.script ? (
-              <span>Audio mẫu</span>
+              <span>{t('audio.sampleAudio')}</span>
             ) : (
-              <span>Chưa có audio</span>
+              <span>{t('audio.noAudio')}</span>
             )}
           </div>
         </div>
@@ -327,7 +329,7 @@ export const JlptAudioPlayer: React.FC<JlptAudioPlayerProps> = ({
 
       {!compact && runMode === 'real_exam' && (
         <p className="text-[11px] text-slate-500 dark:text-slate-400">
-          Thi thật: chỉ phát 1 lượt, không tua lại.
+          {t('audio.realExamHint')}
         </p>
       )}
     </div>

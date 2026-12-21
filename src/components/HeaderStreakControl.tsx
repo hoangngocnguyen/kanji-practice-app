@@ -9,7 +9,9 @@ import {
   Snowflake,
   Users,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
+import { useLocale } from '../context/LocaleContext';
 import {
   computeStreakMetrics,
   getFlameStyle,
@@ -22,10 +24,21 @@ import {
 
 const GOAL_PRESETS = [10, 20, 30, 50];
 
+function getFlameLabelKey(streak: number, isActiveToday: boolean) {
+  if (streak <= 0) return 'flameLabels.noStreak' as const;
+  if (!isActiveToday) return 'flameLabels.pendingToday' as const;
+  if (streak >= 30) return 'flameLabels.superConsistent' as const;
+  if (streak >= 7) return 'flameLabels.onFire' as const;
+  return 'flameLabels.active' as const;
+}
+
 export const HeaderStreakControl: React.FC = () => {
+  const { t } = useTranslation('social');
+  const { toLocalePath, stripPrefix } = useLocale();
   const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const barePath = stripPrefix(location.pathname);
 
   const [stats, setStats] = useState<LocalStudyStats>(() => loadLocalStudyStats());
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
@@ -73,6 +86,7 @@ export const HeaderStreakControl: React.FC = () => {
 
   const metrics = useMemo(() => computeStreakMetrics(stats), [stats]);
   const flame = getFlameStyle(metrics.currentStreak, metrics.isStreakActiveToday);
+  const flameLabel = t(getFlameLabelKey(metrics.currentStreak, metrics.isStreakActiveToday));
 
   const handleSelectGoal = (goal: number) => {
     const next = setDailyStudyGoal(goal);
@@ -104,12 +118,17 @@ export const HeaderStreakControl: React.FC = () => {
         type="button"
         onClick={() => setIsPopoverOpen((prev) => !prev)}
         className={`inline-flex items-center justify-center gap-1 px-2 sm:px-2.5 min-h-[36px] rounded-xl border text-xs font-extrabold tabular-nums transition-all cursor-pointer active:scale-95 whitespace-nowrap shrink-0 ${triggerTone} ${
-          isPopoverOpen || location.pathname === '/leaderboard'
+          isPopoverOpen || barePath === '/leaderboard'
             ? 'ring-2 ring-orange-400/40'
             : ''
         }`}
-        title={`Chuỗi ${metrics.currentStreak} ngày · ${metrics.streakFreezes}/2 Băng Streak · Hôm nay ${metrics.todayReviewed}/${metrics.dailyGoal} thẻ`}
-        aria-label={`Chuỗi ngày học: ${metrics.currentStreak} ngày`}
+        title={t('streakControl.buttonTitle', {
+          streak: metrics.currentStreak,
+          freezes: metrics.streakFreezes,
+          today: metrics.todayReviewed,
+          goal: metrics.dailyGoal,
+        })}
+        aria-label={t('streakControl.buttonAria', { streak: metrics.currentStreak })}
         aria-expanded={isPopoverOpen}
         aria-haspopup="dialog"
       >
@@ -120,7 +139,7 @@ export const HeaderStreakControl: React.FC = () => {
       {isPopoverOpen && (
         <div
           role="dialog"
-          aria-label="Chi tiết chuỗi ngày học"
+          aria-label={t('streakControl.dialogAria')}
           className="fixed inset-x-3 top-[60px] sm:inset-x-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-[356px] bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl p-4 z-50 space-y-3.5 animate-in fade-in zoom-in-95 duration-100"
         >
           {/* Streak Status Header */}
@@ -137,11 +156,14 @@ export const HeaderStreakControl: React.FC = () => {
                     {metrics.currentStreak}
                   </span>
                   <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
-                    ngày liên tục
+                    {t('streakControl.consecutiveDays')}
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-1 truncate">
-                  {flame.label} · Kỷ lục {metrics.longestStreak} ngày
+                  {t('streakControl.record', {
+                    label: flameLabel,
+                    longest: metrics.longestStreak,
+                  })}
                 </p>
               </div>
             </div>
@@ -152,13 +174,16 @@ export const HeaderStreakControl: React.FC = () => {
             <div className="flex items-center gap-2 min-w-0">
               <Snowflake className="w-4 h-4 text-sky-600 shrink-0" />
               <div className="min-w-0">
-                <div className="font-bold text-sky-950 tabular-nums">
-                  Băng Streak: {metrics.streakFreezes}/2
+                <div className="font-bold text-sky-950 dark:text-sky-100 tabular-nums">
+                  {t('streakControl.freezeCount', { freezes: metrics.streakFreezes })}
                 </div>
                 <div className="text-[10px] text-sky-800/80 dark:text-sky-300 tabular-nums truncate">
                   {metrics.streakFreezes >= 2
-                    ? 'Kho băng đã đầy · Tự bảo vệ khi lỡ 1 ngày'
-                    : `Hồi +1 băng sau ${10 - metrics.freezeRechargeDays} ngày học (${metrics.freezeRechargeDays}/10)`}
+                    ? t('streakControl.freezeFull')
+                    : t('streakControl.freezeRecharge', {
+                        remaining: 10 - metrics.freezeRechargeDays,
+                        days: metrics.freezeRechargeDays,
+                      })}
                 </div>
               </div>
             </div>
@@ -180,7 +205,7 @@ export const HeaderStreakControl: React.FC = () => {
 
           {!metrics.isStreakActiveToday && metrics.currentStreak > 0 && (
             <div className="px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/70 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
-              Ôn ít nhất 1 thẻ hôm nay để giữ ngọn lửa chuỗi ngày!
+              {t('streakControl.keepFlameBanner')}
             </div>
           )}
 
@@ -194,7 +219,10 @@ export const HeaderStreakControl: React.FC = () => {
                   <Target className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                 )}
                 <span>
-                  Hôm nay: {metrics.todayReviewed}/{metrics.dailyGoal} thẻ
+                  {t('streakControl.todayProgress', {
+                    today: metrics.todayReviewed,
+                    goal: metrics.dailyGoal,
+                  })}
                 </span>
               </span>
               <span className="font-extrabold text-teal-800 dark:text-teal-300">
@@ -215,7 +243,7 @@ export const HeaderStreakControl: React.FC = () => {
 
             <div className="flex items-center justify-between gap-2 pt-1">
               <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 shrink-0">
-                Mục tiêu ngày:
+                {t('streakControl.dailyGoalLabel')}
               </span>
               <div className="grid grid-cols-4 gap-1 flex-1 max-w-[205px]">
                 {GOAL_PRESETS.map((g) => (
@@ -239,8 +267,8 @@ export const HeaderStreakControl: React.FC = () => {
           {/* 30-day Compact Activity Strip */}
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
             <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-              <span>Lịch sử 30 ngày gần nhất</span>
-              <span>Tổng {metrics.totalReviewed} lượt</span>
+              <span>{t('streakControl.history30Days')}</span>
+              <span>{t('streakControl.totalReviews', { total: metrics.totalReviewed })}</span>
             </div>
             <div className="flex items-center justify-between gap-[3px]">
               {metrics.last30Days.map((day) => {
@@ -261,10 +289,12 @@ export const HeaderStreakControl: React.FC = () => {
                     }`}
                     title={
                       day.isFrozen
-                        ? `${day.label}: Đã dùng Băng Streak bảo vệ chuỗi`
-                        : `${day.label}: ${day.reviewed} lượt ôn${
-                            day.metGoal ? ' (Đạt mục tiêu)' : ''
-                          }`
+                        ? t('streakControl.dayFrozenTitle', { label: day.label })
+                        : t('streakControl.dayReviewedTitle', {
+                            label: day.label,
+                            reviewed: day.reviewed,
+                            metGoal: day.metGoal ? t('streakControl.metGoalSuffix') : '',
+                          })
                     }
                   />
                 );
@@ -278,37 +308,37 @@ export const HeaderStreakControl: React.FC = () => {
               type="button"
               onClick={() => {
                 setIsPopoverOpen(false);
-                navigate('/leaderboard?tab=friends');
+                navigate(toLocalePath('/leaderboard?tab=friends'));
               }}
               className="flex-1 py-2 px-2.5 text-xs font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Users className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-              <span>Streak Bạn Bè</span>
+              <span>{t('streakControl.friendStreaksBtn')}</span>
             </button>
 
             <button
               type="button"
               onClick={() => {
                 setIsPopoverOpen(false);
-                navigate('/leaderboard');
+                navigate(toLocalePath('/leaderboard'));
               }}
-              className="py-2 px-2.5 text-xs font-bold text-orange-800 bg-orange-50 dark:bg-orange-950/45 hover:bg-orange-100 border border-orange-200 rounded-xl transition-colors flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+              className="py-2 px-2.5 text-xs font-bold text-orange-800 dark:text-orange-300 bg-orange-50 dark:bg-orange-950/45 hover:bg-orange-100 dark:hover:bg-orange-900/40 border border-orange-200 dark:border-orange-800/70 rounded-xl transition-colors flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
             >
               <Trophy className="w-3.5 h-3.5 text-orange-500 shrink-0" />
-              <span>BXH</span>
+              <span>{t('streakControl.leaderboardBtn')}</span>
             </button>
 
-            {location.pathname !== '/decks' && (
+            {barePath !== '/decks' && (
               <button
                 type="button"
                 onClick={() => {
                   setIsPopoverOpen(false);
-                  navigate('/decks');
+                  navigate(toLocalePath('/decks'));
                 }}
                 className="py-2 px-2.5 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-colors flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Play className="w-3.5 h-3.5 fill-current shrink-0" />
-                <span>Ôn</span>
+                <span>{t('streakControl.studyBtn')}</span>
               </button>
             )}
           </div>

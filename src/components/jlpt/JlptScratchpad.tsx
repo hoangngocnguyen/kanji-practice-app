@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Eraser, PenLine, FileText, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../context/ThemeContext';
 
 interface JlptScratchpadProps {
@@ -9,6 +10,7 @@ interface JlptScratchpadProps {
 }
 
 export const JlptScratchpad: React.FC<JlptScratchpadProps> = ({ value, onChange, onClose }) => {
+  const { t } = useTranslation('jlpt');
   const { isDark } = useTheme();
   const [mode, setMode] = useState<'text' | 'draw'>('text');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -69,7 +71,7 @@ export const JlptScratchpad: React.FC<JlptScratchpadProps> = ({ value, onChange,
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
           <FileText className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-          <span>Giấy nháp</span>
+          <span>{t('scratchpad.title')}</span>
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -81,7 +83,7 @@ export const JlptScratchpad: React.FC<JlptScratchpadProps> = ({ value, onChange,
                 mode === 'text' ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100 shadow-2xs' : 'text-slate-600 dark:text-slate-300'
               }`}
             >
-              Gõ chữ
+              {t('scratchpad.type')}
             </button>
             <button
               type="button"
@@ -91,17 +93,18 @@ export const JlptScratchpad: React.FC<JlptScratchpadProps> = ({ value, onChange,
               }`}
             >
               <PenLine className="w-3 h-3" />
-              <span>Vẽ tay</span>
+              <span>{t('scratchpad.draw')}</span>
             </button>
           </div>
 
           <button
             type="button"
             onClick={() => (mode === 'text' ? onChange('') : clearCanvas())}
+            title={t('scratchpad.clearTitle')}
             className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-xs font-medium text-slate-600 dark:text-slate-300 flex items-center gap-1 cursor-pointer whitespace-nowrap"
           >
             <Eraser className="w-3.5 h-3.5" />
-            <span>Xóa</span>
+            <span>{t('scratchpad.clear')}</span>
           </button>
 
           {onClose && (
@@ -109,7 +112,7 @@ export const JlptScratchpad: React.FC<JlptScratchpadProps> = ({ value, onChange,
               type="button"
               onClick={onClose}
               className="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-500 dark:text-slate-400 flex items-center justify-center cursor-pointer"
-              aria-label="Đóng giấy nháp"
+              aria-label={t('scratchpad.closeAria')}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -122,7 +125,7 @@ export const JlptScratchpad: React.FC<JlptScratchpadProps> = ({ value, onChange,
           value={value}
           onChange={(e) => onChange(e.target.value)}
           rows={4}
-          placeholder="Ghi chú nhanh trong lúc nghe..."
+          placeholder={t('scratchpad.placeholder')}
           className="w-full rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 px-3 py-2 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
         />
       ) : (

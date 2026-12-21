@@ -7,11 +7,15 @@ import {
   loadLocalStudyStats,
   STUDY_STATS_UPDATED_EVENT,
 } from '../services/studyStatsService';
+import { useTranslation } from 'react-i18next';
 import { useDecks } from '../context/DeckContext';
 import { useVocab } from '../context/VocabContext';
+import { useLocale } from '../context/LocaleContext';
 
 export const StreakReminderBanner: React.FC = () => {
-  const { items, getReviewCardsForFolder } = useDecks();
+  const { t } = useTranslation('social');
+  const { toLocalePath } = useLocale();
+  const { getReviewCardsForFolder } = useDecks();
   const { totalDueCount: vocabDueCount } = useVocab();
 
   const [metrics, setMetrics] = useState(() =>
@@ -64,12 +68,12 @@ export const StreakReminderBanner: React.FC = () => {
     try {
       if (localStorage.getItem(sentKey) === '1') return;
       localStorage.setItem(sentKey, '1');
-      new Notification('Giữ chuỗi Streak hôm nay!', {
-        body: `Bạn đang có chuỗi ${metrics.currentStreak} ngày liên tiếp. Ôn nhanh vài thẻ để không bị gián đoạn nhé!`,
+      new Notification(t('streakReminder.notifTitle'), {
+        body: t('streakReminder.notifBody', { streak: metrics.currentStreak }),
         tag: `streak-reminder-${todayKey}`,
       });
     } catch {}
-  }, [metrics.reminderEnabled, metrics.currentStreak, metrics.todayReviewed, metrics.reminderHourVn, localHour]);
+  }, [metrics.reminderEnabled, metrics.currentStreak, metrics.todayReviewed, metrics.reminderHourVn, localHour, t]);
 
   if (
     dismissed ||
@@ -104,29 +108,34 @@ export const StreakReminderBanner: React.FC = () => {
         </div>
         <div className="min-w-0 space-y-0.5">
           <div className="text-xs sm:text-sm font-bold text-amber-950 dark:text-amber-100">
-            Đừng để đứt chuỗi Streak{' '}
-            <span className="tabular-nums">{metrics.currentStreak}</span> ngày hôm nay!
+            {t('streakReminder.bannerTitlePrefix')}{' '}
+            <span className="tabular-nums">{metrics.currentStreak}</span>{' '}
+            {t('streakReminder.bannerTitleSuffix')}
           </div>
           <div className="text-[11px] sm:text-xs text-amber-800 dark:text-amber-300">
             {totalDue > 0
-              ? `Bạn còn ${totalDue} thẻ đến hạn ôn (${kanjiDueCount} Kanji · ${vocabDueCount} Từ vựng). Chỉ cần ôn 1 thẻ để giữ lửa.`
-              : 'Chỉ cần ôn nhanh 1 thẻ Kanji hoặc Từ vựng bất kỳ để giữ chuỗi ngày hôm nay.'}
+              ? t('streakReminder.dueSummary', {
+                  total: totalDue,
+                  kanji: kanjiDueCount,
+                  vocab: vocabDueCount,
+                })
+              : t('streakReminder.dueFallback')}
           </div>
         </div>
       </div>
 
       <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
         <Link
-          to={targetPath}
+          to={toLocalePath(targetPath)}
           className="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
         >
-          <span>Ôn giữ Streak ngay</span>
+          <span>{t('streakReminder.cta')}</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </Link>
         <button
           type="button"
           onClick={handleDismiss}
-          aria-label="Đóng nhắc học hôm nay"
+          aria-label={t('streakReminder.dismissAria')}
           className="p-1.5 rounded-lg text-amber-700 hover:text-amber-950 hover:bg-amber-100 transition-colors cursor-pointer"
         >
           <X className="w-4 h-4" />

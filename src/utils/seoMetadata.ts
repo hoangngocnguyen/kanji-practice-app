@@ -180,16 +180,26 @@ export function buildKanjiPageSeo(input: KanjiSeoInput): ComputedSeoPayload {
 
 export function buildJlptPageSeo(
   level: JlptLevelUpper,
-  actualCount?: number
+  actualCount?: number,
+  locale: 'vi' | 'en' = 'vi'
 ): ComputedSeoPayload {
   const meta = JLPT_SEO_DESCRIPTIONS[level];
   const count = actualCount && actualCount > 0 ? actualCount : meta.count;
-  const canonicalUrl = `${SITE_ORIGIN}${getJlptCanonicalPath(level)}`;
+  const canonicalPath = getJlptCanonicalPath(level);
+  const canonicalUrl =
+    locale === 'en' ? `${SITE_ORIGIN}/en${canonicalPath}` : `${SITE_ORIGIN}${canonicalPath}`;
   const ogImageUrl = getOgImageUrl({ type: 'jlpt', level });
 
-  const title = `Danh Sách ${count} Chữ Kanji ${meta.label} Đầy Đủ - Nghĩa, Cách Viết & Từ Vựng | Luyện Kanji Pro`;
-  const description = `Tra cứu trọn bộ ${count} chữ Kanji ${meta.label} kèm âm Hán-Việt, nghĩa tiếng Việt, số nét, âm On/Kun và luyện viết từng nét miễn phí tại Luyện Kanji Pro.`;
-  const h1 = `Danh sách ${count} chữ Kanji ${meta.label} đầy đủ`;
+  const isEn = locale === 'en';
+  const title = isEn
+    ? `Complete List of ${count} JLPT ${level} Kanji – Meanings, Readings & Strokes | KanjiFlow`
+    : `Danh Sách ${count} Chữ Kanji ${meta.label} Đầy Đủ - Nghĩa, Cách Viết & Từ Vựng | Luyện Kanji Pro`;
+  const description = isEn
+    ? `Browse all ${count} JLPT ${level} kanji with English meanings, On/Kun readings, stroke counts, and interactive stroke-order writing practice on KanjiFlow.`
+    : `Tra cứu trọn bộ ${count} chữ Kanji ${meta.label} kèm âm Hán-Việt, nghĩa tiếng Việt, số nét, âm On/Kun và luyện viết từng nét miễn phí tại Luyện Kanji Pro.`;
+  const h1 = isEn
+    ? `Complete ${count} JLPT ${level} Kanji List`
+    : `Danh sách ${count} chữ Kanji ${meta.label} đầy đủ`;
 
   const collectionSchema = {
     '@context': 'https://schema.org',
@@ -197,11 +207,11 @@ export function buildJlptPageSeo(
     name: h1,
     description,
     url: canonicalUrl,
-    inLanguage: 'vi',
+    inLanguage: locale,
     isPartOf: {
       '@type': 'WebSite',
-      name: 'Luyện Kanji Pro',
-      url: SITE_ORIGIN,
+      name: isEn ? 'KanjiFlow' : 'Luyện Kanji Pro',
+      url: isEn ? `${SITE_ORIGIN}/en` : SITE_ORIGIN,
     },
   };
 
@@ -212,14 +222,14 @@ export function buildJlptPageSeo(
       {
         '@type': 'ListItem',
         position: 1,
-        name: 'Trang chủ',
-        item: SITE_ORIGIN,
+        name: isEn ? 'Home' : 'Trang chủ',
+        item: isEn ? `${SITE_ORIGIN}/en` : SITE_ORIGIN,
       },
       {
         '@type': 'ListItem',
         position: 2,
-        name: '2.136 Jōyō Kanji',
-        item: `${SITE_ORIGIN}/levels`,
+        name: isEn ? '2,136 Jōyō Kanji' : '2.136 Jōyō Kanji',
+        item: isEn ? `${SITE_ORIGIN}/en/levels` : `${SITE_ORIGIN}/levels`,
       },
       {
         '@type': 'ListItem',

@@ -1,1 +1,219 @@
-{}
+{
+  "modal": {
+    "title": "Hướng Dẫn Cẩm Nang Học & Tra Cứu Kanji Toàn Diện",
+    "subtitle": "Khám phá trọn bộ tính năng Web App & Chrome Extension: Tra nét vẽ, quét OCR, bộ thủ, Anki & In ấn",
+    "closeTitle": "Đóng",
+    "tabs": {
+      "lookup": "Tra Cứu & Nét Vẽ",
+      "extension": "Chrome Extension v3.0",
+      "extensionBadge": "HOT",
+      "scanner": "Quét Ảnh OCR & Dịch AI",
+      "radicals": "214 Bộ Thủ Kangxi",
+      "anki": "Chép Thẻ Anki & Word",
+      "ankiBadge": "Phổ biến",
+      "export": "Xuất CSV & In Bảng Nét A4"
+    },
+    "lookup": {
+      "sectionTitle": "1. Tra Cứu Câu / Văn Bản & Trích Xuất Kanji Tự Động",
+      "sectionDescBefore": "Nhập bất kỳ đoạn văn bản tiếng Nhật (ví dụ:",
+      "sectionDescAfter": "), ứng dụng sẽ tự động tách các ký tự Hán tự độc nhất và hiển thị bảng tra cứu cùng thứ tự nét vẽ.",
+      "animTitle": "Hoạt Ảnh Nét Vẽ Động (SVG Stroke Animation)",
+      "animDesc": "Mỗi chữ Kanji có ảnh nét vẽ được vẽ hoạt hình sinh động. Bạn có thể tạm dừng, chạy lại hoặc thay đổi tốc độ (0.5x, 1x, 2x) theo nhu cầu luyện tập.",
+      "gridTitle": "Chế Độ Lưới Kẻ Ô Mễ (米)",
+      "gridDescBefore": "Bật công tắc",
+      "gridSwitchLabel": "+ Ô lưới",
+      "gridDescAfter": "để hiển thị đường căn nét chữ (tâm, đường chéo mễ) giúp bạn tập viết Kanji chuẩn tỉ lệ như trong vở luyện chữ.",
+      "imeTitle": "Bộ Gõ IME Nhật Bản: Romaji → Hiragana → Kanji Trực Tiếp (Phím Space / Tab)",
+      "imeDescBefore": "Không cần cài đặt thêm bàn phím tiếng Nhật trên máy tính hay điện thoại: Bật chế độ",
+      "imeMode": "漢 Kanji IME",
+      "imeDescMid1": ", bạn vẫn gõ Romaji tự nhiên (như",
+      "imeDescMid2": "). Khi nhấn phím Tab (hoặc Space), hệ thống sẽ mở menu gợi ý Kanji chuẩn IME Nhật Bản. Nhấn tiếp Tab để chuyển từ, bấm số 1 - 9 hoặc phím Enter để chọn! Tính năng hỗ trợ trên cả khung nhập văn bản chính, thanh tìm kiếm nhanh và ô thêm Kanji.",
+      "romajiTitle": "Phiên Âm Romaji Tách Từ Chuẩn Hepburn (Bật/Tắt Romaji)",
+      "romajiDescBefore": "Nút",
+      "romajiSwitchLabel": "Romaji [BẬT/TẮT]",
+      "romajiDescAfter": "trên thanh công cụ hỗ trợ tự động chuyển toàn bộ văn bản tiếng Nhật sang phiên âm Romaji chuẩn Hepburn với khoảng trắng phân tách từ ghép và cụm từ rõ ràng. Dòng Romaji được trình bày trực quan ngay dưới từng chữ Kanji và từng từ Kana trong Khung đọc chi tiết từng chữ, giúp bạn học đọc câu văn một cách chính xác nhất!",
+      "navTitle": "Điều Hướng Trái / Phải Nhanh Giữa Các Chữ (Phím ← / →)",
+      "navDesc": "Khi đang mở modal xem chi tiết, bạn có thể chuyển tức thì sang chữ tiếp theo hoặc trước đó bằng phím mũi tên Trái (←) / Phải (→) trên bàn phím, hoặc bấm nút điều hướng trên header modal mà không cần đóng modal rồi cuộn trang.",
+      "tipLabel": "Mẹo Luyện Viết:",
+      "tipDesc": "Bạn có thể nhấp chuột trực tiếp vào bất kỳ ô chữ Kanji nào để mở Cửa sổ chi tiết (Practice Modal) để tập vẽ đè nét chữ, xem cách phân tích bộ thủ và nghe âm Hiragana/Kunyomi chuẩn!"
+    },
+    "extension": {
+      "sectionTitle": "2. Tiện Ích Chrome Extension v3.0.0 (Khoanh Vùng Snipping OCR)",
+      "sectionDesc": "Tiện ích tra cứu Kanji thế hệ mới giúp bạn đọc tin tức tiếng Nhật (NHK, Yahoo), xem Manga hay Youtube và quét trích xuất Kanji tức thì mà không cần rời trang web.",
+      "snipTitle": "Khoanh Vùng Chụp Màn Hình (Ctrl + Shift + K)",
+      "snipDescBefore": "Bấm phím tắt",
+      "snipDescMid": "(hoặc",
+      "snipDescAfter": "trên Mac) rồi kéo chuột khoanh vùng bất kỳ đoạn văn bản hoặc hình ảnh chứa chữ Hán.",
+      "floatTitle": "Cửa Sổ Tra Cứu Nổi & Ô Tìm Kiếm Kép (Floating Modal)",
+      "floatDesc": "Kết quả trích xuất được hiển thị ngay trên cửa sổ nổi (có thể nắm kéo di chuyển). Cửa sổ tích hợp ô tìm kiếm giúp tra cứu nhanh câu/từ vựng mới mà không cần mở tab khác.",
+      "dictTitle": "Từ Điển 11,000+ Âm Hán-Việt & Hoạt Ảnh SVG Nét Vẽ",
+      "dictDesc": "Cung cấp đầy đủ âm Hán Việt chuẩn cho mọi chữ Kanji N5~N1, On/Kun, số nét, bộ thủ và hình vẽ hoạt ảnh nét vẽ chuẩn xác.",
+      "footerHintBefore": "Tải tệp ZIP cài đặt trong phần",
+      "footerHintStrong": "\"Tải Tiện Ích Extension\"",
+      "footerHintAfter": "ở cuối trang Web App."
+    },
+    "scanner": {
+      "sectionTitle": "3. Quét Ảnh OCR Chữ Hán & Dịch Câu Tự Động",
+      "sectionDesc": "Công cụ thông minh giúp xử lý hình ảnh chụp sách báo, biển hiệu hoặc dịch nhanh ngữ cảnh câu văn tiếng Nhật dài.",
+      "ocrTitle": "Nhận Diện Chữ Hán Từ Ảnh (Kanji OCR Scanner)",
+      "openScanner": "Mở Trình Quét",
+      "ocrDesc": "Tải ảnh sách báo, biển hiệu hoặc chụp màn hình điện thoại để công cụ OCR trích xuất tự động toàn bộ chữ Kanji vào danh sách tra cứu nét vẽ.",
+      "transTitle": "Dịch Đoạn Văn Tự Động (Google Translate API)",
+      "transDesc": "Nhấn nút Dịch ngay trong hộp nhập liệu để tự động chuyển ngữ câu tiếng Nhật sang Tiếng Việt hoặc Tiếng Anh, giúp bạn vừa học nghĩa từ vừa tra nét viết."
+    },
+    "radicals": {
+      "sectionTitle": "4. Khám Phá 214 Bộ Thủ Khang Hi (214 Kangxi Radicals)",
+      "sectionDesc": "Tra cứu chi tiết cấu tạo Kanji theo các bộ thủ từ 1 nét đến 17 nét chuẩn từ điển Khang Hi.",
+      "strokeTitle": "Phân Loại Theo Số Nét Bộ Thủ",
+      "strokeDesc": "Dễ dàng tìm kiếm bộ thủ theo số nét (ví dụ: Bộ 1 nét 一, 丨 đến bộ 17 nét 龠).",
+      "listTitle": "Danh Sách Chữ Hán Chứa Bộ Thủ",
+      "listDesc": "Khi bấm vào một bộ thủ, hệ thống sẽ liệt kê tất cả các chữ Kanji có chứa bộ thủ đó để học từ vựng theo chuỗi logic."
+    },
+    "anki": {
+      "sectionTitle": "5. Sao Chép Sơ Đồ Nét Vào Anki, Word & Notion",
+      "sectionDesc": "Dễ dàng sao chép đồ họa thứ tự nét vẽ vào phần mềm thẻ nhớ Anki hoặc tài liệu học tập chỉ bằng 1 cú nhấp.",
+      "pngTitle": "Chép Ảnh PNG Độ Nét Cao (High-Res PNG)",
+      "pngBadge": "Chép PNG",
+      "pngDescBefore": "Bấm nút",
+      "pngDescMid": ". Sau đó mở Anki hoặc Word và nhấn",
+      "pngDescAfter": "(Cmd + V trên Mac) để dán trực tiếp.",
+      "svgTitle": "Chép Mã SVG Đường Nét (Vector SVG)",
+      "svgBadge": "Chép SVG",
+      "svgDescBefore": "Bấm nút",
+      "svgDescAfter": "để lấy mã vector SVG chuẩn. Thích hợp dán vào các template Anki tùy biến có hỗ trợ SVG nét vẽ.",
+      "batchTitle": "Sao Chép Hàng Loạt (Batch Copy)",
+      "batchDesc": "Ở góc trên bên phải của bảng tra cứu, sử dụng nút Chép tất cả nét vẽ để xuất trọn bộ danh sách chữ dưới dạng hình ảnh."
+    },
+    "export": {
+      "sectionTitle": "6. Xuất Dữ Liệu Google Docs, Anki CSV & In Bảng Nét A4",
+      "sectionDesc": "Tạo dữ liệu học tập cá nhân hóa để mang đi mọi nơi hoặc sao chép thẳng vào Google Docs / Word.",
+      "gdocsTitle": "Dán Google Docs (1 Cột)",
+      "gdocsDesc": "Bấm Dán Google Docs trên thanh công cụ để xuất bảng ảnh nét vẽ Kanji. Tùy chọn bật/tắt linh hoạt các cột (STT, Chữ Hán, Âm đọc, Ảnh nét vẽ) và sao chép 1 chạm để dán trực tiếp (Ctrl + V).",
+      "csvTitle": "Xuất CSV Anki / Excel",
+      "csvDesc": "Nhấp vào Xuất CSV (Anki) trên thanh công cụ để tạo file CSV chứa sẵn dữ liệu chữ, Hán-Việt, On/Kun và nghĩa để import vào Anki.",
+      "printTitle": "In Bảng Nét / Tạo PDF A4 Đa Trang",
+      "printDesc": "Bấm biểu tượng Máy in trên Header để chọn các cột cần in (STT, Chữ Hán, Âm đọc, Ảnh nét vẽ, Ô luyện viết tay) với thuật toán tự động ngắt trang A4 chuẩn (multi-page pagination) không bị cắt ngắn hay nhân bản.",
+      "compatNote": "Hỗ trợ tương thích chuẩn Google Docs, Anki 2.1+, Quizlet, Excel và Google Sheets."
+    },
+    "footer": {
+      "dontShowAgain": "Không tự mở lại khi truy cập ứng dụng",
+      "confirmBtn": "Đã hiểu, Bắt đầu"
+    }
+  },
+  "view": {
+    "sidebarHeading": "Danh mục hướng dẫn",
+    "navAria": "Mục hướng dẫn sử dụng",
+    "tabs": {
+      "decks": "Bộ thẻ & Ôn tập SRS",
+      "account": "Tài khoản & Đồng bộ",
+      "input": "Nhập & Kanji IME",
+      "strokes": "Nét viết & Luyện vẽ",
+      "romaji": "Phiên âm Romaji",
+      "converter": "Chuyển Romaji ⇄ Kana",
+      "radicals": "214 Bộ thủ Khang Hy",
+      "extension": "Chrome Extension",
+      "history": "Lịch sử ngoại tuyến",
+      "export": "In A4 & Google Docs"
+    },
+    "decks": {
+      "title": "Quản lý Bộ thẻ kiểu Google Drive & Ôn tập Flashcard SRS",
+      "cta": "Tới trang Bộ thẻ",
+      "card1Title": "Thao tác thư mục như Google Drive",
+      "card1Desc": "Trên máy tính: Click 1 lần để chọn, Double-click / Enter để mở bài học, bấm F2 đổi tên ngay trên dòng, Chuột phải mở menu ngữ cảnh, Kéo-thả để di chuyển thư mục và dùng phím mũi tên / Del để điều hướng nhanh. Trên điện thoại: chạm 1 lần để mở.",
+      "card2Title": "Tạo cả cấu trúc & Xuất/Nhập toàn bộ",
+      "card2Desc": "Trong hộp thoại Thư mục mới, chọn tab Tạo cả cấu trúc để tạo nhanh hàng loạt thư mục cha–con bằng thụt đầu dòng hoặc dấu /. Nút Xuất toàn bộ cạnh Nhập JSON giúp sao lưu toàn bộ cây thư mục chỉ với 1 file.",
+      "card3Title": "Nhập hàng loạt Kanji & Từ ghép (Text / AI JSON)",
+      "card3DescPrefix": "Dùng nút Nhập hàng loạt trong bài học để nhập nhanh theo cú pháp",
+      "card3Syntax": "Kanji | TừGhép:CáchĐọc:HánViệt:Nghĩa",
+      "card3DescSuffix": "hoặc dán JSON tối giản (có sẵn nút tải file mẫu & sao chép Prompt AI; nghĩa Kanji được tự tra cứu). Bấm vào từng chữ Kanji để mở Modal Xem chi tiết, sửa hoặc nhập thêm từ ghép.",
+      "card4Title": "Ôn tập Flashcard SRS tập trung",
+      "card4Desc": "Phiên ôn tập mở dưới dạng Modal toàn màn hình khóa cuộn nền giúp bạn tập trung 100% vào thẻ ở chính giữa. Hỗ trợ lật thẻ bằng Space, chuyển thẻ bằng phím ← / →, và chấm điểm SRS 3 mức 1 (Khó) · 2 (Tốt) · 3 (Dễ) tùy chỉnh theo chuẩn Anki."
+    },
+    "account": {
+      "title": "Tài khoản cá nhân & Đồng bộ Cloud chuẩn AnkiDroid",
+      "cta": "Mở trang Hồ sơ",
+      "card1Title": "Chế độ Khách (Guest) & Đăng nhập",
+      "card1Desc": "Bạn luôn có thể học và lưu bộ thẻ offline ngay lập tức mà không bị ép đăng nhập. Khi cần đồng bộ nhiều thiết bị, bấm nút Đăng nhập trên Header để đăng nhập hoặc đăng ký tài khoản (kèm Tên hiển thị).",
+      "card2Title": "Avatar & Trang Thông tin cá nhân",
+      "card2Desc": "Sau khi đăng nhập, góc phải Header (ngay bên trái nút Cài đặt) sẽ hiển thị Avatar hình tròn của bạn. Nhấn vào Avatar để mở trang Thông tin cá nhân, đổi tên hiển thị, xem tiến độ đồng bộ hoặc đăng xuất.",
+      "card3Title": "Đồng bộ 2 chiều tự động",
+      "card3Desc": "Tại trang Bộ thẻ hoặc Hồ sơ, bấm Đồng bộ Cloud để đối chiếu phiên bản và mã băm nội dung với máy chủ. Nếu chỉ một bên có thay đổi, hệ thống tự động hợp nhất và ghi nhận các thẻ/thư mục đã xóa để không bị hồi sinh trên máy khác.",
+      "card4Title": "Giải quyết xung đột kiểu AnkiDroid",
+      "card4Desc": "Khi phát hiện cả máy hiện tại và Cloud đều có thay đổi khác nhau, hệ thống sẽ dừng ghi đè và bật Modal Giải quyết xung đột hiển thị đối chiếu số lượng thẻ của cả 2 bên để bạn chủ động chọn Tải lên Cloud (Upload) hoặc Tải về máy (Download)."
+    },
+    "input": {
+      "title": "Nhập văn bản tiếng Nhật & Bộ gõ Romaji IME",
+      "cta": "Tới trang Nhập",
+      "card1Title": "Bộ gõ Kanji IME trực tiếp (Space / Tab)",
+      "card1Desc": "Bật chế độ 漢 Kanji IME ngay trên khung nhập để gõ Romaji tự nhiên (như nihon, gakusei). Nhấn phím Space hoặc Tab để chọn gợi ý Hán tự chuẩn xác mà không cần cài thêm bàn phím tiếng Nhật.",
+      "card2Title": "Gõ Hiragana & Katakana tự động",
+      "card2DescBefore": "Chọn chế độ あ Hiragana hoặc ア Katakana để ký tự Romaji được chuyển sang Kana ngay trong lúc gõ (ví dụ gõ",
+      "card2DescAfter": "thành",
+      "card3Title": "Quét ảnh OCR nhận diện chữ Hán",
+      "card3Desc": "Nhấp nút Chọn ảnh / Dán ảnh để tải ảnh chụp sách báo, bảng hiệu hoặc dán ảnh từ clipboard (Ctrl + V). Hệ thống sẽ tự động quét và trích xuất chữ Kanji.",
+      "openScanner": "Mở trình quét ảnh OCR ngay",
+      "card4Title": "Nhận diện & Chuyển đổi từ Latinh",
+      "card4Desc": "Khi dán đoạn văn bản có xen kẽ từ phiên âm Romaji, hộp thông báo thông minh sẽ xuất hiện gợi ý bạn chuyển đổi nhanh sang Hiragana hoặc Katakana chỉ với 1 cú nhấp."
+    },
+    "strokes": {
+      "title": "Nét viết Kanji, ảnh động SVG & Luyện viết tay",
+      "cta": "Tới trang Nét viết",
+      "card1Title": "Hoạt ảnh thứ tự nét vẽ (Stroke Animation)",
+      "card1Desc": "Mỗi chữ Kanji trong văn bản được hiển thị kèm ảnh nét động SVG chuẩn KanjiVG. Bạn có thể nhấn xem từng nét, phát lại hoặc điều chỉnh tốc độ vẽ.",
+      "card2Title": "Lưới căn tỷ lệ ô Mễ (米)",
+      "card2Desc": "Bật công tắc + Ô lưới để hiển thị các đường tâm và đường chéo mễ tự, hỗ trợ căn chỉnh bố cục chữ Hán cân đối chuẩn thư pháp.",
+      "card3Title": "Bảng luyện viết tay trên Canvas",
+      "card3Desc": "Bấm vào biểu tượng Phóng to / Luyện viết trên từng chữ để mở cửa sổ phóng to. Bạn có thể dùng chuột hoặc bút cảm ứng vẽ đè lên nét mờ để rèn nét viết.",
+      "card4Title": "Từ điển Hán-Việt, Onyomi & Kunyomi",
+      "card4Desc": "Cung cấp đầy đủ âm Hán-Việt in hoa, giải nghĩa tiếng Việt, cách đọc âm On/Kun và phát âm bản xứ bằng giọng đọc chuẩn."
+    },
+    "romaji": {
+      "title": "Phiên âm Romaji xen dòng song song",
+      "cta": "Tới trang Romaji",
+      "card1Title": "Bố cục đối chiếu từng câu song song",
+      "card1Desc": "Trang Phiên âm Romaji được thiết kế theo cấu trúc xen dòng sạch sẽ: Dòng trên là câu tiếng Nhật gốc, dòng dưới là phiên âm Romaji chuẩn Hepburn với khoảng cách từ ngữ rõ ràng.",
+      "card2Title": "Nghe phát âm từng câu & Sao chép",
+      "card2Desc": "Mỗi dòng có sẵn nút Nghe giọng đọc tiếng Nhật tự nhiên và nút Sao chép câu giúp bạn dễ dàng luyện đọc và lưu vào tài liệu cá nhân."
+    },
+    "converter": {
+      "title": "Chuyển đổi Romaji sang Hiragana & Katakana",
+      "cta": "Tới trang Chuyển đổi",
+      "card1Title": "Chuyển đổi 2 khung Input / Output tách bạch",
+      "card1Desc": "Khung nhập văn bản Romaji và khung kết quả Kana được bố trí song song trực quan, giúp bạn chuyển đổi toàn bộ đoạn văn nhanh chóng mà không làm ảnh hưởng đến văn bản gốc đang học.",
+      "card2Title": "Nút Hoàn tác (Undo) & Làm lại (Redo)",
+      "card2Desc": "Nếu bạn chuyển nhầm giữa Hiragana và Katakana, hãy bấm nút Hoàn tác (Undo) để khôi phục lại trạng thái ký tự trước đó ngay lập tức mà không lo mất chữ."
+    },
+    "radicals": {
+      "title": "214 Bộ thủ Khang Hy (Kangxi Radicals)",
+      "cta": "Tới trang Bộ thủ",
+      "card1Title": "Phân loại theo số nét (1 nét đến 17 nét)",
+      "card1Desc": "Bộ thủ được nhóm khoa học theo số nét viết, kèm theo tên gọi Hán-Việt, biến thể bộ thủ và ý nghĩa gốc giúp ghi nhớ căn bản chữ Hán vững chắc.",
+      "card2Title": "Xem danh sách Kanji chứa bộ thủ",
+      "card2Desc": "Bấm vào bất kỳ bộ thủ nào để mở danh sách toàn bộ các chữ Kanji được cấu tạo từ bộ thủ đó, hỗ trợ học chữ Hán theo họ từ vựng."
+    },
+    "extension": {
+      "title": "Tiện ích Chrome Extension (Khoanh vùng Snipping OCR & Tra cứu)",
+      "cta": "Tới trang Tải Extension",
+      "card1Title": "Khoanh vùng chụp màn hình (Ctrl + Shift + K)",
+      "card1Desc": "Sử dụng phím tắt để kéo chuột khoanh vùng bất kỳ đoạn văn bản, hình ảnh bìa truyện Manga hoặc video YouTube để quét trích xuất chữ Kanji tức thì mà không cần chuyển tab.",
+      "card2Title": "Cửa sổ nổi & Đồng bộ sang Web",
+      "card2Desc": "Cửa sổ tra cứu có thể di chuyển tự do trên màn hình, xem nét vẽ SVG hoạt ảnh động và nút Mở trên Web chuyển toàn bộ câu tới Web App để học sâu."
+    },
+    "history": {
+      "title": "Lịch sử tra cứu ngoại tuyến & Tái sử dụng",
+      "cta": "Tới trang Lịch sử",
+      "card1Title": "Lưu trữ không giới hạn vào bộ nhớ trình duyệt",
+      "card1Desc": "Mọi chữ Kanji bạn đã tra cứu đều được lưu tự động vào bộ nhớ cục bộ (localStorage). Bạn có thể mở lại ứng dụng bất kỳ lúc nào để ôn tập ngoại tuyến mà không cần kết nối Internet hay gọi lại API.",
+      "card2Title": "Chuyển đổi linh hoạt giữa dạng lưới nét vẽ và danh sách",
+      "card2Desc": "Trang Lịch sử tra cứu dùng chung thành phần trực quan như trang Nét viết: xem ảnh nét vẽ SVG, tra nghĩa nhanh, tìm kiếm từ vựng và mở luyện viết trực tiếp."
+    },
+    "export": {
+      "title": "In phiếu tập viết A4 tùy chọn & Xuất Google Docs",
+      "cta": "Tới Nét viết Kanji",
+      "card1Title": "In phiếu tập viết A4 có chọn lọc",
+      "card1Desc": "Nhấn nút In tập viết ngay tại trang Nét viết Kanji, Kanji theo cấp độ, Chi tiết bộ thẻ hoặc Lịch sử tra cứu. Cửa sổ in tự động nạp đúng danh sách chữ đang xem (hoặc các chữ bạn đang tick chọn) để xuất ra giấy A4 có ô luyện viết tay.",
+      "card2Title": "Dán nhanh vào Google Docs & Word",
+      "card2Desc": "Bấm Dán Google Docs trên thanh điều hướng để tạo bảng danh sách Kanji. Bạn có thể bật/tắt các cột theo nhu cầu và nhấn nút Sao chép bảng để dán trực tiếp vào Google Docs hoặc Microsoft Word."
+    }
+  }
+}

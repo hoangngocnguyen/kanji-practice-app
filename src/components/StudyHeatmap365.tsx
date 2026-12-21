@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { useLocale } from '../context/LocaleContext';
 import {
   getLocalDateKey,
   LocalStudyStats,
@@ -19,11 +21,6 @@ interface HeatmapCell {
   isFuture: boolean;
   isToday: boolean;
 }
-
-const MONTH_LABELS = [
-  'Th1', 'Th2', 'Th3', 'Th4', 'Th5', 'Th6',
-  'Th7', 'Th8', 'Th9', 'Th10', 'Th11', 'Th12',
-];
 
 function getCellColorClass(
   level: 0 | 1 | 2 | 3 | 4,
@@ -48,10 +45,14 @@ function getCellColorClass(
 
 export const StudyHeatmap365: React.FC<StudyHeatmap365Props> = ({
   stats,
-  title = 'Nhịp độ học 365 ngày',
+  title,
 }) => {
+  const { t } = useTranslation('social');
+  const { isEn, formatNumber } = useLocale();
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const [hoveredCell, setHoveredCell] = useState<HeatmapCell | null>(null);
+  const monthLabels = t('heatmap.months', { returnObjects: true }) as string[];
+  const resolvedTitle = title || t('heatmap.defaultTitle');
 
   const { weeks, monthMarkers, activeDaysCount, totalReviewsYear } = useMemo(() => {
     const today = new Date();
@@ -106,7 +107,7 @@ export const StudyHeatmap365: React.FC<StudyHeatmap365Props> = ({
         if (d === 0 && !isFuture) {
           const m = cursor.getMonth();
           if (m !== prevMonth) {
-            markers.push({ weekIdx: w, label: MONTH_LABELS[m] });
+            markers.push({ weekIdx: w, label: monthLabels[m] || '' });
             prevMonth = m;
           }
         }
@@ -117,7 +118,7 @@ export const StudyHeatmap365: React.FC<StudyHeatmap365Props> = ({
 
         col.push({
           dateKey: key,
-          label: `${dd}/${mm}/${yyyy}`,
+          label: isEn ? `${mm}/${dd}/${yyyy}` : `${dd}/${mm}/${yyyy}`,
           reviewed,
           level,
           isFrozen,
@@ -136,7 +137,7 @@ export const StudyHeatmap365: React.FC<StudyHeatmap365Props> = ({
       activeDaysCount: activeDays,
       totalReviewsYear: totalYear,
     };
-  }, [stats]);
+  }, [stats, isEn, monthLabels]);
 
   // Anchor horizontal scroll to the latest week (right) on narrow viewports
   useEffect(() => {
@@ -159,16 +160,16 @@ export const StudyHeatmap365: React.FC<StudyHeatmap365Props> = ({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <CalendarDays className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
-          <h2 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 truncate">{title}</h2>
+          <h2 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 truncate">{resolvedTitle}</h2>
         </div>
 
         <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
           <span>
-            <strong className="text-slate-900 dark:text-slate-100">{activeDaysCount}</strong> ngày học
+            <strong className="text-slate-900 dark:text-slate-100">{activeDaysCount}</strong> {t('heatmap.studyDays')}
           </span>
           <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
           <span>
-            <strong className="text-teal-800 dark:text-teal-300">{totalReviewsYear.toLocaleString('vi-VN')}</strong> lượt ôn
+            <strong className="text-teal-800 dark:text-teal-300">{formatNumber(totalReviewsYear)}</strong> {t('heatmap.reviewCount')}
           </span>
         </div>
       </div>
@@ -181,11 +182,11 @@ export const StudyHeatmap365: React.FC<StudyHeatmap365Props> = ({
         <div className="inline-flex gap-1.5 min-w-max">
           {/* Day-of-week column */}
           <div className="flex flex-col gap-[3px] pt-[18px] pr-1 text-[10px] font-medium text-slate-400 select-none shrink-0">
-            <span className="h-[11px] leading-[11px]">T2</span>
+            <span className="h-[11px] leading-[11px]">{t('heatmap.weekdays.mon')}</span>
             <span className="h-[11px] leading-[11px]" />
-            <span className="h-[11px] leading-[11px]">T4</span>
+            <span className="h-[11px] leading-[11px]">{t('heatmap.weekdays.wed')}</span>
             <span className="h-[11px] leading-[11px]" />
-            <span className="h-[11px] leading-[11px]">T6</span>
+            <span className="h-[11px] leading-[11px]">{t('heatmap.weekdays.fri')}</span>
             <span className="h-[11px] leading-[11px]" />
             <span className="h-[11px] leading-[11px]" />
           </div>
@@ -209,13 +210,19 @@ export const StudyHeatmap365: React.FC<StudyHeatmap365Props> = ({
                       disabled={cell.isFuture}
                       aria-label={
                         cell.isFrozen
-                          ? `${cell.label}: Đã dùng Băng Streak bảo vệ`
-                          : `${cell.label}: ${cell.reviewed} lượt ôn`
+                          ? t('heatmap.frozenTooltip', { label: cell.label })
+                          : t('heatmap.reviewedTooltip', {
+                              label: cell.label,
+                              reviewed: cell.reviewed,
+                            })
                       }
                       title={
                         cell.isFrozen
-                          ? `${cell.label}: Đã dùng Băng Streak bảo vệ`
-                          : `${cell.label}: ${cell.reviewed} lượt ôn`
+                          ? t('heatmap.frozenTooltip', { label: cell.label })
+                          : t('heatmap.reviewedTooltip', {
+                              label: cell.label,
+                              reviewed: cell.reviewed,
+                            })
                       }
                       className={`w-[11px] h-[11px] rounded-[2px] border transition-transform ${
                         cell.isToday ? 'ring-1 ring-teal-700 ring-offset-1' : ''
@@ -238,31 +245,32 @@ export const StudyHeatmap365: React.FC<StudyHeatmap365Props> = ({
             hoveredCell.isFrozen ? (
               <span>
                 <strong className="text-slate-800 dark:text-slate-100">{hoveredCell.label}</strong>:{' '}
-                <strong className="text-sky-700 dark:text-sky-300">Đã dùng Băng Streak bảo vệ</strong>
+                <strong className="text-sky-700 dark:text-sky-300">{t('heatmap.frozenLabel')}</strong>
               </span>
             ) : (
               <span>
                 <strong className="text-slate-800 dark:text-slate-100">{hoveredCell.label}</strong>:{' '}
-                <strong className="text-teal-800 dark:text-teal-300">{hoveredCell.reviewed}</strong> lượt ôn
+                <strong className="text-teal-800 dark:text-teal-300">{hoveredCell.reviewed}</strong>{' '}
+                {t('heatmap.reviewCount')}
               </span>
             )
           ) : (
-            <span>Chạm hoặc di chuột vào ô ngày để xem chi tiết</span>
+            <span>{t('heatmap.emptyHoverHint')}</span>
           )}
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0 select-none">
           <span className="inline-flex items-center gap-1 mr-1">
             <span className="w-[10px] h-[10px] rounded-[2px] bg-sky-400 border border-sky-500/40" />
-            <span>Băng</span>
+            <span>{t('heatmap.legendFreeze')}</span>
           </span>
-          <span>Ít</span>
+          <span>{t('heatmap.legendLess')}</span>
           <span className="w-[10px] h-[10px] rounded-[2px] bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/80" />
           <span className="w-[10px] h-[10px] rounded-[2px] bg-teal-200 border border-teal-300/30 dark:border-teal-700/80" />
           <span className="w-[10px] h-[10px] rounded-[2px] bg-teal-400 border border-teal-500/20" />
           <span className="w-[10px] h-[10px] rounded-[2px] bg-teal-600 border border-teal-700/25" />
           <span className="w-[10px] h-[10px] rounded-[2px] bg-teal-800 border border-teal-900/30" />
-          <span>Nhiều</span>
+          <span>{t('heatmap.legendMore')}</span>
         </div>
       </div>
     </section>

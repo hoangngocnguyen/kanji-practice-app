@@ -18,7 +18,9 @@ import {
   FileText,
   X,
 } from 'lucide-react';
-import { JLPT_LEVEL_SPECS, getScoringCategoryLabelVi } from '../data/jlptExamTemplates';
+import { Trans, useTranslation } from 'react-i18next';
+import { useLocale } from '../context/LocaleContext';
+import { JLPT_LEVEL_SPECS } from '../data/jlptExamTemplates';
 import {
   fetchJlptExamDetail,
   fetchMergedJlptAttempts,
@@ -58,6 +60,8 @@ function formatCountdown(seconds: number): string {
 }
 
 export const JlptExamRunnerPage: React.FC = () => {
+  const { t } = useTranslation('jlpt');
+  const { isEn, toLocalePath } = useLocale();
   const { examId } = useParams<{ examId: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -142,7 +146,7 @@ export const JlptExamRunnerPage: React.FC = () => {
       })
       .catch((err: any) => {
         if (!active) return;
-        setErrorMsg(err?.message || 'Không thể tải dữ liệu đề thi.');
+        setErrorMsg(err?.message || t('runner.loadErrorDefault'));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -151,7 +155,31 @@ export const JlptExamRunnerPage: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [examId, attemptIdParam]);
+  }, [examId, attemptIdParam, t]);
+
+  const getExamDisplayTitle = useCallback(
+    (pkg: JlptExamPackage) =>
+      pkg.id === 'jlpt-n3-sample-official-01' ? t('sampleExam.title', pkg.title) : pkg.title,
+    [t]
+  );
+
+  const getSessionDisplayTitle = useCallback(
+    (s: { index: number; code?: string; titleVi: string }) => {
+      if (!isEn) return s.titleVi;
+      if (s.code) return t(`sessions.${s.code}`, { index: s.index, defaultValue: s.titleVi });
+      return t('sessions.fallback', { index: s.index });
+    },
+    [isEn, t]
+  );
+
+  const getMondaiDisplayTitle = useCallback(
+    (m: { titleJa?: string; titleVi: string }) => {
+      if (!isEn) return m.titleVi;
+      if (m.titleJa) return t(`mondaiTypes.${m.titleJa}`, m.titleVi);
+      return m.titleVi;
+    },
+    [isEn, t]
+  );
 
   // Helper to build initial session countdown map
   const createInitialRemainingTimers = useCallback((pkg: JlptExamPackage) => {
@@ -273,11 +301,15 @@ export const JlptExamRunnerPage: React.FC = () => {
         const cat = finalDraft.practiceFilter?.scoringCategory;
         if (mId && mId !== 'all') {
           const m = exam.mondaiList.find((item) => item.id === mId);
-          practiceScopeLabel = m ? `Luyện ${m.code} (${m.titleVi})` : 'Luyện theo Mondai';
+          practiceScopeLabel = m
+            ? t('runner.scopeMondai', { code: m.code, title: getMondaiDisplayTitle(m) })
+            : t('runner.scopeMondaiFallback');
         } else if (cat && cat !== 'all') {
-          practiceScopeLabel = `Luyện kỹ năng: ${getScoringCategoryLabelVi(cat)}`;
+          practiceScopeLabel = t('runner.scopeCategory', {
+            category: t(`categories.${cat}`, cat),
+          });
         } else {
-          practiceScopeLabel = 'Luyện tập tự do (Tất cả)';
+          practiceScopeLabel = t('runner.scopeAll');
         }
       }
 
@@ -289,7 +321,7 @@ export const JlptExamRunnerPage: React.FC = () => {
       const attempt: JlptAttemptRecord = {
         id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         examId: exam.id,
-        examTitle: exam.title,
+        examTitle: getExamDisplayTitle(exam),
         level: exam.level,
         runMode: finalDraft.runMode,
         practiceScopeLabel,
@@ -308,7 +340,7 @@ export const JlptExamRunnerPage: React.FC = () => {
       setSubmittedAttempt(saved);
       setPhase('review');
     },
-    [exam]
+    [exam, t, getExamDisplayTitle, getMondaiDisplayTitle]
   );
 
   const executeAdvanceSession = useCallback(
@@ -369,14 +401,16 @@ export const JlptExamRunnerPage: React.FC = () => {
         setPendingConfirmAction({
           type: 'advance_session',
           nextSessionIndex,
-          nextSessionTitle: nextSession?.titleVi || `Ca ${nextSessionIndex}`,
+          nextSessionTitle: nextSession
+            ? getSessionDisplayTitle(nextSession)
+            : t('sessions.fallback', { index: nextSessionIndex }),
         });
         return;
       }
 
       executeAdvanceSession(nextSessionIndex);
     },
-    [exam, draft, submitExamFinal, executeAdvanceSession]
+    [exam, draft, submitExamFinal, executeAdvanceSession, getSessionDisplayTitle, t]
   );
 
   // Per-second countdown in Real Exam mode
@@ -510,7 +544,7 @@ export const JlptExamRunnerPage: React.FC = () => {
   if (loading) {
     return (
       <div className="w-full bg-white dark:bg-[#131c2e] rounded-3xl border border-slate-200 dark:border-slate-700/80 p-12 text-center text-sm text-slate-500 dark:text-slate-400">
-        Đang tải đề thi...
+        {t('runner.loadingExam')}
       </div>
     );
   }
@@ -518,14 +552,14 @@ export const JlptExamRunnerPage: React.FC = () => {
   if (errorMsg || !exam) {
     return (
       <div className="max-w-2xl mx-auto bg-white dark:bg-[#131c2e] rounded-3xl border border-slate-200 dark:border-slate-700/80 p-8 text-center space-y-4">
-        <div className="text-lg font-bold text-slate-900 dark:text-slate-100">Không tải được đề thi</div>
-        <p className="text-sm text-slate-600 dark:text-slate-300">{errorMsg || 'Đề thi không tồn tại.'}</p>
+        <div className="text-lg font-bold text-slate-900 dark:text-slate-100">{t('runner.loadErrorTitle')}</div>
+        <p className="text-sm text-slate-600 dark:text-slate-300">{errorMsg || t('runner.notFound')}</p>
         <button
           type="button"
-          onClick={() => navigate('/luyen-thi')}
+          onClick={() => navigate(toLocalePath('/luyen-thi'))}
           className="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-bold cursor-pointer"
         >
-          Quay về thư viện đề
+          {t('runner.backToLibrary')}
         </button>
       </div>
     );
@@ -541,7 +575,7 @@ export const JlptExamRunnerPage: React.FC = () => {
           setSubmittedAttempt(null);
           setPhase('setup');
         }}
-        onBackToLibrary={() => navigate('/luyen-thi')}
+        onBackToLibrary={() => navigate(toLocalePath('/luyen-thi'))}
       />
     );
   }
@@ -560,11 +594,11 @@ export const JlptExamRunnerPage: React.FC = () => {
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
-            onClick={() => navigate('/luyen-thi')}
+            onClick={() => navigate(toLocalePath('/luyen-thi'))}
             className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <ArrowLeft className="w-4 h-4 shrink-0" />
-            <span>Thư viện</span>
+            <span>{t('runner.libraryBtn')}</span>
           </button>
 
           {!isOfflineReady && (
@@ -575,7 +609,7 @@ export const JlptExamRunnerPage: React.FC = () => {
               className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 text-xs font-semibold text-teal-800 dark:text-teal-300 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5 shrink-0" />
-              <span>{isDownloadingOffline ? 'Đang tải...' : 'Tải offline'}</span>
+              <span>{isDownloadingOffline ? t('runner.downloading') : t('runner.downloadOffline')}</span>
             </button>
           )}
         </div>
@@ -583,10 +617,15 @@ export const JlptExamRunnerPage: React.FC = () => {
         <section className="bg-white dark:bg-[#131c2e] rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-700/80 p-4 sm:p-6 shadow-xs space-y-4">
           <div className="space-y-1">
             <div className="text-[11px] sm:text-xs font-bold text-teal-700 dark:text-teal-400 tabular-nums">
-              {exam.level} · {exam.sessions.length} ca · {exam.totalMinutes}p · {exam.questions.length} câu
+              {t('runner.setupStats', {
+                level: exam.level,
+                sessions: exam.sessions.length,
+                minutes: exam.totalMinutes,
+                questions: exam.questions.length,
+              })}
             </div>
             <h1 className="text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 leading-snug">
-              {exam.title}
+              {getExamDisplayTitle(exam)}
             </h1>
           </div>
 
@@ -594,10 +633,16 @@ export const JlptExamRunnerPage: React.FC = () => {
           {draft && (
             <div className="rounded-xl border border-teal-300 dark:border-teal-700/80 bg-teal-50/80 dark:bg-teal-950/60 px-3.5 py-2.5 flex items-center justify-between gap-2.5">
               <div className="min-w-0 text-xs text-teal-900 dark:text-teal-200 tabular-nums">
-                <span className="font-bold">Đang làm dở:</span>{' '}
+                <span className="font-bold">{t('runner.inProgressLabel')}</span>{' '}
                 {draft.runMode === 'real_exam'
-                  ? `Ca ${draft.currentSessionIndex} (${Object.keys(draft.answers).length}/${exam.questions.length} câu)`
-                  : `${Object.keys(draft.answers).length} câu`}
+                  ? t('runner.draftRealSummary', {
+                      session: draft.currentSessionIndex,
+                      answered: Object.keys(draft.answers).length,
+                      total: exam.questions.length,
+                    })
+                  : t('runner.draftPracticeSummary', {
+                      answered: Object.keys(draft.answers).length,
+                    })}
               </div>
               <button
                 type="button"
@@ -605,7 +650,7 @@ export const JlptExamRunnerPage: React.FC = () => {
                 className="min-h-[34px] px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Play className="w-3.5 h-3.5 shrink-0" />
-                <span>Làm tiếp</span>
+                <span>{t('runner.resumeBtn')}</span>
               </button>
             </div>
           )}
@@ -622,7 +667,7 @@ export const JlptExamRunnerPage: React.FC = () => {
               }`}
             >
               <Lock className="w-3.5 h-3.5 shrink-0" />
-              <span>Thi thật ({exam.sessions.length} ca)</span>
+              <span>{t('runner.modeRealExam', { count: exam.sessions.length })}</span>
             </button>
 
             <button
@@ -635,7 +680,7 @@ export const JlptExamRunnerPage: React.FC = () => {
               }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-              <span>Luyện kỹ năng</span>
+              <span>{t('runner.modePractice')}</span>
             </button>
           </div>
 
@@ -648,19 +693,24 @@ export const JlptExamRunnerPage: React.FC = () => {
                     className="rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] px-2.5 py-2 text-center sm:text-left space-y-0.5 min-w-0"
                   >
                     <div className="text-[11px] sm:text-xs font-bold text-teal-800 dark:text-teal-300 truncate">
-                      <span className="sm:hidden">Ca {s.index}</span>
-                      <span className="hidden sm:inline">{s.titleVi}</span>
+                      <span className="sm:hidden">{t('runner.sessionShort', { index: s.index })}</span>
+                      <span className="hidden sm:inline">{getSessionDisplayTitle(s)}</span>
                     </div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                      {s.durationMinutes}p
+                      {t('runner.minutesShort', { count: s.durationMinutes })}
                     </div>
                   </div>
                 ))}
               </div>
               <div className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 tabular-nums leading-relaxed">
-                Đỗ ≥ <strong className="text-slate-800 dark:text-slate-100">{exam.passScore}/180đ</strong> · Khóa ca đã nộp · Nghe 1 lượt
+                <Trans
+                  ns="jlpt"
+                  i18nKey="runner.passRuleSummary"
+                  values={{ score: exam.passScore }}
+                  components={{ bold: <strong className="text-slate-800 dark:text-slate-100" /> }}
+                />
                 <span className="hidden sm:inline">
-                  {' '}· {spec.scoringSections.map((sc) => `${sc.titleVi} ≥ ${sc.cutoffScore}/${sc.maxScore}`).join(' · ')}
+                  {' '}· {spec.scoringSections.map((sc) => `${t(`sections.${sc.id}`, sc.titleVi)} ≥ ${sc.cutoffScore}/${sc.maxScore}`).join(' · ')}
                 </span>
               </div>
             </div>
@@ -668,7 +718,7 @@ export const JlptExamRunnerPage: React.FC = () => {
             <div className="rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 p-3 sm:p-4 space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200">Kỹ năng</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200">{t('runner.skillLabel')}</label>
                   <select
                     value={practiceCategory}
                     onChange={(e) => {
@@ -677,22 +727,22 @@ export const JlptExamRunnerPage: React.FC = () => {
                     }}
                     className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] text-xs sm:text-sm"
                   >
-                    <option value="all">Tất cả ({exam.questions.length} câu)</option>
-                    <option value="vocab">Từ vựng</option>
-                    <option value="grammar">Ngữ pháp</option>
-                    <option value="reading">Đọc hiểu</option>
-                    <option value="listening">Nghe hiểu</option>
+                    <option value="all">{t('runner.allQuestionsOption', { count: exam.questions.length })}</option>
+                    <option value="vocab">{t('categories.vocab')}</option>
+                    <option value="grammar">{t('categories.grammar')}</option>
+                    <option value="reading">{t('categories.reading')}</option>
+                    <option value="listening">{t('categories.listening')}</option>
                   </select>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200">Mondai</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200">{t('runner.mondaiLabel')}</label>
                   <select
                     value={practiceMondaiId}
                     onChange={(e) => setPracticeMondaiId(e.target.value)}
                     className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] text-xs sm:text-sm"
                   >
-                    <option value="all">Tất cả Mondai</option>
+                    <option value="all">{t('runner.allMondaiOption')}</option>
                     {exam.mondaiList
                       .filter(
                         (m) =>
@@ -701,7 +751,7 @@ export const JlptExamRunnerPage: React.FC = () => {
                       )
                       .map((m) => (
                         <option key={m.id} value={m.id}>
-                          Ca {m.sessionIndex} · {m.code} — {m.titleVi}
+                          {t('runner.sessionShort', { index: m.sessionIndex })} · {m.code} — {getMondaiDisplayTitle(m)}
                         </option>
                       ))}
                   </select>
@@ -716,7 +766,7 @@ export const JlptExamRunnerPage: React.FC = () => {
                     onChange={(e) => setInstantCheck(e.target.checked)}
                     className="rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400 focus:ring-teal-600"
                   />
-                  <span>Đáp án ngay</span>
+                  <span>{t('runner.instantCheck')}</span>
                 </label>
 
                 <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
@@ -726,7 +776,7 @@ export const JlptExamRunnerPage: React.FC = () => {
                     onChange={(e) => setPracticeFurigana(e.target.checked)}
                     className="rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400 focus:ring-teal-600"
                   />
-                  <span>Furigana</span>
+                  <span>{t('runner.furigana')}</span>
                 </label>
               </div>
             </div>
@@ -742,8 +792,8 @@ export const JlptExamRunnerPage: React.FC = () => {
               <Play className="w-4 h-4 shrink-0" />
               <span>
                 {selectedRunMode === 'real_exam'
-                  ? `Vào Ca 1 (${exam.sessions[0]?.durationMinutes || 30}p)`
-                  : `Bắt đầu (${filteredPracticeCount} câu)`}
+                  ? t('runner.startSession1', { minutes: exam.sessions[0]?.durationMinutes || 30 })
+                  : t('runner.startPracticeCount', { count: filteredPracticeCount })}
               </span>
             </button>
           </div>
@@ -806,14 +856,14 @@ export const JlptExamRunnerPage: React.FC = () => {
             <>
               <span className="text-slate-300 dark:text-slate-600 shrink-0">·</span>
               <span className="text-xs font-bold text-slate-700 dark:text-slate-200 tabular-nums whitespace-nowrap shrink-0">
-                Ca {currentSessionNum}/{exam.sessions.length}
+                {t('runner.sessionHeader', { current: currentSessionNum, total: exam.sessions.length })}
               </span>
             </>
           )}
 
           <span className="text-slate-300 dark:text-slate-600 hidden md:inline shrink-0">·</span>
           <h1 className="hidden md:block text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 truncate max-w-[260px] lg:max-w-sm">
-            {exam.title}
+            {getExamDisplayTitle(exam)}
           </h1>
         </div>
 
@@ -837,7 +887,7 @@ export const JlptExamRunnerPage: React.FC = () => {
             className="min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 text-xs font-bold text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap tabular-nums"
           >
             <LayoutGrid className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-            <span className="hidden sm:inline">Bảng câu</span>
+            <span className="hidden sm:inline">{t('runner.questionListBtn')}</span>
             <span>
               {answeredInActiveCount}/{activeQuestions.length}
             </span>
@@ -847,10 +897,10 @@ export const JlptExamRunnerPage: React.FC = () => {
             type="button"
             onClick={() => setPendingConfirmAction({ type: 'save_and_exit' })}
             className="min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 text-xs font-semibold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-            title="Lưu & Thoát"
+            title={t('runner.saveAndExit')}
           >
             <Save className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden sm:inline">Lưu &amp; Thoát</span>
+            <span className="hidden sm:inline">{t('runner.saveAndExit')}</span>
           </button>
 
           <button
@@ -860,8 +910,8 @@ export const JlptExamRunnerPage: React.FC = () => {
           >
             {draft?.runMode === 'real_exam' &&
             draft.currentSessionIndex < (exam.sessions[exam.sessions.length - 1]?.index || 1)
-              ? `Nộp Ca ${draft.currentSessionIndex}`
-              : 'Nộp bài'}
+              ? t('runner.submitSession', { index: draft.currentSessionIndex })
+              : t('runner.submitExam')}
           </button>
         </div>
       </header>
@@ -870,13 +920,13 @@ export const JlptExamRunnerPage: React.FC = () => {
       <div className="flex-1 min-h-0 w-full px-3 sm:px-5 py-2 sm:py-3.5 flex flex-col overflow-hidden">
         {!currentQuestion ? (
           <div className="flex-1 bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-8 flex flex-col items-center justify-center text-center space-y-3">
-            <p className="text-sm text-slate-600 dark:text-slate-300">Ca thi chưa có câu hỏi.</p>
+            <p className="text-sm text-slate-600 dark:text-slate-300">{t('runner.noQuestionsInSession')}</p>
             <button
               type="button"
               onClick={() => handleAdvanceOrSubmitSession(false)}
               className="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-bold cursor-pointer"
             >
-              Chuyển tiếp
+              {t('runner.nextStep')}
             </button>
           </div>
         ) : (
@@ -885,18 +935,18 @@ export const JlptExamRunnerPage: React.FC = () => {
             <div className="shrink-0 px-3 sm:px-5 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 sm:gap-2 text-xs min-w-0">
                 <span className="font-extrabold text-teal-800 dark:text-teal-300 tabular-nums shrink-0">
-                  Câu {currentQuestionIdx + 1}/{activeQuestions.length}
+                  {t('runner.questionCounter', { current: currentQuestionIdx + 1, total: activeQuestions.length })}
                 </span>
                 <span className="text-slate-300 dark:text-slate-600 shrink-0">·</span>
                 <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
                   {currentQuestion.mondaiCode}
-                  {currentMondaiDef?.titleVi ? ` — ${currentMondaiDef.titleVi}` : ''}
+                  {currentMondaiDef ? ` — ${getMondaiDisplayTitle(currentMondaiDef)}` : ''}
                 </span>
                 {activeSession && (
                   <>
                     <span className="text-slate-300 dark:text-slate-600 hidden md:inline shrink-0">·</span>
                     <span className="text-slate-500 dark:text-slate-400 hidden md:inline truncate">
-                      {activeSession.titleVi}
+                      {getSessionDisplayTitle(activeSession)}
                     </span>
                   </>
                 )}
@@ -925,8 +975,10 @@ export const JlptExamRunnerPage: React.FC = () => {
                         : 'bg-white dark:bg-[#131c2e] border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/70'
                     }`}
                   >
-                    <span className="sm:hidden">Ruby</span>
-                    <span className="hidden sm:inline">Furigana: {showFurigana ? 'Bật' : 'Tắt'}</span>
+                    <span className="sm:hidden">{t('runner.rubyShort')}</span>
+                    <span className="hidden sm:inline">
+                      {t('runner.furiganaState', { state: showFurigana ? t('runner.on') : t('runner.off') })}
+                    </span>
                   </button>
                 )}
 
@@ -941,7 +993,7 @@ export const JlptExamRunnerPage: React.FC = () => {
                     }`}
                   >
                     <FileText className="w-3.5 h-3.5 shrink-0" />
-                    <span>Nháp</span>
+                    <span>{t('runner.scratchpadBtn')}</span>
                   </button>
                 )}
 
@@ -957,8 +1009,8 @@ export const JlptExamRunnerPage: React.FC = () => {
                   <Flag className="w-3.5 h-3.5 shrink-0" />
                   <span className="hidden sm:inline">
                     {draft?.flaggedQuestionIds.includes(currentQuestion.id)
-                      ? 'Đã gắn cờ'
-                      : 'Gắn cờ'}
+                      ? t('runner.flagged')
+                      : t('runner.flag')}
                   </span>
                 </button>
               </div>
@@ -991,7 +1043,7 @@ export const JlptExamRunnerPage: React.FC = () => {
                     <div className="text-xs font-bold text-teal-800 dark:text-teal-300 flex items-center gap-1.5 sticky top-0 bg-slate-50/95 dark:bg-slate-900 pb-1">
                       <BookOpen className="w-3.5 h-3.5 shrink-0" />
                       <JlptRichText
-                        text={currentQuestion.passageTitle || 'Đoạn văn Đọc hiểu'}
+                        text={currentQuestion.passageTitle || t('runner.readingPassageFallback')}
                         showFurigana={showFurigana}
                       />
                     </div>
@@ -1027,10 +1079,10 @@ export const JlptExamRunnerPage: React.FC = () => {
                       <div className="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 px-3 py-2 flex items-center justify-between gap-2">
                         <div className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
                           <EyeOff className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-                          <span>{currentQuestion.mondaiCode} — Nghe chọn đáp án</span>
+                          <span>{t('runner.listenAndChoose', { code: currentQuestion.mondaiCode })}</span>
                         </div>
                         <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                          Chọn 1 – {currentQuestion.options.length}
+                          {t('runner.chooseRange', { count: currentQuestion.options.length })}
                         </span>
                       </div>
                     ) : (
@@ -1088,7 +1140,7 @@ export const JlptExamRunnerPage: React.FC = () => {
                             </span>
                             <span className="text-[13px] sm:text-[15px] leading-snug">
                               {isHideStemListening ? (
-                                `Đáp án ${idx + 1}`
+                                t('runner.optionLabel', { num: idx + 1 })
                               ) : (
                                 <JlptRichText text={optText} showFurigana={showFurigana} />
                               )}
@@ -1113,18 +1165,19 @@ export const JlptExamRunnerPage: React.FC = () => {
                     >
                       <span className="font-bold truncate">
                         {isCorrectInstant
-                          ? 'Chính xác'
-                          : `Chưa đúng · Đáp án đúng: ${currentQuestion.correctIndex + 1}`}
+                          ? t('runner.correct')
+                          : t('runner.incorrectWithAnswer', { answer: currentQuestion.correctIndex + 1 })}
                       </span>
-                      {(currentQuestion.explanation ||
-                        currentQuestion.trapNote ||
+                      {((!isEn && (currentQuestion.explanation || currentQuestion.trapNote)) ||
                         currentQuestion.script) && (
                         <button
                           type="button"
                           onClick={() => setIsExplanationOpen(true)}
                           className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer whitespace-nowrap shrink-0"
                         >
-                          Xem giải thích
+                          {isEn && currentQuestion.script
+                            ? t('runner.viewScript')
+                            : t('runner.viewExplanation')}
                         </button>
                       )}
                     </div>
@@ -1145,7 +1198,7 @@ export const JlptExamRunnerPage: React.FC = () => {
           className="min-h-[40px] px-3.5 sm:px-4 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/70 disabled:opacity-40 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
         >
           <ChevronLeft className="w-4 h-4" />
-          <span>Câu trước</span>
+          <span>{t('runner.prevQuestion')}</span>
         </button>
 
         <span className="text-xs font-bold text-slate-600 dark:text-slate-300 tabular-nums">
@@ -1162,7 +1215,7 @@ export const JlptExamRunnerPage: React.FC = () => {
           }
           className="min-h-[40px] px-3.5 sm:px-4 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-40 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
         >
-          <span>Câu tiếp theo</span>
+          <span>{t('runner.nextQuestion')}</span>
           <ChevronRight className="w-4 h-4" />
         </button>
       </footer>
@@ -1202,17 +1255,23 @@ export const JlptExamRunnerPage: React.FC = () => {
           >
             <div className="px-4 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Bảng câu hỏi</h2>
+                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">{t('runner.navigatorTitle')}</h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                  {draft?.runMode === 'real_exam' ? activeSession?.titleVi : 'Luyện tập'} ·{' '}
-                  {answeredInActiveCount}/{activeQuestions.length} đã chọn
+                  {t('runner.navigatorSub', {
+                    label:
+                      draft?.runMode === 'real_exam' && activeSession
+                        ? getSessionDisplayTitle(activeSession)
+                        : t('runner.practiceLabel'),
+                    answered: answeredInActiveCount,
+                    total: activeQuestions.length,
+                  })}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsNavigatorOpen(false)}
                 className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer"
-                aria-label="Đóng bảng câu hỏi"
+                aria-label={t('runner.closeNavigatorAria')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1253,14 +1312,14 @@ export const JlptExamRunnerPage: React.FC = () => {
 
             <div className="px-4 py-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded bg-teal-700 inline-block" /> Đang làm
+                <span className="w-3 h-3 rounded bg-teal-700 inline-block" /> {t('runner.legendCurrent')}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-3 h-3 rounded bg-teal-50 dark:bg-teal-950/60 border border-teal-300 dark:border-teal-700/80 inline-block" />{' '}
-                Đã chọn
+                {t('runner.legendAnswered')}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" /> Gắn cờ
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" /> {t('runner.legendFlagged')}
               </span>
             </div>
           </aside>
@@ -1279,32 +1338,34 @@ export const JlptExamRunnerPage: React.FC = () => {
           >
             <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
               <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                Giải thích · Đáp án {currentQuestion.correctIndex + 1}
+                {isEn
+                  ? t('runner.scriptTitle', { answer: currentQuestion.correctIndex + 1 })
+                  : t('runner.explanationTitle', { answer: currentQuestion.correctIndex + 1 })}
               </span>
               <button
                 type="button"
                 onClick={() => setIsExplanationOpen(false)}
                 className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer"
-                aria-label="Đóng giải thích"
+                aria-label={t('runner.closeExplanationAria')}
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs sm:text-sm">
-              {currentQuestion.trapNote && (
+              {!isEn && currentQuestion.trapNote && (
                 <p className="text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded-xl p-3">
-                  <strong>Lưu ý:</strong>{' '}
+                  <strong>{t('runner.trapLabel')}</strong>{' '}
                   <JlptRichText text={currentQuestion.trapNote} showFurigana={showFurigana} />
                 </p>
               )}
-              {currentQuestion.explanation && (
+              {!isEn && currentQuestion.explanation && (
                 <div className="text-slate-800 dark:text-slate-100 whitespace-pre-line leading-relaxed">
                   <JlptRichText text={currentQuestion.explanation} showFurigana={showFurigana} />
                 </div>
               )}
               {currentQuestion.script && (
                 <div className="text-slate-700 dark:text-slate-200 whitespace-pre-line pt-2 border-t border-slate-100 dark:border-slate-800 leading-relaxed">
-                  <strong>Script:</strong>
+                  <strong>{t('runner.scriptLabel')}</strong>
                   {'\n'}
                   <JlptRichText text={currentQuestion.script} showFurigana={showFurigana} />
                 </div>
@@ -1326,17 +1387,25 @@ export const JlptExamRunnerPage: React.FC = () => {
             <div className="space-y-1.5">
               <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                 {pendingConfirmAction.type === 'advance_session'
-                  ? `Chuyển sang Ca ${pendingConfirmAction.nextSessionIndex}?`
+                  ? t('runner.confirmAdvanceTitle', { index: pendingConfirmAction.nextSessionIndex })
                   : pendingConfirmAction.type === 'save_and_exit'
-                  ? 'Lưu bài và thoát?'
-                  : 'Xác nhận nộp bài?'}
+                  ? t('runner.confirmSaveTitle')
+                  : t('runner.confirmSubmitTitle')}
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                 {pendingConfirmAction.type === 'advance_session'
-                  ? `Đã chọn ${answeredInActiveCount}/${activeQuestions.length} câu ở Ca ${currentSessionNum}. Sau khi chuyển sang ${pendingConfirmAction.nextSessionTitle}, không thể quay lại Ca ${currentSessionNum}.`
+                  ? t('runner.confirmAdvanceBody', {
+                      answered: answeredInActiveCount,
+                      total: activeQuestions.length,
+                      current: currentSessionNum,
+                      nextTitle: pendingConfirmAction.nextSessionTitle,
+                    })
                   : pendingConfirmAction.type === 'save_and_exit'
-                  ? 'Tiến độ hiện tại sẽ được lưu lại để bạn tiếp tục làm bất cứ lúc nào.'
-                  : `Đã chọn ${answeredInActiveCount}/${activeQuestions.length} câu. Hệ thống sẽ chấm điểm và mở đáp án chi tiết ngay.`}
+                  ? t('runner.confirmSaveBody')
+                  : t('runner.confirmSubmitBody', {
+                      answered: answeredInActiveCount,
+                      total: activeQuestions.length,
+                    })}
               </p>
             </div>
 
@@ -1346,7 +1415,7 @@ export const JlptExamRunnerPage: React.FC = () => {
                 onClick={() => setPendingConfirmAction(null)}
                 className="min-h-[40px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 cursor-pointer whitespace-nowrap"
               >
-                Làm tiếp
+                {t('runner.keepWorking')}
               </button>
               <button
                 type="button"
@@ -1361,7 +1430,7 @@ export const JlptExamRunnerPage: React.FC = () => {
                       });
                     }
                     setPendingConfirmAction(null);
-                    navigate('/luyen-thi');
+                    navigate(toLocalePath('/luyen-thi'));
                   } else if (draft) {
                     setPendingConfirmAction(null);
                     void submitExamFinal(draft);
@@ -1370,10 +1439,10 @@ export const JlptExamRunnerPage: React.FC = () => {
                 className="min-h-[40px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap shadow-xs"
               >
                 {pendingConfirmAction.type === 'advance_session'
-                  ? `Chuyển Ca ${pendingConfirmAction.nextSessionIndex}`
+                  ? t('runner.proceedSessionBtn', { index: pendingConfirmAction.nextSessionIndex })
                   : pendingConfirmAction.type === 'save_and_exit'
-                  ? 'Lưu & Thoát'
-                  : 'Nộp bài'}
+                  ? t('runner.saveAndExit')
+                  : t('runner.submitExam')}
               </button>
             </div>
           </div>

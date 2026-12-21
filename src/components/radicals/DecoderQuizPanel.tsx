@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
   ArrowRight,
@@ -18,6 +19,7 @@ import {
   recordKanjiMistake,
   recordKanjiSuccess,
 } from '../../services/mistakeBankService';
+import { useLocale } from '../../context/LocaleContext';
 
 interface DecoderQuizPanelProps {
   catalog: KanjiCatalogEntry[];
@@ -26,17 +28,19 @@ interface DecoderQuizPanelProps {
 
 const QUIZ_MODES: Array<{
   id: DecoderQuizMode;
-  label: string;
+  labelKey: string;
 }> = [
-  { id: 'hv_to_on', label: 'Đoán âm ON' },
-  { id: 'build_radical', label: 'Ghép bộ thủ' },
-  { id: 'on_vs_kun', label: 'ON hay KUN' },
+  { id: 'hv_to_on', labelKey: 'decoder.quizModeHvToOn' },
+  { id: 'build_radical', labelKey: 'decoder.quizModeBuild' },
+  { id: 'on_vs_kun', labelKey: 'decoder.quizModeOnVsKun' },
 ];
 
 export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
   catalog,
   onInspectKanji,
 }) => {
+  const { t } = useTranslation('tools');
+  const { isEn, showHanViet } = useLocale();
   const [mode, setMode] = useState<DecoderQuizMode>('hv_to_on');
   const [jlptFilter, setJlptFilter] = useState<JlptLevel | 'ALL'>('ALL');
   const [questions, setQuestions] = useState<DecoderQuizQuestion[]>([]);
@@ -111,7 +115,7 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                {m.label}
+                {t(m.labelKey as any)}
               </button>
             );
           })}
@@ -130,7 +134,7 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 hover:text-teal-800 dark:hover:text-teal-300'
                 }`}
               >
-                {lv === 'ALL' ? 'Tất cả' : lv}
+                {lv === 'ALL' ? t('decoder.quizAllLevels') : lv}
               </button>
             ))}
           </div>
@@ -141,10 +145,16 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
             className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 border border-slate-200 dark:border-slate-700/80 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            <span>Đổi câu</span>
+            <span>{t('decoder.quizRefresh')}</span>
           </button>
         </div>
       </div>
+
+      {isEn && (
+        <div className="rounded-xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200">
+          {t('decoder.quizEnNotice')}
+        </div>
+      )}
 
       {/* Main Quiz Card */}
       {isFinished ? (
@@ -155,19 +165,19 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
 
           <div>
             <h3 className="text-2xl font-black text-slate-900 dark:text-slate-100 tabular-nums">
-              {score} / {questions.length} câu đúng
+              {t('decoder.quizScoreSummary', { score, total: questions.length })}
             </h3>
             <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
               {score === questions.length
-                ? 'Bạn đã hoàn thành chính xác toàn bộ lượt này.'
-                : 'Các chữ trả lời sai đã được lưu vào Ngân hàng lỗi sai.'}
+                ? t('decoder.quizPerfect')
+                : t('decoder.quizMistakesSaved')}
             </p>
           </div>
 
           {wrongKanji.length > 0 && (
             <div className="pt-4 border-t border-slate-100 dark:border-slate-800 text-left space-y-2">
               <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                Chữ cần xem lại ({wrongKanji.length})
+                {t('decoder.quizReviewTitle', { count: wrongKanji.length })}
               </p>
               <div className="flex flex-wrap gap-2">
                 {wrongKanji.map((k) => (
@@ -190,7 +200,7 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
             className="min-h-[42px] px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
-            <span>Làm lại</span>
+            <span>{t('decoder.quizRetry')}</span>
           </button>
         </div>
       ) : currentQuestion ? (
@@ -198,9 +208,11 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
           {/* Clean progress metadata */}
           <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums">
             <span>
-              Câu {currentIdx + 1} / {questions.length}
+              {t('decoder.quizCounter', { current: currentIdx + 1, total: questions.length })}
             </span>
-            <span className="text-teal-700 dark:text-teal-400">Đúng {score}</span>
+            <span className="text-teal-700 dark:text-teal-400">
+              {t('decoder.quizCorrectScore', { score })}
+            </span>
           </div>
 
           {/* Prompt area (whitespace separated, no inner boxed card clutter) */}
@@ -220,9 +232,11 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
                   <span className="font-kanji text-5xl font-black text-slate-900 dark:text-slate-100 leading-none">
                     {currentQuestion.targetKanji}
                   </span>
-                  <span className="text-[11px] font-extrabold text-teal-700 dark:text-teal-400 mt-1.5">
-                    {currentQuestion.hanViet}
-                  </span>
+                  {showHanViet && (
+                    <span className="text-[11px] font-extrabold text-teal-700 dark:text-teal-400 mt-1.5">
+                      {currentQuestion.hanViet}
+                    </span>
+                  )}
                 </>
               )}
             </div>
@@ -312,7 +326,7 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
                   ) : (
                     <AlertCircle className="w-4 h-4" />
                   )}
-                  <span>{isCorrect ? 'Chính xác' : 'Chưa đúng'}</span>
+                  <span>{isCorrect ? t('decoder.quizCorrectBadge') : t('decoder.quizWrongBadge')}</span>
                 </span>
 
                 <span className="font-mono text-xs font-bold text-slate-800 dark:text-slate-100 tabular-nums">
@@ -332,7 +346,7 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
                     className="text-xs font-bold text-teal-800 dark:text-teal-300 hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <PenTool className="w-3.5 h-3.5" />
-                    <span>Chi tiết</span>
+                    <span>{t('decoder.quizDetails')}</span>
                   </button>
                 ) : (
                   <span />
@@ -343,7 +357,7 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
                   onClick={handleNext}
                   className="min-h-[38px] px-4 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                 >
-                  <span>{currentIdx + 1 >= questions.length ? 'Kết quả' : 'Câu tiếp'}</span>
+                  <span>{currentIdx + 1 >= questions.length ? t('decoder.quizResults') : t('decoder.quizNext')}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -352,7 +366,7 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
         </div>
       ) : (
         <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
-          Không đủ câu hỏi cho bộ lọc hiện tại.
+          {t('decoder.quizEmpty')}
         </div>
       )}
     </div>

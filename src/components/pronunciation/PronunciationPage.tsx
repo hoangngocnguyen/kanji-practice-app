@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
   ArrowRight,
@@ -24,6 +25,8 @@ import {
 } from '../../utils/kanjiPhonologyEngine';
 import { speakJapanese } from '../../utils/speech';
 import { DecoderQuizPanel } from '../radicals/DecoderQuizPanel';
+import { useLocale } from '../../context/LocaleContext';
+import { getEnglishMeaningsSync, preloadEnglishMeanings } from '../../services/kanjiEnService';
 
 interface PronunciationPageProps {
   onSelectKanji?: (kanji: string) => void;
@@ -37,6 +40,9 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
 }) => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { t } = useTranslation('tools');
+  const { isEn, showHanViet, toLocalePath } = useLocale();
+  const [enReady, setEnReady] = useState(false);
 
   const tabParam = searchParams.get('tab');
   const kanjiParam = searchParams.get('kanji');
@@ -60,10 +66,17 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
         if (active) setCatalog(data);
       })
       .catch(() => {});
+    if (isEn) {
+      preloadEnglishMeanings()
+        .then(() => {
+          if (active) setEnReady(true);
+        })
+        .catch(() => {});
+    }
     return () => {
       active = false;
     };
-  }, []);
+  }, [isEn]);
 
   useEffect(() => {
     if (tabParam === 'quiz' || tabParam === 'rules') {
@@ -96,11 +109,12 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
     for (const c of catalog) {
       if (results.length >= 10) break;
       const hv = c.hv || '';
-      if (
-        c.c === q ||
-        hv.toLowerCase().includes(q) ||
-        c.vi.some((v) => v.toLowerCase().includes(q))
-      ) {
+      const enList = isEn && enReady ? getEnglishMeaningsSync(c.c) || [] : [];
+      const matchesMeaning = isEn
+        ? enList.some((v) => v.toLowerCase().includes(q)) ||
+          c.on.some((o) => formatKanaMacronRomaji(o).toLowerCase().includes(q))
+        : hv.toLowerCase().includes(q) || c.vi.some((v) => v.toLowerCase().includes(q));
+      if (c.c === q || matchesMeaning) {
         const rawOn = c.on[0] || '';
         results.push({
           kanji: c.c,
@@ -111,7 +125,7 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
       }
     }
     return results;
-  }, [lookupInput, catalog]);
+  }, [lookupInput, catalog, isEn, enReady]);
 
   const activeEntry = catalogMap.get(activeKanji);
   const activeDict = KANJI_DICTIONARY[activeKanji];
@@ -119,10 +133,12 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
     activeEntry?.hv || activeDict?.hanViet || SINO_VIETNAMESE_MAP[activeKanji] || '—';
   const activeOn = activeEntry?.on || activeDict?.on || [];
   const activeKun = activeEntry?.kun || activeDict?.kun || [];
-  const activeMeaning =
-    (activeEntry?.vi && activeEntry.vi.slice(0, 3).join(', ')) ||
-    (activeDict?.meanings && activeDict.meanings.slice(0, 3).join(', ')) ||
-    'Đang cập nhật nghĩa';
+  const activeEnList = isEn && enReady ? getEnglishMeaningsSync(activeKanji) : undefined;
+  const activeMeaning = isEn
+    ? (activeEnList && activeEnList.slice(0, 3).join(', ')) || t('decoder.updatingMeaning')
+    : (activeEntry?.vi && activeEntry.vi.slice(0, 3).join(', ')) ||
+      (activeDict?.meanings && activeDict.meanings.slice(0, 3).join(', ')) ||
+      t('decoder.updatingMeaning');
 
   const familyCtx = useMemo(
     () =>
@@ -178,15 +194,15 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
         <div className="flex items-center gap-2.5">
           <button
             type="button"
-            onClick={() => navigate('/radicals')}
+            onClick={() => navigate(toLocalePath('/radicals'))}
             className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 border border-slate-200 dark:border-slate-700/80 hover:border-teal-200 text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
           >
             <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
-            <span>Bộ thủ</span>
+            <span>{t('pronunciation.backRadicals')}</span>
           </button>
 
           <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
-            Mẹo Phát Âm Kanji
+            {isEn ? t('pronunciation.titleEn') : t('pronunciation.title')}
           </h1>
         </div>
 
@@ -201,7 +217,7 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
             }`}
           >
             <BookOpen className="w-3.5 h-3.5 shrink-0" />
-            <span>Quy luật 3 bước</span>
+            <span>{t('pronunciation.tabRules')}</span>
           </button>
 
           <button
@@ -214,7 +230,7 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
             }`}
           >
             <Puzzle className="w-3.5 h-3.5 shrink-0" />
-            <span>Luyện Quiz</span>
+            <span>{t('pronunciation.tabQuiz')}</span>
           </button>
         </div>
       </div>
@@ -222,8 +238,14 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
       {/* TAB 1: 3-STEP RULES + LIVE 3-SECOND LOOKUP */}
       {activeTab === 'rules' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* LEFT COLUMN: 3-STEP SWITCHER (Đầu -> Vần & Đuôi -> Học 1 biết 10) */}
+          {/* LEFT COLUMN: 3-STEP SWITCHER (Hidden Vietnamese phonology table in EN mode) */}
           <div className="lg:col-span-6 bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-5 space-y-4">
+            {isEn || !showHanViet ? (
+              <div className="rounded-xl bg-teal-50/70 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800/70 p-4 text-xs sm:text-sm text-teal-950 dark:text-teal-100 leading-relaxed">
+                {t('pronunciation.enHiddenBanner')}
+              </div>
+            ) : (
+              <>
             {/* Compact 3-Step Segmented Switcher */}
             <div className="grid grid-cols-3 gap-0.5 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700/80">
               <button
@@ -235,7 +257,7 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                1. Phụ âm đầu
+                {t('pronunciation.step1')}
               </button>
               <button
                 type="button"
@@ -246,7 +268,7 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                2. Vần & Đuôi
+                {t('pronunciation.step2')}
               </button>
               <button
                 type="button"
@@ -257,12 +279,12 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                3. Học 1 biết 10
+                {t('pronunciation.step3')}
               </button>
             </div>
 
             {/* STEP 1: 7 ONSET GROUPS */}
-            {ruleStep === 'step1_onset' && (
+            {!(isEn || !showHanViet) && ruleStep === 'step1_onset' && (
               <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {ONSET_RULE_GROUPS.map((grp) => {
@@ -335,7 +357,7 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
             )}
 
             {/* STEP 2: 5 RHYME + CODA GROUPS WITH SUB-RHYMES */}
-            {ruleStep === 'step2_rhyme' && (
+            {!(isEn || !showHanViet) && ruleStep === 'step2_rhyme' && (
               <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {RHYME_RULE_GROUPS.map((grp) => {
@@ -376,7 +398,7 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
                       <div key={sub.hvRhyme} className="pt-2.5 first:pt-0 space-y-1.5">
                         <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
                           <span className="font-extrabold text-slate-900 dark:text-slate-100">
-                            Vần {sub.hvRhyme}
+                            {t('pronunciation.rhymePrefix', { rhyme: sub.hvRhyme })}
                           </span>
                           <span className="font-mono font-bold text-teal-700 dark:text-teal-400">
                             → {sub.jpEnding}
@@ -413,7 +435,7 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
             )}
 
             {/* STEP 3: 7 HOMOPHONE CLUSTERS ("HỌC 1 BIẾT 10") */}
-            {ruleStep === 'step3_cluster' && (
+            {!(isEn || !showHanViet) && ruleStep === 'step3_cluster' && (
               <div className="space-y-4">
                 <div className="flex flex-wrap gap-1.5">
                   {HOMOPHONE_CLUSTERS.map((cl) => {
@@ -452,7 +474,7 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
                       className="px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 border border-slate-200 dark:border-slate-700/80 text-xs font-bold flex items-center gap-1 cursor-pointer"
                     >
                       <Volume2 className="w-3.5 h-3.5" />
-                      <span>Nghe</span>
+                      <span>{t('pronunciation.listenBtn')}</span>
                     </button>
                   </div>
 
@@ -493,22 +515,25 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
               </div>
             )}
 
-            {/* Plain-Vietnamese ON vs KUN usage note */}
+              </>
+            )}
+
+            {/* ON vs KUN usage note */}
             <div className="pt-4 border-t border-slate-200/80 dark:border-slate-700/80 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div className="space-y-1">
                 <span className="font-extrabold text-sky-800 dark:text-sky-300 block">
-                  Khi nào đọc ON?
+                  {t('pronunciation.whenOnTitle')}
                 </span>
                 <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Ghép từ 2 chữ Hán trở lên (VD: 学生, 時間, 長所).
+                  {t('pronunciation.whenOnDesc')}
                 </p>
               </div>
               <div className="space-y-1">
                 <span className="font-extrabold text-emerald-800 dark:text-emerald-300 block">
-                  Khi nào đọc KUN?
+                  {t('pronunciation.whenKunTitle')}
                 </span>
                 <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Đứng một mình hoặc có đuôi Hiragana theo sau (VD: 長い, 学ぶ).
+                  {t('pronunciation.whenKunDesc')}
                 </p>
               </div>
             </div>
@@ -522,7 +547,7 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
                 type="text"
                 value={lookupInput}
                 onChange={(e) => setLookupInput(e.target.value)}
-                placeholder="Nhập chữ Kanji, Hán-Việt hoặc nghĩa để ghép âm..."
+                placeholder={isEn ? t('pronunciation.lookupPlaceholderEn') : t('pronunciation.lookupPlaceholder')}
                 className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-teal-600"
               />
             </div>
@@ -540,7 +565,7 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
                     className="px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5 cursor-pointer"
                   >
                     <span className="font-kanji text-base font-black">{m.kanji}</span>
-                    <span>{m.hv}</span>
+                    {showHanViet && <span>{m.hv}</span>}
                     {m.hira && (
                       <span className="text-sky-700 dark:text-sky-300 font-normal">
                         ({m.hira})
@@ -558,9 +583,11 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
                   <span className="font-kanji text-4xl font-black text-slate-900 dark:text-slate-100 leading-none">
                     {activeKanji}
                   </span>
-                  <span className="text-[11px] font-extrabold text-teal-700 dark:text-teal-400 mt-1">
-                    {activeHv}
-                  </span>
+                  {showHanViet && (
+                    <span className="text-[11px] font-extrabold text-teal-700 dark:text-teal-400 mt-1">
+                      {activeHv}
+                    </span>
+                  )}
                 </div>
 
                 <div className="min-w-0 flex-1 space-y-1.5">
@@ -573,7 +600,7 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
                         type="button"
                         onClick={() => speakJapanese(katakanaToHiragana(activeOn[0]))}
                         className="p-2 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 border border-slate-200 dark:border-slate-700/80 cursor-pointer shrink-0"
-                        title="Nghe âm ON"
+                        title={t('pronunciation.listenOnTitle')}
                       >
                         <Volume2 className="w-4 h-4" />
                       </button>
@@ -593,82 +620,86 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
                 </div>
               </div>
 
-              {/* 3-SECOND FORMULA BREAKDOWN */}
-              {bestMatch ? (
-                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
-                      Công thức ghép 3 giây
-                    </span>
-                    <span
-                      className={`text-xs font-bold ${
-                        bestMatch.confidence === 'exact_rule'
-                          ? 'text-emerald-700 dark:text-emerald-400'
-                          : bestMatch.confidence === 'historical_shift'
-                          ? 'text-sky-700 dark:text-sky-300'
-                          : 'text-amber-700'
-                      }`}
-                    >
-                      {bestMatch.confidenceLabel}
-                    </span>
-                  </div>
+              {/* 3-SECOND FORMULA BREAKDOWN (VI / Han-Viet only) */}
+              {!isEn && showHanViet && (
+                <>
+                  {bestMatch ? (
+                    <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
+                          {t('pronunciation.formulaTitle')}
+                        </span>
+                        <span
+                          className={`text-xs font-bold ${
+                            bestMatch.confidence === 'exact_rule'
+                              ? 'text-emerald-700 dark:text-emerald-400'
+                              : bestMatch.confidence === 'historical_shift'
+                              ? 'text-sky-700 dark:text-sky-300'
+                              : 'text-amber-700'
+                          }`}
+                        >
+                          {bestMatch.confidenceLabel}
+                        </span>
+                      </div>
 
-                  <div className="space-y-2 text-xs">
-                    <div className="flex items-start gap-2.5">
-                      <span className="px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/45 text-sky-800 dark:text-sky-300 font-bold shrink-0">
-                        1. Đầu
-                      </span>
-                      <div className="min-w-0">
-                        <p className="font-bold text-slate-900 dark:text-slate-100">
-                          {bestMatch.step1Onset.hvOnset} → {bestMatch.step1Onset.jpUsed}
-                          {bestMatch.step1Onset.groupNumber > 0 && (
-                            <span className="font-normal text-slate-500 dark:text-slate-400">
-                              {' '}
-                              (Nhóm {bestMatch.step1Onset.groupNumber})
-                            </span>
-                          )}
-                        </p>
-                        <p className="text-slate-600 dark:text-slate-300 mt-0.5">{bestMatch.step1Onset.note}</p>
+                      <div className="space-y-2 text-xs">
+                        <div className="flex items-start gap-2.5">
+                          <span className="px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/45 text-sky-800 dark:text-sky-300 font-bold shrink-0">
+                            {t('pronunciation.step1Badge')}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-bold text-slate-900 dark:text-slate-100">
+                              {bestMatch.step1Onset.hvOnset} → {bestMatch.step1Onset.jpUsed}
+                              {bestMatch.step1Onset.groupNumber > 0 && (
+                                <span className="font-normal text-slate-500 dark:text-slate-400">
+                                  {' '}
+                                  {t('pronunciation.groupBadge', { num: bestMatch.step1Onset.groupNumber })}
+                                </span>
+                              )}
+                            </p>
+                            <p className="text-slate-600 dark:text-slate-300 mt-0.5">{bestMatch.step1Onset.note}</p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start gap-2.5">
+                          <span className="px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 font-bold shrink-0">
+                            {t('pronunciation.step2Badge')}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-bold text-slate-900 dark:text-slate-100">
+                              {bestMatch.step2Rhyme.hvRhyme} →{' '}
+                              <span className="font-kanji">{bestMatch.step2Rhyme.jpUsed}</span>
+                              {bestMatch.step2Rhyme.groupNumber > 0 && (
+                                <span className="font-normal text-slate-500 dark:text-slate-400">
+                                  {' '}
+                                  {t('pronunciation.groupBadge', { num: bestMatch.step2Rhyme.groupNumber })}
+                                </span>
+                              )}
+                            </p>
+                            <p className="text-slate-600 dark:text-slate-300 mt-0.5">{bestMatch.step2Rhyme.note}</p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                          <span className="font-bold text-slate-700 dark:text-slate-200">{t('pronunciation.step3Combine')}</span>
+                          <span className="font-mono text-sm font-extrabold text-teal-800 dark:text-teal-300">
+                            {bestMatch.step3Assembly}
+                          </span>
+                        </div>
                       </div>
                     </div>
+                  ) : (
+                    <p className="text-xs text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      {familyCtx.phonology.usageTip.summary}
+                    </p>
+                  )}
 
-                    <div className="flex items-start gap-2.5">
-                      <span className="px-2 py-0.5 rounded-md bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 font-bold shrink-0">
-                        2. Vần
-                      </span>
-                      <div className="min-w-0">
-                        <p className="font-bold text-slate-900 dark:text-slate-100">
-                          {bestMatch.step2Rhyme.hvRhyme} →{' '}
-                          <span className="font-kanji">{bestMatch.step2Rhyme.jpUsed}</span>
-                          {bestMatch.step2Rhyme.groupNumber > 0 && (
-                            <span className="font-normal text-slate-500 dark:text-slate-400">
-                              {' '}
-                              (Nhóm {bestMatch.step2Rhyme.groupNumber})
-                            </span>
-                          )}
-                        </p>
-                        <p className="text-slate-600 dark:text-slate-300 mt-0.5">{bestMatch.step2Rhyme.note}</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                      <span className="font-bold text-slate-700 dark:text-slate-200">3. Ghép lại:</span>
-                      <span className="font-mono text-sm font-extrabold text-teal-800 dark:text-teal-300">
-                        {bestMatch.step3Assembly}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <p className="text-xs text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
-                  {familyCtx.phonology.usageTip.summary}
-                </p>
-              )}
-
-              {familyCtx.phonology.usageTip.soundChangeAlert && (
-                <p className="text-xs text-amber-900 dark:text-amber-200 bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded-xl px-3 py-2 leading-relaxed">
-                  <strong>Mẹo ghép từ:</strong> {familyCtx.phonology.usageTip.soundChangeAlert}
-                </p>
+                  {familyCtx.phonology.usageTip.soundChangeAlert && (
+                    <p className="text-xs text-amber-900 dark:text-amber-200 bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded-xl px-3 py-2 leading-relaxed">
+                      <strong>{t('pronunciation.soundAlertPrefix')}</strong> {familyCtx.phonology.usageTip.soundChangeAlert}
+                    </p>
+                  )}
+                </>
               )}
 
               {/* Sample ON/KUN words with audio */}
@@ -678,7 +709,7 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
                     <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80">
                       <div className="min-w-0">
                         <span className="text-[11px] font-bold text-sky-800 dark:text-sky-300 block">
-                          Ví dụ đọc ON
+                          {t('pronunciation.sampleOnLabel')}
                         </span>
                         <span className="font-kanji font-bold text-slate-900 dark:text-slate-100 truncate block">
                           {familyCtx.memberInfo.sampleOnWord.word} 【
@@ -689,7 +720,7 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
                         type="button"
                         onClick={() => speakJapanese(familyCtx.memberInfo!.sampleOnWord!.word)}
                         className="p-2 rounded-lg bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 border border-slate-200 dark:border-slate-700/80 cursor-pointer shrink-0"
-                        title="Nghe phát âm"
+                        title={t('pronunciation.speakTitle')}
                       >
                         <Volume2 className="w-4 h-4" />
                       </button>
@@ -700,7 +731,7 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
                     <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80">
                       <div className="min-w-0">
                         <span className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300 block">
-                          Ví dụ đọc KUN
+                          {t('pronunciation.sampleKunLabel')}
                         </span>
                         <span className="font-kanji font-bold text-slate-900 dark:text-slate-100 truncate block">
                           {familyCtx.memberInfo.sampleKunWord.word} 【
@@ -711,7 +742,7 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
                         type="button"
                         onClick={() => speakJapanese(familyCtx.memberInfo!.sampleKunWord!.word)}
                         className="p-2 rounded-lg bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 border border-slate-200 dark:border-slate-700/80 cursor-pointer shrink-0"
-                        title="Nghe phát âm"
+                        title={t('pronunciation.speakTitle')}
                       >
                         <Volume2 className="w-4 h-4" />
                       </button>
@@ -720,24 +751,28 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
                 </div>
               )}
 
-              {/* Matching "Học 1 biết 10" Homophone Cluster */}
+              {/* Matching Homophone Cluster */}
               {matchedHomophoneCluster && (
                 <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
-                      Học 1 biết 10 · Cùng âm {matchedHomophoneCluster.kana} (
-                      {matchedHomophoneCluster.romaji})
+                      {t('pronunciation.homophoneHeader', {
+                        kana: matchedHomophoneCluster.kana,
+                        romaji: matchedHomophoneCluster.romaji,
+                      })}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRuleStep('step3_cluster');
-                        setSelectedClusterId(matchedHomophoneCluster.id);
-                      }}
-                      className="text-xs font-bold text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 cursor-pointer"
-                    >
-                      Mở bảng
-                    </button>
+                    {!isEn && showHanViet && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRuleStep('step3_cluster');
+                          setSelectedClusterId(matchedHomophoneCluster.id);
+                        }}
+                        className="text-xs font-bold text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 cursor-pointer"
+                      >
+                        {t('pronunciation.openTableBtn')}
+                      </button>
+                    )}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {matchedHomophoneCluster.items.map((item) => (
@@ -752,7 +787,7 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
                         }`}
                       >
                         <span className="font-kanji text-base font-black">{item.kanji}</span>
-                        <span className="font-bold">{item.hv}</span>
+                        {showHanViet && <span className="font-bold">{item.hv}</span>}
                       </button>
                     ))}
                   </div>
@@ -763,9 +798,11 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
               {familyCtx.stemFamily && familyCtx.sameStemKanji.length > 0 && (
                 <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
                   <span className="text-xs font-bold text-slate-700 dark:text-slate-200 block">
-                    Cùng chữ gốc {familyCtx.stemFamily.stem} (
-                    {katakanaToHiragana(familyCtx.stemFamily.coreOnyomi[0] || '')}{' '}
-                    {formatKanaMacronRomaji(familyCtx.stemFamily.coreOnyomi[0] || '')})
+                    {t('pronunciation.sameStemHeader', {
+                      stem: familyCtx.stemFamily.stem,
+                      kana: katakanaToHiragana(familyCtx.stemFamily.coreOnyomi[0] || ''),
+                      romaji: formatKanaMacronRomaji(familyCtx.stemFamily.coreOnyomi[0] || ''),
+                    })}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {familyCtx.sameStemKanji.map((rel) => (
@@ -796,12 +833,12 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
                     if (familyCtx.stemFamily) {
                       params.set('stem', familyCtx.stemFamily.stem);
                     }
-                    navigate(`/radicals?${params.toString()}`);
+                    navigate(toLocalePath(`/radicals?${params.toString()}`));
                   }}
                   className="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-800 dark:text-slate-100 hover:text-teal-800 dark:hover:text-teal-300 border border-slate-200 dark:border-slate-700/80 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                 >
                   <Layers3 className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-                  <span>Ghép bộ</span>
+                  <span>{t('pronunciation.assembleBtn')}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
 
@@ -812,7 +849,7 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
                     className="px-3.5 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                   >
                     <PenTool className="w-4 h-4" />
-                    <span>Chi tiết</span>
+                    <span>{t('pronunciation.detailsBtn')}</span>
                   </button>
                 )}
               </div>

@@ -279,7 +279,7 @@ export const KanjiSearchPage: React.FC = () => {
   const [selectedChars, setSelectedChars] = useState<string[]>([]);
   const [deckModalEntries, setDeckModalEntries] = useState<KanjiDetail[]>([]);
   const [isDeckModalOpen, setIsDeckModalOpen] = useState<boolean>(false);
-  const [suggestedDeckName, setSuggestedDeckName] = useState<string>('Từ vựng Kanji tra cứu');
+  const [suggestedDeckName, setSuggestedDeckName] = useState<string>(() => t('defaultDeckSelected'));
   const [isHandwritingOpen, setIsHandwritingOpen] = useState<boolean>(false);
 
   // Action feedback banner / toast
