@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useDecks } from '../context/DeckContext';
 import { useKanji } from '../context/KanjiContext';
+import { useTranslation } from 'react-i18next';
 import { useLocale } from '../context/LocaleContext';
 import { getEnglishMeaningsSync } from '../services/kanjiEnService';
 import {
@@ -106,6 +107,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
   } = useDecks();
   const { inspectedKanji, openKanjiPracticeModal } = useKanji();
   const { isEn } = useLocale();
+  const { t } = useTranslation(['srs', 'common']);
 
   const [filterMode, setFilterMode] = useState<ReviewFilterMode>(initialMode);
   const [directionFilter, setDirectionFilter] = useState<'all' | CardReviewDirection>('all');
@@ -153,14 +155,10 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
   const folder = folders.find((f) => f.id === folderId);
   const sessionTitle =
     folderId === '__ALL__'
-      ? isEn
-        ? 'All Due Cards Today'
-        : 'Ôn gộp hôm nay (Mọi thư mục)'
+      ? t('session.titleAll')
       : folderId === '__MISTAKES__'
-      ? isEn
-        ? 'Tricky Kanji Review'
-        : 'Ôn tập chữ hay sai'
-      : folder?.name || (isEn ? 'Study Deck' : 'Bài học');
+      ? t('session.titleMistakes')
+      : folder?.name || t('session.titleFallback');
 
   const reloadSession = useCallback(
     (
@@ -356,8 +354,8 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
     const clueMeaning =
       currentCard.cardType === 'compound'
         ? isEn
-          ? currentCard.word || 'Japanese compound'
-          : currentCard.wordMeaning || 'Từ ghép tiếng Nhật'
+          ? currentCard.word || t('session.compoundFallback')
+          : currentCard.wordMeaning || t('session.compoundFallback')
         : isEn
         ? enMeanings.join(', ') || '—'
         : currentCard.meanings.join(', ') || currentCard.hanViet;
@@ -625,7 +623,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
       className="fixed inset-0 z-50 w-screen h-[100dvh] bg-slate-50 dark:bg-slate-900 flex flex-col overflow-hidden"
       role="dialog"
       aria-modal="true"
-      aria-label={isEn ? 'Flashcard Review Session' : 'Phiên ôn tập Flashcard'}
+      aria-label={t('session.dialogAria')}
     >
       <div className="w-full h-full p-2.5 sm:p-4 lg:px-6 lg:py-4 flex flex-col gap-2.5 sm:gap-3 overflow-hidden">
         {/* 1. Compact Top Control Bar + Progress */}
@@ -636,8 +634,8 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                 type="button"
                 onClick={onExit}
                 className="w-9 h-9 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors cursor-pointer shrink-0"
-                title={isEn ? 'Close review session (Esc)' : 'Đóng phiên ôn tập (Esc)'}
-                aria-label={isEn ? 'Close review session' : 'Đóng phiên ôn tập'}
+                title={t('session.closeTitle')}
+                aria-label={t('session.closeAria')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -647,17 +645,11 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                 </h2>
                 <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                   <span>
-                    {isEn ? 'Card' : 'Thẻ'} {queue.length > 0 ? currentIndex + 1 : 0} / {queue.length}
+                    {t('session.cardLabel')} {queue.length > 0 ? currentIndex + 1 : 0} / {queue.length}
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>
-                    {cramMode
-                      ? isEn
-                        ? 'Cram all'
-                        : 'Ôn toàn bộ'
-                      : isEn
-                      ? 'SRS Due'
-                      : 'Đến hạn SRS'}
+                    {cramMode ? t('session.cramAll') : t('session.srsDue')}
                   </span>
                 </div>
               </div>
@@ -668,10 +660,10 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
               <div className="flex items-center gap-0.5 p-0.5 bg-teal-50/90 dark:bg-teal-950/60 border border-teal-200/80 dark:border-teal-800/70 rounded-xl">
                 {(
                   [
-                    { id: 'flip', label: isEn ? 'Flip' : 'Lật thẻ', icon: RotateCw },
-                    { id: 'write', label: isEn ? 'Blind Write' : 'Viết mù', icon: PenTool },
-                    { id: 'listen', label: isEn ? 'Listen' : 'Nghe', icon: Headphones },
-                    { id: 'cloze', label: isEn ? 'Fill-in' : 'Điền câu', icon: MessageSquareQuote },
+                    { id: 'flip', label: t('session.modeFlipShort'), icon: RotateCw },
+                    { id: 'write', label: t('session.modeWriteShort'), icon: PenTool },
+                    { id: 'listen', label: t('session.modeListenShort'), icon: Headphones },
+                    { id: 'cloze', label: t('session.modeClozeShort'), icon: MessageSquareQuote },
                   ] as const
                 ).map((m) => {
                   const Icon = m.icon;
@@ -698,9 +690,9 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                 <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-xl">
                   {(
                     [
-                      { id: 'all', label: isEn ? '2-way' : '2 chiều' },
-                      { id: 'forward', label: isEn ? 'A→B' : 'Thuận A→B' },
-                      { id: 'reverse', label: isEn ? 'B→A' : 'Đảo B→A' },
+                      { id: 'all', label: t('session.dirAll') },
+                      { id: 'forward', label: t('session.dirForward') },
+                      { id: 'reverse', label: t('session.dirReverse') },
                     ] as const
                   ).map((dir) => (
                     <button
@@ -722,9 +714,9 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
               <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-xl">
                 {(
                   [
-                    { id: 'all', label: isEn ? 'All' : 'Tất cả' },
+                    { id: 'all', label: t('session.filterAll') },
                     { id: 'kanji', label: 'Kanji' },
-                    { id: 'compound', label: isEn ? 'Compounds' : 'Từ ghép' },
+                    { id: 'compound', label: t('session.filterCompound') },
                   ] as const
                 ).map((tab) => (
                   <button
@@ -750,7 +742,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                     ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-300 dark:border-teal-700/80'
                     : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700/80'
                 }`}
-                title={isEn ? 'Customize SRS intervals' : 'Tùy chỉnh thời gian Anki SRS'}
+                title={t('session.configTitle')}
               >
                 <SlidersHorizontal className="w-4 h-4" />
               </button>
@@ -762,20 +754,20 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
             <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-3.5 space-y-2.5">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                  {isEn ? 'Repetition intervals (Anki-style)' : 'Mốc thời gian lặp lại (chuẩn Anki)'}
+                  {t('session.configHeading')}
                 </h3>
                 <button
                   type="button"
                   onClick={() => setSrsConfig({ hardMinutes: 10, goodDays: 1, easyDays: 4 })}
                   className="text-[11px] text-teal-700 dark:text-teal-400 hover:underline cursor-pointer"
                 >
-                  {isEn ? 'Default' : 'Mặc định'}
+                  {t('session.default')}
                 </button>
               </div>
               <div className="grid grid-cols-3 gap-2 text-xs">
                 <label className="space-y-1">
                   <span className="font-semibold text-rose-700 dark:text-rose-400 block text-[11px]">
-                    {isEn ? 'Hard (min)' : 'Khó (phút)'}
+                    {t('session.hardMinutes')}
                   </span>
                   <input
                     type="number"
@@ -793,7 +785,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                 </label>
                 <label className="space-y-1">
                   <span className="font-semibold text-sky-700 dark:text-sky-300 block text-[11px]">
-                    {isEn ? 'Good (days)' : 'Tốt (ngày)'}
+                    {t('session.goodDays')}
                   </span>
                   <input
                     type="number"
@@ -811,7 +803,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                 </label>
                 <label className="space-y-1">
                   <span className="font-semibold text-emerald-700 dark:text-emerald-400 block text-[11px]">
-                    {isEn ? 'Easy (days)' : 'Dễ (ngày)'}
+                    {t('session.easyDays')}
                   </span>
                   <input
                     type="number"
@@ -851,41 +843,29 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                 <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                   {initialTotal === 0
                     ? folderId === '__MISTAKES__'
-                      ? isEn
-                        ? 'No tricky kanji left to review'
-                        : 'Không còn chữ hay sai nào cần ôn'
-                      : isEn
-                      ? 'No cards due right now'
-                      : 'Không có thẻ nào đến hạn ôn tập'
-                    : isEn
-                    ? 'Review session complete!'
-                    : 'Hoàn thành phiên ôn tập!'}
+                      ? t('session.emptyMistakesTitle')
+                      : t('session.emptyDueTitle')
+                    : t('sessionDone')}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {initialTotal === 0
                     ? folderId === '__MISTAKES__'
-                      ? isEn
-                        ? 'You have mastered all previously missed kanji.'
-                        : 'Các chữ hay nhầm đã được bạn ôn vững.'
-                      : isEn
-                      ? 'All cards in this deck are scheduled for a later date.'
-                      : 'Tất cả thẻ trong thư mục này đều chưa đến lịch ôn lại.'
-                    : isEn
-                    ? 'You finished every card due in this session.'
-                    : 'Bạn đã hoàn tất toàn bộ thẻ cần ôn trong phiên này.'}
+                      ? t('session.emptyMistakesDesc')
+                      : t('session.emptyDueDesc')
+                    : t('session.doneDesc')}
                 </p>
               </div>
 
               {stats.hard + stats.good + stats.easy > 0 && (
                 <div className="flex items-center justify-center gap-5 text-xs tabular-nums">
                   <span className="text-rose-700 dark:text-rose-400 font-semibold">
-                    {isEn ? 'Hard' : 'Khó'}: {stats.hard}
+                    {t('hard')}: {stats.hard}
                   </span>
                   <span className="text-sky-700 dark:text-sky-300 font-semibold">
-                    {isEn ? 'Good' : 'Tốt'}: {stats.good}
+                    {t('good')}: {stats.good}
                   </span>
                   <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
-                    {isEn ? 'Easy' : 'Dễ'}: {stats.easy}
+                    {t('easy')}: {stats.easy}
                   </span>
                 </div>
               )}
@@ -900,14 +880,14 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                   className="px-3.5 py-2 text-xs sm:text-[13px] font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>{isEn ? 'Review all cards' : 'Ôn lại tất cả'}</span>
+                  <span>{t('session.reviewAll')}</span>
                 </button>
                 <button
                   type="button"
                   onClick={onExit}
                   className="px-4 py-2 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-colors cursor-pointer"
                 >
-                  {isEn ? 'Back to deck' : 'Quay lại bài học'}
+                  {t('session.backToDeck')}
                 </button>
               </div>
             </div>
@@ -922,8 +902,8 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                 onClick={handlePrevCard}
                 disabled={currentIndex <= 0}
                 className="hidden sm:flex self-center w-10 h-10 rounded-full bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 disabled:opacity-30 disabled:pointer-events-none items-center justify-center shadow-2xs transition-all cursor-pointer shrink-0"
-                title="Thẻ trước (←)"
-                aria-label="Thẻ trước"
+                title={t('session.prevCardTitle')}
+                aria-label={t('session.prevCardAria')}
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -947,18 +927,16 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span className="font-semibold text-teal-800 dark:text-teal-300 shrink-0">
                       {currentCard.cardType === 'kanji'
-                        ? isEn
-                          ? 'Kanji Card'
-                          : 'Thẻ Kanji'
-                        : isEn
-                        ? `${Array.from(currentCard.word || currentCard.kanji).length}-char Compound`
-                        : `Thẻ Từ ghép ${Array.from(currentCard.word || currentCard.kanji).length} chữ`}
+                        ? t('session.cardTypeKanji')
+                        : t('session.cardTypeCompound', {
+                            count: Array.from(currentCard.word || currentCard.kanji).length,
+                          })}
                     </span>
                     {currentCard.direction === 'reverse' && (
                       <>
                         <span aria-hidden="true">·</span>
                         <span className="font-semibold text-sky-700 dark:text-sky-300 shrink-0">
-                          {isEn ? 'Reverse (B → A)' : 'Chiều đảo (B → A)'}
+                          {t('session.reverseDir')}
                         </span>
                       </>
                     )}
@@ -978,8 +956,8 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                         );
                       }}
                       className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded-xl transition-colors cursor-pointer shrink-0"
-                      title={isEn ? 'Listen to pronunciation' : 'Nghe phát âm tiếng Nhật'}
-                      aria-label={isEn ? 'Listen to pronunciation' : 'Nghe phát âm từ đang học'}
+                      title={t('session.listenTitle')}
+                      aria-label={t('session.listenAria')}
                     >
                       <Volume2 className="w-4 h-4" />
                     </button>
@@ -1014,11 +992,11 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                         meaning={
                           currentCard.cardType === 'compound'
                             ? isEn
-                              ? currentCard.word || 'Japanese compound'
-                              : currentCard.wordMeaning || 'Từ ghép tiếng Nhật'
+                              ? currentCard.word || t('session.compoundFallback')
+                              : currentCard.wordMeaning || t('session.compoundFallback')
                             : isEn
                             ? getEnglishMeaningsSync(currentCard.kanji).join(', ') || '—'
-                            : currentCard.meanings.join(', ') || 'Chưa cập nhật nghĩa'
+                            : currentCard.meanings.join(', ') || t('session.meaningUpdating')
                         }
                         readingHint={
                           currentCard.cardType === 'compound'
@@ -1044,21 +1022,19 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                       >
                         <div className="space-y-2.5">
                           <div className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
-                            {isEn ? 'Listen & pick the matching word' : 'Nghe phát âm & chọn chữ đúng'}
+                            {t('session.listenPrompt')}
                           </div>
                           <button
                             type="button"
                             onClick={() => speakJapanese(recallTargetText)}
                             className="mx-auto w-20 h-20 rounded-2xl bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border-2 border-teal-200 dark:border-teal-800/70 text-teal-800 dark:text-teal-300 flex items-center justify-center transition-transform active:scale-95 cursor-pointer shadow-2xs"
-                            title={isEn ? 'Replay audio' : 'Nghe lại phát âm'}
-                            aria-label={isEn ? 'Replay audio' : 'Nghe lại phát âm'}
+                            title={t('session.replayTitle')}
+                            aria-label={t('session.replayTitle')}
                           >
                             <Volume2 className="w-8 h-8" />
                           </button>
                           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                            {isEn
-                              ? 'Tap the speaker to replay, then pick the correct answer below'
-                              : 'Bấm vào loa để nghe lại rồi chọn đáp án đúng bên dưới'}
+                            {t('session.listenHelp')}
                           </p>
                         </div>
 
@@ -1106,9 +1082,9 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-800 dark:text-rose-300">
                               <AlertTriangle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
                               <span>
-                                {isEn
-                                  ? `Marked Hard · Next review in ${autoGradedInfo?.intervalLabel || intervals.hard}`
-                                  : `Đã tính mức Khó · Ôn lại sau ${autoGradedInfo?.intervalLabel || intervals.hard}`}
+                                {t('session.markedHardInterval', {
+                                  interval: autoGradedInfo?.intervalLabel || intervals.hard,
+                                })}
                               </span>
                             </span>
                             <button
@@ -1117,7 +1093,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                               className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
                             >
                               <Eye className="w-3.5 h-3.5" />
-                              <span>{isEn ? 'Show answer details' : 'Mở mặt sau xem chi tiết'}</span>
+                              <span>{t('session.openBackDetail')}</span>
                             </button>
                           </div>
                         )}
@@ -1130,12 +1106,8 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                         <div className="space-y-2">
                           <div className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
                             {clozePromptData.hasSentence
-                              ? isEn
-                                ? 'Fill in the blank'
-                                : 'Điền chữ vào câu ngữ cảnh'
-                              : isEn
-                              ? 'Recall by meaning & reading'
-                              : 'Nhớ chữ theo nghĩa & âm đọc'}
+                              ? t('session.clozeWithSentence')
+                              : t('session.clozeByMeaning')}
                           </div>
 
                           <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 space-y-1.5">
@@ -1205,9 +1177,9 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-800 dark:text-rose-300">
                                 <AlertTriangle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
                                 <span>
-                                  {isEn
-                                    ? `Marked Hard · Next review in ${autoGradedInfo?.intervalLabel || intervals.hard}`
-                                    : `Đã tính mức Khó · Ôn lại sau ${autoGradedInfo?.intervalLabel || intervals.hard}`}
+                                  {t('session.markedHardInterval', {
+                                    interval: autoGradedInfo?.intervalLabel || intervals.hard,
+                                  })}
                                 </span>
                               </span>
                               <button
@@ -1216,7 +1188,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                                 className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
                               >
                                 <Eye className="w-3.5 h-3.5" />
-                                <span>{isEn ? 'Show answer details' : 'Mở mặt sau xem chi tiết'}</span>
+                                <span>{t('session.openBackDetail')}</span>
                               </button>
                             </div>
                           )}
@@ -1226,12 +1198,10 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                         <div className="space-y-2">
                           <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                             {currentCard.cardType === 'kanji'
-                              ? isEn
-                                ? 'Meaning · Kanji'
-                                : 'Nghĩa tiếng Việt · Chữ Kanji'
-                              : isEn
-                              ? `Meaning · ${Array.from(currentCard.word || currentCard.kanji).length}-char Compound`
-                              : `Nghĩa tiếng Việt · Từ ghép ${Array.from(currentCard.word || currentCard.kanji).length} chữ`}
+                              ? t('session.reverseKanjiLabel')
+                              : t('session.reverseCompoundLabel', {
+                                  count: Array.from(currentCard.word || currentCard.kanji).length,
+                                })}
                           </div>
                           <div className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-slate-100 leading-snug text-balance">
                             {currentCard.cardType === 'kanji'
@@ -1239,10 +1209,10 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                                 ? getEnglishMeaningsSync(currentCard.kanji).join(', ') || '—'
                                 : currentCard.meanings.length > 0
                                 ? currentCard.meanings.join(', ')
-                                : currentCard.hanViet || 'Chưa cập nhật nghĩa'
+                                : currentCard.hanViet || t('session.meaningUpdating')
                               : isEn
                               ? currentCard.reading || currentCard.word || '—'
-                              : currentCard.wordMeaning || 'Chưa cập nhật nghĩa'}
+                              : currentCard.wordMeaning || t('session.meaningUpdating')}
                           </div>
                         </div>
 
@@ -1261,13 +1231,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                             >
                               <HelpCircle className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                               <span>
-                                {showReverseHint
-                                  ? isEn
-                                    ? 'Hide hint'
-                                    : 'Ẩn gợi ý'
-                                  : isEn
-                                  ? 'Show hint'
-                                  : 'Hiện gợi ý'}
+                                {showReverseHint ? t('session.hideHint') : t('session.showHint')}
                               </span>
                             </button>
                             {showReverseHint && (
@@ -1284,8 +1248,9 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                                     )}
                                     {currentCard.strokeCount && (
                                       <span className="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
-                                        {currentCard.strokeCount}{' '}
-                                        {isEn ? 'strokes' : 'nét'}
+                                        {t('common:strokeCount', {
+                                          count: currentCard.strokeCount,
+                                        })}
                                       </span>
                                     )}
                                   </>
@@ -1301,7 +1266,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                                     )}
                                     {currentCard.reading && (
                                       <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
-                                        {isEn ? 'Reading:' : 'Cách đọc:'} {currentCard.reading}
+                                        {t('session.readingLabel')} {currentCard.reading}
                                       </span>
                                     )}
                                   </>
@@ -1313,12 +1278,8 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
 
                         <p className="text-xs sm:text-sm text-slate-400 select-none">
                           {currentCard.cardType === 'kanji'
-                            ? isEn
-                              ? 'Recall the kanji · Tap card or press Space to flip'
-                              : 'Hãy nhớ mặt chữ Kanji · Chạm vào thẻ hoặc nhấn Space để lật'
-                            : isEn
-                            ? 'Recall the compound · Tap card or press Space to flip'
-                            : 'Hãy nhớ từ ghép tiếng Nhật · Chạm vào thẻ hoặc nhấn Space để lật'}
+                            ? t('session.reverseKanjiPrompt')
+                            : t('session.reverseCompoundPrompt')}
                         </p>
                       </div>
                     ) : (
@@ -1335,9 +1296,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                             : currentCard.word}
                         </div>
                         <p className="text-xs sm:text-sm text-slate-400 select-none">
-                          {isEn
-                            ? 'Tap card or press Space to flip'
-                            : 'Chạm vào thẻ hoặc nhấn Space để lật'}
+                          {t('session.flipPrompt')}
                         </p>
                       </div>
                     )
@@ -1366,23 +1325,15 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                                   }
                                 }}
                                 className="inline-block select-text font-kanji font-black text-7xl sm:text-8xl lg:text-[112px] text-teal-900 dark:text-teal-200 hover:text-teal-700 dark:hover:text-teal-300 leading-none shrink-0 rounded-2xl px-3 py-1.5 hover:bg-teal-50/70 dark:hover:bg-teal-950/60 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
-                                title={
-                                  isEn
-                                    ? `Click to inspect ${currentCard.kanji}`
-                                    : `Nhấp để tra cứu chi tiết chữ ${currentCard.kanji}`
-                                }
-                                aria-label={
-                                  isEn
-                                    ? `Inspect kanji ${currentCard.kanji}`
-                                    : `Tra cứu chữ Kanji ${currentCard.kanji}`
-                                }
+                                title={t('session.inspectCharTitle', { char: currentCard.kanji })}
+                                aria-label={t('session.inspectCharAria', { char: currentCard.kanji })}
                               >
                                 {currentCard.kanji}
                               </span>
                               <div className="flex flex-col items-start sm:items-center gap-2 min-w-0">
                                 {!isEn && (
                                   <div className="text-base sm:text-lg lg:text-xl font-bold text-slate-900 dark:text-slate-100 break-words">
-                                    {currentCard.hanViet || 'Chưa có Hán-Việt'}
+                                    {currentCard.hanViet || t('session.noHanViet')}
                                   </div>
                                 )}
                                 <button
@@ -1394,9 +1345,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                                   className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-teal-800 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors cursor-pointer w-fit whitespace-nowrap"
                                 >
                                   <PenTool className="w-3.5 h-3.5" />
-                                  <span>
-                                    {isEn ? 'Stroke order & details' : 'Xem nét viết & Chi tiết'}
-                                  </span>
+                                  <span>{t('session.viewStrokesDetail')}</span>
                                 </button>
                               </div>
                             </div>
@@ -1411,7 +1360,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                               <div className="grid grid-cols-2 gap-2.5 sm:gap-3 text-xs">
                                 <div className="p-3 sm:p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
                                   <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">
-                                    {isEn ? "On'yomi" : 'Âm On'}
+                                    {t('session.onyomiShort')}
                                   </span>
                                   <span className="font-mono font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm lg:text-base break-words">
                                     {currentCard.onReadings.length > 0
@@ -1421,7 +1370,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                                 </div>
                                 <div className="p-3 sm:p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
                                   <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">
-                                    {isEn ? "Kun'yomi" : 'Âm Kun'}
+                                    {t('session.kunyomiShort')}
                                   </span>
                                   <span className="font-mono font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm lg:text-base break-words">
                                     {currentCard.kunReadings.length > 0
@@ -1433,14 +1382,14 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
 
                               <div className="p-3.5 sm:p-4 rounded-xl bg-teal-50/60 dark:bg-teal-950/60 border border-teal-100 dark:border-teal-800/70">
                                 <span className="text-[11px] font-semibold text-teal-800 dark:text-teal-300 block mb-1">
-                                  {isEn ? 'Meaning' : 'Ý nghĩa'}
+                                  {t('session.meaningLabel')}
                                 </span>
                                 <p className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 leading-snug">
                                   {isEn
                                     ? getEnglishMeaningsSync(currentCard.kanji).join(', ') || '—'
                                     : currentCard.meanings.length > 0
                                     ? currentCard.meanings.join(', ')
-                                    : 'Chưa cập nhật nghĩa'}
+                                    : t('session.meaningUpdating')}
                                 </p>
                               </div>
 
@@ -1458,8 +1407,8 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                                           speakJapanese(ex.jp);
                                         }}
                                         className="w-9 h-9 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 rounded-lg cursor-pointer shrink-0 shadow-2xs transition-colors"
-                                        title={isEn ? 'Listen to example' : 'Nghe câu ví dụ'}
-                                        aria-label={isEn ? 'Listen to example' : 'Nghe câu ví dụ'}
+                                        title={t('session.listenExample')}
+                                        aria-label={t('session.listenExample')}
                                       >
                                         <Volume2 className="w-4 h-4" />
                                       </button>
@@ -1518,14 +1467,8 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                                       className={`inline select-text font-kanji font-black leading-tight ${getBackCompoundTextSizeClass(
                                         currentCard.word || ''
                                       )} hover:text-teal-700 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded-lg px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 decoration-2 underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500`}
-                                      title={
-                                        isEn
-                                          ? `Click to inspect ${ch}`
-                                          : `Nhấp để tra cứu chữ ${ch}`
-                                      }
-                                      aria-label={
-                                        isEn ? `Inspect kanji ${ch}` : `Tra cứu chữ Kanji ${ch}`
-                                      }
+                                      title={t('session.inspectCharTitle', { char: ch })}
+                                      aria-label={t('session.inspectCharAria', { char: ch })}
                                     >
                                       {ch}
                                     </span>
@@ -1550,9 +1493,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                               {constituentKanji.length > 0 && (
                                 <div className="pt-1.5 flex flex-col items-center gap-1.5">
                                   <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                                    {isEn
-                                      ? 'Tap a kanji to inspect:'
-                                      : 'Nhấp chữ Kanji để tra cứu:'}
+                                    {t('session.tapKanjiInspect')}
                                   </span>
                                   <div className="flex flex-wrap items-center justify-center gap-1.5">
                                     {constituentKanji.map((k) => (
@@ -1564,11 +1505,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                                           handleInspectKanjiChar(k.char);
                                         }}
                                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:text-teal-900 dark:hover:text-teal-200 transition-colors cursor-pointer"
-                                        title={
-                                          isEn
-                                            ? `Inspect details & stroke order for ${k.char}`
-                                            : `Xem chi tiết & nét viết chữ ${k.char}`
-                                        }
+                                        title={t('session.inspectKanjiShortTitle', { char: k.char })}
                                       >
                                         <span className="font-kanji font-black text-sm text-teal-800 dark:text-teal-300">
                                           {k.char}
@@ -1595,7 +1532,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                               {!isEn && (
                                 <div className="p-3.5 sm:p-4 rounded-xl bg-teal-50/60 dark:bg-teal-950/60 border border-teal-100 dark:border-teal-800/70 text-center sm:text-left">
                                   <span className="text-[11px] font-semibold text-teal-800 dark:text-teal-300 block mb-1">
-                                    Nghĩa tiếng Việt
+                                    {t('session.meaningViLabel')}
                                   </span>
                                   <p className="text-base sm:text-lg lg:text-xl font-bold text-slate-900 dark:text-slate-100 leading-snug">
                                     {currentCard.wordMeaning}
@@ -1606,9 +1543,9 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                               {resolvedExamples.length > 0 && (
                                 <div className="space-y-2 text-left">
                                   <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                                    {isEn
-                                      ? `Examples (${resolvedExamples.length})`
-                                      : `Ví dụ áp dụng (${resolvedExamples.length})`}
+                                    {t('session.examplesCount', {
+                                      count: resolvedExamples.length,
+                                    })}
                                   </div>
                                   <div className="rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 divide-y divide-slate-200/70 dark:divide-slate-700/80">
                                     {resolvedExamples.map((ex) => (
@@ -1623,8 +1560,8 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                                             speakJapanese(ex.jp);
                                           }}
                                           className="w-9 h-9 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 rounded-lg cursor-pointer shrink-0 shadow-2xs transition-colors"
-                                          title={isEn ? 'Listen to example' : 'Nghe câu ví dụ'}
-                                          aria-label={isEn ? 'Listen to example' : 'Nghe câu ví dụ'}
+                                          title={t('session.listenExample')}
+                                          aria-label={t('session.listenExample')}
                                         >
                                           <Volume2 className="w-4 h-4" />
                                         </button>
@@ -1663,22 +1600,14 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                 <div className="flex items-center justify-center text-[11px] text-slate-400 shrink-0 pt-1.5 border-t border-slate-100/80 dark:border-slate-800 select-none">
                   {isFlipped ? (
                     autoGradedInfo?.cardId === currentCard.cardId ? (
-                      <span>
-                        {isEn
-                          ? 'Press Enter/Space for next · Keys 1, 2, 3 to change rating'
-                          : 'Nhấn Enter/Space sang thẻ tiếp theo · Phím 1, 2, 3 để đổi mức'}
-                      </span>
+                      <span>{t('session.footerAutoGraded')}</span>
                     ) : (
-                      <span>
-                        {isEn
-                          ? 'Rate your recall below (1 · 2 · 3)'
-                          : 'Chọn mức đánh giá bên dưới (1 · 2 · 3)'}
-                      </span>
+                      <span>{t('session.footerRatePrompt')}</span>
                     )
                   ) : (
                     <span className="flex items-center gap-1">
                       <RotateCw className="w-3 h-3" />
-                      <span>{isEn ? 'Flip card' : 'Lật thẻ'}</span>
+                      <span>{t('flipCard')}</span>
                     </span>
                   )}
                 </div>
@@ -1693,8 +1622,8 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                   currentIndex >= queue.length - 1
                 }
                 className="hidden sm:flex self-center w-10 h-10 rounded-full bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 disabled:opacity-30 disabled:pointer-events-none items-center justify-center shadow-2xs transition-all cursor-pointer shrink-0"
-                title={isEn ? 'Next card (→)' : 'Thẻ tiếp theo (→)'}
-                aria-label={isEn ? 'Next card' : 'Thẻ tiếp theo'}
+                title={t('session.nextCardTitle')}
+                aria-label={t('session.nextCardAria')}
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
@@ -1710,7 +1639,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                   className="flex-1 h-10 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-600 dark:text-slate-300 disabled:opacity-30 flex items-center justify-center gap-1"
                 >
                   <ChevronLeft className="w-4 h-4" />
-                  <span>{isEn ? 'Prev' : 'Thẻ trước'}</span>
+                  <span>{t('session.prevCardShort')}</span>
                 </button>
 
                 <button
@@ -1722,7 +1651,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                   }
                   className="flex-1 h-10 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-600 dark:text-slate-300 disabled:opacity-30 flex items-center justify-center gap-1"
                 >
-                  <span>{isEn ? 'Next' : 'Thẻ sau'}</span>
+                  <span>{t('session.nextCardShort')}</span>
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
@@ -1743,31 +1672,29 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                         <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                       )}
                       <span className="tabular-nums">
-                        {isEn
-                          ? autoGradedInfo.rating === 'hard'
-                            ? `Marked Hard · Next review in ${autoGradedInfo.intervalLabel}`
-                            : autoGradedInfo.rating === 'easy'
-                            ? `Switched to Easy · Next review in ${autoGradedInfo.intervalLabel}`
-                            : `Auto-rated Good · Next review in ${autoGradedInfo.intervalLabel}`
-                          : `${
-                              autoGradedInfo.rating === 'hard'
-                                ? 'Đã tính mức Khó'
-                                : autoGradedInfo.rating === 'easy'
-                                ? 'Đã đổi sang mức Dễ'
-                                : 'Đã tự tính mức Tốt'
-                            } · Ôn lại sau ${autoGradedInfo.intervalLabel}`}
+                        {autoGradedInfo.rating === 'hard'
+                          ? t('session.markedHardInterval', {
+                              interval: autoGradedInfo.intervalLabel,
+                            })
+                          : autoGradedInfo.rating === 'easy'
+                          ? t('session.switchedEasyInterval', {
+                              interval: autoGradedInfo.intervalLabel,
+                            })
+                          : t('session.autoGoodInterval', {
+                              interval: autoGradedInfo.intervalLabel,
+                            })}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-1 text-[11px]">
                       <span className="text-slate-500 dark:text-slate-400 mr-0.5">
-                        {isEn ? 'Change:' : 'Đổi mức:'}
+                        {t('session.changeRating')}
                       </span>
                       {(
                         [
-                          { id: 'hard' as SrsRating, label: isEn ? 'Hard' : 'Khó' },
-                          { id: 'good' as SrsRating, label: isEn ? 'Good' : 'Tốt' },
-                          { id: 'easy' as SrsRating, label: isEn ? 'Easy' : 'Dễ' },
+                          { id: 'hard' as SrsRating, label: t('hard') },
+                          { id: 'good' as SrsRating, label: t('good') },
+                          { id: 'easy' as SrsRating, label: t('easy') },
                         ] as const
                       ).map((opt) => {
                         const active = autoGradedInfo.rating === opt.id;
@@ -1798,7 +1725,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                     onClick={handleAdvanceAutoGraded}
                     className="w-full sm:w-auto min-h-[42px] px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
                   >
-                    <span>{isEn ? 'Next card' : 'Thẻ tiếp theo'}</span>
+                    <span>{t('session.nextCard')}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -1813,7 +1740,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                     >
                       <span className="flex items-center gap-1 text-xs sm:text-[13px] font-bold">
                         <AlertTriangle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
-                        <span>{isEn ? '1. Hard' : '1. Khó'}</span>
+                        <span>{t('session.rate1Hard')}</span>
                       </span>
                       <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-rose-700 dark:text-rose-400">
                         {intervals.hard}
@@ -1827,7 +1754,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                     >
                       <span className="flex items-center gap-1 text-xs sm:text-[13px] font-bold">
                         <ThumbsUp className="w-3.5 h-3.5 text-sky-600" />
-                        <span>{isEn ? '2. Good' : '2. Tốt'}</span>
+                        <span>{t('session.rate2Good')}</span>
                       </span>
                       <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-sky-700 dark:text-sky-300">
                         {intervals.good}
@@ -1841,7 +1768,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                     >
                       <span className="flex items-center gap-1 text-xs sm:text-[13px] font-bold">
                         <Zap className="w-3.5 h-3.5 text-emerald-600" />
-                        <span>{isEn ? '3. Easy' : '3. Dễ'}</span>
+                        <span>{t('session.rate3Easy')}</span>
                       </span>
                       <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
                         {intervals.easy}
@@ -1858,7 +1785,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                       className="flex-1 h-10 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-600 dark:text-slate-300 disabled:opacity-30 flex items-center justify-center gap-1"
                     >
                       <ChevronLeft className="w-4 h-4" />
-                      <span>{isEn ? 'Prev' : 'Thẻ trước'}</span>
+                      <span>{t('session.prevCardShort')}</span>
                     </button>
                     <button
                       type="button"
@@ -1866,7 +1793,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                       disabled={currentIndex >= queue.length - 1}
                       className="flex-1 h-10 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-600 dark:text-slate-300 disabled:opacity-30 flex items-center justify-center gap-1"
                     >
-                      <span>{isEn ? 'Next' : 'Thẻ sau'}</span>
+                      <span>{t('session.nextCardShort')}</span>
                       <ChevronRight className="w-4 h-4" />
                     </button>
                   </div>

@@ -7,13 +7,15 @@ import { ReviewFilterMode } from '../types/deck';
 import { FolderKanjiTable } from './FolderKanjiTable';
 import { FlashcardSrsSession } from './FlashcardSrsSession';
 import { SupabaseCloudModal } from './DeckModals';
+import { useTranslation } from 'react-i18next';
 import { useLocale } from '../context/LocaleContext';
 
 export const DeckDetailView: React.FC = () => {
   const { folderId } = useParams<{ folderId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { isEn, toLocalePath } = useLocale();
+  const { toLocalePath } = useLocale();
+  const { t } = useTranslation('srs');
 
   const {
     folders,
@@ -103,12 +105,10 @@ export const DeckDetailView: React.FC = () => {
         <Folder className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto" />
         <div className="space-y-1">
           <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-            {isEn ? 'Folder not found' : 'Không tìm thấy thư mục'}
+            {t('deckDetail.notFoundTitle')}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            {isEn
-              ? 'This folder may have been deleted or the URL is invalid.'
-              : 'Thư mục này có thể đã bị xóa hoặc đường dẫn không hợp lệ.'}
+            {t('deckDetail.notFoundDesc')}
           </p>
         </div>
         <Link
@@ -116,7 +116,7 @@ export const DeckDetailView: React.FC = () => {
           className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>{isEn ? 'Back to decks' : 'Quay lại danh sách thư mục'}</span>
+          <span>{t('deckDetail.backToDecks')}</span>
         </Link>
       </div>
     );
@@ -130,7 +130,7 @@ export const DeckDetailView: React.FC = () => {
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>{isEn ? 'Back to decks' : 'Quay lại danh sách thư mục'}</span>
+          <span>{t('deckDetail.backToDecks')}</span>
         </Link>
       </div>
 
@@ -141,7 +141,7 @@ export const DeckDetailView: React.FC = () => {
         onExportFolder={handleExportFolder}
         onOpenShareModal={(id) =>
           requireAuthOrGuard(
-            isEn ? 'Share deck publicly' : 'Chia sẻ bộ bài học công khai',
+            t('deckDetail.shareAuthAction'),
             () => setShareModalFolderId(id)
           )
         }

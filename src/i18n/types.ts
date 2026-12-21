@@ -1,13 +1,6 @@
-export type Locale = 'vi' | 'en';
-
-export const LOCALE_STORAGE_KEY = 'luyen_kanji_locale_v1';
-
-export const BRAND_NAMES: Record<Locale, string> = {
-  vi: 'Luyện Kanji Pro',
-  en: 'KanjiFlow',
-};
-
-export const LOCALE_PREFIX = '/en';
+import { Locale } from './config';
+export { BRAND_NAMES, LOCALE_PREFIX, LOCALE_STORAGE_KEY } from './config';
+export type { Locale } from './config';
 
 /**
  * Known route pairs where Vietnamese uses a localized slug and English uses an international slug.

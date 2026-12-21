@@ -43,12 +43,14 @@ import { FlashcardSrsSession } from './FlashcardSrsSession';
 import { VocabPracticeSession } from './vocab/VocabPracticeSession';
 import { VocabPracticeSetupModal } from './vocab/VocabPracticeSetupModal';
 import { DrillCompoundSeed, InteractiveDrillsModal } from './InteractiveDrillsModal';
+import { Trans, useTranslation } from 'react-i18next';
 import { useLocale } from '../context/LocaleContext';
 import { getEnglishMeaningsSync } from '../services/kanjiEnService';
 
 export const DecksView: React.FC = () => {
   const navigate = useNavigate();
   const { isEn, toLocalePath } = useLocale();
+  const { t } = useTranslation(['srs', 'common']);
   const {
     folders,
     items,
@@ -322,15 +324,13 @@ export const DecksView: React.FC = () => {
     }
     const res = renameFolder(renamingId, trimmed, targetFolder.description);
     if (!res.ok) {
-      setRenameError(
-        res.error || (isEn ? 'Could not rename folder.' : 'Không thể đổi tên thư mục.')
-      );
+      setRenameError(res.error || t('decks.renameError'));
       window.setTimeout(() => renameInputRef.current?.focus(), 0);
       return;
     }
     setRenamingId(null);
     setRenameError(null);
-  }, [renamingId, renameValue, folders, renameFolder, isEn]);
+  }, [renamingId, renameValue, folders, renameFolder, t]);
 
   const cancelInlineRename = useCallback(() => {
     isCancellingRenameRef.current = true;
@@ -372,7 +372,7 @@ export const DecksView: React.FC = () => {
   const handleExportAllFolders = useCallback(() => {
     const bundle = buildFullExportBundle();
     if (!bundle) {
-      showToast('error', isEn ? 'No folders to export yet.' : 'Chưa có thư mục nào để xuất.');
+      showToast('error', t('decks.exportEmpty'));
       return;
     }
 
@@ -381,18 +381,13 @@ export const DecksView: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = isEn ? `kanjiflow-all-decks.json` : `luyen-kanji-toan-bo-thu-muc.json`;
+    link.download = t('decks.exportFilename');
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    showToast(
-      'success',
-      isEn
-        ? `Exported all ${bundle.folders.length} folders.`
-        : `Đã xuất toàn bộ ${bundle.folders.length} thư mục.`
-    );
-  }, [buildFullExportBundle, showToast, isEn]);
+    showToast('success', t('decks.exportDone', { count: bundle.folders.length }));
+  }, [buildFullExportBundle, showToast, t]);
 
   // Global keyboard shortcuts for Google Drive-like navigation
   const anyModalOpen =
@@ -538,12 +533,7 @@ export const DecksView: React.FC = () => {
     if (!sourceFolder) return;
 
     if (targetParentId !== null && isDescendantOrSelf(draggingId, targetParentId)) {
-      showToast(
-        'error',
-        isEn
-          ? 'Cannot move a folder into itself or a subfolder.'
-          : 'Không thể di chuyển thư mục vào chính nó hoặc thư mục con.'
-      );
+      showToast('error', t('decks.moveSelfError'));
       setDraggingId(null);
       setDropTargetId(null);
       return;
@@ -551,24 +541,20 @@ export const DecksView: React.FC = () => {
 
     const res = moveFolder(draggingId, targetParentId);
     if (!res.ok) {
-      showToast('error', res.error || (isEn ? 'Could not move folder.' : 'Không thể di chuyển thư mục.'));
+      showToast('error', res.error || t('decks.moveError'));
     } else {
       if (targetParentId) {
         setExpandedIds((prev) => ({ ...prev, [targetParentId]: true }));
         const targetFolder = folders.find((f) => f.id === targetParentId);
         showToast(
           'success',
-          isEn
-            ? `Moved "${sourceFolder.name}" into "${targetFolder?.name || 'destination folder'}"`
-            : `Đã chuyển "${sourceFolder.name}" vào "${targetFolder?.name || 'thư mục đích'}"`
+          t('decks.movedInto', {
+            source: sourceFolder.name,
+            target: targetFolder?.name || t('decks.destFolder'),
+          })
         );
       } else {
-        showToast(
-          'success',
-          isEn
-            ? `Moved "${sourceFolder.name}" to root`
-            : `Đã đưa "${sourceFolder.name}" ra thư mục gốc`
-        );
+        showToast('success', t('decks.movedRoot', { source: sourceFolder.name }));
       }
       setSelectedId(draggingId);
     }
@@ -676,9 +662,7 @@ export const DecksView: React.FC = () => {
                   ? 'text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-700 cursor-pointer'
                   : 'text-transparent pointer-events-none'
               }`}
-              aria-label={
-                isExpanded ? (isEn ? 'Collapse' : 'Thu gọn') : isEn ? 'Expand' : 'Mở rộng'
-              }
+              aria-label={isExpanded ? t('decks.collapse') : t('decks.expand')}
             >
               {isExpanded ? (
                 <ChevronDown className="w-4 h-4" />
@@ -750,29 +734,25 @@ export const DecksView: React.FC = () => {
                   </div>
                   {isDropOver && !isInvalidDrop && (
                     <span className="text-[11px] font-semibold text-teal-700 dark:text-teal-400 shrink-0">
-                      · {isEn ? 'Drop here' : 'Thả vào đây'}
+                      · {t('decks.dropHere')}
                     </span>
                   )}
                 </div>
               )}
 
               <div className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
-                <span>{isEn ? `${totalKanji} kanji` : `${totalKanji} chữ Kanji`}</span>
+                <span>{t('decks.kanjiCount', { count: totalKanji })}</span>
                 {hasChildren && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span>
-                      {isEn
-                        ? `${children.length} ${children.length === 1 ? 'subdeck' : 'subdecks'}`
-                        : `${children.length} bài con`}
-                    </span>
+                    <span>{t('decks.subdeckCount', { count: children.length })}</span>
                   </>
                 )}
                 {dueCount > 0 && (
                   <>
                     <span aria-hidden="true">·</span>
                     <span className="text-teal-700 dark:text-teal-400 font-semibold">
-                      {isEn ? `${dueCount} due` : `${dueCount} thẻ đến hạn ôn`}
+                      {t('decks.dueCards', { count: dueCount })}
                     </span>
                   </>
                 )}
@@ -797,7 +777,7 @@ export const DecksView: React.FC = () => {
                 className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Play className="w-3 h-3 fill-current" />
-                <span>{isEn ? `Study (${dueCount})` : `Ôn (${dueCount})`}</span>
+                <span>{t('decks.studyDue', { count: dueCount })}</span>
               </button>
             )}
 
@@ -813,8 +793,8 @@ export const DecksView: React.FC = () => {
                   ? 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100'
                   : 'bg-white dark:bg-[#131c2e] border-transparent hover:border-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
               }`}
-              title={isEn ? 'Folder actions' : 'Thao tác thư mục'}
-              aria-label={isEn ? 'Folder actions' : 'Thao tác thư mục'}
+              title={t('decks.folderActions')}
+              aria-label={t('decks.folderActions')}
             >
               <MoreVertical className="w-4 h-4" />
             </button>
@@ -835,7 +815,7 @@ export const DecksView: React.FC = () => {
                 >
                   <span className="flex items-center gap-2.5">
                     <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-                    <span>{isEn ? 'Open deck' : 'Mở bài học'}</span>
+                    <span>{t('decks.openDeck')}</span>
                   </span>
                   <span className="text-[10px] text-slate-400 hidden sm:inline">Enter</span>
                 </button>
@@ -855,7 +835,7 @@ export const DecksView: React.FC = () => {
                   className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                 >
                   <FolderPlus className="w-3.5 h-3.5 text-slate-400" />
-                  <span>{isEn ? 'Add subfolder' : 'Thêm thư mục con'}</span>
+                  <span>{t('decks.addSubfolder')}</span>
                 </button>
 
                 <button
@@ -865,7 +845,7 @@ export const DecksView: React.FC = () => {
                 >
                   <span className="flex items-center gap-2.5">
                     <Pencil className="w-3.5 h-3.5 text-slate-400" />
-                    <span>{isEn ? 'Rename folder' : 'Đổi tên thư mục'}</span>
+                    <span>{t('decks.renameFolder')}</span>
                   </span>
                   <span className="text-[10px] text-slate-400 hidden sm:inline">F2</span>
                 </button>
@@ -879,7 +859,7 @@ export const DecksView: React.FC = () => {
                   className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                 >
                   <FolderInput className="w-3.5 h-3.5 text-slate-400" />
-                  <span>{isEn ? 'Move to...' : 'Di chuyển đến...'}</span>
+                  <span>{t('decks.moveTo')}</span>
                 </button>
 
                 <button
@@ -891,7 +871,7 @@ export const DecksView: React.FC = () => {
                   className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5 text-slate-400" />
-                  <span>{isEn ? 'Export JSON' : 'Xuất file JSON'}</span>
+                  <span>{t('decks.exportJson')}</span>
                 </button>
 
                 <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
@@ -906,7 +886,7 @@ export const DecksView: React.FC = () => {
                 >
                   <span className="flex items-center gap-2.5">
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>{isEn ? 'Delete folder' : 'Xóa thư mục'}</span>
+                    <span>{t('decks.deleteFolder')}</span>
                   </span>
                   <span className="text-[10px] text-rose-400 hidden sm:inline">Del</span>
                 </button>
@@ -937,12 +917,12 @@ export const DecksView: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-0.5 sm:space-y-1">
             <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-              {isEn ? 'Kanji Study Decks' : 'Thư mục bài học Kanji'}
+              {t('decks.title')}
             </h1>
             <p className="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 leading-relaxed">
-              {isEn ? 'Organize folders & launch SRS review' : 'Quản lý thư mục & mở bài học SRS'}
+              {t('decks.subtitle')}
               <span className="hidden sm:inline">
-                {isEn ? ' · Drag & drop to organize' : ' · Kéo thả trực quan như Google Drive'}
+                {t('decks.subtitleDesktop')}
               </span>
             </p>
           </div>
@@ -960,12 +940,8 @@ export const DecksView: React.FC = () => {
               }`}
               title={
                 cloudUser
-                  ? isEn
-                    ? 'Check and sync flashcard decks to Cloud'
-                    : 'Kiểm tra và đồng bộ bộ thẻ Flashcard lên Cloud'
-                  : isEn
-                  ? 'Sign in to sync flashcard decks to Cloud'
-                  : 'Đăng nhập để đồng bộ bộ thẻ Flashcard lên Cloud'
+                  ? t('decks.syncTitleSignedIn')
+                  : t('decks.syncTitleGuest')
               }
             >
               <Cloud
@@ -979,22 +955,14 @@ export const DecksView: React.FC = () => {
               />
               <span className="truncate tabular-nums">
                 {isSyncing
-                  ? isEn
-                    ? 'Syncing...'
-                    : 'Đang sync...'
+                  ? t('decks.syncingShort')
                   : cloudUser && hasUnsyncedChanges
-                  ? isEn
-                    ? 'Sync*'
-                    : 'Đồng bộ*'
+                  ? t('decks.syncPendingShort')
                   : cloudUser && syncStatus === 'error'
-                  ? isEn
-                    ? 'Retry'
-                    : 'Thử lại'
+                  ? t('decks.syncRetryShort')
                   : cloudUser && lastSyncedVersion > 0
-                  ? `${isEn ? 'Synced' : 'Đồng bộ'} · v${lastSyncedVersion}`
-                  : isEn
-                  ? 'Sync'
-                  : 'Đồng bộ'}
+                  ? `${t('decks.syncedShort')} · v${lastSyncedVersion}`
+                  : t('decks.sync')}
               </span>
             </button>
 
@@ -1011,7 +979,7 @@ export const DecksView: React.FC = () => {
               className="flex-1 sm:flex-none min-w-0 justify-center px-3 sm:px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-2xs"
             >
               <FolderPlus className="w-4 h-4 shrink-0" />
-              <span className="truncate">{isEn ? 'New folder' : 'Thư mục mới'}</span>
+              <span className="truncate">{t('decks.newFolder')}</span>
             </button>
 
             {/* Mobile Overflow Menu for Cloud inspect & JSON actions */}
@@ -1020,7 +988,7 @@ export const DecksView: React.FC = () => {
                 type="button"
                 onClick={() => setIsUtilityMenuOpen((prev) => !prev)}
                 className="w-[42px] h-[42px] rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer transition-colors"
-                aria-label={isEn ? 'More actions' : 'Thao tác khác'}
+                aria-label={t('decks.moreActions')}
                 aria-expanded={isUtilityMenuOpen}
                 aria-haspopup="menu"
               >
@@ -1043,7 +1011,7 @@ export const DecksView: React.FC = () => {
                     className="w-full px-3.5 py-2.5 min-h-[44px] text-left text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 disabled:opacity-60 flex items-center gap-2.5 cursor-pointer"
                   >
                     <Eye className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
-                    <span>{isEn ? 'Inspect Cloud' : 'Xem Cloud'}</span>
+                    <span>{t('decks.inspectCloud')}</span>
                   </button>
 
                   <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
@@ -1058,7 +1026,7 @@ export const DecksView: React.FC = () => {
                     className="w-full px-3.5 py-2.5 min-h-[44px] text-left text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 flex items-center gap-2.5 cursor-pointer"
                   >
                     <Upload className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
-                    <span>{isEn ? 'Import JSON' : 'Nhập JSON'}</span>
+                    <span>{t('decks.importJson')}</span>
                   </button>
 
                   <button
@@ -1072,7 +1040,7 @@ export const DecksView: React.FC = () => {
                     className="w-full px-3.5 py-2.5 min-h-[44px] text-left text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 disabled:opacity-45 flex items-center gap-2.5 cursor-pointer"
                   >
                     <Download className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
-                    <span>{isEn ? 'Export all' : 'Xuất toàn bộ'}</span>
+                    <span>{t('decks.exportAll')}</span>
                   </button>
                 </div>
               )}
@@ -1093,12 +1061,8 @@ export const DecksView: React.FC = () => {
               }`}
               title={
                 cloudUser
-                  ? isEn
-                    ? 'Check and sync flashcard decks to Cloud'
-                    : 'Kiểm tra và đồng bộ bộ thẻ Flashcard lên Cloud'
-                  : isEn
-                  ? 'Sign in to sync flashcard decks to Cloud'
-                  : 'Đăng nhập để đồng bộ bộ thẻ Flashcard lên Cloud'
+                  ? t('decks.syncTitleSignedIn')
+                  : t('decks.syncTitleGuest')
               }
             >
               <Cloud
@@ -1112,22 +1076,14 @@ export const DecksView: React.FC = () => {
               />
               <span className="tabular-nums">
                 {isSyncing
-                  ? isEn
-                    ? 'Syncing...'
-                    : 'Đang đồng bộ...'
+                  ? t('decks.syncing')
                   : cloudUser && hasUnsyncedChanges
-                  ? isEn
-                    ? 'Pending Cloud sync*'
-                    : 'Chờ đồng bộ Cloud*'
+                  ? t('decks.syncPending')
                   : cloudUser && syncStatus === 'error'
-                  ? isEn
-                    ? 'Retry sync'
-                    : 'Thử đồng bộ lại'
+                  ? t('decks.syncRetry')
                   : cloudUser && lastSyncedVersion > 0
-                  ? `${isEn ? 'Synced' : 'Đã đồng bộ'} · v${lastSyncedVersion}`
-                  : isEn
-                  ? 'Cloud Sync'
-                  : 'Đồng bộ Cloud'}
+                  ? `${t('decks.synced')} · v${lastSyncedVersion}`
+                  : t('decks.cloudSync')}
               </span>
             </button>
 
@@ -1136,14 +1092,10 @@ export const DecksView: React.FC = () => {
               disabled={isSyncing}
               onClick={() => openCloudInspector()}
               className="px-3.5 py-2 text-xs sm:text-[13px] font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60"
-              title={
-                isEn
-                  ? 'View Cloud data and compare differences before/after sync'
-                  : 'Xem dữ liệu hiện có trên Cloud và so sánh khác biệt trước/sau khi sync'
-              }
+              title={t('decks.inspectCloudTitle')}
             >
               <Eye className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-              <span>{isEn ? 'Inspect Cloud' : 'Xem Cloud'}</span>
+              <span>{t('decks.inspectCloud')}</span>
             </button>
           </div>
 
@@ -1154,7 +1106,7 @@ export const DecksView: React.FC = () => {
               className="px-3.5 py-2 text-xs sm:text-[13px] font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Upload className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-              <span>{isEn ? 'Import JSON' : 'Nhập JSON'}</span>
+              <span>{t('decks.importJson')}</span>
             </button>
 
             <button
@@ -1162,14 +1114,10 @@ export const DecksView: React.FC = () => {
               onClick={handleExportAllFolders}
               disabled={folders.length === 0}
               className="px-3.5 py-2 text-xs sm:text-[13px] font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-45 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
-              title={
-                isEn
-                  ? 'Export all folders and kanji cards to a single JSON file'
-                  : 'Xuất toàn bộ cây thư mục và thẻ Kanji ra 1 file JSON'
-              }
+              title={t('decks.exportAllTitle')}
             >
               <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-              <span>{isEn ? 'Export all' : 'Xuất toàn bộ'}</span>
+              <span>{t('decks.exportAll')}</span>
             </button>
           </div>
         </div>
@@ -1201,13 +1149,13 @@ export const DecksView: React.FC = () => {
         onStartInteractiveDrills={() => setIsDrillsModalOpen(true)}
         onStartVocabReview={(dueVocab) =>
           setVocabPracticeSetup({
-            title: isEn ? 'Due Vocabulary Review' : 'Ôn tập Từ vựng đến hạn',
+            title: t('decks.dueVocabTitle'),
             cards: dueVocab,
           })
         }
         onStartVocabMistakeReview={(mistakeVocab) =>
           setVocabPracticeSetup({
-            title: isEn ? 'Tricky Vocabulary Review' : 'Ôn Từ vựng hay sai',
+            title: t('decks.mistakeVocabTitle'),
             cards: mistakeVocab,
           })
         }
@@ -1226,7 +1174,7 @@ export const DecksView: React.FC = () => {
             }`}
           >
             <Folder className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-            <span>{isEn ? 'My folders' : 'Thư mục của tôi'}</span>
+            <span>{t('decks.tabFolders')}</span>
           </button>
           <button
             type="button"
@@ -1238,7 +1186,7 @@ export const DecksView: React.FC = () => {
             }`}
           >
             <Globe className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-            <span>{isEn ? 'Shared decks' : 'Quản lý chia sẻ'}</span>
+            <span>{t('decks.tabShares')}</span>
           </button>
         </div>
       </div>
@@ -1255,11 +1203,7 @@ export const DecksView: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={
-              isEn
-                ? 'Search folders or cards by kanji, meaning...'
-                : 'Tìm kiếm thư mục hoặc tìm thẻ theo Hán-Việt, nghĩa, Kanji...'
-            }
+            placeholder={t('decks.searchPlaceholder')}
             className="flex-1 text-xs sm:text-sm bg-transparent focus:outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400"
           />
           {searchQuery && (
@@ -1268,7 +1212,7 @@ export const DecksView: React.FC = () => {
               onClick={() => setSearchQuery('')}
               className="text-xs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 px-2 cursor-pointer"
             >
-              {isEn ? 'Clear' : 'Xóa'}
+              {t('common:clear')}
             </button>
           )}
         </div>
@@ -1298,11 +1242,7 @@ export const DecksView: React.FC = () => {
             }`}
           >
             <ArrowUpToLine className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-            <span>
-              {isEn
-                ? 'Drop here to move to root level'
-                : 'Thả vào đây để đưa ra thư mục gốc (cấp cao nhất)'}
-            </span>
+            <span>{t('decks.dropRoot')}</span>
           </div>
         )}
 
@@ -1314,7 +1254,7 @@ export const DecksView: React.FC = () => {
                 {matchingKanjiItems.length > 0 && (
                   <div className="bg-slate-50/50 dark:bg-slate-900">
                     <div className="px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800">
-                      {isEn ? 'Matching kanji cards' : 'Thẻ Kanji khớp'} ({matchingKanjiItems.length}
+                      {t('decks.matchingCards')} ({matchingKanjiItems.length}
                       {items.filter((it) => doesKanjiItemMatchQuery(it, searchQuery)).length > 30 ? '+' : ''})
                     </div>
                     <div className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -1363,7 +1303,7 @@ export const DecksView: React.FC = () => {
                                 </div>
                                 {!isEn && (
                                   <p className="text-xs text-slate-600 dark:text-slate-300 truncate">
-                                    {meaningsLabel || 'Chưa có nghĩa'}
+                                    {meaningsLabel || t('decks.noMeaning')}
                                   </p>
                                 )}
                               </div>
@@ -1378,9 +1318,7 @@ export const DecksView: React.FC = () => {
               </>
             ) : (
               <div className="p-10 text-center text-xs text-slate-500 dark:text-slate-400">
-                {isEn
-                  ? `No folders or kanji cards match "${searchQuery}".`
-                  : `Không tìm thấy thư mục hoặc thẻ Kanji nào khớp với "${searchQuery}".`}
+                {t('decks.noSearchMatch', { query: searchQuery })}
               </div>
             )
           ) : rootFolders.length > 0 ? (
@@ -1389,12 +1327,10 @@ export const DecksView: React.FC = () => {
             <div className="p-12 text-center space-y-2">
               <Folder className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
               <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                {isEn ? 'No study folders yet' : 'Chưa có thư mục bài học nào'}
+                {t('decks.emptyTitle')}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {isEn
-                  ? 'Click "New folder" or "Import JSON" to start building your flashcard decks.'
-                  : 'Bấm "Thư mục mới" hoặc "Nhập JSON" để bắt đầu tạo bộ thẻ ôn tập.'}
+                {t('decks.emptyDesc')}
               </p>
             </div>
           )}
@@ -1404,18 +1340,13 @@ export const DecksView: React.FC = () => {
         {visibleFolders.length > 0 && (
           <div className="hidden sm:flex items-center justify-between gap-3 px-4 py-2.5 bg-slate-50/70 dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 rounded-b-2xl">
             <span>
-              {isEn ? (
-                <>
-                  Click to select · Double-click or{' '}
-                  <strong className="font-semibold text-slate-700 dark:text-slate-200">Enter</strong> to open ·{' '}
-                  <strong className="font-semibold text-slate-700 dark:text-slate-200">F2</strong> rename · Drag to move · Right-click for menu ·{' '}
-                  <strong className="font-semibold text-slate-700 dark:text-slate-200">Del</strong> delete
-                </>
-              ) : (
-                <>
-                  Click để chọn · Nhấn đúp hoặc <strong className="font-semibold text-slate-700 dark:text-slate-200">Enter</strong> để mở · <strong className="font-semibold text-slate-700 dark:text-slate-200">F2</strong> đổi tên · Kéo thả để di chuyển · Chuột phải mở menu · <strong className="font-semibold text-slate-700 dark:text-slate-200">Del</strong> xóa
-                </>
-              )}
+              <Trans
+                i18nKey="decks.shortcutHint"
+                ns="srs"
+                components={{
+                  key: <strong className="font-semibold text-slate-700 dark:text-slate-200" />,
+                }}
+              />
             </span>
           </div>
         )}
@@ -1442,7 +1373,7 @@ export const DecksView: React.FC = () => {
           >
             <span className="flex items-center gap-2.5">
               <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-              <span>{isEn ? 'Open deck' : 'Mở bài học'}</span>
+              <span>{t('decks.openDeck')}</span>
             </span>
             <span className="text-[10px] text-slate-400">Enter</span>
           </button>
@@ -1463,7 +1394,7 @@ export const DecksView: React.FC = () => {
             className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
           >
             <FolderPlus className="w-3.5 h-3.5 text-slate-400" />
-            <span>{isEn ? 'Add subfolder' : 'Thêm thư mục con'}</span>
+            <span>{t('decks.addSubfolder')}</span>
           </button>
 
           <button
@@ -1473,7 +1404,7 @@ export const DecksView: React.FC = () => {
           >
             <span className="flex items-center gap-2.5">
               <Pencil className="w-3.5 h-3.5 text-slate-400" />
-              <span>{isEn ? 'Rename folder' : 'Đổi tên thư mục'}</span>
+              <span>{t('decks.renameFolder')}</span>
             </span>
             <span className="text-[10px] text-slate-400">F2</span>
           </button>
@@ -1488,7 +1419,7 @@ export const DecksView: React.FC = () => {
             className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
           >
             <FolderInput className="w-3.5 h-3.5 text-slate-400" />
-            <span>{isEn ? 'Move to...' : 'Di chuyển đến...'}</span>
+            <span>{t('decks.moveTo')}</span>
           </button>
 
           <button
@@ -1501,7 +1432,7 @@ export const DecksView: React.FC = () => {
             className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5 text-slate-400" />
-            <span>{isEn ? 'Export JSON' : 'Xuất file JSON'}</span>
+            <span>{t('decks.exportJson')}</span>
           </button>
 
           <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
@@ -1517,7 +1448,7 @@ export const DecksView: React.FC = () => {
           >
             <span className="flex items-center gap-2.5">
               <Trash2 className="w-3.5 h-3.5" />
-              <span>{isEn ? 'Delete folder' : 'Xóa thư mục'}</span>
+              <span>{t('decks.deleteFolder')}</span>
             </span>
             <span className="text-[10px] text-rose-400">Del</span>
           </button>
@@ -1601,7 +1532,7 @@ export const DecksView: React.FC = () => {
 
       <InteractiveDrillsModal
         isOpen={isDrillsModalOpen}
-        title={isEn ? 'All personal folders' : 'Tất cả thư mục cá nhân'}
+        title={t('decks.allPersonalFolders')}
         seedChars={items.map((it) => it.kanji)}
         compoundSeeds={items.flatMap<DrillCompoundSeed>((it) =>
           (it.compoundWords || []).map((cw) => ({

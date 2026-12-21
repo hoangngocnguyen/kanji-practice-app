@@ -19,6 +19,7 @@ import { KanjiGridOverlay } from './KanjiGridOverlay';
 import { KanjiSvgView } from './KanjiSvgView';
 import { adaptStrokeColorForTheme, MAZII_STROKE_COLORS, StrokeAnimation } from './StrokeAnimation';
 import { useTheme } from '../context/ThemeContext';
+import { useTranslation } from 'react-i18next';
 import { useLocale } from '../context/LocaleContext';
 import { fetchKanjiSvg, saveKanjiSvgToCache } from '../utils/kanji';
 import {
@@ -44,7 +45,8 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
   defaultTab = 'practice',
 }) => {
   const { isDark } = useTheme();
-  const { isEn, t } = useLocale();
+  const { isEn } = useLocale();
+  const { t } = useTranslation(['kanji', 'common']);
   const [activeTab, setActiveTab] = useState<'practice' | 'animation'>(defaultTab);
   const [showGrid, setShowGrid] = useState<boolean>(true);
   const [practiceSubMode, setPracticeSubMode] = useState<'guided' | 'blind' | 'free'>('guided');
@@ -336,7 +338,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
       {/* Top Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
         <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100 whitespace-nowrap">
-          {isEn ? `Practice writing ${kanji}` : `Luyện viết chữ ${kanji}`}
+          {t('practiceTitle', { char: kanji })}
         </h2>
 
         <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700/80 text-xs">
@@ -350,7 +352,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
             }`}
           >
             <PenTool className="w-3.5 h-3.5 shrink-0" />
-            <span>{t('kanji.tabPractice')}</span>
+            <span>{t('tabPractice')}</span>
           </button>
           <button
             type="button"
@@ -362,7 +364,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
             }`}
           >
             <PlayCircle className="w-3.5 h-3.5 shrink-0" />
-            <span>{t('kanji.tabAnimation')}</span>
+            <span>{t('tabAnimation')}</span>
           </button>
         </div>
       </div>
@@ -393,7 +395,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
               }`}
             >
               <Target className="w-3.5 h-3.5 shrink-0" />
-              <span>{t('kanji.modeGuided')}</span>
+              <span>{t('modeGuided')}</span>
             </button>
             <button
               type="button"
@@ -405,7 +407,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
               }`}
             >
               <EyeOff className="w-3.5 h-3.5 shrink-0" />
-              <span>{t('kanji.modeBlind')}</span>
+              <span>{t('modeBlind')}</span>
             </button>
             <button
               type="button"
@@ -417,7 +419,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
               }`}
             >
               <PenTool className="w-3.5 h-3.5 shrink-0" />
-              <span>{t('kanji.modeFree')}</span>
+              <span>{t('modeFree')}</span>
             </button>
           </div>
 
@@ -542,7 +544,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                   onPointerUp={stopDrawing}
                   onPointerCancel={stopDrawing}
                   className="absolute inset-0 w-full h-full cursor-crosshair touch-none z-10"
-                  title={isEn ? 'Use mouse, touch, or stylus to draw' : 'Dùng chuột, ngón tay hoặc bút cảm ứng để viết'}
+                  title={t('practice.canvasTitle')}
                 />
 
                 {practiceSubMode !== 'free' && isPracticeFinished && (
@@ -551,19 +553,13 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                       <Award className="w-5 h-5" />
                     </div>
                     <p className="text-sm font-black text-slate-900 dark:text-slate-100">
-                      {isEn ? `Completed ${kanji}` : `Hoàn thành chữ ${kanji}`}
+                      {t('practice.completedChar', { char: kanji })}
                     </p>
                     <div className="text-2xl font-black text-teal-700 dark:text-teal-400 font-mono tabular-nums my-1">
                       {avgScore}%
                     </div>
                     <p className="text-xs text-slate-600 dark:text-slate-300 mb-3">
-                      {avgScore >= 80
-                        ? isEn
-                          ? 'Great stroke order and direction.'
-                          : 'Chuẩn xác thứ tự và hướng nét.'
-                        : isEn
-                          ? 'All strokes completed.'
-                          : 'Đã hoàn tất đủ số nét của chữ.'}
+                      {avgScore >= 80 ? t('practice.greatResult') : t('practice.allStrokesDone')}
                     </p>
                     <div className="flex flex-wrap items-center justify-center gap-2">
                       <button
@@ -572,7 +568,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                         className="px-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
-                        <span>{t('kanji.reset')}</span>
+                        <span>{t('reset')}</span>
                       </button>
                       <button
                         type="button"
@@ -582,12 +578,8 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                         className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700/80 cursor-pointer"
                       >
                         {practiceSubMode === 'guided'
-                          ? isEn
-                            ? 'Try blind recall'
-                            : 'Thử viết mù'
-                          : isEn
-                            ? 'Show guide'
-                            : 'Về mẫu mờ'}
+                          ? t('practice.tryBlind')
+                          : t('practice.backToGuided')}
                       </button>
                     </div>
                   </div>
@@ -603,13 +595,11 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                     <div className="font-bold text-slate-800 dark:text-slate-100">
                       {isPracticeFinished ? (
                         <span className="text-emerald-700 dark:text-emerald-400">
-                          {isEn
-                            ? `Done ${practiceStrokes.length}/${practiceStrokes.length} strokes`
-                            : `Hoàn thành ${practiceStrokes.length}/${practiceStrokes.length} nét`}
+                          {t('practice.doneProgress', { total: practiceStrokes.length })}
                         </span>
                       ) : (
                         <span>
-                          {isEn ? 'Stroke' : 'Nét'}{' '}
+                          {t('practice.strokeLabel')}{' '}
                           <strong className="text-teal-700 dark:text-teal-400 font-black">
                             {Math.min(currentStrokeIdx + 1, practiceStrokes.length || 1)}
                           </strong>{' '}
@@ -620,16 +610,14 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                     <div className="text-slate-500 dark:text-slate-400 font-medium">
                       {strokeScores.length > 0 ? (
                         <>
-                          {isEn ? 'Avg:' : 'Điểm TB:'}{' '}
+                          {t('practice.avgLabel')}{' '}
                           <strong className="text-slate-900 dark:text-slate-100 font-mono">{avgScore}%</strong>
                         </>
                       ) : (
                         <span>
                           {practiceSubMode === 'blind'
-                            ? t('kanji.modeBlind')
-                            : isEn
-                              ? 'Stroke order'
-                              : 'Theo thứ tự nét'}
+                            ? t('modeBlind')
+                            : t('practice.strokeOrder')}
                         </span>
                       )}
                     </div>
@@ -653,7 +641,11 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                             <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                           )}
                           <span className="font-semibold leading-snug">
-                            {lastEvaluation.feedback}
+                            {isEn
+                              ? lastEvaluation.isPass
+                                ? t('practice.passStroke')
+                                : t('practice.wrongStroke')
+                              : lastEvaluation.feedback}
                           </span>
                         </div>
                         <span className="font-mono font-bold tabular-nums shrink-0 text-[11px]">
@@ -663,12 +655,8 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                     ) : (
                       <div className="leading-relaxed">
                         {practiceSubMode === 'blind'
-                          ? isEn
-                            ? 'Template hidden. Draw inside the grid or toggle Hint anytime.'
-                            : 'Hình mẫu đang ẩn. Kéo nét trong ô ly hoặc bật gợi ý khi cần.'
-                          : isEn
-                            ? 'Start at dot #1 and trace along the ghost guide for live grading.'
-                            : 'Đặt bút từ chấm #1 và kéo dọc theo bóng mờ để hệ thống chấm điểm từng nét.'}
+                          ? t('practice.blindHint')
+                          : t('practice.guidedHint')}
                       </div>
                     )}
                   </div>
@@ -676,14 +664,14 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                   {/* Strictness */}
                   <div className="space-y-1.5">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-                      {isEn ? 'Grading strictness' : 'Độ khắt khe chấm nét'}
+                      {t('practice.strictnessTitle')}
                     </span>
                     <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700/80 text-xs">
                       {(
                         [
-                          { id: 'easy', label: isEn ? 'Relaxed' : 'Dễ' },
-                          { id: 'normal', label: isEn ? 'Standard' : 'Chuẩn' },
-                          { id: 'strict', label: isEn ? 'Strict' : 'Khắt khe' },
+                          { id: 'easy', label: t('practice.strictnessEasy') },
+                          { id: 'normal', label: t('practice.strictnessNormal') },
+                          { id: 'strict', label: t('practice.strictnessStrict') },
                         ] as const
                       ).map((opt) => (
                         <button
@@ -705,22 +693,20 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
               ) : (
                 <div className="space-y-3.5">
                   <div className="min-h-[68px] rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-900 px-3.5 py-2.5 flex items-center text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    {isEn
-                      ? 'Free draw lets you practice naturally without stroke-order checks.'
-                      : 'Chế độ viết tự do giúp luyện tay tự nhiên mà không giới hạn thứ tự hay chấm điểm nét.'}
+                    {t('practice.freeHint')}
                   </div>
 
                   <div className="space-y-2">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-                      {isEn ? 'Ink color' : 'Màu mực viết tự do'}
+                      {t('practice.inkColor')}
                     </span>
                     <div className="flex items-center gap-2.5 flex-wrap">
                       {[
-                        { color: '#0f766e', bgClass: 'bg-[#0f766e]', label: 'Xanh ngọc' },
-                        { color: '#2563eb', bgClass: 'bg-[#2563eb]', label: 'Xanh dương' },
-                        { color: '#dc2626', bgClass: 'bg-[#dc2626]', label: 'Đỏ chu sa' },
-                        { color: '#16a34a', bgClass: 'bg-[#16a34a]', label: 'Xanh lá' },
-                        { color: '#0f172a', bgClass: 'bg-[#0f172a]', label: 'Đen mực tàu' },
+                        { color: '#0f766e', bgClass: 'bg-[#0f766e]', label: t('colors.teal') },
+                        { color: '#2563eb', bgClass: 'bg-[#2563eb]', label: t('colors.blue') },
+                        { color: '#dc2626', bgClass: 'bg-[#dc2626]', label: t('colors.red') },
+                        { color: '#16a34a', bgClass: 'bg-[#16a34a]', label: t('colors.green') },
+                        { color: '#0f172a', bgClass: 'bg-[#0f172a]', label: t('colors.inkBlack') },
                       ].map(({ color, bgClass, label }) => (
                         <button
                           key={color}
@@ -756,7 +742,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                 }`}
               >
                 <Ghost className="w-3.5 h-3.5 shrink-0" />
-                <span>{t('kanji.ghostGuide')}</span>
+                <span>{t('ghostGuide')}</span>
               </button>
 
               {practiceSubMode !== 'free' && (
@@ -771,7 +757,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                   }`}
                 >
                   <Lightbulb className="w-3.5 h-3.5 shrink-0" />
-                  <span>{t('kanji.hintStroke')}</span>
+                  <span>{t('hintStroke')}</span>
                 </button>
               )}
 
@@ -787,7 +773,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                   }`}
                 >
                   <Target className="w-3.5 h-3.5 shrink-0" />
-                  <span>{isEn ? 'Start dot' : 'Đầu nét'}</span>
+                  <span>{t('practice.startDot')}</span>
                 </button>
               )}
 
@@ -801,7 +787,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                 }`}
               >
                 <Grid3X3 className="w-3.5 h-3.5 shrink-0" />
-                <span>{t('kanji.gridToggle')}</span>
+                <span>{t('gridToggle')}</span>
               </button>
             </div>
 
@@ -815,7 +801,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                   className="py-1.5 px-3 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors disabled:opacity-40"
                 >
                   <Undo2 className="w-3.5 h-3.5 shrink-0" />
-                  <span>{t('kanji.undo')}</span>
+                  <span>{t('undo')}</span>
                 </button>
                 <button
                   type="button"
@@ -824,7 +810,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                   className="py-1.5 px-3 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors disabled:opacity-40"
                 >
                   <SkipForward className="w-3.5 h-3.5 shrink-0" />
-                  <span>{t('kanji.skip')}</span>
+                  <span>{t('skip')}</span>
                 </button>
                 <button
                   type="button"
@@ -832,7 +818,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                   className="py-1.5 px-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                  <span>{t('kanji.reset')}</span>
+                  <span>{t('reset')}</span>
                 </button>
               </div>
             ) : (
@@ -842,7 +828,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                 className="w-full sm:w-auto sm:ml-auto py-1.5 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:border-rose-200 hover:text-rose-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
               >
                 <RefreshCw className="w-3.5 h-3.5 shrink-0" />
-                <span>{t('common.clear')}</span>
+                <span>{t('common:clear')}</span>
               </button>
             )}
           </div>

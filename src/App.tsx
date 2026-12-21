@@ -13,7 +13,8 @@ import { DeckProvider } from './context/DeckContext';
 import { VocabProvider } from './context/VocabContext';
 import { LoadingProvider } from './context/LoadingContext';
 import { ThemeProvider } from './context/ThemeContext';
-import { LocaleProvider, useLocale } from './context/LocaleContext';
+import { useTranslation } from 'react-i18next';
+import { LocaleProvider } from './context/LocaleContext';
 import { stripLocalePrefix } from './i18n/types';
 import { TopProgressBar } from './components/TopProgressBar';
 import { RouteMetaManager } from './components/RouteMetaManager';
@@ -118,7 +119,7 @@ function AppLayout() {
     clearRecentHistory,
     updateEnrichedDetail,
   } = useKanji() as any;
-  const { t } = useLocale();
+  const { t } = useTranslation('common');
 
   // Sidebar collapse state (persisted in localStorage)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
@@ -307,8 +308,8 @@ function AppLayout() {
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           className="fixed bottom-3.5 right-3 sm:bottom-6 sm:right-6 z-40 w-9 h-9 sm:w-11 sm:h-11 bg-teal-700/90 sm:bg-teal-700 hover:bg-teal-800 text-white rounded-full shadow-lg sm:shadow-xl hover:scale-105 active:scale-95 transition-all cursor-pointer flex items-center justify-center border border-teal-500/30"
-          title={t('common.scrollToTop')}
-          aria-label={t('common.scrollToTop')}
+          title={t('scrollToTop')}
+          aria-label={t('scrollToTop')}
         >
           <ArrowUp className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { BookMarked, Clock, PenTool, Search, Trash2, X } from 'lucide-react';
 import { SearchHistoryItem } from '../services/searchHistoryService';
-import { useLocale } from '../context/LocaleContext';
+import { useTranslation } from 'react-i18next';
 
 interface SearchHistoryDropdownProps {
   items: SearchHistoryItem[];
@@ -34,7 +34,7 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
   onClearAll,
   className = '',
 }) => {
-  const { isEn, t } = useLocale();
+  const { t } = useTranslation(['search', 'common']);
   const [confirmClear, setConfirmClear] = useState(false);
 
   useEffect(() => {
@@ -49,14 +49,14 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
   return (
     <div
       role="listbox"
-      aria-label={t('search.recentTitle')}
+      aria-label={t('recentTitle')}
       className={`bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-100 ${className}`}
     >
       {/* Header Row */}
       <div className="px-3.5 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-slate-400">
           <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-          <span>{t('search.recentTitle')}</span>
+          <span>{t('recentTitle')}</span>
           <span className="text-slate-400 font-medium tabular-nums">
             ({items.length})
           </span>
@@ -74,7 +74,7 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
               }}
               className="font-bold text-rose-600 dark:text-rose-400 hover:text-rose-800 cursor-pointer whitespace-nowrap"
             >
-              {isEn ? 'Confirm clear' : 'Xác nhận xóa'}
+              {t('common:confirmClear')}
             </button>
             <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
             <button
@@ -86,7 +86,7 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
               }}
               className="font-medium text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer whitespace-nowrap"
             >
-              {t('common.cancel')}
+              {t('common:cancel')}
             </button>
           </div>
         ) : (
@@ -100,7 +100,7 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
             className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-rose-600 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
           >
             <Trash2 className="w-3 h-3 shrink-0" />
-            <span>{isEn ? 'Clear all' : 'Xóa tất cả'}</span>
+            <span>{t('common:clearAll')}</span>
           </button>
         )}
       </div>
@@ -158,12 +158,8 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
                   e.stopPropagation();
                   onRemove(item.id);
                 }}
-                aria-label={
-                  isEn
-                    ? `Remove "${item.label}" from history`
-                    : `Xóa "${item.label}" khỏi lịch sử`
-                }
-                title={isEn ? 'Remove from history' : 'Xóa khỏi lịch sử'}
+                aria-label={t('removeItemAria', { label: item.label })}
+                title={t('removeFromHistory')}
                 className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 shrink-0 cursor-pointer transition-colors"
               >
                 <X className="w-3.5 h-3.5" />
@@ -177,15 +173,15 @@ export const SearchHistoryDropdown: React.FC<SearchHistoryDropdownProps> = ({
       <div className="hidden sm:flex items-center gap-3 px-3.5 py-1.5 bg-slate-50 dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
         <span>
           <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 font-mono text-[10px]">↑↓</kbd>{' '}
-          {isEn ? 'Select' : 'Chọn'}
+          {t('common:select')}
         </span>
         <span>
           <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 font-mono text-[10px]">Enter</kbd>{' '}
-          {isEn ? 'Open' : 'Mở lại'}
+          {t('common:reopen')}
         </span>
         <span>
           <kbd className="px-1.5 py-0.5 rounded bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 font-mono text-[10px]">Esc</kbd>{' '}
-          {t('common.close')}
+          {t('common:close')}
         </span>
       </div>
     </div>

@@ -49,11 +49,13 @@ import {
 import { speakJapanese } from '../utils/speech';
 import { createInitialSrsState } from '../utils/srsAlgorithm';
 import { useLocale } from '../context/LocaleContext';
+import { Trans, useTranslation } from 'react-i18next';
 
 export const VocabDecksPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { isEn, toLocalePath } = useLocale();
+  const { t } = useTranslation(['vocab', 'common']);
   const {
     folders,
     cards,
@@ -301,12 +303,10 @@ export const VocabDecksPage: React.FC = () => {
       const requestedFolderName =
         typeof parsed?.folderName === 'string' && parsed.folderName.trim()
           ? parsed.folderName.trim().slice(0, 120)
-          : isEn
-          ? 'Extension Vocabulary'
-          : 'Từ vựng từ Extension';
+          : t('decks.extensionFolderDefault');
 
       if (!word || (!meaning && !reading)) {
-        throw new Error(isEn ? 'Missing valid vocabulary data.' : 'Thiếu thông tin từ vựng hợp lệ.');
+        throw new Error(t('decks.extensionMissingData'));
       }
 
       const currentFolders = latestFoldersRef.current;
@@ -315,13 +315,7 @@ export const VocabDecksPage: React.FC = () => {
       );
       if (!targetFolder) {
         targetFolder =
-          createFolder(
-            requestedFolderName,
-            null,
-            isEn
-              ? 'Vocabulary quick-saved from Chrome Extension'
-              : 'Từ vựng lưu nhanh từ Chrome Extension'
-          ) || undefined;
+          createFolder(requestedFolderName, null, t('decks.extensionFolderDesc')) || undefined;
       }
 
       if (targetFolder) {
@@ -345,33 +339,24 @@ export const VocabDecksPage: React.FC = () => {
         if (result.card) {
           showToast(
             'success',
-            isEn
-              ? `Saved "${word}" to "${targetFolder.name}".`
-              : `Đã lưu "${word}" vào chủ đề "${targetFolder.name}".`
+            t('decks.extensionSaved', { word, folder: targetFolder.name })
           );
         }
       }
     } catch {
-      showToast(
-        'error',
-        isEn
-          ? 'Could not read vocabulary data sent from the Extension.'
-          : 'Không thể đọc dữ liệu từ vựng được gửi từ Extension.'
-      );
+      showToast('error', t('decks.extensionReadError'));
     } finally {
       const next = new URLSearchParams(searchParams);
       next.delete('quickAddVocab');
       setSearchParams(next, { replace: true });
     }
-  }, [searchParams, setSearchParams, createFolder, addCard, showToast, isEn]);
+  }, [searchParams, setSearchParams, createFolder, addCard, showToast, t]);
 
   // Handle ?mistakes=1 shortcut
   useEffect(() => {
     if (searchParams.get('mistakes') === '1' && mistakeReviewCards.length > 0) {
       setPracticeSetup({
-        title: isEn
-          ? `Frequent mistakes (${mistakeReviewCards.length} words)`
-          : `Từ vựng hay sai (${mistakeReviewCards.length} từ)`,
+        title: t('decks.mistakesSetupTitle', { count: mistakeReviewCards.length }),
         cards: mistakeReviewCards,
         defaultOnlyDue: false,
       });
@@ -379,7 +364,7 @@ export const VocabDecksPage: React.FC = () => {
       next.delete('mistakes');
       setSearchParams(next, { replace: true });
     }
-  }, [searchParams, setSearchParams, mistakeReviewCards, isEn]);
+  }, [searchParams, setSearchParams, mistakeReviewCards, t]);
 
   const kanjiFolderPathOptions = useMemo(() => {
     return kanjiFolders
@@ -389,8 +374,8 @@ export const VocabDecksPage: React.FC = () => {
           .map((p) => p.name)
           .join(' › '),
       }))
-      .sort((a, b) => a.label.localeCompare(b.label, 'vi'));
-  }, [kanjiFolders, getKanjiFolderPath]);
+      .sort((a, b) => a.label.localeCompare(b.label, isEn ? 'en' : 'vi'));
+  }, [kanjiFolders, getKanjiFolderPath, isEn]);
 
   const kanjiFolderMap = useMemo(
     () => new Map(kanjiFolders.map((kf) => [kf.id, kf])),
@@ -445,9 +430,7 @@ export const VocabDecksPage: React.FC = () => {
   );
 
   const openGlobalPracticeSetup = () => {
-    const emptyMsg = isEn
-      ? 'No vocabulary yet. Open a folder to add words or import JSON.'
-      : 'Chưa có từ vựng nào. Hãy mở một thư mục và thêm hoặc nhập JSON.';
+    const emptyMsg = t('decks.emptyPracticeError');
     if (cards.length === 0) {
       showToast('error', emptyMsg);
       return;
@@ -459,7 +442,7 @@ export const VocabDecksPage: React.FC = () => {
         return;
       }
       setPracticeSetup({
-        title: isEn ? 'My Vocabulary Library' : 'Tủ Từ vựng của tôi',
+        title: t('decks.myLibraryTitle'),
         cards: freshCards,
         defaultOnlyDue: true,
       });
@@ -524,9 +507,7 @@ export const VocabDecksPage: React.FC = () => {
     e.preventDefault();
     const clean = folderNameInput.trim();
     if (!clean) {
-      setFolderFormError(
-        isEn ? 'Please enter a topic / folder name.' : 'Vui lòng nhập tên chủ đề / thư mục.'
-      );
+      setFolderFormError(t('decks.folderNameRequired'));
       return;
     }
 
@@ -541,10 +522,7 @@ export const VocabDecksPage: React.FC = () => {
         if (folderModal.parentId) {
           setExpandedIds((prev) => ({ ...prev, [folderModal.parentId!]: true }));
         }
-        showToast(
-          'success',
-          isEn ? `Created folder "${created.name}".` : `Đã tạo thư mục "${created.name}".`
-        );
+        showToast('success', t('decks.folderCreated', { name: created.name }));
       }
     } else if (folderModal.folder) {
       updateFolderMeta(folderModal.folder.id, {
@@ -552,10 +530,7 @@ export const VocabDecksPage: React.FC = () => {
         description: folderDescInput,
         linkedKanjiFolderId: folderLinkedKanjiId || null,
       });
-      showToast(
-        'success',
-        isEn ? `Updated folder "${clean}".` : `Đã cập nhật thư mục "${clean}".`
-      );
+      showToast('success', t('decks.folderUpdated', { name: clean }));
     }
 
     setFolderModal({ isOpen: false, mode: 'create', parentId: null, folder: null });
@@ -572,21 +547,13 @@ export const VocabDecksPage: React.FC = () => {
     const dest = moveDestParentId === '__ROOT__' ? null : moveDestParentId;
     const ok = moveFolder(moveTarget.id, dest);
     if (!ok) {
-      showToast(
-        'error',
-        isEn
-          ? 'Cannot move a folder into itself or its subfolder.'
-          : 'Không thể di chuyển thư mục vào chính nó hoặc thư mục con.'
-      );
+      showToast('error', t('decks.moveSelfError'));
       return;
     }
     if (dest) {
       setExpandedIds((prev) => ({ ...prev, [dest]: true }));
     }
-    showToast(
-      'success',
-      isEn ? `Moved "${moveTarget.name}".` : `Đã di chuyển "${moveTarget.name}".`
-    );
+    showToast('success', t('decks.folderMoved', { name: moveTarget.name }));
     setMoveTarget(null);
   };
 
@@ -615,10 +582,7 @@ export const VocabDecksPage: React.FC = () => {
 
   const handleExportAll = () => {
     if (folders.length === 0) {
-      showToast(
-        'error',
-        isEn ? 'No vocabulary folders to export yet.' : 'Chưa có thư mục từ vựng nào để xuất.'
-      );
+      showToast('error', t('decks.exportEmptyError'));
       return;
     }
     const bundle = buildFullExportBundle();
@@ -627,16 +591,17 @@ export const VocabDecksPage: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = isEn ? 'kanjiflow-all-vocab.json' : 'kho-tu-vung-toan-bo.json';
+    a.download = t('decks.exportAllFilename');
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
     showToast(
       'success',
-      isEn
-        ? `Exported ${bundle.folders.length} folders and ${bundle.cards.length} words.`
-        : `Đã xuất ${bundle.folders.length} thư mục và ${bundle.cards.length} từ vựng.`
+      t('decks.exportAllSuccess', {
+        folders: bundle.folders.length,
+        cards: bundle.cards.length,
+      })
     );
   };
 
@@ -648,35 +613,23 @@ export const VocabDecksPage: React.FC = () => {
       const text = await file.text();
       const parsed = JSON.parse(text) as VocabDeckExportBundle;
       if (!parsed || !Array.isArray(parsed.folders) || !Array.isArray(parsed.cards)) {
-        showToast(
-          'error',
-          isEn
-            ? 'This JSON is not a valid vocabulary backup bundle. To import a plain word list, open a folder and choose "Import JSON / Text".'
-            : 'File JSON không phải gói sao lưu thư mục Từ vựng hợp lệ. Để nhập danh sách từ JSON đơn giản, hãy mở 1 thư mục và chọn "Nhập JSON / Text".'
-        );
+        showToast('error', t('decks.invalidBundleError'));
         return;
       }
       const res = importVocabBundle(parsed, null);
       if (res.folderCount === 0) {
-        showToast(
-          'error',
-          isEn ? 'No valid folders found in the file.' : 'Không có thư mục hợp lệ nào trong file.'
-        );
+        showToast('error', t('decks.noValidFoldersInFile'));
         return;
       }
       showToast(
         'success',
-        isEn
-          ? `Imported ${res.folderCount} folders and ${res.cardCount} vocabulary cards.`
-          : `Đã nhập ${res.folderCount} thư mục và ${res.cardCount} thẻ từ vựng.`
+        t('decks.importBundleSuccess', {
+          folders: res.folderCount,
+          cards: res.cardCount,
+        })
       );
     } catch {
-      showToast(
-        'error',
-        isEn
-          ? 'Could not read the JSON file. Please check its format.'
-          : 'Không thể đọc file JSON. Vui lòng kiểm tra định dạng.'
-      );
+      showToast('error', t('decks.importReadError'));
     }
   };
 
@@ -734,9 +687,7 @@ export const VocabDecksPage: React.FC = () => {
     }
     const trimmed = renameValue.trim();
     if (!trimmed) {
-      setRenameError(
-        isEn ? 'Folder name cannot be empty.' : 'Tên thư mục không được để trống.'
-      );
+      setRenameError(t('decks.renameEmptyError'));
       window.setTimeout(() => renameInputRef.current?.focus(), 0);
       return;
     }
@@ -752,18 +703,14 @@ export const VocabDecksPage: React.FC = () => {
         f.name.trim().toLowerCase() === trimmed.toLowerCase()
     );
     if (hasDuplicate) {
-      setRenameError(
-        isEn
-          ? 'A folder with this name already exists at this level.'
-          : 'Đã có thư mục cùng tên ở cấp này.'
-      );
+      setRenameError(t('decks.renameDuplicateError'));
       window.setTimeout(() => renameInputRef.current?.focus(), 0);
       return;
     }
     updateFolderMeta(renamingId, { name: trimmed });
     setRenamingId(null);
     setRenameError(null);
-  }, [renamingId, renameValue, folders, updateFolderMeta, isEn]);
+  }, [renamingId, renameValue, folders, updateFolderMeta, t]);
 
   const cancelInlineRename = useCallback(() => {
     isCancellingRenameRef.current = true;
@@ -795,12 +742,7 @@ export const VocabDecksPage: React.FC = () => {
     if (!sourceFolder) return;
 
     if (targetParentId !== null && isDescendantOrSelf(draggingId, targetParentId)) {
-      showToast(
-        'error',
-        isEn
-          ? 'Cannot move a folder into itself or its subfolder.'
-          : 'Không thể di chuyển thư mục vào chính nó hoặc thư mục con.'
-      );
+      showToast('error', t('decks.moveSelfError'));
       setDraggingId(null);
       setDropTargetId(null);
       return;
@@ -808,24 +750,20 @@ export const VocabDecksPage: React.FC = () => {
 
     const ok = moveFolder(draggingId, targetParentId);
     if (!ok) {
-      showToast('error', isEn ? 'Could not move folder.' : 'Không thể di chuyển thư mục.');
+      showToast('error', t('decks.moveError'));
     } else {
       if (targetParentId) {
         setExpandedIds((prev) => ({ ...prev, [targetParentId]: true }));
         const targetFolder = folders.find((f) => f.id === targetParentId);
         showToast(
           'success',
-          isEn
-            ? `Moved "${sourceFolder.name}" into "${targetFolder?.name || 'destination folder'}"`
-            : `Đã chuyển "${sourceFolder.name}" vào "${targetFolder?.name || 'thư mục đích'}"`
+          t('decks.movedInto', {
+            source: sourceFolder.name,
+            target: targetFolder?.name || t('decks.destFolder'),
+          })
         );
       } else {
-        showToast(
-          'success',
-          isEn
-            ? `Moved "${sourceFolder.name}" to root`
-            : `Đã đưa "${sourceFolder.name}" ra thư mục gốc`
-        );
+        showToast('success', t('decks.movedRoot', { source: sourceFolder.name }));
       }
       setSelectedId(draggingId);
     }
@@ -1059,7 +997,7 @@ export const VocabDecksPage: React.FC = () => {
                   ? 'text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-700 cursor-pointer'
                   : 'text-transparent pointer-events-none'
               }`}
-              aria-label={isExpanded ? (isEn ? 'Collapse' : 'Thu gọn') : isEn ? 'Expand' : 'Mở rộng'}
+              aria-label={isExpanded ? t('decks.collapse') : t('decks.expand')}
             >
               {isExpanded ? (
                 <ChevronDown className="w-4 h-4" />
@@ -1135,11 +1073,7 @@ export const VocabDecksPage: React.FC = () => {
                       onClick={(e) => e.stopPropagation()}
                       onDoubleClick={(e) => e.stopPropagation()}
                       className="inline-flex items-center gap-1 text-[11px] font-medium text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 hover:underline shrink-0"
-                      title={
-                        isEn
-                          ? 'Open linked Kanji folder'
-                          : 'Chuyển sang thư mục Kanji cùng chủ đề'
-                      }
+                      title={t('decks.openLinkedKanjiTitle')}
                     >
                       <Link2 className="w-3 h-3" />
                       <span className="truncate max-w-[160px]">Kanji: {linkedKanji.name}</span>
@@ -1147,7 +1081,7 @@ export const VocabDecksPage: React.FC = () => {
                   )}
                   {isDropOver && !isInvalidDrop && (
                     <span className="text-[11px] font-semibold text-teal-700 dark:text-teal-400 shrink-0">
-                      {isEn ? '· Drop here' : '· Thả vào đây'}
+                      {t('decks.dropHere')}
                     </span>
                   )}
                 </div>
@@ -1155,13 +1089,13 @@ export const VocabDecksPage: React.FC = () => {
 
               <div className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
                 <span>
-                  {isEn ? `${allCards.length} words` : `${allCards.length} từ vựng`}
+                  {t('decks.wordCount', { count: allCards.length })}
                 </span>
                 {hasChildren && (
                   <>
                     <span aria-hidden="true">·</span>
                     <span>
-                      {isEn ? `${children.length} subfolders` : `${children.length} chủ đề con`}
+                      {t('decks.subfolderCount', { count: children.length })}
                     </span>
                   </>
                 )}
@@ -1169,7 +1103,7 @@ export const VocabDecksPage: React.FC = () => {
                   <>
                     <span aria-hidden="true">·</span>
                     <span className="text-teal-700 dark:text-teal-400 font-semibold">
-                      {isEn ? `${dueCount} due` : `${dueCount} lượt đến hạn ôn`}
+                      {t('decks.dueCountLabel', { count: dueCount })}
                     </span>
                   </>
                 ) : (
@@ -1177,7 +1111,7 @@ export const VocabDecksPage: React.FC = () => {
                     <>
                       <span aria-hidden="true">·</span>
                       <span className="text-emerald-700 dark:text-emerald-400 font-medium">
-                        {isEn ? 'All caught up today' : 'Đã ôn xong hôm nay'}
+                        {t('decks.allCaughtUp')}
                       </span>
                     </>
                   )
@@ -1205,12 +1139,8 @@ export const VocabDecksPage: React.FC = () => {
                 <Play className="w-3 h-3 fill-current" />
                 <span>
                   {dueCount > 0
-                    ? isEn
-                      ? `Review (${dueCount})`
-                      : `Ôn (${dueCount})`
-                    : isEn
-                    ? `Practice (${allCards.length})`
-                    : `Luyện (${allCards.length})`}
+                    ? t('decks.reviewCount', { count: dueCount })
+                    : t('decks.practiceCount', { count: allCards.length })}
                 </span>
               </button>
             )}
@@ -1227,8 +1157,8 @@ export const VocabDecksPage: React.FC = () => {
                   ? 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100'
                   : 'bg-white dark:bg-[#131c2e] border-transparent hover:border-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
               }`}
-              title={isEn ? 'Folder actions' : 'Thao tác thư mục'}
-              aria-label={isEn ? 'Folder actions' : 'Thao tác thư mục'}
+              title={t('decks.folderActions')}
+              aria-label={t('decks.folderActions')}
             >
               <MoreVertical className="w-4 h-4" />
             </button>
@@ -1249,7 +1179,7 @@ export const VocabDecksPage: React.FC = () => {
                   >
                     <span className="flex items-center gap-2.5">
                       <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-                      <span>{isEn ? 'Open deck' : 'Mở bộ từ vựng'}</span>
+                      <span>{t('decks.openDeck')}</span>
                     </span>
                     <span className="text-[10px] text-slate-400 hidden sm:inline">Enter</span>
                   </button>
@@ -1264,7 +1194,7 @@ export const VocabDecksPage: React.FC = () => {
                     className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                   >
                     <FolderPlus className="w-3.5 h-3.5 text-slate-400" />
-                    <span>{isEn ? 'Add subfolder' : 'Thêm thư mục con'}</span>
+                    <span>{t('decks.addSubfolder')}</span>
                   </button>
 
                   <button
@@ -1274,7 +1204,7 @@ export const VocabDecksPage: React.FC = () => {
                   >
                     <span className="flex items-center gap-2.5">
                       <Pencil className="w-3.5 h-3.5 text-slate-400" />
-                      <span>{isEn ? 'Rename folder' : 'Đổi tên thư mục'}</span>
+                      <span>{t('decks.renameFolder')}</span>
                     </span>
                     <span className="text-[10px] text-slate-400 hidden sm:inline">F2</span>
                   </button>
@@ -1285,9 +1215,7 @@ export const VocabDecksPage: React.FC = () => {
                     className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                   >
                     <Link2 className="w-3.5 h-3.5 text-slate-400" />
-                    <span>
-                      {isEn ? 'Edit description & Kanji link' : 'Sửa mô tả & liên kết Kanji'}
-                    </span>
+                    <span>{t('decks.editMetaAndLink')}</span>
                   </button>
 
                   <button
@@ -1296,7 +1224,7 @@ export const VocabDecksPage: React.FC = () => {
                     className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                   >
                     <FolderInput className="w-3.5 h-3.5 text-slate-400" />
-                    <span>{isEn ? 'Move to...' : 'Di chuyển đến...'}</span>
+                    <span>{t('decks.moveTo')}</span>
                   </button>
 
                   <button
@@ -1309,11 +1237,11 @@ export const VocabDecksPage: React.FC = () => {
                   >
                     <span className="flex items-center gap-2.5">
                       <Share2 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                      <span>{isEn ? 'Public share' : 'Chia sẻ công khai'}</span>
+                      <span>{t('decks.publicShare')}</span>
                     </span>
                     {folder.isPublic && (
                       <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
-                        {isEn ? 'On' : 'Đang bật'}
+                        {t('decks.publicOn')}
                       </span>
                     )}
                   </button>
@@ -1327,7 +1255,7 @@ export const VocabDecksPage: React.FC = () => {
                     className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5 text-slate-400" />
-                    <span>{isEn ? 'Export JSON' : 'Xuất file JSON'}</span>
+                    <span>{t('decks.exportJson')}</span>
                   </button>
 
                   <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
@@ -1342,7 +1270,7 @@ export const VocabDecksPage: React.FC = () => {
                   >
                     <span className="flex items-center gap-2.5">
                       <Trash2 className="w-3.5 h-3.5" />
-                      <span>{isEn ? 'Delete folder' : 'Xóa thư mục'}</span>
+                      <span>{t('decks.deleteFolder')}</span>
                     </span>
                     <span className="text-[10px] text-rose-400 hidden sm:inline">Del</span>
                   </button>
@@ -1375,15 +1303,15 @@ export const VocabDecksPage: React.FC = () => {
             <div className="flex items-center gap-2">
               <BookMarked className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0" />
               <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-                {isEn ? 'Vocabulary Decks' : 'Kho từ vựng theo chủ đề'}
+                {t('decks.title')}
               </h1>
             </div>
             <div className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-2 tabular-nums">
-              <span>{isEn ? `${folders.length} folders` : `${folders.length} thư mục`}</span>
+              <span>{t('decks.folderCount', { count: folders.length })}</span>
               <span aria-hidden="true">·</span>
-              <span>{isEn ? `${cards.length} words` : `${cards.length} từ vựng`}</span>
+              <span>{t('decks.wordCount', { count: cards.length })}</span>
               <span aria-hidden="true">·</span>
-              <span>{isEn ? `${totalExampleCount} examples` : `${totalExampleCount} câu ví dụ`}</span>
+              <span>{t('decks.exampleCount', { count: totalExampleCount })}</span>
             </div>
           </div>
 
@@ -1394,7 +1322,7 @@ export const VocabDecksPage: React.FC = () => {
               className="w-full sm:w-auto justify-center px-4 py-2.5 sm:py-2 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-2xs"
             >
               <FolderPlus className="w-4 h-4 shrink-0" />
-              <span>{isEn ? 'New topic' : 'Chủ đề mới'}</span>
+              <span>{t('decks.newTopic')}</span>
             </button>
           </div>
         </div>
@@ -1410,15 +1338,7 @@ export const VocabDecksPage: React.FC = () => {
                   ? 'text-teal-800 dark:text-teal-300 bg-teal-50/80 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border-teal-200 dark:border-teal-800/70'
                   : 'text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-700/80'
               }`}
-              title={
-                cloudUser
-                  ? isEn
-                    ? 'Check and sync both Vocabulary & Kanji decks to Cloud'
-                    : 'Kiểm tra và đồng bộ đồng thời Từ vựng & Kanji lên Cloud'
-                  : isEn
-                  ? 'Sign in to sync Vocabulary & Kanji decks to Cloud'
-                  : 'Đăng nhập để đồng bộ bộ thẻ Từ vựng & Kanji lên Cloud'
-              }
+              title={cloudUser ? t('decks.syncTitleSignedIn') : t('decks.syncTitleGuest')}
             >
               <Cloud
                 className={`w-3.5 h-3.5 shrink-0 ${
@@ -1431,24 +1351,14 @@ export const VocabDecksPage: React.FC = () => {
               />
               <span className="tabular-nums">
                 {isSyncing
-                  ? isEn
-                    ? 'Syncing...'
-                    : 'Đang đồng bộ...'
+                  ? t('decks.syncing')
                   : cloudUser && hasUnsyncedChanges
-                  ? isEn
-                    ? 'Pending sync*'
-                    : 'Chờ đồng bộ Cloud*'
+                  ? t('decks.syncPending')
                   : cloudUser && syncStatus === 'error'
-                  ? isEn
-                    ? 'Retry sync'
-                    : 'Thử đồng bộ lại'
+                  ? t('decks.syncRetry')
                   : cloudUser && lastSyncedVersion > 0
-                  ? isEn
-                    ? `Synced · v${lastSyncedVersion}`
-                    : `Đã đồng bộ · v${lastSyncedVersion}`
-                  : isEn
-                  ? 'Cloud sync'
-                  : 'Đồng bộ Cloud'}
+                  ? t('decks.syncedVersion', { version: lastSyncedVersion })
+                  : t('decks.cloudSync')}
               </span>
             </button>
 
@@ -1457,14 +1367,10 @@ export const VocabDecksPage: React.FC = () => {
               disabled={isSyncing}
               onClick={() => openCloudInspector()}
               className="px-3.5 py-2 text-xs sm:text-[13px] font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-60"
-              title={
-                isEn
-                  ? 'Inspect Cloud data and compare changes before/after syncing'
-                  : 'Xem dữ liệu hiện có trên Cloud và so sánh khác biệt trước/sau khi sync'
-              }
+              title={t('decks.inspectCloudTitle')}
             >
               <Eye className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-              <span>{isEn ? 'Inspect Cloud' : 'Xem Cloud'}</span>
+              <span>{t('decks.inspectCloud')}</span>
             </button>
           </div>
 
@@ -1482,7 +1388,7 @@ export const VocabDecksPage: React.FC = () => {
               className="px-3.5 py-2 text-xs sm:text-[13px] font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Upload className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-              <span>{isEn ? 'Restore JSON' : 'Khôi phục JSON'}</span>
+              <span>{t('decks.restoreJson')}</span>
             </button>
 
             <button
@@ -1492,7 +1398,7 @@ export const VocabDecksPage: React.FC = () => {
               className="px-3.5 py-2 text-xs sm:text-[13px] font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-45 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-              <span>{isEn ? 'Export all' : 'Xuất toàn bộ'}</span>
+              <span>{t('decks.exportAll')}</span>
             </button>
           </div>
         </div>
@@ -1521,27 +1427,27 @@ export const VocabDecksPage: React.FC = () => {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
-              {isEn ? "Today's Vocabulary Overview" : 'Tổng quan Từ vựng hôm nay'}
+              {t('decks.todayOverview')}
             </div>
             <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 tabular-nums">
               <div className="flex items-baseline gap-1.5">
                 <span className="text-2xl font-black text-slate-900 dark:text-slate-100">{totalDueCount}</span>
                 <span className="text-xs text-slate-500 dark:text-slate-400">
-                  {isEn ? 'due' : 'lượt đến hạn'}
+                  {t('decks.dueLabel')}
                 </span>
               </div>
               <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
               <div className="flex items-baseline gap-1.5">
                 <span className="text-lg font-bold text-slate-800 dark:text-slate-100">{cards.length}</span>
                 <span className="text-xs text-slate-500 dark:text-slate-400">
-                  {isEn ? 'total words' : 'tổng số từ'}
+                  {t('decks.totalWordsLabel')}
                 </span>
               </div>
               <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
               <div className="flex items-baseline gap-1.5">
                 <span className="text-lg font-bold text-emerald-700 dark:text-emerald-400">{masteredCount}</span>
                 <span className="text-xs text-slate-500 dark:text-slate-400">
-                  {isEn ? 'mastered' : 'đã thuộc sâu'}
+                  {t('decks.masteredLabel')}
                 </span>
               </div>
             </div>
@@ -1557,12 +1463,8 @@ export const VocabDecksPage: React.FC = () => {
               <Play className="w-3.5 h-3.5 fill-current" />
               <span className="tabular-nums">
                 {totalDueCount > 0
-                  ? isEn
-                    ? `Review now (${totalDueCount})`
-                    : `Ôn tập ngay (${totalDueCount})`
-                  : isEn
-                  ? `Practice (${cards.length})`
-                  : `Luyện tập (${cards.length})`}
+                  ? t('decks.reviewNowCount', { count: totalDueCount })
+                  : t('decks.practiceCount', { count: cards.length })}
               </span>
             </button>
           </div>
@@ -1579,14 +1481,10 @@ export const VocabDecksPage: React.FC = () => {
               </div>
               <div className="min-w-0">
                 <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
-                  {isEn
-                    ? `Frequent mistakes (${activeVocabMistakes.length})`
-                    : `Từ vựng hay sai (${activeVocabMistakes.length})`}
+                  {t('decks.mistakesTitle', { count: activeVocabMistakes.length })}
                 </h3>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                  {isEn
-                    ? 'Answer right twice in a row to clear from this list'
-                    : 'Đúng 2 lần liên tiếp để tự xóa khỏi nhóm từ yếu'}
+                  {t('decks.mistakesHint')}
                 </p>
               </div>
             </div>
@@ -1594,9 +1492,7 @@ export const VocabDecksPage: React.FC = () => {
               type="button"
               onClick={() =>
                 setPracticeSetup({
-                  title: isEn
-                    ? `Frequent mistakes (${mistakeReviewCards.length} words)`
-                    : `Từ vựng hay sai (${mistakeReviewCards.length} từ)`,
+                  title: t('decks.mistakesSetupTitle', { count: mistakeReviewCards.length }),
                   cards: mistakeReviewCards,
                   defaultOnlyDue: false,
                 })
@@ -1605,9 +1501,7 @@ export const VocabDecksPage: React.FC = () => {
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               <span className="tabular-nums">
-                {isEn
-                  ? `Review mistakes (${activeVocabMistakes.length})`
-                  : `Ôn từ hay sai (${activeVocabMistakes.length})`}
+                {t('decks.reviewMistakesCount', { count: activeVocabMistakes.length })}
               </span>
             </button>
           </div>
@@ -1622,7 +1516,7 @@ export const VocabDecksPage: React.FC = () => {
                   type="button"
                   onClick={() => speakJapanese(rec.reading || rec.word)}
                   className="flex items-center gap-1.5 pl-2.5 pr-1.5 py-1.5 cursor-pointer"
-                  title={isEn ? `Listen to ${rec.word}` : `Nghe phát âm ${rec.word}`}
+                  title={t('decks.listenWordTitle', { word: rec.word })}
                 >
                   <Volume2 className="w-3 h-3 text-teal-700 dark:text-teal-400 shrink-0" />
                   <span className="font-kanji font-bold text-sm text-slate-900 dark:text-slate-100 leading-none">
@@ -1641,8 +1535,8 @@ export const VocabDecksPage: React.FC = () => {
                   type="button"
                   onClick={() => void removeVocabMistake(rec.cardId)}
                   className="p-1 mr-1 text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer"
-                  title={isEn ? `Remove ${rec.word}` : `Xóa dấu ${rec.word}`}
-                  aria-label={isEn ? `Remove ${rec.word}` : `Xóa dấu ${rec.word}`}
+                  title={t('decks.removeMistakeTitle', { word: rec.word })}
+                  aria-label={t('decks.removeMistakeTitle', { word: rec.word })}
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -1650,9 +1544,7 @@ export const VocabDecksPage: React.FC = () => {
             ))}
             {activeVocabMistakes.length > 10 && (
               <span className="text-[11px] font-semibold text-slate-400 px-1.5 tabular-nums">
-                {isEn
-                  ? `+${activeVocabMistakes.length - 10} more`
-                  : `+${activeVocabMistakes.length - 10} từ khác`}
+                {t('decks.moreMistakes', { count: activeVocabMistakes.length - 10 })}
               </span>
             )}
           </div>
@@ -1667,11 +1559,7 @@ export const VocabDecksPage: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={
-              isEn
-                ? 'Search topics or words by Japanese, Kana, meaning, or example...'
-                : 'Tìm chủ đề hoặc tìm từ vựng theo tiếng Nhật, Kana, nghĩa, Hán-Việt, câu ví dụ...'
-            }
+            placeholder={t('decks.searchPlaceholder')}
             className="flex-1 text-xs sm:text-sm bg-transparent focus:outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400"
           />
           {searchQuery && (
@@ -1680,7 +1568,7 @@ export const VocabDecksPage: React.FC = () => {
               onClick={() => setSearchQuery('')}
               className="text-xs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 px-2 cursor-pointer"
             >
-              {isEn ? 'Clear' : 'Xóa'}
+              {t('common:clear')}
             </button>
           )}
         </div>
@@ -1710,11 +1598,7 @@ export const VocabDecksPage: React.FC = () => {
             }`}
           >
             <ArrowUpToLine className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-            <span>
-              {isEn
-                ? 'Drop here to move to root level'
-                : 'Thả vào đây để đưa ra thư mục gốc (cấp cao nhất)'}
-            </span>
+            <span>{t('decks.dropRoot')}</span>
           </div>
         )}
 
@@ -1726,7 +1610,7 @@ export const VocabDecksPage: React.FC = () => {
                 {matchingCards.length > 0 && (
                   <div className="bg-slate-50/50 dark:bg-slate-900">
                     <div className="px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800">
-                      {isEn ? 'Matching words' : 'Từ vựng khớp'} ({matchingCards.length}
+                      {t('decks.matchingWords')} ({matchingCards.length}
                       {cards.filter((c) => doesVocabCardMatchQuery(c, searchQuery)).length > 30 ? '+' : ''})
                     </div>
                     <div className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -1782,9 +1666,7 @@ export const VocabDecksPage: React.FC = () => {
               </>
             ) : (
               <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
-                {isEn
-                  ? `No folders or words match "${searchQuery}".`
-                  : `Không tìm thấy thư mục hay từ vựng nào khớp với “${searchQuery}”.`}
+                {t('decks.noSearchMatch', { query: searchQuery })}
               </div>
             )
           ) : rootFolders.length === 0 ? (
@@ -1792,12 +1674,10 @@ export const VocabDecksPage: React.FC = () => {
               <Layers className="w-9 h-9 text-slate-300 dark:text-slate-600 mx-auto" />
               <div className="space-y-1">
                 <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                  {isEn ? 'No vocabulary topics yet' : 'Chưa có chủ đề từ vựng nào'}
+                  {t('decks.emptyTitle')}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {isEn
-                    ? 'Create a topic to save words with example sentences and practice with Quiz, Cloze, and Dictation.'
-                    : 'Tạo chủ đề mới để lưu từ vựng kèm câu ví dụ và ôn luyện Quiz, Điền chỗ trống, Cloze Anki.'}
+                  {t('decks.emptyDesc')}
                 </p>
               </div>
               <button
@@ -1806,7 +1686,7 @@ export const VocabDecksPage: React.FC = () => {
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl cursor-pointer"
               >
                 <FolderPlus className="w-4 h-4" />
-                <span>{isEn ? 'Create your first topic' : 'Tạo chủ đề đầu tiên'}</span>
+                <span>{t('decks.createFirstTopic')}</span>
               </button>
             </div>
           ) : (
@@ -1818,15 +1698,13 @@ export const VocabDecksPage: React.FC = () => {
         {visibleFolders.length > 0 && (
           <div className="hidden sm:flex items-center justify-between gap-3 px-4 py-2.5 bg-slate-50/70 dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 rounded-b-2xl">
             <span>
-              {isEn ? (
-                <>
-                  Click to select · Double-click or <strong className="font-semibold text-slate-700 dark:text-slate-200">Enter</strong> to open · <strong className="font-semibold text-slate-700 dark:text-slate-200">F2</strong> rename · Drag to move · Right-click menu · <strong className="font-semibold text-slate-700 dark:text-slate-200">Del</strong> delete
-                </>
-              ) : (
-                <>
-                  Click để chọn · Nhấn đúp hoặc <strong className="font-semibold text-slate-700 dark:text-slate-200">Enter</strong> để mở · <strong className="font-semibold text-slate-700 dark:text-slate-200">F2</strong> đổi tên · Kéo thả để di chuyển · Chuột phải mở menu · <strong className="font-semibold text-slate-700 dark:text-slate-200">Del</strong> xóa
-                </>
-              )}
+              <Trans
+                i18nKey="decks.shortcutHint"
+                ns="vocab"
+                components={{
+                  bold: <strong className="font-semibold text-slate-700 dark:text-slate-200" />,
+                }}
+              />
             </span>
           </div>
         )}
@@ -1851,7 +1729,7 @@ export const VocabDecksPage: React.FC = () => {
           >
             <span className="flex items-center gap-2.5">
               <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-              <span>{isEn ? 'Open deck' : 'Mở bộ từ vựng'}</span>
+              <span>{t('decks.openDeck')}</span>
             </span>
             <span className="text-[10px] text-slate-400">Enter</span>
           </button>
@@ -1867,7 +1745,7 @@ export const VocabDecksPage: React.FC = () => {
             className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
           >
             <FolderPlus className="w-3.5 h-3.5 text-slate-400" />
-            <span>{isEn ? 'Add subfolder' : 'Thêm thư mục con'}</span>
+            <span>{t('decks.addSubfolder')}</span>
           </button>
 
           <button
@@ -1877,7 +1755,7 @@ export const VocabDecksPage: React.FC = () => {
           >
             <span className="flex items-center gap-2.5">
               <Pencil className="w-3.5 h-3.5 text-slate-400" />
-              <span>{isEn ? 'Rename folder' : 'Đổi tên thư mục'}</span>
+              <span>{t('decks.renameFolder')}</span>
             </span>
             <span className="text-[10px] text-slate-400">F2</span>
           </button>
@@ -1892,9 +1770,7 @@ export const VocabDecksPage: React.FC = () => {
             className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
           >
             <Link2 className="w-3.5 h-3.5 text-slate-400" />
-            <span>
-              {isEn ? 'Edit description & Kanji link' : 'Sửa mô tả & liên kết Kanji'}
-            </span>
+            <span>{t('decks.editMetaAndLink')}</span>
           </button>
 
           <button
@@ -1907,7 +1783,7 @@ export const VocabDecksPage: React.FC = () => {
             className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
           >
             <FolderInput className="w-3.5 h-3.5 text-slate-400" />
-            <span>{isEn ? 'Move to...' : 'Di chuyển đến...'}</span>
+            <span>{t('decks.moveTo')}</span>
           </button>
 
           <button
@@ -1921,11 +1797,11 @@ export const VocabDecksPage: React.FC = () => {
           >
             <span className="flex items-center gap-2.5">
               <Share2 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-              <span>{isEn ? 'Public share' : 'Chia sẻ công khai'}</span>
+              <span>{t('decks.publicShare')}</span>
             </span>
             {contextMenu.folder.isPublic && (
               <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
-                {isEn ? 'On' : 'Đang bật'}
+                {t('decks.publicOn')}
               </span>
             )}
           </button>
@@ -1940,7 +1816,7 @@ export const VocabDecksPage: React.FC = () => {
             className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5 text-slate-400" />
-            <span>{isEn ? 'Export JSON' : 'Xuất file JSON'}</span>
+            <span>{t('decks.exportJson')}</span>
           </button>
 
           <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
@@ -1956,7 +1832,7 @@ export const VocabDecksPage: React.FC = () => {
           >
             <span className="flex items-center gap-2.5">
               <Trash2 className="w-3.5 h-3.5" />
-              <span>{isEn ? 'Delete folder' : 'Xóa thư mục'}</span>
+              <span>{t('decks.deleteFolder')}</span>
             </span>
             <span className="text-[10px] text-rose-400">Del</span>
           </button>
@@ -1971,15 +1847,9 @@ export const VocabDecksPage: React.FC = () => {
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 {folderModal.mode === 'create'
                   ? folderModal.parentId
-                    ? isEn
-                      ? 'Add vocabulary subfolder'
-                      : 'Thêm thư mục từ vựng con'
-                    : isEn
-                    ? 'Create vocabulary topic'
-                    : 'Tạo chủ đề từ vựng mới'
-                  : isEn
-                  ? 'Update vocabulary folder'
-                  : 'Cập nhật thư mục từ vựng'}
+                    ? t('decks.modalCreateSub')
+                    : t('decks.modalCreateRoot')
+                  : t('decks.modalEditFolder')}
               </h3>
               <button
                 type="button"
@@ -1995,7 +1865,7 @@ export const VocabDecksPage: React.FC = () => {
             <form onSubmit={handleSubmitFolderForm} className="p-5 space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                  {isEn ? 'Topic / lesson name' : 'Tên chủ đề / bài học'}{' '}
+                  {t('decks.topicNameLabel')}{' '}
                   <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -2006,44 +1876,34 @@ export const VocabDecksPage: React.FC = () => {
                     setFolderNameInput(e.target.value);
                     setFolderFormError(null);
                   }}
-                  placeholder={
-                    isEn
-                      ? 'e.g. Travel & Hotels, Workplace N3, Lesson 12...'
-                      : 'Vd: Du lịch & Đặt phòng, Công sở N3, Bài 12...'
-                  }
+                  placeholder={t('decks.topicNamePlaceholder')}
                   className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                  {isEn ? 'Short description (optional)' : 'Mô tả ngắn (tùy chọn)'}
+                  {t('decks.shortDescLabel')}
                 </label>
                 <input
                   type="text"
                   value={folderDescInput}
                   onChange={(e) => setFolderDescInput(e.target.value)}
-                  placeholder={
-                    isEn
-                      ? 'Notes on textbook or vocabulary scope...'
-                      : 'Ghi chú phạm vi từ vựng hoặc giáo trình...'
-                  }
+                  placeholder={t('decks.shortDescPlaceholder')}
                   className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                  {isEn
-                    ? 'Link matching Kanji folder (optional)'
-                    : 'Liên kết thư mục Kanji cùng chủ đề (tùy chọn)'}
+                  {t('decks.linkKanjiLabel')}
                 </label>
                 <select
                   value={folderLinkedKanjiId}
                   onChange={(e) => setFolderLinkedKanjiId(e.target.value)}
                   className="w-full px-3 py-2 text-xs text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700/80 rounded-xl bg-white dark:bg-[#131c2e] focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600"
                 >
-                  <option value="">{isEn ? '-- Not linked --' : '-- Không liên kết --'}</option>
+                  <option value="">{t('decks.notLinked')}</option>
                   {kanjiFolderPathOptions.map((opt) => (
                     <option key={opt.id} value={opt.id}>
                       {opt.label}
@@ -2051,9 +1911,7 @@ export const VocabDecksPage: React.FC = () => {
                   ))}
                 </select>
                 <p className="text-[11px] text-slate-400 mt-1">
-                  {isEn
-                    ? 'Quickly jump to the matching Kanji deck while keeping SRS review data separate.'
-                    : 'Giúp nhảy nhanh sang bài Kanji tương ứng mà vẫn tách riêng dữ liệu ôn tập.'}
+                  {t('decks.linkKanjiHelp')}
                 </p>
               </div>
 
@@ -2069,19 +1927,15 @@ export const VocabDecksPage: React.FC = () => {
                   }
                   className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer"
                 >
-                  {isEn ? 'Cancel' : 'Hủy'}
+                  {t('common:cancel')}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl cursor-pointer"
                 >
                   {folderModal.mode === 'create'
-                    ? isEn
-                      ? 'Create folder'
-                      : 'Tạo thư mục'
-                    : isEn
-                    ? 'Save changes'
-                    : 'Lưu thay đổi'}
+                    ? t('decks.createFolderBtn')
+                    : t('common:saveChanges')}
                 </button>
               </div>
             </form>
@@ -2095,7 +1949,7 @@ export const VocabDecksPage: React.FC = () => {
           <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl w-full max-w-md overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                {isEn ? `Move “${moveTarget.name}”` : `Di chuyển “${moveTarget.name}”`}
+                {t('decks.moveModalTitle', { name: moveTarget.name })}
               </h3>
               <button
                 type="button"
@@ -2108,7 +1962,7 @@ export const VocabDecksPage: React.FC = () => {
             <div className="p-5 space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
-                  {isEn ? 'Choose destination folder' : 'Chọn thư mục đích'}
+                  {t('decks.chooseDestFolder')}
                 </label>
                 <select
                   value={moveDestParentId}
@@ -2116,7 +1970,7 @@ export const VocabDecksPage: React.FC = () => {
                   className="w-full px-3 py-2 text-xs text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700/80 rounded-xl bg-white dark:bg-[#131c2e] focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600"
                 >
                   <option value="__ROOT__">
-                    {isEn ? '-- Root folder (top level) --' : '-- Thư mục gốc (cấp cao nhất) --'}
+                    {t('decks.rootOption')}
                   </option>
                   {folders
                     .filter((f) => !moveDescendantSet.has(f.id))
@@ -2135,14 +1989,14 @@ export const VocabDecksPage: React.FC = () => {
                   onClick={() => setMoveTarget(null)}
                   className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer"
                 >
-                  {isEn ? 'Cancel' : 'Hủy'}
+                  {t('common:cancel')}
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmMove}
                   className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl cursor-pointer"
                 >
-                  {isEn ? 'Move' : 'Di chuyển'}
+                  {t('decks.moveBtn')}
                 </button>
               </div>
             </div>
@@ -2156,36 +2010,21 @@ export const VocabDecksPage: React.FC = () => {
           <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl w-full max-w-md p-5 space-y-4">
             <div className="space-y-1.5">
               <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                {isEn
-                  ? `Delete folder “${deleteTarget.name}”?`
-                  : `Xóa thư mục “${deleteTarget.name}”?`}
+                {t('decks.deleteModalTitle', { name: deleteTarget.name })}
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                {isEn ? (
-                  <>
-                    This will permanently delete this folder along with{' '}
-                    <strong className="text-slate-900 dark:text-slate-100">
-                      {getDescendantFolderIds(deleteTarget.id).length - 1} subfolders
-                    </strong>{' '}
-                    and{' '}
-                    <strong className="text-rose-700 dark:text-rose-400">
-                      {getCardsForFolderRecursive(deleteTarget.id).length} words
-                    </strong>{' '}
-                    inside.
-                  </>
-                ) : (
-                  <>
-                    Thao tác này sẽ xóa thư mục này cùng{' '}
-                    <strong className="text-slate-900 dark:text-slate-100">
-                      {getDescendantFolderIds(deleteTarget.id).length - 1} thư mục con
-                    </strong>{' '}
-                    và{' '}
-                    <strong className="text-rose-700 dark:text-rose-400">
-                      {getCardsForFolderRecursive(deleteTarget.id).length} từ vựng
-                    </strong>{' '}
-                    bên trong.
-                  </>
-                )}
+                <Trans
+                  i18nKey="decks.deleteModalWarning"
+                  ns="vocab"
+                  values={{
+                    subfolders: getDescendantFolderIds(deleteTarget.id).length - 1,
+                    cards: getCardsForFolderRecursive(deleteTarget.id).length,
+                  }}
+                  components={{
+                    subCount: <strong className="text-slate-900 dark:text-slate-100" />,
+                    cardCount: <strong className="text-rose-700 dark:text-rose-400" />,
+                  }}
+                />
               </p>
             </div>
             <div className="flex items-center justify-end gap-2">
@@ -2194,7 +2033,7 @@ export const VocabDecksPage: React.FC = () => {
                 onClick={() => setDeleteTarget(null)}
                 className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer"
               >
-                {isEn ? 'Cancel' : 'Hủy'}
+                {t('common:cancel')}
               </button>
               <button
                 type="button"
@@ -2202,14 +2041,11 @@ export const VocabDecksPage: React.FC = () => {
                   const name = deleteTarget.name;
                   deleteFolder(deleteTarget.id);
                   setDeleteTarget(null);
-                  showToast(
-                    'success',
-                    isEn ? `Deleted folder "${name}".` : `Đã xóa thư mục "${name}".`
-                  );
+                  showToast('success', t('decks.folderDeleted', { name }));
                 }}
                 className="px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl cursor-pointer"
               >
-                {isEn ? 'Delete permanently' : 'Xóa vĩnh viễn'}
+                {t('decks.deleteForever')}
               </button>
             </div>
           </div>

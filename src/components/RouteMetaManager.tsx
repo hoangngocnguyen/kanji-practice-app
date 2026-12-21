@@ -19,13 +19,14 @@ import {
 import { getKanjiInfo, KANJI_DICTIONARY, SINO_VIETNAMESE_MAP } from '../data/kanjiDictionary';
 import { getKanjiDecomposition } from '../data/radicalsData';
 import { loadKanjiJoyoCatalog } from '../services/kanjiLevelService';
+import { useTranslation } from 'react-i18next';
+import { getLocaleMeta } from '../i18n/config';
 import {
   BRAND_NAMES,
   isEnglishPathname,
   localizePath,
   stripLocalePrefix,
 } from '../i18n/types';
-import { translate } from '../i18n/messages';
 
 const PRIVATE_ROBOTS = 'noindex, nofollow';
 
@@ -360,48 +361,68 @@ function setAlternateHreflang(hreflang: string, href: string) {
   link.setAttribute('href', href);
 }
 
-const EN_ROUTE_SEO_MAP: Record<string, RouteSeoMeta> = {
-  '/': {
-    title: translate('en', 'seo.homeTitle'),
-    description: translate('en', 'seo.homeDesc'),
-  },
-  '/search': {
-    title: translate('en', 'seo.searchTitle'),
-    description: translate('en', 'seo.searchDesc'),
-  },
-  '/kanji': {
-    title: translate('en', 'seo.strokesTitle'),
-    description: translate('en', 'seo.strokesDesc'),
-  },
-  '/levels': {
-    title: translate('en', 'seo.levelsTitle'),
-    description: translate('en', 'seo.levelsDesc'),
-  },
-  '/decks': {
-    title: translate('en', 'seo.decksTitle'),
-    description: translate('en', 'seo.decksDesc'),
-    robots: PRIVATE_ROBOTS,
-  },
-  '/vocab': {
-    title: translate('en', 'seo.vocabTitle'),
-    description: translate('en', 'seo.vocabDesc'),
-    robots: PRIVATE_ROBOTS,
-  },
-};
+type SeoKey =
+  | 'homeTitle'
+  | 'homeDesc'
+  | 'searchTitle'
+  | 'searchDesc'
+  | 'strokesTitle'
+  | 'strokesDesc'
+  | 'levelsTitle'
+  | 'levelsDesc'
+  | 'decksTitle'
+  | 'decksDesc'
+  | 'vocabTitle'
+  | 'vocabDesc';
+
+function buildEnRouteSeoMap(t: (key: SeoKey) => string): Record<string, RouteSeoMeta> {
+  return {
+    '/': {
+      title: t('homeTitle'),
+      description: t('homeDesc'),
+    },
+    '/search': {
+      title: t('searchTitle'),
+      description: t('searchDesc'),
+    },
+    '/kanji': {
+      title: t('strokesTitle'),
+      description: t('strokesDesc'),
+    },
+    '/levels': {
+      title: t('levelsTitle'),
+      description: t('levelsDesc'),
+    },
+    '/decks': {
+      title: t('decksTitle'),
+      description: t('decksDesc'),
+      robots: PRIVATE_ROBOTS,
+    },
+    '/vocab': {
+      title: t('vocabTitle'),
+      description: t('vocabDesc'),
+      robots: PRIVATE_ROBOTS,
+    },
+  };
+}
 
 export function RouteMetaManager() {
   const { pathname } = useLocation();
+  const { i18n, ready } = useTranslation('seo');
 
   useEffect(() => {
     let active = true;
     const isEn = isEnglishPathname(pathname);
     const barePath = stripLocalePrefix(pathname);
+    const activeMeta = getLocaleMeta(isEn ? 'en' : 'vi');
+    const altMeta = getLocaleMeta(isEn ? 'vi' : 'en');
 
     const resolve = async (): Promise<RouteSeoMeta> => {
       if (isEn) {
-        if (EN_ROUTE_SEO_MAP[barePath]) {
+        const enSeoMap = buildEnRouteSeoMap((k) => String(i18n.t(k, { ns: 'seo', lng: 'en' })));
+        if (enSeoMap[barePath]) {
           return {
-            ...EN_ROUTE_SEO_MAP[barePath],
+            ...enSeoMap[barePath],
             canonicalPath: barePath === '/' ? '/en' : `/en${barePath}`,
           };
         }
@@ -432,7 +453,8 @@ export function RouteMetaManager() {
           }
         }
         return {
-          ...EN_ROUTE_SEO_MAP['/'],
+          title: String(i18n.t('homeTitle', { ns: 'seo', lng: 'en' })),
+          description: String(i18n.t('homeDesc', { ns: 'seo', lng: 'en' })),
           canonicalPath: barePath === '/' ? '/en' : `/en${barePath}`,
         };
       }
@@ -462,9 +484,9 @@ export function RouteMetaManager() {
       setAlternateHreflang('en', enAlternate);
       setAlternateHreflang('x-default', enAlternate);
 
-      setMetaTag('property', 'og:site_name', isEn ? BRAND_NAMES.en : BRAND_NAMES.vi);
-      setMetaTag('property', 'og:locale', isEn ? 'en_US' : 'vi_VN');
-      setMetaTag('property', 'og:locale:alternate', isEn ? 'vi_VN' : 'en_US');
+      setMetaTag('property', 'og:site_name', activeMeta.brandName);
+      setMetaTag('property', 'og:locale', activeMeta.ogLocale);
+      setMetaTag('property', 'og:locale:alternate', altMeta.ogLocale);
       setMetaTag('property', 'og:title', seo.title);
       setMetaTag('property', 'og:description', seo.description);
       setMetaTag('property', 'og:url', canonicalUrl);
@@ -481,7 +503,7 @@ export function RouteMetaManager() {
     return () => {
       active = false;
     };
-  }, [pathname]);
+  }, [pathname, i18n, ready]);
 
   return null;
 }

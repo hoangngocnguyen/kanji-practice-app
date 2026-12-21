@@ -56,11 +56,13 @@ import {
   PostItem,
 } from '../services/postService';
 import { MarkdownRenderer, stripMarkdown } from './MarkdownRenderer';
+import { useTranslation } from 'react-i18next';
 import { useLocale } from '../context/LocaleContext';
 
 export const HomeView: React.FC = () => {
   const navigate = useNavigate();
-  const { isEn, locale, t, toLocalePath } = useLocale();
+  const { toLocalePath, formatDate } = useLocale();
+  const { t } = useTranslation(['home', 'nav', 'common']);
   const { user, profile } = useAuth();
   const { items, getReviewCardsForFolder } = useDecks();
   const { totalDueCount: vocabDueCount } = useVocab();
@@ -163,7 +165,7 @@ export const HomeView: React.FC = () => {
   const handleSavePost = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!postTitle.trim() || !postContent.trim()) {
-      setErrorMsg('Vui lòng nhập tiêu đề và nội dung bài viết.');
+      setErrorMsg(t('postValidationError'));
       return;
     }
     setIsSubmitting(true);
@@ -181,7 +183,7 @@ export const HomeView: React.FC = () => {
           setActivePost(updated);
         }
         setIsPostModalOpen(false);
-        setSuccessMsg('Đã cập nhật bài viết thành công!');
+        setSuccessMsg(t('postUpdated'));
       } else {
         const created = await createPost({
           title: postTitle,
@@ -191,7 +193,7 @@ export const HomeView: React.FC = () => {
         });
         setPosts((prev) => [created, ...prev]);
         setIsPostModalOpen(false);
-        setSuccessMsg('Đăng bài viết mới thành công!');
+        setSuccessMsg(t('postCreated'));
       }
       setPostTitle('');
       setPostSummary('');
@@ -200,7 +202,7 @@ export const HomeView: React.FC = () => {
       setContentTab('edit');
       window.setTimeout(() => setSuccessMsg(null), 3000);
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Không thể lưu bài viết.');
+      setErrorMsg(err?.message || t('postSaveError'));
     } finally {
       setIsSubmitting(false);
     }
@@ -208,101 +210,85 @@ export const HomeView: React.FC = () => {
 
   const handleDeletePost = async (postId: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    if (!window.confirm('Bạn có chắc chắn muốn xóa bài viết này không?')) return;
+    if (!window.confirm(t('postDeleteConfirm'))) return;
     try {
       await deletePost(postId);
       setPosts((prev) => prev.filter((p) => p.id !== postId));
       if (activePost?.id === postId) setActivePost(null);
-      setSuccessMsg('Đã xóa bài viết.');
+      setSuccessMsg(t('postDeleted'));
       window.setTimeout(() => setSuccessMsg(null), 3000);
     } catch (err: any) {
-      alert(err?.message || 'Không thể xóa bài viết.');
+      setErrorMsg(err?.message || t('postDeleteError'));
     }
   };
 
   const featureCards = [
     {
-      title: isEn ? 'Kanji Stroke Practice' : 'Luyện viết Kanji chuẩn nét',
-      desc: isEn
-        ? 'Real-time stroke order grading and guided writing for all 2,136 Jōyō Kanji.'
-        : 'Chấm điểm từng nét, hướng dẫn thứ tự viết chuẩn xác với 2.136 chữ Kanji Jōyō.',
+      title: t('features.strokesTitle'),
+      desc: t('features.strokesDesc'),
       icon: PenTool,
       path: '/kanji',
-      badge: isEn ? 'Stroke Grader' : 'Chấm điểm AI',
+      badge: t('features.strokesBadge'),
       color: 'from-teal-500 to-emerald-600',
       bgLight: 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800/70',
     },
     {
-      title: isEn ? 'SRS Flashcard Decks' : 'Thư mục & Flashcard SRS',
-      desc: isEn
-        ? 'Spaced repetition review organized cleanly in nested decks and folders.'
-        : 'Hệ thống lặp lại ngắt quãng (SRS) ghi nhớ vĩnh viễn với cấu trúc thư mục trực quan.',
+      title: t('features.decksTitle'),
+      desc: t('features.decksDesc'),
       icon: BookOpen,
       path: '/decks',
-      badge: isEn ? 'Smart SRS' : 'SRS thông minh',
+      badge: t('features.decksBadge'),
       color: 'from-emerald-500 to-teal-700',
       bgLight: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70',
     },
     {
-      title: isEn ? 'Vocabulary & Cloze' : 'Kho Từ vựng & Cloze Anki',
-      desc: isEn
-        ? 'Organize words into topic decks, drill Anki-style cloze cards, and sync across devices.'
-        : 'Tổ chức từ vựng theo cây thư mục, ôn điền khuyết Cloze và đồng bộ Cloud 2 chiều.',
+      title: t('features.vocabTitle'),
+      desc: t('features.vocabDesc'),
       icon: BookMarked,
       path: '/vocab',
-      badge: 'Cloze & SRS',
+      badge: t('features.vocabBadge'),
       color: 'from-cyan-600 to-teal-700',
       bgLight: 'bg-cyan-50 dark:bg-cyan-950/50 text-cyan-800 dark:text-cyan-300 border-cyan-200 dark:border-cyan-800/70',
     },
     {
-      title: isEn ? 'Streaks & Leaderboard' : 'Streak Bạn bè & Bảng xếp hạng',
-      desc: isEn
-        ? 'Keep your daily study streak alive with friends and protect days with streak freezes.'
-        : 'Duy trì chuỗi lửa học tập mỗi ngày cùng bạn bè, bảo vệ streak bằng Băng cứu hộ.',
+      title: t('features.streakTitle'),
+      desc: t('features.streakDesc'),
       icon: Flame,
       path: '/leaderboard',
-      badge: isEn ? 'Community' : 'Cộng đồng',
+      badge: t('features.streakBadge'),
       color: 'from-rose-500 to-red-600',
       bgLight: 'bg-rose-50 dark:bg-rose-950/45 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800/70',
     },
     {
-      title: isEn ? 'JLPT N5–N1 Kanji Library' : 'Kho Kanji N5 - N1 & Jōyō',
-      desc: isEn
-        ? 'Browse Kanji by JLPT level, radicals, stroke counts, and common compound words.'
-        : 'Tra cứu danh sách chữ Hán theo cấp độ JLPT, bộ thủ, số nét và từ ghép thông dụng.',
+      title: t('features.levelsTitle'),
+      desc: t('features.levelsDesc'),
       icon: GraduationCap,
       path: '/levels',
-      badge: isEn ? 'JLPT Standard' : 'JLPT Chuẩn',
+      badge: t('features.levelsBadge'),
       color: 'from-blue-500 to-indigo-600',
       bgLight: 'bg-blue-50 dark:bg-blue-950/45 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-800/70',
     },
     {
-      title: isEn ? 'JLPT Mock Exams N5–N1' : 'Luyện thi thử JLPT N5–N1',
-      desc: isEn
-        ? 'Full timed exam sections, listening practice, offline access, and answer review.'
-        : 'Thi chuẩn ca thực tế (3 ca N5–N3, 2 ca N2–N1), đủ 5 Mondai Nghe hiểu, tải offline & chữa bài.',
+      title: t('features.examsTitle'),
+      desc: t('features.examsDesc'),
       icon: ClipboardCheck,
       path: '/luyen-thi',
-      badge: isEn ? 'Offline Exams' : 'Thi thử Offline',
+      badge: t('features.examsBadge'),
       color: 'from-teal-600 to-cyan-700',
       bgLight: 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800/70',
     },
     {
-      title: isEn ? 'Dictionary, Draw & OCR' : 'Tra cứu, Vẽ tay & OCR',
-      desc: isEn
-        ? 'Look up Kanji and vocabulary by drawing strokes or scanning text from screenshots.'
-        : 'Nhận diện chữ Hán qua nét vẽ tay trực tiếp hoặc quét ảnh chụp màn hình bằng Tesseract.',
+      title: t('features.searchTitle'),
+      desc: t('features.searchDesc'),
       icon: Search,
       path: '/search',
-      badge: isEn ? 'Recognition' : 'Nhận diện chữ',
+      badge: t('features.searchBadge'),
       color: 'from-violet-500 to-purple-600',
       bgLight: 'bg-violet-50 dark:bg-violet-950/50 text-violet-800 dark:text-violet-300 border-violet-200 dark:border-violet-800/70',
     },
     {
-      title: isEn ? 'Chrome Extension' : 'Tiện ích Chrome Extension',
-      desc: isEn
-        ? 'Look up Kanji on any webpage and save vocabulary + cloze cards straight to your decks.'
-        : 'Tra Kanji trực tiếp trên mọi trang web và lưu nhanh từ vựng + Cloze vào kho học.',
+      title: t('features.extTitle'),
+      desc: t('features.extDesc'),
       icon: Chrome,
       path: '/extension',
       badge: 'v3.1.0',
@@ -318,12 +304,12 @@ export const HomeView: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
           <div className="space-y-0.5">
             <div className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
-              {t('home.reviewedToday')}
+              {t('reviewedToday')}
             </div>
             <h2 className="text-base sm:text-xl font-bold text-slate-900 dark:text-slate-100 leading-snug">
               {profile?.displayName
-                ? t('home.greetingNamed', { name: profile.displayName })
-                : t('home.greetingDefault')}
+                ? t('greetingNamed', { name: profile.displayName })
+                : t('greetingDefault')}
             </h2>
           </div>
 
@@ -333,7 +319,7 @@ export const HomeView: React.FC = () => {
               className="min-h-[40px] px-3 sm:px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold transition-colors inline-flex items-center justify-center gap-1.5 shadow-xs whitespace-nowrap"
             >
               <BookOpen className="w-4 h-4 shrink-0" />
-              <span>{t('home.reviewNow')}</span>
+              <span>{t('reviewNow')}</span>
               {totalDueCount > 0 && (
                 <span className="tabular-nums px-1.5 py-0.5 rounded-md bg-white/20 text-[11px] leading-none">
                   {totalDueCount}
@@ -345,14 +331,14 @@ export const HomeView: React.FC = () => {
               className="min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
               <BookMarked className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
-              <span>{t('home.vocabBtn')}</span>
+              <span>{t('vocabBtn')}</span>
             </Link>
             <Link
               to={toLocalePath('/luyen-thi')}
               className="min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
               <ClipboardCheck className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
-              <span>{t('home.examsBtn')}</span>
+              <span>{t('examsBtn')}</span>
             </Link>
             <Link
               to={toLocalePath('/leaderboard')}
@@ -372,8 +358,8 @@ export const HomeView: React.FC = () => {
           >
             <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">
               <span className="truncate">
-                <span className="sm:hidden">Streak</span>
-                <span className="hidden sm:inline">{isEn ? 'Study Streak' : 'Chuỗi lửa Streak'}</span>
+                <span className="sm:hidden">{t('streakShort')}</span>
+                <span className="hidden sm:inline">{t('streakFull')}</span>
               </span>
               <Flame
                 className={`w-4 h-4 shrink-0 ${
@@ -384,26 +370,20 @@ export const HomeView: React.FC = () => {
             <div className="flex items-baseline justify-between gap-1 flex-wrap">
               <span className="text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums whitespace-nowrap">
                 {streakMetrics.currentStreak}{' '}
-                {isEn ? (streakMetrics.currentStreak === 1 ? 'day' : 'days') : 'ngày'}
+                {t('dayUnit', { count: streakMetrics.currentStreak })}
               </span>
               <span className="inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-semibold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/45 border border-sky-200 dark:border-sky-800/70 px-1.5 sm:px-2 py-0.5 rounded-lg tabular-nums whitespace-nowrap">
                 <Snowflake className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
                 {streakMetrics.streakFreezes}
-                <span className="hidden sm:inline">{isEn ? ' freeze' : ' băng'}</span>
+                <span className="hidden sm:inline">{t('freezeSuffix')}</span>
               </span>
             </div>
             <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">
               {streakMetrics.isStreakActiveToday
-                ? isEn
-                  ? 'Active today'
-                  : 'Đã giữ lửa hôm nay'
+                ? t('streakActiveToday')
                 : streakMetrics.currentStreak > 0
-                  ? isEn
-                    ? 'Review 1 card today'
-                    : 'Cần ôn 1 thẻ hôm nay'
-                  : isEn
-                    ? 'Start your streak today'
-                    : 'Bắt đầu ngay hôm nay'}
+                  ? t('streakNeedOne')
+                  : t('streakStartToday')}
             </div>
           </Link>
 
@@ -414,8 +394,8 @@ export const HomeView: React.FC = () => {
           >
             <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">
               <span className="truncate">
-                <span className="sm:hidden">{isEn ? 'Goal' : 'Mục tiêu'}</span>
-                <span className="hidden sm:inline">{isEn ? 'Daily Goal' : 'Mục tiêu hôm nay'}</span>
+                <span className="sm:hidden">{t('goalShort')}</span>
+                <span className="hidden sm:inline">{t('goalFull')}</span>
               </span>
               <Target className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
             </div>
@@ -442,8 +422,8 @@ export const HomeView: React.FC = () => {
           >
             <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">
               <span className="truncate">
-                <span className="sm:hidden">{isEn ? 'Due' : 'Đến hạn'}</span>
-                <span className="hidden sm:inline">{isEn ? 'Cards Due Today' : 'Thẻ đến hạn hôm nay'}</span>
+                <span className="sm:hidden">{t('dueShort')}</span>
+                <span className="hidden sm:inline">{t('dueFull')}</span>
               </span>
               <Layers className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
             </div>
@@ -451,15 +431,15 @@ export const HomeView: React.FC = () => {
               <span className="text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums whitespace-nowrap">
                 {totalDueCount}
                 <span className="text-xs sm:text-base font-bold text-slate-600 dark:text-slate-300 ml-1">
-                  {isEn ? (totalDueCount === 1 ? 'card' : 'cards') : 'thẻ'}
+                  {t('cardUnit', { count: totalDueCount })}
                 </span>
               </span>
               <span className="hidden sm:inline text-[11px] font-semibold text-teal-700 dark:text-teal-400 whitespace-nowrap">
-                {totalDueCount > 0 ? (isEn ? 'Ready' : 'Sẵn sàng ôn') : isEn ? 'All caught up' : 'Đã xong'}
+                {totalDueCount > 0 ? t('readyToReview') : t('allCaughtUp')}
               </span>
             </div>
             <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 tabular-nums truncate">
-              {kanjiDueCount} Kanji · {vocabDueCount} {isEn ? 'Words' : 'Từ vựng'}
+              {kanjiDueCount} Kanji · {vocabDueCount} {t('wordsLabel')}
             </div>
           </Link>
 
@@ -474,8 +454,8 @@ export const HomeView: React.FC = () => {
           >
             <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300">
               <span className="truncate">
-                <span className="sm:hidden">{isEn ? 'Mistakes' : 'Hay sai'}</span>
-                <span className="hidden sm:inline">{isEn ? 'Mistake Bank' : 'Kho hay sai cần củng cố'}</span>
+                <span className="sm:hidden">{t('mistakesShort')}</span>
+                <span className="hidden sm:inline">{t('mistakesFull')}</span>
               </span>
               <AlertTriangle
                 className={`w-4 h-4 shrink-0 ${
@@ -487,15 +467,15 @@ export const HomeView: React.FC = () => {
               <span className="text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums whitespace-nowrap">
                 {totalMistakeCount}
                 <span className="text-xs sm:text-base font-bold text-slate-600 dark:text-slate-300 ml-1">
-                  {isEn ? (totalMistakeCount === 1 ? 'item' : 'items') : 'mục'}
+                  {t('itemUnit', { count: totalMistakeCount })}
                 </span>
               </span>
               <span className="hidden sm:inline text-[11px] font-semibold text-amber-800 dark:text-amber-300 whitespace-nowrap">
-                {totalMistakeCount > 0 ? (isEn ? 'Drill now' : 'Ôn lại ngay') : isEn ? 'Clear' : 'Ổn định'}
+                {totalMistakeCount > 0 ? t('drillNow') : t('mistakesClear')}
               </span>
             </div>
             <div className="text-[10px] sm:text-[11px] text-slate-600 dark:text-slate-300 tabular-nums truncate">
-              {kanjiMistakeCount} Kanji · {vocabMistakeCount} {isEn ? 'Words' : 'Từ vựng'}
+              {kanjiMistakeCount} Kanji · {vocabMistakeCount} {t('wordsLabel')}
             </div>
           </Link>
         </div>
@@ -508,23 +488,15 @@ export const HomeView: React.FC = () => {
 
         <div className="relative z-10 max-w-3xl space-y-3 sm:space-y-5">
           <div className="hidden sm:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-100 dark:bg-teal-900/50 border border-teal-300 dark:border-teal-700/80 text-teal-800 dark:text-teal-300 text-xs font-bold">
-            <span>
-              {isEn
-                ? 'All-in-one Japanese Kanji & Vocabulary Platform'
-                : 'Nền tảng học tiếng Nhật & Luyện viết Kanji toàn diện'}
-            </span>
+            <span>{t('heroBadge')}</span>
           </div>
 
           <h1 className="text-xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100 leading-tight">
-            {isEn
-              ? 'Master Japanese Kanji & Vocabulary Smarter'
-              : 'Chinh phục Chữ Hán & Từ vựng tiếng Nhật thông minh'}
+            {t('heroTitle')}
           </h1>
 
           <p className="text-slate-600 dark:text-slate-300 text-xs sm:text-base leading-relaxed">
-            {isEn
-              ? 'Practice stroke order with real-time geometric feedback, retain characters long-term with SRS flashcards, and track daily study streaks.'
-              : 'Luyện viết chuẩn thứ tự nét có chấm điểm AI, ghi nhớ vĩnh viễn với Flashcard SRS và duy trì chuỗi lửa học tập cùng bạn bè.'}
+            {t('heroSubtitle')}
           </p>
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 pt-1 sm:pt-2">
@@ -533,7 +505,7 @@ export const HomeView: React.FC = () => {
               className="flex-1 sm:flex-none justify-center min-h-[40px] px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold shadow-md shadow-teal-700/20 transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <PenTool className="w-4 h-4 shrink-0" />
-              <span>{t('nav.strokes')}</span>
+              <span>{t('nav:strokes')}</span>
             </Link>
 
             <Link
@@ -541,7 +513,7 @@ export const HomeView: React.FC = () => {
               className="flex-1 sm:flex-none justify-center min-h-[40px] px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 text-slate-800 dark:text-slate-100 text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs whitespace-nowrap"
             >
               <BookOpen className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
-              <span>{t('nav.decks')}</span>
+              <span>{t('nav:decks')}</span>
             </Link>
 
             <Link
@@ -549,7 +521,7 @@ export const HomeView: React.FC = () => {
               className="hidden sm:flex justify-center px-5 py-3 rounded-xl bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 text-slate-800 dark:text-slate-100 text-sm font-semibold transition-all items-center gap-2 cursor-pointer shadow-2xs whitespace-nowrap"
             >
               <BookMarked className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
-              <span>{isEn ? 'Vocabulary & Cloze' : 'Kho từ vựng & Cloze'}</span>
+              <span>{t('heroVocabBtn')}</span>
             </Link>
           </div>
         </div>
@@ -568,12 +540,10 @@ export const HomeView: React.FC = () => {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-base sm:text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
-              {isEn ? 'Explore Core Tools' : 'Khám phá chức năng chính'}
+              {t('exploreTitle')}
             </h2>
             <p className="hidden sm:block text-sm text-slate-500 dark:text-slate-400">
-              {isEn
-                ? 'Jump straight into your daily Kanji, vocabulary, and JLPT practice'
-                : 'Điều hướng nhanh đến các công cụ học tập chuyên sâu'}
+              {t('exploreSubtitle')}
             </p>
           </div>
         </div>
@@ -608,7 +578,7 @@ export const HomeView: React.FC = () => {
                 </div>
 
                 <div className="hidden sm:flex pt-3 border-t border-slate-100 dark:border-slate-800 items-center justify-between text-xs font-semibold text-teal-700 dark:text-teal-400 group-hover:translate-x-1 transition-transform">
-                  <span>{isEn ? 'Open tool' : 'Trải nghiệm ngay'}</span>
+                  <span>{t('openTool')}</span>
                   <ArrowRight className="w-4 h-4" />
                 </div>
               </Link>
@@ -622,10 +592,10 @@ export const HomeView: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center text-xs font-bold text-teal-700 dark:text-teal-400 uppercase tracking-wider mb-1">
-              <span>{isEn ? 'Updates & Announcements' : 'Bảng tin & Thông báo'}</span>
+              <span>{t('newsEyebrow')}</span>
             </div>
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
-              {isEn ? 'Latest News & Releases' : 'Tin tức & Cập nhật tính năng mới'}
+              {t('newsTitle')}
             </h2>
           </div>
 
@@ -636,7 +606,7 @@ export const HomeView: React.FC = () => {
               className="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition-colors flex items-center gap-2 cursor-pointer shadow-2xs whitespace-nowrap self-start sm:self-auto"
             >
               <Plus className="w-4 h-4" />
-              <span>{isEn ? 'New post' : 'Đăng bài viết mới'}</span>
+              <span>{t('newPost')}</span>
             </button>
           )}
         </div>
@@ -652,11 +622,11 @@ export const HomeView: React.FC = () => {
 
         {loadingPosts ? (
           <div className="py-12 text-center text-xs text-slate-400">
-            {isEn ? 'Loading updates...' : 'Đang tải bảng tin...'}
+            {t('loadingPosts')}
           </div>
         ) : posts.length === 0 ? (
           <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
-            {isEn ? 'No announcements yet.' : 'Chưa có thông báo nào.'}
+            {t('noPosts')}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -674,14 +644,14 @@ export const HomeView: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <span className="tabular-nums flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5 text-slate-400" />
-                        {new Date(post.created_at).toLocaleDateString(locale === 'en' ? 'en-US' : 'vi-VN')}
+                        {formatDate(post.created_at)}
                       </span>
                       {isAdmin && (
                         <div className="flex items-center gap-1 pl-1" onClick={(e) => e.stopPropagation()}>
                           <button
                             type="button"
                             onClick={(e) => handleStartEdit(post, e)}
-                            title={isEn ? 'Edit post' : 'Chỉnh sửa bài viết'}
+                            title={t('editPost')}
                             className="p-1 rounded-lg bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 hover:border-teal-400 hover:text-teal-700 dark:hover:text-teal-300 text-slate-500 dark:text-slate-400 transition-colors cursor-pointer shadow-2xs"
                           >
                             <Pencil className="w-3.5 h-3.5" />
@@ -689,7 +659,7 @@ export const HomeView: React.FC = () => {
                           <button
                             type="button"
                             onClick={(e) => handleDeletePost(post.id, e)}
-                            title={isEn ? 'Delete post' : 'Xóa bài viết'}
+                            title={t('deletePost')}
                             className="p-1 rounded-lg bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 hover:border-rose-400 hover:text-rose-600 text-slate-500 dark:text-slate-400 transition-colors cursor-pointer shadow-2xs"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -711,11 +681,11 @@ export const HomeView: React.FC = () => {
                 <div className="pt-4 border-t border-slate-200/60 dark:border-slate-700/80 flex items-center justify-between text-xs font-semibold">
                   <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1">
                     <User className="w-3.5 h-3.5 text-slate-400" />
-                    {post.author_name || (isEn ? 'Editorial Team' : 'Ban Quản Trị')}
+                    {post.author_name || t('defaultAuthor')}
                   </span>
 
                   <span className="text-teal-700 dark:text-teal-400 group-hover:translate-x-1 transition-transform flex items-center gap-1">
-                    <span>{isEn ? 'Read more' : 'Đọc tiếp'}</span>
+                    <span>{t('readMore')}</span>
                     <ChevronRight className="w-4 h-4" />
                   </span>
                 </div>
@@ -744,10 +714,10 @@ export const HomeView: React.FC = () => {
                 </span>
                 <span>·</span>
                 <span className="tabular-nums">
-                  {new Date(activePost.created_at).toLocaleDateString('vi-VN')}
+                  {formatDate(activePost.created_at)}
                 </span>
                 <span>·</span>
-                <span>Tác giả: {activePost.author_name || 'Ban Quản Trị'}</span>
+                <span>{t('authorPrefix')} {activePost.author_name || t('defaultAuthor')}</span>
               </div>
 
               <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 leading-snug">
@@ -768,7 +738,7 @@ export const HomeView: React.FC = () => {
                     className="px-3.5 py-2 rounded-xl bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-teal-800 dark:text-teal-300 text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <Pencil className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-                    <span>Sửa bài viết</span>
+                    <span>{t('editPostShort')}</span>
                   </button>
                   <button
                     type="button"
@@ -776,7 +746,7 @@ export const HomeView: React.FC = () => {
                     className="px-3.5 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/45 hover:bg-rose-100 text-rose-700 dark:text-rose-400 text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
-                    <span>Xóa bài viết</span>
+                    <span>{t('deletePost')}</span>
                   </button>
                 </div>
               ) : <div />}
@@ -786,20 +756,20 @@ export const HomeView: React.FC = () => {
                 onClick={() => setActivePost(null)}
                 className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
               >
-                Đóng
+                {t('common:close')}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Admin Post Modal (Tạo mới & Chỉnh sửa) */}
+      {/* Admin Post Modal */}
       {isPostModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white dark:bg-[#131c2e] rounded-3xl max-w-xl w-full shadow-2xl p-6 sm:p-8 space-y-6 relative animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                {editingPost ? 'Chỉnh sửa bài viết' : 'Đăng bài viết & Thông báo mới'}
+                {editingPost ? t('postModalEdit') : t('postModalCreate')}
               </h3>
               <button
                 type="button"
@@ -822,12 +792,12 @@ export const HomeView: React.FC = () => {
 
             <form onSubmit={handleSavePost} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-200">Tiêu đề bài viết</label>
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-200">{t('postTitleLabel')}</label>
                 <input
                   type="text"
                   value={postTitle}
                   onChange={(e) => setPostTitle(e.target.value)}
-                  placeholder="Nhập tiêu đề thông báo / tính năng..."
+                  placeholder={t('postTitlePlaceholder')}
                   className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
                   required
                 />
@@ -835,26 +805,26 @@ export const HomeView: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200">Danh mục</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200">{t('postCategoryLabel')}</label>
                   <select
                     value={postCategory}
                     onChange={(e) => setPostCategory(e.target.value)}
                     className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20"
                   >
-                    <option value="Tính năng mới">Tính năng mới</option>
-                    <option value="Thông báo">Thông báo</option>
-                    <option value="Cập nhật">Cập nhật hệ thống</option>
-                    <option value="Mẹo học tập">Mẹo học tập</option>
+                    <option value="Tính năng mới">{t('catNewFeature')}</option>
+                    <option value="Thông báo">{t('catAnnouncement')}</option>
+                    <option value="Cập nhật">{t('catUpdate')}</option>
+                    <option value="Mẹo học tập">{t('catStudyTip')}</option>
                   </select>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200">Tóm tắt ngắn</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200">{t('postSummaryLabel')}</label>
                   <input
                     type="text"
                     value={postSummary}
                     onChange={(e) => setPostSummary(e.target.value)}
-                    placeholder="Mô tả ngắn gọn..."
+                    placeholder={t('postSummaryPlaceholder')}
                     className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20"
                   />
                 </div>
@@ -862,7 +832,7 @@ export const HomeView: React.FC = () => {
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200">Nội dung chi tiết (Markdown)</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200">{t('postContentLabel')}</label>
                   <div className="inline-flex p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700/80 text-xs">
                     <button
                       type="button"
@@ -874,7 +844,7 @@ export const HomeView: React.FC = () => {
                       }`}
                     >
                       <Edit3 className="w-3 h-3" />
-                      <span>Soạn thảo</span>
+                      <span>{t('postTabEdit')}</span>
                     </button>
                     <button
                       type="button"
@@ -886,7 +856,7 @@ export const HomeView: React.FC = () => {
                       }`}
                     >
                       <Eye className="w-3 h-3 text-teal-700 dark:text-teal-400" />
-                      <span>Xem trước</span>
+                      <span>{t('postTabPreview')}</span>
                     </button>
                   </div>
                 </div>
@@ -896,7 +866,7 @@ export const HomeView: React.FC = () => {
                     value={postContent}
                     onChange={(e) => setPostContent(e.target.value)}
                     rows={7}
-                    placeholder="Nhập nội dung bài viết theo định dạng Markdown (# Tiêu đề, **in đậm**, - danh sách, v.v.)..."
+                    placeholder={t('postContentPlaceholder')}
                     className="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 font-sans"
                     required
                   />
@@ -905,7 +875,7 @@ export const HomeView: React.FC = () => {
                     {postContent.trim() ? (
                       <MarkdownRenderer content={postContent} />
                     ) : (
-                      <p className="text-xs text-slate-400 italic">Chưa có nội dung để xem trước...</p>
+                      <p className="text-xs text-slate-400 italic">{t('postPreviewEmpty')}</p>
                     )}
                   </div>
                 )}
@@ -920,7 +890,7 @@ export const HomeView: React.FC = () => {
                   }}
                   className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer"
                 >
-                  Hủy
+                  {t('common:cancel')}
                 </button>
                 <button
                   type="submit"
@@ -928,10 +898,10 @@ export const HomeView: React.FC = () => {
                   className="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white text-xs font-bold cursor-pointer transition-colors shadow-2xs"
                 >
                   {isSubmitting
-                    ? 'Đang lưu...'
+                    ? t('common:saving')
                     : editingPost
-                    ? 'Lưu thay đổi'
-                    : 'Đăng bài viết'}
+                    ? t('common:saveChanges')
+                    : t('postSubmitCreate')}
                 </button>
               </div>
             </form>

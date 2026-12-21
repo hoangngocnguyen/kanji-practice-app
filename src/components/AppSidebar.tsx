@@ -29,6 +29,7 @@ import {
 import { useKanji } from '../context/KanjiContext';
 import { useDecks } from '../context/DeckContext';
 import { useVocab } from '../context/VocabContext';
+import { useTranslation } from 'react-i18next';
 import { useLocale } from '../context/LocaleContext';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -113,7 +114,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   } = useKanji();
   const { folders, getDueCountForFolderRecursive } = useDecks();
   const { totalDueCount: vocabDueCount } = useVocab();
-  const { isEn, toLocalePath, stripPrefix, formatNumber, t } = useLocale();
+  const { showHanViet, toLocalePath, stripPrefix, formatNumber } = useLocale();
+  const { t } = useTranslation(['nav', 'common']);
   const barePathname = stripPrefix(location.pathname);
 
   const totalDueCount = folders
@@ -156,126 +158,126 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   const navGroups: SidebarNavGroup[] = [
     {
       id: 'study',
-      label: isEn ? 'Study & Lookup' : 'Học & Tra cứu',
+      label: t('groupStudy'),
       summaryCount: extractedKanjiList.length > 0 ? extractedKanjiList.length : null,
-      summaryTitle: isEn ? 'Active Kanji count' : 'Số chữ Kanji đang chọn',
+      summaryTitle: t('activeKanjiCount'),
       items: [
         {
           to: '/input',
-          label: t('nav.input'),
+          label: t('input'),
           icon: FileText,
           badge: null,
-          desc: isEn ? 'Paste text or scan OCR image' : 'Nhập từ vựng & dán ảnh OCR',
+          desc: t('desc.input'),
         },
         {
           to: '/kanji',
-          label: t('nav.strokes'),
+          label: t('strokes'),
           icon: PenTool,
           badge: extractedKanjiList.length > 0 ? extractedKanjiList.length : null,
-          desc: isEn ? 'Animated SVG stroke order & grading' : 'Bảng nét & hoạt ảnh SVG động',
+          desc: t('desc.strokes'),
         },
         {
           to: '/search',
-          label: t('nav.search'),
+          label: t('search'),
           icon: Search,
           badge: null,
-          desc: isEn ? 'Search words, Kanji, Romaji & English' : 'Tìm ngược theo nghĩa Việt & Hán-Việt',
+          desc: t('desc.search'),
         },
         {
           to: '/radicals',
           matchExact: ['/pronunciation'],
-          label: t('nav.radicals'),
+          label: t('radicals'),
           icon: Layers3,
           badge: 214,
-          desc: isEn ? '214 Kangxi radicals & composition' : 'Ghép chữ theo bộ & 214 Bộ thủ',
+          desc: t('desc.radicals'),
         },
         {
           to: '/compare',
-          label: t('nav.compare'),
+          label: t('compare'),
           icon: Columns3,
           badge: null,
-          desc: isEn ? 'Side-by-side lookalike Kanji' : 'Đối chiếu các chữ dễ nhầm lẫn',
+          desc: t('desc.compare'),
         },
       ],
     },
     {
       id: 'review',
-      label: isEn ? 'Review & Decks' : 'Ôn tập',
+      label: t('groupReview'),
       summaryCount: combinedReviewDueCount > 0 ? combinedReviewDueCount : null,
-      summaryTitle: isEn ? 'Due Kanji & vocabulary cards' : 'Số thẻ Kanji & Từ vựng đến hạn ôn',
+      summaryTitle: t('dueCardsSummary'),
       items: [
         {
           to: '/decks',
           matchPrefix: ['/decks'],
-          label: t('nav.decks'),
+          label: t('decks'),
           icon: FolderKanban,
           badge: totalDueCount > 0 ? totalDueCount : null,
-          desc: isEn ? 'Folders & 4-mode SRS review' : 'Thư mục bài học, từ ghép & Flashcard SRS',
+          desc: t('desc.decks'),
         },
         {
           to: '/vocab',
           matchPrefix: ['/vocab'],
-          label: t('nav.vocab'),
+          label: t('vocab'),
           icon: BookMarked,
           badge: vocabDueCount > 0 ? vocabDueCount : null,
-          desc: isEn ? 'Themed vocab, Quiz & Cloze SRS' : 'Kho từ vựng theo chủ đề, Quiz, Điền từ & Cloze Anki',
+          desc: t('desc.vocab'),
         },
         {
           to: '/levels',
-          label: t('nav.levels'),
+          label: t('levels'),
           icon: GraduationCap,
           badge: formatNumber(2136),
-          desc: isEn ? 'JLPT N5–N1 Jōyō Kanji catalog' : 'JLPT N5–N1, 2.136 Jōyō, Quiz & Ví dụ',
+          desc: t('desc.levels'),
         },
         {
           to: '/luyen-thi',
           matchPrefix: ['/luyen-thi', '/jlpt-exams'],
-          label: t('nav.exams'),
+          label: t('exams'),
           icon: ClipboardCheck,
           badge: 'N5–N1',
-          desc: isEn ? 'Mock exams & listening practice' : 'Thi thử theo ca, nghe hiểu & giải thích chi tiết',
+          desc: t('desc.exams'),
         },
         {
           to: '/leaderboard',
-          label: t('nav.leaderboard'),
+          label: t('leaderboard'),
           icon: Trophy,
           badge: null,
-          desc: isEn ? 'Daily streaks & community rank' : 'Chuỗi Streak & thi đua cộng đồng',
+          desc: t('desc.leaderboard'),
         },
         {
           to: '/history',
-          label: t('nav.history'),
+          label: t('history'),
           icon: History,
           badge: recentlyViewed.length > 0 ? recentlyViewed.length : null,
-          desc: isEn ? 'Recently viewed Kanji' : 'Các từ Kanji đã xem gần đây',
+          desc: t('desc.history'),
         },
       ],
     },
     {
       id: 'tools',
-      label: isEn ? 'Tools' : 'Công cụ bổ trợ',
+      label: t('groupTools'),
       summaryCount: null,
       items: [
         {
           to: '/romaji',
-          label: t('nav.romaji'),
+          label: t('romaji'),
           icon: BookOpen,
           badge: null,
-          desc: isEn ? 'SRS reader with Furigana toggle' : 'Đọc đồng bộ SRS, ẩn Furigana & Romaji',
+          desc: t('desc.romaji'),
         },
         {
           to: '/converter',
-          label: t('nav.converter'),
+          label: t('converter'),
           icon: ArrowLeftRight,
           badge: null,
-          desc: isEn ? 'Convert Romaji to Hiragana/Katakana' : 'Đổi Romaji sang Kana có Hoàn tác',
+          desc: t('desc.converter'),
         },
         {
           to: '/extension',
-          label: t('nav.extension'),
+          label: t('extension'),
           icon: Chrome,
           badge: 'v3.0',
-          desc: isEn ? 'Lookup popup & OCR Chrome extension' : 'Tải tiện ích tra cứu Kanji & Snipping OCR',
+          desc: t('desc.extension'),
         },
       ],
     },
@@ -328,8 +330,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
             className={`hidden md:flex items-center gap-2 rounded-xl text-slate-700 hover:text-teal-800 hover:bg-teal-50/80 transition-all cursor-pointer group ${
               isCollapsed ? 'justify-center p-2.5 w-full' : 'justify-between w-full px-3 py-2'
             }`}
-            title={isCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
-            aria-label={isCollapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
+            title={isCollapsed ? t('expand') : t('collapse')}
+            aria-label={isCollapsed ? t('expand') : t('collapse')}
           >
             {isCollapsed ? (
               <PanelLeftOpen className="w-5 h-5 text-teal-700 dark:text-teal-400 group-hover:scale-110 transition-transform mx-auto" />
@@ -337,7 +339,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               <div className="flex items-center gap-2.5">
                 <PanelLeftClose className="w-5 h-5 text-teal-700 dark:text-teal-400 group-hover:scale-105 transition-transform" />
                 <span className="font-bold text-xs text-slate-800 dark:text-slate-100">
-                  {t('nav.collapse')}
+                  {t('collapse')}
                 </span>
               </div>
             )}
@@ -345,16 +347,16 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
 
           {/* Mobile Drawer Brand Header */}
           <div className="md:hidden flex items-center justify-between w-full">
-            <NavLink to={toLocalePath('/')} end onClick={onCloseMobile} className="flex items-center gap-2 shrink-0 group" title={t('nav.home')}>
+            <NavLink to={toLocalePath('/')} end onClick={onCloseMobile} className="flex items-center gap-2 shrink-0 group" title={t('home')}>
               <div className="w-8 h-8 shrink-0 rounded-xl bg-gradient-to-br from-emerald-600 via-teal-600 to-teal-800 flex items-center justify-center text-white shadow-md shadow-teal-900/15">
                 <span className="font-kanji font-black text-lg leading-none">漢</span>
               </div>
               <div className="flex flex-col">
                 <div className="flex items-center gap-1">
                   <span className="font-black text-slate-900 dark:text-slate-100 text-sm tracking-tight">
-                    {isEn ? 'KanjiFlow' : 'Luyện Kanji'}
+                    {t('brandShort')}
                   </span>
-                  {!isEn && (
+                  {showHanViet && (
                     <span className="text-[9px] font-bold px-1 rounded bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 border border-teal-200 dark:border-teal-800/70">Pro</span>
                   )}
                 </div>
@@ -365,7 +367,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               type="button"
               onClick={onCloseMobile}
               className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
-              title="Đóng menu"
+              title={t('closeMenu')}
             >
               <X className="w-5 h-5" />
             </button>
@@ -374,13 +376,13 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
 
         {/* Grouped Navigation List */}
         <nav
-          aria-label="Danh mục chính"
+          aria-label={t('mainNavLabel')}
           onScroll={hideCollapsedTooltip}
           className={`flex-1 min-h-0 p-2 overflow-y-auto overflow-x-hidden ${
             effectiveCollapsed ? 'space-y-1' : 'space-y-2'
           }`}
         >
-          {/* Standalone Trang chủ button at top */}
+          {/* Standalone Home button at top */}
           <NavLink
             to={toLocalePath('/')}
             end
@@ -388,7 +390,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               hideCollapsedTooltip();
               if (isMobileOpen) onCloseMobile();
             }}
-            onMouseEnter={(e) => showCollapsedTooltip(e, t('nav.home'))}
+            onMouseEnter={(e) => showCollapsedTooltip(e, t('home'))}
             onMouseLeave={hideCollapsedTooltip}
             className={({ isActive }) => `w-full group relative flex items-center ${
               effectiveCollapsed ? 'justify-center px-2 py-2' : 'gap-3 px-3 py-2.5'
@@ -397,12 +399,12 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                 ? 'bg-teal-700 text-white font-bold shadow-xs'
                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800 font-medium'
             }`}
-            aria-label={t('nav.home')}
+            aria-label={t('home')}
           >
             {({ isActive }) => (
               <>
                 <Home className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-500 dark:text-slate-400 group-hover:text-teal-700'}`} />
-                {!effectiveCollapsed && <span className="truncate">{t('nav.home')}</span>}
+                {!effectiveCollapsed && <span className="truncate">{t('home')}</span>}
               </>
             )}
           </NavLink>
@@ -545,7 +547,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
             hideCollapsedTooltip();
             if (isMobileOpen) onCloseMobile();
           }}
-          onMouseEnter={(e) => showCollapsedTooltip(e, t('nav.guide'))}
+          onMouseEnter={(e) => showCollapsedTooltip(e, t('guide'))}
           onMouseLeave={hideCollapsedTooltip}
           className={({ isActive }) =>
             `w-full group relative flex items-center ${
@@ -556,12 +558,12 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'
             }`
           }
-          aria-label={t('nav.guide')}
+          aria-label={t('guide')}
         >
           {({ isActive }) => (
             <>
               <HelpCircle className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-500 dark:text-slate-400 group-hover:text-teal-700'}`} />
-              {!effectiveCollapsed && <span className="truncate">{t('nav.guide')}</span>}
+              {!effectiveCollapsed && <span className="truncate">{t('guide')}</span>}
             </>
           )}
         </NavLink>
@@ -574,15 +576,15 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
             setIsSettingsOpen(true);
             if (isMobileOpen) onCloseMobile();
           }}
-          onMouseEnter={(e) => showCollapsedTooltip(e, t('common.settings'))}
+          onMouseEnter={(e) => showCollapsedTooltip(e, t('common:settings'))}
           onMouseLeave={hideCollapsedTooltip}
           className={`w-full group relative flex items-center ${
             effectiveCollapsed ? 'justify-center px-2' : 'gap-3 px-3'
           } py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer`}
-          aria-label={t('common.settings')}
+          aria-label={t('common:settings')}
         >
           <Settings className="w-4 h-4 shrink-0 text-slate-500 dark:text-slate-400 group-hover:text-teal-700" />
-          {!effectiveCollapsed && <span className="truncate">{t('common.settings')}</span>}
+          {!effectiveCollapsed && <span className="truncate">{t('common:settings')}</span>}
         </button>
       </div>
     </div>

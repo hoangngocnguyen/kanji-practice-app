@@ -8,43 +8,49 @@ import React, {
   useState,
 } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
-  BRAND_NAMES,
   LOCALE_STORAGE_KEY,
   Locale,
+  LocaleMeta,
+  getLocaleMeta,
+  isSupportedLocale,
+} from '../i18n/config';
+import { switchI18nLanguage, translateDotted } from '../i18n';
+import {
   detectBrowserLocale,
   isBotUserAgent,
   isEnglishPathname,
   localizePath,
   stripLocalePrefix,
 } from '../i18n/types';
-import { MessageKey, translate } from '../i18n/messages';
 
 interface LocaleContextValue {
   locale: Locale;
+  localeMeta: LocaleMeta;
   isEn: boolean;
   isVi: boolean;
+  /** Whether Sino-Vietnamese (Hán-Việt) data & hints are shown for the active locale */
+  showHanViet: boolean;
   brandName: string;
   setLocale: (next: Locale) => void;
   toggleLocale: () => void;
   toLocalePath: (path: string) => string;
   stripPrefix: (pathname: string) => string;
-  t: (key: MessageKey, vars?: Record<string, string | number>) => string;
+  /** Legacy dotted-key helper backed by react-i18next; prefer useTranslation(ns) inside modules */
+  t: (key: string, vars?: Record<string, string | number>) => string;
   formatNumber: (value: number) => string;
+  formatDate: (value: Date | number | string, options?: Intl.DateTimeFormatOptions) => string;
   plural: (count: number, singular: string, pluralForm?: string, viForm?: string) => string;
 }
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
-function isValidLocale(value: unknown): value is Locale {
-  return value === 'vi' || value === 'en';
-}
-
 function readSavedLocale(): Locale | null {
   if (typeof window === 'undefined') return null;
   try {
     const raw = window.localStorage.getItem(LOCALE_STORAGE_KEY);
-    return isValidLocale(raw) ? raw : null;
+    return isSupportedLocale(raw) ? raw : null;
   } catch {
     return null;
   }
@@ -68,18 +74,23 @@ function applyLocaleToDocument(locale: Locale): void {
 export const LocaleProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { i18n } = useTranslation();
   const didAutoDetectRef = useRef(false);
 
-  // Derive active locale directly from URL prefix first, falling back to saved preference
+  // Derive active locale directly from URL prefix first, falling back to Vietnamese root
   const urlIsEn = isEnglishPathname(location.pathname);
   const [storedLocale, setStoredLocale] = useState<Locale>(() => readSavedLocale() ?? 'vi');
 
   const locale: Locale = urlIsEn ? 'en' : storedLocale === 'en' && !urlIsEn ? 'vi' : 'vi';
+  const localeMeta = getLocaleMeta(locale);
 
-  // Sync <html lang> whenever locale changes
+  // Keep <html lang> and i18next active language synchronized atomically
   useEffect(() => {
     applyLocaleToDocument(locale);
-  }, [locale]);
+    if (i18n.language !== locale) {
+      void switchI18nLanguage(locale);
+    }
+  }, [locale, i18n]);
 
   // One-time browser language auto-detection on root "/" when user has no saved choice (never redirect bots)
   useEffect(() => {
@@ -88,7 +99,6 @@ export const LocaleProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     const saved = readSavedLocale();
     if (urlIsEn) {
-      // Explicit /en visit: remember preference only if user doesn't have one yet
       if (!saved) {
         writeSavedLocale('en');
         setStoredLocale('en');
@@ -101,13 +111,14 @@ export const LocaleProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       return;
     }
 
-    // First-time visit to root "/" without saved choice and not a crawler
     if (location.pathname === '/' && !isBotUserAgent()) {
       const detected = detectBrowserLocale();
       if (detected === 'en') {
         writeSavedLocale('en');
         setStoredLocale('en');
-        navigate(`/en${location.search}${location.hash}`, { replace: true });
+        void switchI18nLanguage('en').finally(() => {
+          navigate(`/en${location.search}${location.hash}`, { replace: true });
+        });
       } else {
         writeSavedLocale('vi');
         setStoredLocale('vi');
@@ -119,8 +130,9 @@ export const LocaleProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key !== LOCALE_STORAGE_KEY) return;
-      if (isValidLocale(e.newValue)) {
+      if (isSupportedLocale(e.newValue)) {
         setStoredLocale(e.newValue);
+        void switchI18nLanguage(e.newValue);
       }
     };
     window.addEventListener('storage', onStorage);
@@ -137,9 +149,11 @@ export const LocaleProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         next
       );
       const current = `${location.pathname}${location.search}${location.hash}`;
-      if (target !== current) {
-        navigate(target, { replace: false });
-      }
+      void switchI18nLanguage(next).finally(() => {
+        if (target !== current) {
+          navigate(target, { replace: false });
+        }
+      });
     },
     [location.pathname, location.search, location.hash, navigate]
   );
@@ -154,19 +168,32 @@ export const LocaleProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   );
 
   const t = useCallback(
-    (key: MessageKey, vars?: Record<string, string | number>) => translate(locale, key, vars),
-    [locale]
+    (key: string, vars?: Record<string, string | number>) => translateDotted(key, vars, locale),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [locale, i18n.language]
   );
 
   const formatNumber = useCallback(
     (value: number) => {
       try {
-        return new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'vi-VN').format(value);
+        return new Intl.NumberFormat(localeMeta.bcp47).format(value);
       } catch {
         return String(value);
       }
     },
-    [locale]
+    [localeMeta.bcp47]
+  );
+
+  const formatDate = useCallback(
+    (value: Date | number | string, options?: Intl.DateTimeFormatOptions) => {
+      try {
+        const d = value instanceof Date ? value : new Date(value);
+        return new Intl.DateTimeFormat(localeMeta.bcp47, options).format(d);
+      } catch {
+        return String(value);
+      }
+    },
+    [localeMeta.bcp47]
   );
 
   const plural = useCallback(
@@ -180,18 +207,21 @@ export const LocaleProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const value = useMemo<LocaleContextValue>(
     () => ({
       locale,
+      localeMeta,
       isEn: locale === 'en',
       isVi: locale === 'vi',
-      brandName: BRAND_NAMES[locale],
+      showHanViet: localeMeta.showHanViet,
+      brandName: localeMeta.brandName,
       setLocale,
       toggleLocale,
       toLocalePath,
       stripPrefix: stripLocalePrefix,
       t,
       formatNumber,
+      formatDate,
       plural,
     }),
-    [locale, setLocale, toggleLocale, toLocalePath, t, formatNumber, plural]
+    [locale, localeMeta, setLocale, toggleLocale, toLocalePath, t, formatNumber, formatDate, plural]
   );
 
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
