@@ -58,6 +58,10 @@ import { MoveKanjiItemsModal } from './MoveKanjiItemsModal';
 import { KanjiPrintModal } from './KanjiPrintModal';
 import { DrillCompoundSeed, InteractiveDrillsModal } from './InteractiveDrillsModal';
 import { DeckTableExporterModal } from './DeckTableExporterModal';
+import {
+  BatchKanjiWritingStudio,
+  WritingStudioKanjiEntry,
+} from './BatchKanjiWritingStudio';
 import { useTranslation, Trans } from 'react-i18next';
 import { useLocale } from '../context/LocaleContext';
 
@@ -146,6 +150,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [isDeckTableExporterOpen, setIsDeckTableExporterOpen] = useState(false);
   const [isDrillsOpen, setIsDrillsOpen] = useState(false);
+  const [isWritingStudioOpen, setIsWritingStudioOpen] = useState(false);
 
   const [editingKanjiId, setEditingKanjiId] = useState<string | null>(null);
   const [editHv, setEditHv] = useState('');
@@ -321,6 +326,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
     setOpenFlatMenuKey(null);
     setIsHeaderMenuOpen(false);
     setIncludeSubfolders(true);
+    setIsWritingStudioOpen(false);
   }, [activeSelectedFolderId]);
 
   useEffect(() => {
@@ -359,6 +365,57 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
     flatCardRows.length > 0 && selectedFlatKeys.length === flatCardRows.length;
   const someFlatSelected =
     selectedFlatKeys.length > 0 && selectedFlatKeys.length < flatCardRows.length;
+
+  const writingStudioEntries = useMemo<WritingStudioKanjiEntry[]>(() => {
+    let sourceItems = folderItems;
+    if (viewMode === 'kanji' && selectedItemIds.length > 0) {
+      sourceItems = folderItems.filter((it) => selectedIdSet.has(it.id));
+    } else if (viewMode === 'cards' && selectedFlatKeys.length > 0) {
+      const flatSelectedIds = new Set(
+        flatCardRows
+          .filter((r) => selectedFlatSet.has(r.rowKey))
+          .map((r) => r.kanjiItem.id)
+      );
+      sourceItems = folderItems.filter((it) => flatSelectedIds.has(it.id));
+    }
+
+    const seen = new Set<string>();
+    const result: WritingStudioKanjiEntry[] = [];
+    for (const it of sourceItems) {
+      if (seen.has(it.kanji)) continue;
+      seen.add(it.kanji);
+      result.push({
+        kanji: it.kanji,
+        hanViet: it.hanViet,
+        onReadings: cleanReadingsList(it.onReadings),
+        kunReadings: cleanReadingsList(it.kunReadings),
+        meanings: cleanMeaningsList(it.meanings),
+        strokeCount: it.strokeCount,
+        compoundSamples: (it.compoundWords || []).slice(0, 3).map((cw) => ({
+          word: cw.word,
+          reading: cw.reading,
+          meaning: cw.meaning,
+        })),
+        srsItem: isReadOnly ? undefined : it,
+      });
+    }
+    return result;
+  }, [
+    flatCardRows,
+    folderItems,
+    isReadOnly,
+    selectedFlatKeys.length,
+    selectedFlatSet,
+    selectedIdSet,
+    selectedItemIds.length,
+    viewMode,
+  ]);
+
+  useEffect(() => {
+    if (isWritingStudioOpen && writingStudioEntries.length === 0) {
+      setIsWritingStudioOpen(false);
+    }
+  }, [isWritingStudioOpen, writingStudioEntries.length]);
 
   useEffect(() => {
     if (masterCheckboxRef.current) {
@@ -784,8 +841,29 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
               </div>
             </div>
 
-            {/* Desktop Primary CTA anchored top-right cleanly */}
-            <div className="hidden sm:flex items-center shrink-0">
+            {/* Desktop Primary CTAs anchored top-right cleanly */}
+            <div className="hidden sm:flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={writingStudioEntries.length === 0}
+                onClick={() => setIsWritingStudioOpen((prev) => !prev)}
+                className={`px-3.5 py-2 text-xs sm:text-[13px] font-bold rounded-xl border transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap shadow-2xs ${
+                  isWritingStudioOpen
+                    ? 'bg-teal-800 text-white border-teal-900'
+                    : 'bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/60 text-teal-800 dark:text-teal-300 border-teal-300 dark:border-teal-700/80'
+                }`}
+                title={t('srs:kanjiTable.writingStudioTitle', {
+                  count: writingStudioEntries.length,
+                })}
+              >
+                <PenTool className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {t('srs:kanjiTable.writingStudioBtn', {
+                    count: writingStudioEntries.length,
+                  })}
+                </span>
+              </button>
+
               <button
                 type="button"
                 disabled={totalCards === 0}
@@ -805,8 +883,27 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
               </button>
             </div>
 
-            {/* Mobile Top-Right Compact Controls: Play icon + 3-dot Menu */}
+            {/* Mobile Top-Right Compact Controls: Write + Play + 3-dot Menu */}
             <div className="flex sm:hidden items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                disabled={writingStudioEntries.length === 0}
+                onClick={() => setIsWritingStudioOpen((prev) => !prev)}
+                className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shadow-2xs ${
+                  isWritingStudioOpen
+                    ? 'bg-teal-800 text-white border-teal-900'
+                    : 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800/70'
+                }`}
+                title={t('srs:kanjiTable.writingStudioBtn', {
+                  count: writingStudioEntries.length,
+                })}
+                aria-label={t('srs:kanjiTable.writingStudioBtn', {
+                  count: writingStudioEntries.length,
+                })}
+              >
+                <PenTool className="w-4 h-4" />
+              </button>
+
               <button
                 type="button"
                 disabled={totalCards === 0}
@@ -1354,8 +1451,14 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
         )}
       </div>
 
-      {/* Main List Card */}
-      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 overflow-visible">
+      {/* Main List Card / Focused Writing Studio */}
+      <div
+        className={
+          isWritingStudioOpen && writingStudioEntries.length > 0
+            ? ''
+            : 'bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 overflow-visible'
+        }
+      >
         {folderItems.length === 0 ? (
           <div className="p-10 text-center space-y-2.5">
             {isReadOnly && activeSearchFilter && rawFolderItems.length > 0 ? (
@@ -1426,6 +1529,15 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
               </>
             )}
           </div>
+        ) : isWritingStudioOpen && writingStudioEntries.length > 0 ? (
+          <BatchKanjiWritingStudio
+            title={selectedFolder.name}
+            entries={writingStudioEntries}
+            sourceMode={isReadOnly ? 'strokes' : 'deck'}
+            folderId={selectedFolder.id}
+            onInspectKanji={(char, allChars) => openKanjiPracticeModal(char, allChars)}
+            onClose={() => setIsWritingStudioOpen(false)}
+          />
         ) : (
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {/* Bulk Selection Action Bar */}
@@ -1471,6 +1583,19 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                   >
                     <Copy className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                     <span>{t('srs:kanjiTable.copyKanji')}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsWritingStudioOpen(true)}
+                    className="px-2.5 sm:px-3 py-1.5 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 border border-teal-800 rounded-lg transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <PenTool className="w-3.5 h-3.5" />
+                    <span>
+                      {t('srs:kanjiTable.writingStudioBtn', {
+                        count: writingStudioEntries.length,
+                      })}
+                    </span>
                   </button>
 
                   <button

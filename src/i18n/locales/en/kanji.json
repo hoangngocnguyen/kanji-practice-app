@@ -233,7 +233,9 @@
     "selectedPrefix": "Selected:",
     "clearSelection": "Clear",
     "compareNow": "Compare now",
-    "printSourceLabel": "Kanji Strokes ({{count}})"
+    "printSourceLabel": "Kanji Strokes ({{count}})",
+    "batchPractice": "Write all",
+    "batchPracticeTitle": "Open continuous writing studio for {{count}} kanji"
   },
   "detail": {
     "updating": "Updating...",
@@ -405,5 +407,30 @@
     "footerShortcut": "(← / → keys to switch)",
     "prevShort": "Prev",
     "nextShort": "Next"
+  },
+  "studio": {
+    "strokesHeaderTitle": "Continuous Writing · Strokes",
+    "backBtn": "Back to list",
+    "backTitle": "Close studio and return to list (Esc)",
+    "progressCount": "{{done}}/{{total}} done",
+    "autoNextLabel": "Auto-next 0.8s",
+    "autoNextTitle": "Automatically advance to next kanji 0.8s after finishing",
+    "summaryBtn": "Summary",
+    "closeTitle": "Close writing studio (Esc)",
+    "summaryTitle": "Writing session complete!",
+    "summaryStats": "Completed {{done}}/{{total}} kanji · Average stroke score: {{avg}}%",
+    "needsPracticeTitle": "Kanji to reinforce ({{count}} with mistakes or under 80%):",
+    "practiceWeakOnly": "Retry {{count}} tricky kanji",
+    "restartAll": "Practice all again",
+    "advancingNext": "Advancing to next kanji...",
+    "advancingSummary": "Opening session summary...",
+    "stayRewrite": "Stay & retry",
+    "nextNow": "Next kanji",
+    "inspectKanjiTitle": "Click to inspect full details for {{char}}",
+    "tapKanjiForDetail": "Click the kanji to view full details",
+    "optionalSrsTitle": "Optional SRS rating",
+    "srsSaved": "Saved as {{rating}}",
+    "srsSavedWithInterval": "Saved as {{rating}} · Next in {{interval}}",
+    "keyboardHint": "← / → to switch · Esc to close"
   }
 }

@@ -22,6 +22,7 @@ import {
   CheckCircle2,
   Eye,
   Globe,
+  PenTool,
 } from 'lucide-react';
 import { useDecks } from '../context/DeckContext';
 import { useKanji } from '../context/KanjiContext';
@@ -29,7 +30,11 @@ import { useVocab } from '../context/VocabContext';
 import { ReviewFilterMode, StudyFolder } from '../types/deck';
 import { VocabCard, VocabPracticeMode } from '../types/vocab';
 import { doesKanjiItemMatchQuery } from '../utils/folderTree';
-import { cleanMeaningsList } from '../utils/kanjiApi';
+import { cleanMeaningsList, cleanReadingsList } from '../utils/kanjiApi';
+import {
+  BatchKanjiWritingStudio,
+  WritingStudioKanjiEntry,
+} from './BatchKanjiWritingStudio';
 import {
   FolderFormModal,
   MoveFolderModal,
@@ -94,6 +99,7 @@ export const DecksView: React.FC = () => {
     shuffleModes: boolean;
   } | null>(null);
   const [isDrillsModalOpen, setIsDrillsModalOpen] = useState(false);
+  const [writingStudioFolderId, setWritingStudioFolderId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
@@ -820,6 +826,20 @@ export const DecksView: React.FC = () => {
                   <span className="text-[10px] text-slate-400 hidden sm:inline">Enter</span>
                 </button>
 
+                {totalKanji > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenMenuId(null);
+                      setWritingStudioFolderId(folder.id);
+                    }}
+                    className="w-full px-3.5 py-2 text-left text-teal-800 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 flex items-center gap-2.5 cursor-pointer font-semibold"
+                  >
+                    <PenTool className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
+                    <span>{t('kanjiTable.writingStudioBtn', { count: totalKanji })}</span>
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => {
@@ -1193,7 +1213,43 @@ export const DecksView: React.FC = () => {
 
       {activeTab === 'shares' ? (
         <SharedDecksManager />
-      ) : (
+      ) : writingStudioFolderId ? (() => {
+        const studioFolder = folders.find((f) => f.id === writingStudioFolderId);
+        const studioRawItems = getItemsForFolderRecursive(writingStudioFolderId);
+        const seenChars = new Set<string>();
+        const studioEntries: WritingStudioKanjiEntry[] = [];
+        for (const it of studioRawItems) {
+          if (seenChars.has(it.kanji)) continue;
+          seenChars.add(it.kanji);
+          studioEntries.push({
+            kanji: it.kanji,
+            hanViet: it.hanViet,
+            onReadings: cleanReadingsList(it.onReadings),
+            kunReadings: cleanReadingsList(it.kunReadings),
+            meanings: cleanMeaningsList(it.meanings),
+            strokeCount: it.strokeCount,
+            compoundSamples: (it.compoundWords || []).slice(0, 3).map((cw) => ({
+              word: cw.word,
+              reading: cw.reading,
+              meaning: cw.meaning,
+            })),
+            srsItem: it,
+          });
+        }
+        if (!studioFolder || studioEntries.length === 0) {
+          return null;
+        }
+        return (
+          <BatchKanjiWritingStudio
+            title={studioFolder.name}
+            entries={studioEntries}
+            sourceMode="deck"
+            folderId={studioFolder.id}
+            onInspectKanji={(char, allChars) => openKanjiPracticeModal(char, allChars)}
+            onClose={() => setWritingStudioFolderId(null)}
+          />
+        );
+      })() : (
         <>
           {/* Search & Folder List */}
           <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 overflow-visible">
@@ -1377,6 +1433,25 @@ export const DecksView: React.FC = () => {
             </span>
             <span className="text-[10px] text-slate-400">Enter</span>
           </button>
+
+          {getItemsForFolderRecursive(contextMenu.folder.id).length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const id = contextMenu.folder.id;
+                setContextMenu(null);
+                setWritingStudioFolderId(id);
+              }}
+              className="w-full px-3.5 py-2 text-left text-teal-800 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 flex items-center gap-2.5 cursor-pointer font-semibold"
+            >
+              <PenTool className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
+              <span>
+                {t('kanjiTable.writingStudioBtn', {
+                  count: getItemsForFolderRecursive(contextMenu.folder.id).length,
+                })}
+              </span>
+            </button>
+          )}
 
           <button
             type="button"

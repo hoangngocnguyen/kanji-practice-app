@@ -233,7 +233,9 @@
     "selectedPrefix": "Đã chọn:",
     "clearSelection": "Bỏ chọn",
     "compareNow": "So sánh ngay",
-    "printSourceLabel": "Nét viết Kanji ({{count}} chữ)"
+    "printSourceLabel": "Nét viết Kanji ({{count}} chữ)",
+    "batchPractice": "Luyện viết",
+    "batchPracticeTitle": "Mở Studio luyện viết liên tục cho {{count}} chữ Kanji"
   },
   "detail": {
     "updating": "Đang cập nhật",
@@ -405,5 +407,30 @@
     "footerShortcut": "(Phím ← / → chuyển từ nhanh)",
     "prevShort": "Trước",
     "nextShort": "Sau"
+  },
+  "studio": {
+    "strokesHeaderTitle": "Luyện viết liên tục · Nét viết",
+    "backBtn": "Quay lại danh sách",
+    "backTitle": "Đóng Studio và quay lại danh sách (Esc)",
+    "progressCount": "Đã viết {{done}}/{{total}}",
+    "autoNextLabel": "Tự chuyển 0.8s",
+    "autoNextTitle": "Tự động chuyển sang chữ tiếp theo sau 0,8 giây khi viết xong",
+    "summaryBtn": "Tổng kết",
+    "closeTitle": "Đóng Studio luyện viết (Esc)",
+    "summaryTitle": "Hoàn thành phiên luyện viết!",
+    "summaryStats": "Đã hoàn thành {{done}}/{{total}} chữ · Điểm nét trung bình: {{avg}}%",
+    "needsPracticeTitle": "Chữ cần luyện thêm ({{count}} chữ có lỗi hoặc dưới 80%):",
+    "practiceWeakOnly": "Ôn lại {{count}} chữ cần cải thiện",
+    "restartAll": "Viết lại từ đầu",
+    "advancingNext": "Tự động chuyển sang chữ tiếp theo...",
+    "advancingSummary": "Đang mở tổng kết phiên...",
+    "stayRewrite": "Ở lại viết lại",
+    "nextNow": "Chữ tiếp theo",
+    "inspectKanjiTitle": "Bấm để mở chi tiết chữ {{char}}",
+    "tapKanjiForDetail": "Bấm vào chữ Kanji để xem chi tiết",
+    "optionalSrsTitle": "Đánh giá SRS tùy chọn",
+    "srsSaved": "Đã lưu mức {{rating}}",
+    "srsSavedWithInterval": "Đã lưu mức {{rating}} · Ôn lại sau {{interval}}",
+    "keyboardHint": "Phím ← / → chuyển nhanh · Esc đóng"
   }
 }

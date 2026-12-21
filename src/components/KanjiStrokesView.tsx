@@ -18,6 +18,7 @@ import {
   ArrowRight,
   Printer,
   SlidersHorizontal,
+  PenTool,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useKanji } from '../context/KanjiContext';
@@ -28,6 +29,10 @@ import { KanjiTable } from './KanjiTable';
 import { KanjiGrid } from './KanjiGrid';
 import { KanjiQuickBar } from './KanjiQuickBar';
 import { KanjiPrintModal } from './KanjiPrintModal';
+import {
+  BatchKanjiWritingStudio,
+  WritingStudioKanjiEntry,
+} from './BatchKanjiWritingStudio';
 import { useJapaneseIme } from '../utils/useJapaneseIme';
 import { ImeCandidatePopover } from './ImeCandidatePopover';
 import { isKanjiChar, getPrimaryHiragana } from '../utils/kanji';
@@ -61,6 +66,7 @@ export const KanjiStrokesView: React.FC = () => {
     setIsScannerOpen,
     setIsGoogleDocsExporterOpen,
     handleSelectRecentKanji,
+    openKanjiPracticeModal,
     handleRemoveKanjiFromList,
     selectedCompareKanji,
     toggleCompareKanji,
@@ -90,6 +96,7 @@ export const KanjiStrokesView: React.FC = () => {
   });
 
   const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
+  const [isWritingStudioOpen, setIsWritingStudioOpen] = useState<boolean>(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState<boolean>(false);
   const [isToolbarOutOfView, setIsToolbarOutOfView] = useState<boolean>(false);
   const [isFloatingPanelOpen, setIsFloatingPanelOpen] = useState<boolean>(false);
@@ -113,6 +120,33 @@ export const KanjiStrokesView: React.FC = () => {
         item.detail?.kun?.some((k) => k.toLowerCase().includes(q))
     );
   }, [mergedKanjiList, searchFilter, isEn, enReady]);
+
+  const writingStudioEntries = useMemo<WritingStudioKanjiEntry[]>(
+    () =>
+      filteredKanjiList.map((item) => ({
+        kanji: item.kanji,
+        hex: item.hex,
+        svgUrl: item.svgUrl,
+        hanViet: item.detail?.hanViet,
+        onReadings: item.detail?.on,
+        kunReadings: item.detail?.kun,
+        meanings: item.detail?.meanings,
+        strokeCount: item.detail?.strokeCount,
+        jlptLevel: item.detail?.jlpt,
+        compoundSamples: item.detail?.examples?.slice(0, 3).map((ex) => ({
+          word: ex.word,
+          reading: ex.reading,
+          meaning: ex.meaning,
+        })),
+      })),
+    [filteredKanjiList]
+  );
+
+  useEffect(() => {
+    if (isWritingStudioOpen && filteredKanjiList.length === 0) {
+      setIsWritingStudioOpen(false);
+    }
+  }, [filteredKanjiList.length, isWritingStudioOpen]);
 
   const buildPreviewKanjiList = (text: string) => {
     const chars = Array.from(text).filter((c) => isKanjiChar(c));
@@ -380,6 +414,45 @@ export const KanjiStrokesView: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar w-full sm:w-auto justify-start sm:justify-end pb-0.5 sm:pb-0">
+            <button
+              type="button"
+              disabled={filteredKanjiList.length === 0}
+              onClick={() => {
+                if (isFloating) setIsFloatingPanelOpen(false);
+                setIsWritingStudioOpen((prev) => {
+                  const next = !prev;
+                  if (next) {
+                    requestAnimationFrame(() => {
+                      document
+                        .getElementById('batch-writing-studio')
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    });
+                  }
+                  return next;
+                });
+              }}
+              className={`h-8 sm:h-9 inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 text-xs font-bold rounded-xl border transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed select-none active:scale-95 whitespace-nowrap shrink-0 shadow-2xs ${
+                isWritingStudioOpen
+                  ? 'bg-teal-700 hover:bg-teal-800 border-teal-800 text-white'
+                  : 'bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/60 text-teal-800 dark:text-teal-300 border-teal-300 dark:border-teal-700/80'
+              }`}
+              title={t('strokesView.batchPracticeTitle', { count: filteredKanjiList.length })}
+            >
+              <PenTool className="w-3.5 h-3.5 shrink-0" />
+              <span>{t('strokesView.batchPractice')}</span>
+              {filteredKanjiList.length > 0 && (
+                <span
+                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-black tabular-nums ${
+                    isWritingStudioOpen
+                      ? 'bg-white/20 text-white'
+                      : 'bg-teal-700 text-white'
+                  }`}
+                >
+                  {filteredKanjiList.length}
+                </span>
+              )}
+            </button>
+
             {/* Nút bật/tắt chế độ chọn so sánh */}
             <button
               type="button"
@@ -667,15 +740,17 @@ export const KanjiStrokesView: React.FC = () => {
         </div>
       )}
 
-      {/* Horizontal Quick-Selection Bar */}
-      <KanjiQuickBar
-        kanjiList={filteredKanjiList}
-        onSelectKanji={handleInspectKanji}
-        onRemoveKanji={handleRemoveKanjiFromList}
-        selectedKanjiChar={inspectedKanji?.kanji}
-      />
+      {/* Horizontal Quick-Selection Bar (hidden while focused writing studio is open) */}
+      {!isWritingStudioOpen && (
+        <KanjiQuickBar
+          kanjiList={filteredKanjiList}
+          onSelectKanji={handleInspectKanji}
+          onRemoveKanji={handleRemoveKanjiFromList}
+          selectedKanjiChar={inspectedKanji?.kanji}
+        />
+      )}
 
-      {/* Empty / Filtered Empty States */}
+      {/* Empty / Filtered Empty / Studio / List States */}
       {extractedKanjiList.length === 0 ? (
         <div className="py-20 text-center space-y-3">
           <div className="w-20 h-20 mx-auto rounded-3xl bg-teal-50/60 dark:bg-teal-950/60 border border-teal-100 dark:border-teal-800/70 flex items-center justify-center text-teal-500">
@@ -692,6 +767,15 @@ export const KanjiStrokesView: React.FC = () => {
         <div className="py-12 text-center text-slate-400 text-sm">
           {t('strokesView.noMatches', { query: searchFilter })}
         </div>
+      ) : isWritingStudioOpen && writingStudioEntries.length > 0 ? (
+        <BatchKanjiWritingStudio
+          title={t('studio.strokesHeaderTitle')}
+          entries={writingStudioEntries}
+          sourceMode="strokes"
+          initialGrid={includeGrid}
+          onInspectKanji={(char, allChars) => openKanjiPracticeModal(char, allChars)}
+          onClose={() => setIsWritingStudioOpen(false)}
+        />
       ) : viewMode === 'table' ? (
         <KanjiTable
           kanjiList={filteredKanjiList}
