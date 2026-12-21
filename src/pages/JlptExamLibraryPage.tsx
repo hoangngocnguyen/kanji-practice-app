@@ -14,6 +14,7 @@ import {
   AlertCircle,
   RefreshCw,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import {
   fetchJlptExamDetail,
@@ -40,6 +41,7 @@ import {
 const LEVELS: Array<'ALL' | JlptLevel> = ['ALL', 'N5', 'N4', 'N3', 'N2', 'N1'];
 
 export const JlptExamLibraryPage: React.FC = () => {
+  const { t } = useTranslation('jlpt');
   const navigate = useNavigate();
   const { user, profile } = useAuth();
 
@@ -189,13 +191,13 @@ export const JlptExamLibraryPage: React.FC = () => {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-4">
           <div className="space-y-0.5 sm:space-y-1 min-w-0">
             <h1 className="text-lg sm:text-2xl lg:text-3xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight leading-snug">
-              <span className="sm:hidden">Đề thi JLPT (N5–N1)</span>
-              <span className="hidden sm:inline">Thư viện Đề thi JLPT (N5–N1)</span>
+              <span className="sm:hidden">{t('library.title', 'Đề thi JLPT (N5–N1)')}</span>
+              <span className="hidden sm:inline">{t('library.title', 'Thư viện Đề thi JLPT (N5–N1)')}</span>
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-2xl">
-              <span className="sm:hidden">Thi chuẩn theo ca hoặc luyện từng kỹ năng.</span>
+              <span className="sm:hidden">{t('library.subtitle', 'Thi chuẩn theo ca hoặc luyện từng kỹ năng.')}</span>
               <span className="hidden sm:inline">
-                Thi thử theo đúng quy chế Ca thi và thang điểm JLPT, hoặc tải trọn bộ đề về máy để làm offline.
+                {t('library.subtitle', 'Thi thử theo đúng quy chế Ca thi và thang điểm JLPT, hoặc tải trọn bộ đề về máy để làm offline.')}
               </span>
             </p>
           </div>
@@ -212,8 +214,8 @@ export const JlptExamLibraryPage: React.FC = () => {
                   <CloudUpload className="w-4 h-4 shrink-0" />
                   <span>
                     {syncingAttempts
-                      ? 'Đang đồng bộ...'
-                      : `Đồng bộ ${pendingSyncCount} bài`}
+                      ? t('library.syncing', 'Đang đồng bộ...')
+                      : t('library.syncButton', { count: pendingSyncCount, defaultValue: `Đồng bộ ${pendingSyncCount} bài` })}
                   </span>
                 </button>
               )}
@@ -224,7 +226,7 @@ export const JlptExamLibraryPage: React.FC = () => {
                   className="min-h-[40px] px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shadow-xs whitespace-nowrap"
                 >
                   <FilePlus2 className="w-4 h-4 shrink-0" />
-                  <span>Quản lý đề</span>
+                  <span>{t('library.manageExams', 'Quản lý đề')}</span>
                 </Link>
               )}
             </div>
@@ -236,18 +238,18 @@ export const JlptExamLibraryPage: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 min-w-0">
             {/* Row 1: Level pills - single horizontally scrollable line on mobile */}
             <div className="flex items-center gap-1.5 flex-nowrap overflow-x-auto pb-0.5 sm:pb-0 -mx-0.5 px-0.5">
-              {LEVELS.map((lv) => (
+              {LEVELS.map((lvl) => (
                 <button
-                  key={lv}
+                  key={lvl}
                   type="button"
-                  onClick={() => setLevelFilter(lv)}
+                  onClick={() => setLevelFilter(lvl)}
                   className={`px-3 py-1.5 min-h-[34px] rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
-                    levelFilter === lv
+                    levelFilter === lvl
                       ? 'bg-teal-700 text-white'
                       : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
                   }`}
                 >
-                  {lv === 'ALL' ? 'Tất cả' : lv}
+                  {lvl === 'ALL' ? t('library.allLevels', 'Tất cả') : lvl}
                 </button>
               ))}
             </div>
@@ -255,9 +257,9 @@ export const JlptExamLibraryPage: React.FC = () => {
             {/* Row 2: Kind segmented control - evenly sized grid on mobile so it never overflows */}
             <div className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl w-full sm:w-auto shrink-0">
               {[
-                { id: 'all', label: 'Tất cả', desktopLabel: 'Mọi dạng đề' },
-                { id: 'full_mock', label: 'Thi thử', desktopLabel: 'Thi thử trọn bộ' },
-                { id: 'skill_practice', label: 'Kỹ năng', desktopLabel: 'Luyện kỹ năng' },
+                { id: 'all', label: t('library.allLevels', 'Tất cả'), desktopLabel: t('library.allKinds', 'Mọi dạng đề') },
+                { id: 'full_mock', label: t('library.fullMock', 'Thi thử'), desktopLabel: t('library.fullMock', 'Thi thử trọn bộ') },
+                { id: 'skill_practice', label: t('library.skillPractice', 'Kỹ năng'), desktopLabel: t('library.skillPractice', 'Luyện kỹ năng') },
               ].map((k) => (
                 <button
                   key={k.id}
@@ -289,13 +291,13 @@ export const JlptExamLibraryPage: React.FC = () => {
               <CheckCircle2 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
               <span>
                 <span className="sm:hidden">Offline ({Object.keys(offlineMetas).length})</span>
-                <span className="hidden sm:inline">Đã tải offline ({Object.keys(offlineMetas).length})</span>
+                <span className="hidden sm:inline">{t('library.downloadedOffline', { count: Object.keys(offlineMetas).length, defaultValue: `Đã tải offline (${Object.keys(offlineMetas).length})` })}</span>
               </span>
             </button>
 
             <span className="tabular-nums text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
               <span className="sm:hidden">{formatBytesCompact(totalOfflineBytes)}</span>
-              <span className="hidden sm:inline">Bộ nhớ máy: {formatBytesCompact(totalOfflineBytes)}</span>
+              <span className="hidden sm:inline">{t('library.storage', { size: formatBytesCompact(totalOfflineBytes), defaultValue: `Bộ nhớ máy: ${formatBytesCompact(totalOfflineBytes)}` })}</span>
             </span>
           </div>
         </div>
@@ -328,13 +330,13 @@ export const JlptExamLibraryPage: React.FC = () => {
       {/* Exam Grid */}
       {loading ? (
         <div className="bg-white dark:bg-[#131c2e] rounded-3xl border border-slate-200 dark:border-slate-700/80 p-12 text-center text-sm text-slate-500 dark:text-slate-400">
-          Đang tải danh sách đề thi JLPT...
+          {t('library.loadingExams', 'Đang tải danh sách đề thi JLPT...')}
         </div>
       ) : filteredExams.length === 0 ? (
         <div className="bg-white dark:bg-[#131c2e] rounded-3xl border border-slate-200 dark:border-slate-700/80 p-12 text-center space-y-2">
-          <div className="text-base font-bold text-slate-800 dark:text-slate-100">Không tìm thấy đề thi phù hợp</div>
+          <div className="text-base font-bold text-slate-800 dark:text-slate-100">{t('library.noExamsFound', 'Không tìm thấy đề thi phù hợp')}</div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Hãy đổi bộ lọc cấp độ hoặc tắt chế độ chỉ xem đề đã tải offline.
+            {t('library.noExamsDesc', 'Hãy đổi bộ lọc cấp độ hoặc tắt chế độ chỉ xem đề đã tải offline.')}
           </p>
         </div>
       ) : (
@@ -356,13 +358,13 @@ export const JlptExamLibraryPage: React.FC = () => {
                     <div className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">
                       <span className="font-extrabold text-teal-800 dark:text-teal-300">{exam.level}</span>
                       <span>·</span>
-                      <span>{exam.sessionCount} ca</span>
+                      <span>{t('library.sessions', { count: exam.sessionCount, defaultValue: `${exam.sessionCount} ca` })}</span>
                       <span>·</span>
-                      <span className="tabular-nums">{exam.totalMinutes}p</span>
+                      <span className="tabular-nums">{t('library.minutes', { count: exam.totalMinutes, defaultValue: `${exam.totalMinutes}p` })}</span>
                     </div>
 
                     {exam.status === 'draft' && (
-                      <span className="text-[11px] font-bold text-amber-800 dark:text-amber-300">Bản nháp</span>
+                      <span className="text-[11px] font-bold text-amber-800 dark:text-amber-300">{t('library.draftBadge', 'Bản nháp')}</span>
                     )}
                   </div>
 
@@ -380,11 +382,11 @@ export const JlptExamLibraryPage: React.FC = () => {
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
                     <span className="inline-flex items-center gap-1">
                       <Layers className="w-3.5 h-3.5 text-slate-400" />
-                      {exam.questionCount} câu hỏi
+                      {t('library.questions', { count: exam.questionCount, defaultValue: `${exam.questionCount} câu hỏi` })}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <Award className="w-3.5 h-3.5 text-slate-400" />
-                      Đỗ ≥ {exam.passScore}/180đ
+                      {t('library.passScore', { score: exam.passScore, defaultValue: `Đỗ ≥ ${exam.passScore}/180đ` })}
                     </span>
                     {best && (
                       <span
@@ -393,7 +395,7 @@ export const JlptExamLibraryPage: React.FC = () => {
                         }`}
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        Cao nhất: {best.scoring.totalScaledScore}/180đ
+                        {t('library.bestScore', { score: best.scoring.totalScaledScore, defaultValue: `Cao nhất: ${best.scoring.totalScaledScore}/180đ` })}
                       </span>
                     )}
                   </div>
@@ -402,8 +404,7 @@ export const JlptExamLibraryPage: React.FC = () => {
                     <div className="px-3 py-2 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 text-teal-900 dark:text-teal-200 text-xs flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 font-semibold">
                         <Clock className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                        Đang làm dở Ca {draft.currentSessionIndex} · Đã chọn{' '}
-                        {Object.keys(draft.answers).length} câu
+                        {t('library.inProgressDraft', { session: draft.currentSessionIndex, count: Object.keys(draft.answers).length, defaultValue: `Đang làm dở Ca ${draft.currentSessionIndex} · Đã chọn ${Object.keys(draft.answers).length} câu` })}
                       </span>
                       <span className="text-[11px] text-teal-700 dark:text-teal-400">Lưu cục bộ</span>
                     </div>
@@ -458,7 +459,7 @@ export const JlptExamLibraryPage: React.FC = () => {
                         className="w-full sm:w-auto justify-center min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                       >
                         <Download className="w-3.5 h-3.5 shrink-0" />
-                        <span>{needsUpdate ? 'Cập nhật' : 'Tải offline'}</span>
+                        <span>{needsUpdate ? t('library.update', 'Cập nhật') : t('library.downloadOffline', 'Tải offline')}</span>
                       </button>
                     )}
                   </div>
@@ -469,7 +470,7 @@ export const JlptExamLibraryPage: React.FC = () => {
                     className="w-full sm:w-auto justify-center min-h-[40px] px-3.5 sm:px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shadow-xs"
                   >
                     <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                    <span>{draft ? 'Làm tiếp' : 'Vào thi'}</span>
+                    <span>{draft ? t('library.continueTest', 'Làm tiếp') : t('library.startTest', 'Vào thi')}</span>
                   </button>
                 </div>
               </article>
@@ -483,10 +484,10 @@ export const JlptExamLibraryPage: React.FC = () => {
         <section className="bg-white dark:bg-[#131c2e] rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-700/80 p-4 sm:p-6 space-y-3 sm:space-y-4 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
-              Lịch sử luyện thi
+              {t('library.historyTitle', 'Lịch sử luyện thi')}
             </h2>
             <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap shrink-0">
-              {attempts.length} lượt
+              {t('library.attemptsCount', { count: attempts.length, defaultValue: `${attempts.length} lượt` })}
             </span>
           </div>
 
@@ -516,12 +517,12 @@ export const JlptExamLibraryPage: React.FC = () => {
                       ) : (
                         <AlertCircle className="w-3 h-3 shrink-0" />
                       )}
-                      <span>{att.scoring.passed ? 'Đạt' : 'Chưa đạt'}</span>
+                      <span>{att.scoring.passed ? t('library.passed', 'Đạt') : t('library.failed', 'Chưa đạt')}</span>
                     </span>
                     <span className="text-slate-300 dark:text-slate-600">·</span>
                     <span className="truncate">
                       {att.runMode === 'real_exam'
-                        ? 'Thi theo ca'
+                        ? t('library.realExamMode', 'Thi theo ca')
                         : att.practiceScopeLabel || 'Kỹ năng'}
                     </span>
                     <span className="text-slate-300 dark:text-slate-600">·</span>
@@ -544,7 +545,7 @@ export const JlptExamLibraryPage: React.FC = () => {
                     }
                     className="min-h-[32px] px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    Chữa bài
+                    {t('library.reviewAnswerBtn', 'Chữa bài')}
                   </button>
                 </div>
               </div>
@@ -556,12 +557,12 @@ export const JlptExamLibraryPage: React.FC = () => {
             <table className="w-full text-left text-xs sm:text-sm border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-700/80 text-xs text-slate-500 dark:text-slate-400">
-                  <th className="py-2.5 pr-4 font-semibold">Đề thi</th>
-                  <th className="py-2.5 px-3 font-semibold">Hình thức</th>
-                  <th className="py-2.5 px-3 font-semibold">Điểm quy đổi</th>
-                  <th className="py-2.5 px-3 font-semibold">Kết luận</th>
-                  <th className="py-2.5 px-3 font-semibold">Ngày nộp</th>
-                  <th className="py-2.5 pl-3 text-right font-semibold">Xem lại</th>
+                  <th className="py-2.5 pr-4 font-semibold">{t('library.tableExam', 'Đề thi')}</th>
+                  <th className="py-2.5 px-3 font-semibold">{t('library.tableMode', 'Hình thức')}</th>
+                  <th className="py-2.5 px-3 font-semibold">{t('library.tableScore', 'Điểm quy đổi')}</th>
+                  <th className="py-2.5 px-3 font-semibold">{t('library.tableResult', 'Kết luận')}</th>
+                  <th className="py-2.5 px-3 font-semibold">{t('library.tableDate', 'Ngày nộp')}</th>
+                  <th className="py-2.5 pl-3 text-right font-semibold">{t('library.tableReview', 'Xem lại')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -573,7 +574,7 @@ export const JlptExamLibraryPage: React.FC = () => {
                     </td>
                     <td className="py-3 px-3 text-xs text-slate-600 dark:text-slate-300">
                       {att.runMode === 'real_exam'
-                        ? 'Thi chuẩn theo Ca'
+                        ? t('library.realExamMode', 'Thi chuẩn theo Ca')
                         : att.practiceScopeLabel || 'Luyện kỹ năng'}
                     </td>
                     <td className="py-3 px-3 font-bold tabular-nums text-slate-900 dark:text-slate-100">
@@ -590,7 +591,7 @@ export const JlptExamLibraryPage: React.FC = () => {
                         ) : (
                           <AlertCircle className="w-3.5 h-3.5" />
                         )}
-                        <span>{att.scoring.passed ? 'Đạt chuẩn' : 'Chưa đạt'}</span>
+                        <span>{att.scoring.passed ? t('library.passed', 'Đạt chuẩn') : t('library.failed', 'Chưa đạt')}</span>
                       </span>
                     </td>
                     <td className="py-3 px-3 text-xs text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
@@ -608,7 +609,7 @@ export const JlptExamLibraryPage: React.FC = () => {
                         }
                         className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 text-xs font-semibold cursor-pointer whitespace-nowrap"
                       >
-                        Chữa bài
+                        {t('library.reviewAnswerBtn', 'Chữa bài')}
                       </button>
                     </td>
                   </tr>

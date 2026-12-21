@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { BookOpen, ChevronRight, Layers3, PenTool, Search, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
   getJlptCanonicalPath,
   getKanjiCanonicalPath,
@@ -12,6 +13,7 @@ import { KanjiCatalogEntry, loadKanjiJoyoCatalog } from '../services/kanjiLevelS
 import { getJlptBadgeClass } from '../utils/colorUtils';
 
 export const JlptLevelPage: React.FC = () => {
+  const { t } = useTranslation('jlpt');
   const { level } = useParams<{ level: string }>();
   const upperLevel = useMemo(() => normalizeJlptUpper(level), [level]);
 
@@ -77,11 +79,11 @@ export const JlptLevelPage: React.FC = () => {
         className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400"
       >
         <Link to="/" className="hover:text-teal-700 dark:hover:text-teal-300 transition-colors">
-          Trang chủ
+          {t('levelPage.breadcrumbHome', 'Trang chủ')}
         </Link>
         <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
         <Link to="/levels" className="hover:text-teal-700 dark:hover:text-teal-300 transition-colors">
-          2.136 Jōyō Kanji
+          {t('levelPage.breadcrumbJoyo', '2.136 Jōyō Kanji')}
         </Link>
         <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
         <span className="text-slate-900 dark:text-slate-100 font-bold">{levelInfo.label}</span>
@@ -100,7 +102,7 @@ export const JlptLevelPage: React.FC = () => {
                 {levelInfo.label}
               </span>
               <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 tabular-nums">
-                {levelEntries.length || levelInfo.count} chữ Kanji
+                {t('levelPage.kanjiCount', { count: levelEntries.length || levelInfo.count, defaultValue: `${levelEntries.length || levelInfo.count} chữ Kanji` })}
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
@@ -117,14 +119,14 @@ export const JlptLevelPage: React.FC = () => {
               className="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs"
             >
               <PenTool className="w-4 h-4" />
-              <span>Luyện Quiz &amp; In {upperLevel}</span>
+              <span>{t('levelPage.practiceBtn', { level: upperLevel, defaultValue: `Luyện Quiz & In N${upperLevel}` })}</span>
             </Link>
             <Link
               to="/bo-thu"
               className="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold flex items-center gap-1.5 transition-colors"
             >
               <Layers3 className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-              <span>214 Bộ thủ</span>
+              <span>{t('levelPage.radicalsBtn', '214 Bộ thủ')}</span>
             </Link>
           </div>
         </div>
@@ -162,7 +164,7 @@ export const JlptLevelPage: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={`Tìm chữ Kanji ${upperLevel}, Hán-Việt, On/Kun hoặc nghĩa...`}
+            placeholder={t('levelPage.searchPlaceholder', { level: upperLevel, defaultValue: `Tìm chữ Kanji N${upperLevel}, Hán-Việt, On/Kun hoặc nghĩa...` })}
             className="w-full pl-9 pr-9 h-10 text-xs sm:text-sm bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 font-medium"
           />
           {searchQuery && (
@@ -183,14 +185,14 @@ export const JlptLevelPage: React.FC = () => {
           aria-label="Lọc theo số nét"
           className="h-10 px-3 text-xs font-semibold bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl text-slate-700 dark:text-slate-200 focus:outline-none focus:border-teal-700 cursor-pointer"
         >
-          <option value="all">Mọi số nét</option>
-          <option value="1-6">1 – 6 nét</option>
-          <option value="7-12">7 – 12 nét</option>
-          <option value="13+">13+ nét</option>
+          <option value="all">{t('levelPage.allStrokes', 'Mọi số nét')}</option>
+          <option value="1-6">{t('levelPage.strokesRange', { range: '1–6', defaultValue: '1 – 6 nét' })}</option>
+          <option value="7-12">{t('levelPage.strokesRange', { range: '7–12', defaultValue: '7 – 12 nét' })}</option>
+          <option value="13+">{t('levelPage.strokesPlus', '13+ nét')}</option>
         </select>
 
         <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 tabular-nums shrink-0 self-end sm:self-center">
-          {filteredEntries.length} chữ
+          {t('levelPage.countChars', { count: filteredEntries.length, defaultValue: `${filteredEntries.length} chữ` })}
         </span>
       </div>
 
@@ -206,7 +208,7 @@ export const JlptLevelPage: React.FC = () => {
         </div>
       ) : filteredEntries.length === 0 ? (
         <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-10 text-center text-sm text-slate-500 dark:text-slate-400">
-          Không tìm thấy chữ Kanji phù hợp với bộ lọc hiện tại.
+          {t('levelPage.noMatch', 'Không tìm thấy chữ Kanji phù hợp với bộ lọc hiện tại.')}
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3">
@@ -242,9 +244,7 @@ export const JlptLevelPage: React.FC = () => {
       <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/80 dark:border-slate-700/80 p-5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed flex items-start gap-3">
         <BookOpen className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
         <p>
-          Bấm vào từng chữ Kanji trong danh sách {levelInfo.label} để xem thứ tự nét viết
-          chi tiết, phân tích bộ thủ, âm On/Kun, bảng từ ghép thực tế và luyện viết tay
-          chấm điểm miễn phí.
+          {t('levelPage.seoNote', { level: levelInfo.label, defaultValue: `Bấm vào từng chữ Kanji trong danh sách ${levelInfo.label} để xem thứ tự nét viết chi tiết, phân tích bộ thủ, âm On/Kun, bảng từ ghép thực tế và luyện viết tay chấm điểm miễn phí.` })}
         </p>
       </section>
     </div>
