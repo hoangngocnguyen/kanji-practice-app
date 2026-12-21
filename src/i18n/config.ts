@@ -21,7 +21,7 @@ export type AppNamespace = (typeof NAMESPACES)[number];
 
 export const DEFAULT_NS: AppNamespace = 'common';
 export const FALLBACK_LOCALE: Locale = 'vi';
-export const CORE_PRELOAD_NS: readonly AppNamespace[] = ['common', 'nav', 'seo'];
+export const CORE_PRELOAD_NS: readonly AppNamespace[] = [...NAMESPACES];
 
 export interface LocaleMeta {
   code: Locale;
