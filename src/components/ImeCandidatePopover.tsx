@@ -12,6 +12,7 @@ interface ImeCandidatePopoverProps {
   reading: string;
   position?: { top: number; left: number } | null;
   isLoading?: boolean;
+  openUpward?: boolean;
 }
 
 export const ImeCandidatePopover: React.FC<ImeCandidatePopoverProps> = ({
@@ -22,6 +23,7 @@ export const ImeCandidatePopover: React.FC<ImeCandidatePopoverProps> = ({
   reading,
   position,
   isLoading = false,
+  openUpward = false,
 }) => {
   const { t } = useTranslation(['tools']);
   const { showHanViet } = useLocale();
@@ -53,7 +55,14 @@ export const ImeCandidatePopover: React.FC<ImeCandidatePopoverProps> = ({
 
   if (!candidates || candidates.length === 0) return null;
 
-  const style: React.CSSProperties = position
+  const style: React.CSSProperties = openUpward
+    ? {
+        position: 'absolute',
+        bottom: 'calc(100% + 8px)',
+        left: position ? `${Math.max(0, Math.min(position.left, window.innerWidth - 380))}px` : '0px',
+        zIndex: 50,
+      }
+    : position
     ? {
         position: 'absolute',
         top: `${position.top}px`,

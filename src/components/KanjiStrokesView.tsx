@@ -10,10 +10,10 @@ import {
   X,
   Languages,
   FileText,
-  Edit3,
+  Maximize2,
+  Minimize2,
   ChevronDown,
   ChevronUp,
-  Check,
   Columns3,
   ArrowRight,
   Printer,
@@ -71,12 +71,7 @@ export const KanjiStrokesView: React.FC = () => {
   } = useKanji();
 
   const [isTextContainerExpanded, setIsTextContainerExpanded] = useState<boolean>(true);
-  const [isEditingSourceText, setIsEditingSourceText] = useState<boolean>(false);
-  const [editableText, setEditableText] = useState<string>(inputText);
-
-  useEffect(() => {
-    setEditableText(inputText);
-  }, [inputText]);
+  const [isWideSourceEditor, setIsWideSourceEditor] = useState<boolean>(false);
 
   const [searchFilter, setSearchFilter] = useState<string>('');
   const [searchImeMode, setSearchImeMode] = useState<boolean>(true);
@@ -119,8 +114,7 @@ export const KanjiStrokesView: React.FC = () => {
     );
   }, [mergedKanjiList, searchFilter, isEn, enReady]);
 
-  const activeSearchKanji = useMemo(() => {
-    const text = `${searchFilter} ${quickInput}`;
+  const buildPreviewKanjiList = (text: string) => {
     const chars = Array.from(text).filter((c) => isKanjiChar(c));
     const uniqueChars = Array.from(new Set(chars));
     return uniqueChars.map((char) => {
@@ -134,7 +128,19 @@ export const KanjiStrokesView: React.FC = () => {
         meaning: isEn ? enFirst : detail?.meanings?.[0] || '',
       };
     });
-  }, [searchFilter, quickInput, mergedKanjiList, isEn]);
+  };
+
+  const searchPreviewKanji = useMemo(
+    () => buildPreviewKanjiList(searchFilter),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [searchFilter, mergedKanjiList, isEn]
+  );
+
+  const quickAddPreviewKanji = useMemo(
+    () => buildPreviewKanjiList(quickInput),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [quickInput, mergedKanjiList, isEn]
+  );
 
   const handleQuickAdd = () => {
     if (!quickInput.trim()) return;
@@ -218,31 +224,62 @@ export const KanjiStrokesView: React.FC = () => {
   ]);
 
   const hasActiveFilterOrMode =
-    Boolean(searchFilter.trim()) || isCompareSelectionMode || Boolean(quickInput.trim());
+    Boolean(searchFilter.trim()) || isCompareSelectionMode;
 
   const renderToolbarContent = (isFloating: boolean) => {
     const isActiveInputs = isFloating ? isFloatingPanelOpen : !isFloatingPanelOpen;
 
     return (
       <>
-        {/* Top row: Status info + Quick Scan + Scroll to top (+ Collapse in floating mode) */}
-        <div className="flex items-center justify-between gap-2 text-xs border-b border-slate-100 dark:border-slate-800 pb-2">
-          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-            <span className="font-bold text-slate-800 dark:text-slate-100 truncate">
-              <span className="sm:hidden">
-                {t('strokesView.titleMobile', { count: filteredKanjiList.length })}
-              </span>
-              <span className="hidden sm:inline">
-                {t('strokesView.titleDesktop', {
-                  filtered: filteredKanjiList.length,
-                  total: extractedKanjiList.length,
-                })}
-              </span>
-            </span>
-            {extractedKanjiList.length > 0 && (
-              <span className="text-[10px] bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 font-semibold px-2 py-0.5 rounded-full border border-teal-200 dark:border-teal-800/70 shrink-0 tabular-nums">
-                {t('charCount', { count: extractedKanjiList.length })}
-              </span>
+        {/* Row 1: Filter input + OCR Scan button (+ Scroll top & Collapse in floating mode) */}
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 min-w-0">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <input
+              ref={isActiveInputs ? searchIme.inputRef : undefined}
+              tabIndex={isActiveInputs ? undefined : -1}
+              type="text"
+              value={searchFilter}
+              onChange={searchIme.handleChange}
+              onKeyDown={searchIme.handleKeyDown}
+              placeholder={t('strokesView.filterPlaceholder')}
+              className="w-full pl-9 pr-18 h-10 text-[12px]! bg-slate-50 dark:bg-slate-900 hover:bg-slate-100/70 dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 transition-all font-medium shadow-inner"
+            />
+            <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setSearchImeMode(!searchImeMode)}
+                className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-all cursor-pointer ${
+                  searchImeMode
+                    ? 'bg-teal-700 text-white shadow-2xs'
+                    : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+                }`}
+                title={searchImeMode ? t('strokesView.imeOnTitle') : t('strokesView.imeOffTitle')}
+              >
+                IME
+              </button>
+              {searchFilter && (
+                <button
+                  type="button"
+                  onClick={() => setSearchFilter('')}
+                  className="p-1 text-slate-400 hover:text-slate-600 rounded-full cursor-pointer"
+                  title={t('strokesView.clearFilter')}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {isActiveInputs && searchIme.imeState.isOpen && (
+              <ImeCandidatePopover
+                candidates={searchIme.imeState.candidates}
+                selectedIndex={searchIme.imeState.selectedIndex}
+                onSelectCandidate={searchIme.commitCandidate}
+                onClose={searchIme.closeIme}
+                reading={searchIme.imeState.reading}
+                position={searchIme.imeState.position}
+                isLoading={searchIme.imeState.isLoading}
+              />
             )}
           </div>
 
@@ -253,48 +290,50 @@ export const KanjiStrokesView: React.FC = () => {
                 if (isFloating) setIsFloatingPanelOpen(false);
                 setIsScannerOpen(true);
               }}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-all cursor-pointer shadow-2xs min-h-[30px] sm:min-h-[32px] whitespace-nowrap"
+              className="h-10 inline-flex items-center gap-1.5 px-3 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-all cursor-pointer shadow-2xs whitespace-nowrap shrink-0"
               title={t('strokesView.ocrTitle')}
             >
-              <Camera className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
+              <Camera className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
               <span className="hidden sm:inline">{t('strokesView.ocrDesktop')}</span>
               <span className="sm:hidden">{t('strokesView.ocrMobile')}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={handleScrollToTop}
-              className="p-1 sm:p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer min-h-[30px] min-w-[30px] flex items-center justify-center"
-              title={t('strokesView.scrollTop')}
-              aria-label={t('strokesView.scrollTop')}
-            >
-              <ArrowUp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            </button>
-
             {isFloating && (
-              <button
-                type="button"
-                onClick={() => setIsFloatingPanelOpen(false)}
-                className="inline-flex items-center gap-1 px-2 py-1 text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors cursor-pointer min-h-[30px] sm:min-h-[32px] text-[11px] font-semibold whitespace-nowrap"
-                title={t('strokesView.collapseFilters')}
-                aria-label={t('strokesView.collapseFiltersAria')}
-              >
-                <X className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">{t('strokesView.collapse')}</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={handleScrollToTop}
+                  className="h-10 w-10 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 rounded-xl transition-colors cursor-pointer flex items-center justify-center shrink-0"
+                  title={t('strokesView.scrollTop')}
+                  aria-label={t('strokesView.scrollTop')}
+                >
+                  <ArrowUp className="w-4 h-4" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsFloatingPanelOpen(false)}
+                  className="h-10 inline-flex items-center gap-1 px-2.5 text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors cursor-pointer text-xs font-semibold whitespace-nowrap shrink-0"
+                  title={t('strokesView.collapseFilters')}
+                  aria-label={t('strokesView.collapseFiltersAria')}
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">{t('strokesView.collapse')}</span>
+                </button>
+              </>
             )}
           </div>
         </div>
 
-        {/* Live Ruby Furigana preview for Kanji typed in search or quick add */}
-        {activeSearchKanji.length > 0 && (
+        {/* Live Ruby Furigana preview for Kanji typed in filter box */}
+        {searchPreviewKanji.length > 0 && (
           <div className="flex items-center gap-2 overflow-x-auto py-1 px-2.5 bg-teal-50/70 dark:bg-teal-950/60 border border-teal-200/80 dark:border-teal-800/70 rounded-xl text-xs transition-all">
             <span className="text-[10px] sm:text-[11px] font-semibold text-teal-900 dark:text-teal-200 shrink-0 flex items-center gap-1">
               <Languages className="w-3 h-3 text-teal-700 dark:text-teal-400" />
               {t('strokesView.reading')}
             </span>
             <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-              {activeSearchKanji.map((item) => (
+              {searchPreviewKanji.map((item) => (
                 <div
                   key={item.kanji}
                   onClick={() => handleSelectRecentKanji(item.kanji)}
@@ -320,240 +359,124 @@ export const KanjiStrokesView: React.FC = () => {
           </div>
         )}
 
-        {/* Search Filter and Quick Add boxes */}
-        <div className="space-y-2.5">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-            {/* Column 1: Lọc chữ Hán */}
-            <div className="relative w-full">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                ref={isActiveInputs ? searchIme.inputRef : undefined}
-                tabIndex={isActiveInputs ? undefined : -1}
-                type="text"
-                value={searchFilter}
-                onChange={searchIme.handleChange}
-                onKeyDown={searchIme.handleKeyDown}
-                placeholder={t('strokesView.filterPlaceholder')}
-                className="w-full pl-9 pr-18 h-10 text-[12px]! bg-slate-50 dark:bg-slate-900 hover:bg-slate-100/70 dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 transition-all font-medium shadow-inner"
-              />
-              <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setSearchImeMode(!searchImeMode)}
-                  className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-all cursor-pointer ${
-                    searchImeMode
-                      ? 'bg-teal-700 text-white shadow-2xs'
-                      : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-                  }`}
-                  title={searchImeMode ? t('strokesView.imeOnTitle') : t('strokesView.imeOffTitle')}
-                >
-                  IME
-                </button>
-                {searchFilter && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchFilter('')}
-                    className="p-1 text-slate-400 hover:text-slate-600 rounded-full cursor-pointer"
-                    title={t('strokesView.clearFilter')}
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-
-              {isActiveInputs && searchIme.imeState.isOpen && (
-                <ImeCandidatePopover
-                  candidates={searchIme.imeState.candidates}
-                  selectedIndex={searchIme.imeState.selectedIndex}
-                  onSelectCandidate={searchIme.commitCandidate}
-                  onClose={searchIme.closeIme}
-                  reading={searchIme.imeState.reading}
-                  position={searchIme.imeState.position}
-                  isLoading={searchIme.imeState.isLoading}
-                />
-              )}
-            </div>
-
-            {/* Column 2: Thêm Kanji nhanh */}
-            <div className="flex items-center gap-1.5 w-full">
-              <div className="relative flex-1">
-                <input
-                  ref={isActiveInputs ? quickIme.inputRef : undefined}
-                  tabIndex={isActiveInputs ? undefined : -1}
-                  type="text"
-                  value={quickInput}
-                  onChange={quickIme.handleChange}
-                  onKeyDown={(e) => {
-                    if (!quickIme.imeState.isOpen && e.key === 'Enter') {
-                      handleQuickAdd();
-                    } else {
-                      quickIme.handleKeyDown(e);
-                    }
-                  }}
-                  placeholder={t('strokesView.quickAddPlaceholder')}
-                  className="w-full px-3.5 pr-18 h-10 text-[12px]! bg-slate-50 dark:bg-slate-900 hover:bg-slate-100/70 dark:hover:bg-slate-800 focus:bg-white dark:focus:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 transition-all font-medium shadow-inner"
-                />
-                <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setQuickImeMode(!quickImeMode)}
-                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-all cursor-pointer ${
-                      quickImeMode
-                        ? 'bg-teal-700 text-white shadow-2xs'
-                        : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-                    }`}
-                    title={quickImeMode ? t('strokesView.imeOnShort') : t('strokesView.imeOffShort')}
-                  >
-                    IME
-                  </button>
-                  {quickInput && (
-                    <button
-                      type="button"
-                      onClick={() => setQuickInput('')}
-                      className="p-1 text-slate-400 hover:text-slate-600 rounded-full cursor-pointer"
-                      title={t('common:clear')}
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-
-                {isActiveInputs && quickIme.imeState.isOpen && (
-                  <ImeCandidatePopover
-                    candidates={quickIme.imeState.candidates}
-                    selectedIndex={quickIme.imeState.selectedIndex}
-                    onSelectCandidate={quickIme.commitCandidate}
-                    onClose={quickIme.closeIme}
-                    reading={quickIme.imeState.reading}
-                    position={quickIme.imeState.position}
-                    isLoading={quickIme.imeState.isLoading}
-                  />
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={handleQuickAdd}
-                disabled={!quickInput.trim()}
-                className="h-10 px-4 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 border border-teal-800 rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed shadow-2xs hover:shadow-xs active:scale-95 flex items-center justify-center gap-1.5 shrink-0"
-                title={t('strokesView.addTitle')}
-              >
-                <Plus className="w-4 h-4" />
-                <span>{t('strokesView.add')}</span>
-              </button>
-            </div>
+        {/* Row 2: Neat Kanji count + Action Controls */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="text-xs text-slate-500 dark:text-slate-400 font-semibold tabular-nums whitespace-nowrap shrink-0">
+            {searchFilter.trim() ? (
+              <span>
+                {t('strokesView.matchesLabel')}
+                <strong className="text-teal-800 dark:text-teal-300 font-bold">
+                  {t('strokesView.kanjiCountFiltered', {
+                    filtered: filteredKanjiList.length,
+                    total: extractedKanjiList.length,
+                  })}
+                </strong>
+              </span>
+            ) : (
+              <span>
+                {t('strokesView.kanjiCountSimple', { count: extractedKanjiList.length })}
+              </span>
+            )}
           </div>
 
-          {/* Status & Controls row - Fully Responsive */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800 empty:hidden">
-            <div className="text-xs text-slate-500 dark:text-slate-400 font-medium empty:hidden">
-              {searchFilter && (
-                <span>
-                  {t('strokesView.matchesLabel')}
-                  <strong className="text-teal-800 dark:text-teal-300 font-bold">{filteredKanjiList.length}</strong> /{' '}
-                  {t('charCount', { count: extractedKanjiList.length })}
+          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar w-full sm:w-auto justify-start sm:justify-end pb-0.5 sm:pb-0">
+            {/* Nút bật/tắt chế độ chọn so sánh */}
+            <button
+              type="button"
+              onClick={() => setIsCompareSelectionMode((prev) => !prev)}
+              className={`h-8 sm:h-9 inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 text-xs font-bold rounded-xl border transition-all cursor-pointer select-none active:scale-95 whitespace-nowrap shrink-0 shadow-2xs ${
+                isCompareSelectionMode
+                  ? 'bg-amber-500 hover:bg-amber-600 border-amber-600 text-white shadow-md'
+                  : 'bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-300 dark:border-teal-700/80'
+              }`}
+              title={
+                isCompareSelectionMode
+                  ? t('strokesView.compareOffTitle')
+                  : t('strokesView.compareOnTitle')
+              }
+            >
+              <Columns3 className="w-3.5 h-3.5" />
+              <span>{isCompareSelectionMode ? t('strokesView.selectingCompare') : t('strokesView.compare')}</span>
+              {selectedCompareKanji.length > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-white dark:bg-[#131c2e] text-amber-700 shadow-2xs">
+                  {selectedCompareKanji.length}
                 </span>
               )}
-            </div>
+            </button>
 
-            <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar w-full sm:w-auto justify-start sm:justify-end pb-0.5 sm:pb-0 ml-auto">
-              {/* Nút bật/tắt chế độ chọn so sánh */}
-              <button
-                type="button"
-                onClick={() => setIsCompareSelectionMode((prev) => !prev)}
-                className={`h-8 sm:h-9 inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 text-xs font-bold rounded-xl border transition-all cursor-pointer select-none active:scale-95 whitespace-nowrap shrink-0 shadow-2xs ${
-                  isCompareSelectionMode
-                    ? 'bg-amber-500 hover:bg-amber-600 border-amber-600 text-white shadow-md'
-                    : 'bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-teal-300 dark:border-teal-700/80'
+            <button
+              type="button"
+              onClick={() => setIncludeGrid((prev) => !prev)}
+              className={`h-8 sm:h-9 inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 text-xs font-semibold rounded-xl border transition-all cursor-pointer select-none active:scale-95 whitespace-nowrap shrink-0 ${
+                includeGrid
+                  ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-600 text-teal-950 dark:text-teal-100 ring-1 ring-teal-500/20 shadow-xs'
+                  : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300'
+              }`}
+              title={t('strokesView.gridToggleTitle')}
+            >
+              <Grid className={`w-3.5 h-3.5 ${includeGrid ? 'text-teal-700 dark:text-teal-400' : 'text-slate-400'}`} />
+              <span>{t('grid')}</span>
+              <span
+                className={`px-1.5 py-0.2 rounded-full text-[9px] sm:text-[10px] font-bold tracking-tight ${
+                  includeGrid ? 'bg-teal-700 text-white shadow-2xs' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
                 }`}
-                title={
-                  isCompareSelectionMode
-                    ? t('strokesView.compareOffTitle')
-                    : t('strokesView.compareOnTitle')
-                }
               >
-                <Columns3 className="w-3.5 h-3.5" />
-                <span>{isCompareSelectionMode ? t('strokesView.selectingCompare') : t('strokesView.compare')}</span>
-                {selectedCompareKanji.length > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-white dark:bg-[#131c2e] text-amber-700 shadow-2xs">
-                    {selectedCompareKanji.length}
-                  </span>
-                )}
-              </button>
+                {includeGrid ? t('animation.onShort') : t('animation.offShort')}
+              </span>
+            </button>
 
+            <button
+              type="button"
+              onClick={() => {
+                if (isFloating) setIsFloatingPanelOpen(false);
+                setIsGoogleDocsExporterOpen(true);
+              }}
+              className="h-8 sm:h-9 inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-300 border border-emerald-300 text-xs font-bold rounded-xl transition-all cursor-pointer select-none active:scale-95 whitespace-nowrap shrink-0 shadow-2xs"
+              title={t('strokesView.exportTitle')}
+            >
+              <TableIcon className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
+              <span>{t('strokesView.exportTable')}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={filteredKanjiList.length === 0}
+              onClick={() => {
+                if (isFloating) setIsFloatingPanelOpen(false);
+                setIsPrintModalOpen(true);
+              }}
+              className="h-8 sm:h-9 inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-45 text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-slate-700/80 text-xs font-semibold rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed select-none active:scale-95 whitespace-nowrap shrink-0 shadow-2xs"
+              title={t('strokesView.printTitle', { count: filteredKanjiList.length })}
+            >
+              <Printer className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
+              <span>{t('strokesView.print')}</span>
+            </button>
+
+            <div className="h-8 sm:h-9 inline-flex p-0.5 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700/80 items-center gap-0.5 shrink-0">
               <button
                 type="button"
-                onClick={() => setIncludeGrid((prev) => !prev)}
-                className={`h-8 sm:h-9 inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 text-xs font-semibold rounded-xl border transition-all cursor-pointer select-none active:scale-95 whitespace-nowrap shrink-0 ${
-                  includeGrid
-                    ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-600 text-teal-950 dark:text-teal-100 ring-1 ring-teal-500/20 shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300'
+                onClick={() => setViewMode('table')}
+                className={`h-full inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 text-xs rounded-lg transition-all cursor-pointer whitespace-nowrap font-semibold ${
+                  viewMode === 'table'
+                    ? 'bg-teal-800 text-white shadow-xs font-bold'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
-                title={t('strokesView.gridToggleTitle')}
               >
-                <Grid className={`w-3.5 h-3.5 ${includeGrid ? 'text-teal-700 dark:text-teal-400' : 'text-slate-400'}`} />
-                <span>{t('grid')}</span>
-                <span
-                  className={`px-1.5 py-0.2 rounded-full text-[9px] sm:text-[10px] font-bold tracking-tight ${
-                    includeGrid ? 'bg-teal-700 text-white shadow-2xs' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
-                  }`}
-                >
-                  {includeGrid ? t('animation.onShort') : t('animation.offShort')}
-                </span>
+                <TableIcon className="w-3.5 h-3.5" />
+                <span>{t('strokesView.viewTable')}</span>
               </button>
-
               <button
                 type="button"
-                onClick={() => {
-                  if (isFloating) setIsFloatingPanelOpen(false);
-                  setIsGoogleDocsExporterOpen(true);
-                }}
-                className="h-8 sm:h-9 inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-300 border border-emerald-300 text-xs font-bold rounded-xl transition-all cursor-pointer select-none active:scale-95 whitespace-nowrap shrink-0 shadow-2xs"
-                title={t('strokesView.exportTitle')}
+                onClick={() => setViewMode('grid')}
+                className={`h-full inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 text-xs rounded-lg transition-all cursor-pointer whitespace-nowrap font-semibold ${
+                  viewMode === 'grid'
+                    ? 'bg-teal-800 text-white shadow-xs font-bold'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
               >
-                <TableIcon className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-                <span>{t('strokesView.exportTable')}</span>
+                <LayoutGrid className="w-3.5 h-3.5" />
+                <span>{t('strokesView.viewCards')}</span>
               </button>
-
-              <button
-                type="button"
-                disabled={filteredKanjiList.length === 0}
-                onClick={() => {
-                  if (isFloating) setIsFloatingPanelOpen(false);
-                  setIsPrintModalOpen(true);
-                }}
-                className="h-8 sm:h-9 inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-45 text-slate-700 dark:text-slate-200 border border-slate-200/90 dark:border-slate-700/80 text-xs font-semibold rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed select-none active:scale-95 whitespace-nowrap shrink-0 shadow-2xs"
-                title={t('strokesView.printTitle', { count: filteredKanjiList.length })}
-              >
-                <Printer className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                <span>{t('strokesView.print')}</span>
-              </button>
-
-              <div className="h-8 sm:h-9 inline-flex p-0.5 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700/80 items-center gap-0.5 shrink-0 ml-auto sm:ml-0">
-                <button
-                  type="button"
-                  onClick={() => setViewMode('table')}
-                  className={`h-full inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 text-xs rounded-lg transition-all cursor-pointer whitespace-nowrap font-semibold ${
-                    viewMode === 'table'
-                      ? 'bg-teal-800 text-white shadow-xs font-bold'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  <TableIcon className="w-3.5 h-3.5" />
-                  <span>{t('strokesView.viewTable')}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode('grid')}
-                  className={`h-full inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 text-xs rounded-lg transition-all cursor-pointer whitespace-nowrap font-semibold ${
-                    viewMode === 'grid'
-                      ? 'bg-teal-800 text-white shadow-xs font-bold'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  <LayoutGrid className="w-3.5 h-3.5" />
-                  <span>{t('strokesView.viewCards')}</span>
-                </button>
-              </div>
             </div>
           </div>
         </div>
@@ -564,9 +487,121 @@ export const KanjiStrokesView: React.FC = () => {
   return (
     <section
       id="kanji-stroke-section"
-      className="bg-white dark:bg-[#131c2e] rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-4 sm:p-6 lg:p-7 space-y-5 animate-in fade-in duration-200"
+      className="bg-white dark:bg-[#131c2e] rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-4 sm:p-6 lg:p-7 space-y-4 animate-in fade-in duration-200"
     >
-      {/* Inline Toolbar + Sentinel (scrolls naturally out of view so list gets 100% viewport height) */}
+      {/* 1. Compact Source Text Bar at top (1-line direct editable + expandable multi-line + collapsible) */}
+      <div className="bg-slate-50/90 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 rounded-xl sm:rounded-2xl p-3 sm:p-3.5 space-y-2 transition-all">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <FileText className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
+            <span className="font-bold text-slate-800 dark:text-slate-100 text-xs sm:text-sm truncate">
+              {t('strokesView.sourceLabel')}
+            </span>
+            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap shrink-0">
+              {t('strokesView.sourceStats', {
+                chars: inputText.length,
+                kanji: extractedKanjiList.length,
+              })}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                if (!isTextContainerExpanded) {
+                  setIsTextContainerExpanded(true);
+                  setIsWideSourceEditor(true);
+                } else {
+                  setIsWideSourceEditor((v) => !v);
+                }
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
+              title={
+                isTextContainerExpanded && isWideSourceEditor
+                  ? t('strokesView.collapseEditorTitle')
+                  : t('strokesView.expandEditorTitle')
+              }
+            >
+              {isTextContainerExpanded && isWideSourceEditor ? (
+                <>
+                  <Minimize2 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
+                  <span>{t('strokesView.collapseEditor')}</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
+                  <span>{t('strokesView.expandEditor')}</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsTextContainerExpanded((v) => !v)}
+              className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-200/60 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer"
+              title={isTextContainerExpanded ? t('strokesView.collapseTextTitle') : t('strokesView.expandTextTitle')}
+              aria-label={isTextContainerExpanded ? t('strokesView.collapseTextTitle') : t('strokesView.expandTextTitle')}
+            >
+              {isTextContainerExpanded ? (
+                <ChevronUp className="w-4 h-4" />
+              ) : (
+                <ChevronDown className="w-4 h-4" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {isTextContainerExpanded && (
+          isWideSourceEditor ? (
+            <div className="space-y-2 pt-0.5">
+              <textarea
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                rows={4}
+                placeholder={t('strokesView.textareaPlaceholder')}
+                className="w-full p-3 text-xs sm:text-sm bg-white dark:bg-[#131c2e] text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 border border-slate-200/90 dark:border-slate-700/80 focus:border-teal-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 font-sans shadow-inner leading-relaxed"
+              />
+              {inputText && (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setInputText('')}
+                    className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300 cursor-pointer whitespace-nowrap"
+                  >
+                    {t('strokesView.clearSource')}
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="relative">
+              <input
+                type="text"
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                placeholder={t('strokesView.sourceInputPlaceholder')}
+                aria-label={t('strokesView.sourceLabel')}
+                className="w-full h-10 px-3.5 pr-9 text-xs sm:text-sm bg-white dark:bg-[#131c2e] text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 border border-slate-200/90 dark:border-slate-700/80 focus:border-teal-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 font-sans shadow-inner transition-all"
+              />
+              {inputText && (
+                <button
+                  type="button"
+                  onClick={() => setInputText('')}
+                  className="p-1 text-slate-400 hover:text-rose-600 rounded-lg absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer transition-colors"
+                  title={t('strokesView.clearSource')}
+                  aria-label={t('strokesView.clearSource')}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          )
+        )}
+      </div>
+
+      {/* 2. Inline Filter Toolbar + Sentinel (synced with floating scroll modal) */}
       <div>
         <div
           aria-hidden={isFloatingPanelOpen}
@@ -632,95 +667,6 @@ export const KanjiStrokesView: React.FC = () => {
         </div>
       )}
 
-      {/* Container chứa đoạn văn bản nguồn (Có hỗ trợ thu gọn/mở rộng & sửa văn bản trực tiếp) */}
-      <div className="bg-slate-50/90 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 rounded-2xl p-3 sm:p-4 space-y-2.5 transition-all">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100 text-xs sm:text-sm">
-            <FileText className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
-            <span>
-              {t('strokesView.sourceTextTitle', {
-                chars: inputText.length,
-                kanji: extractedKanjiList.length,
-              })}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setIsEditingSourceText(!isEditingSourceText)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-all cursor-pointer shadow-2xs"
-              title={t('strokesView.editSourceTitle')}
-            >
-              <Edit3 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-              <span>{isEditingSourceText ? t('strokesView.editDone') : t('strokesView.editText')}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsTextContainerExpanded(!isTextContainerExpanded)}
-              className="p-1 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-200/60 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer"
-              title={isTextContainerExpanded ? t('strokesView.collapseTextTitle') : t('strokesView.expandTextTitle')}
-            >
-              {isTextContainerExpanded ? (
-                <ChevronUp className="w-4 h-4" />
-              ) : (
-                <ChevronDown className="w-4 h-4" />
-              )}
-            </button>
-          </div>
-        </div>
-
-        {isTextContainerExpanded && (
-          <div className="pt-1">
-            {isEditingSourceText ? (
-              <div className="space-y-2">
-                <textarea
-                  value={editableText}
-                  onChange={(e) => setEditableText(e.target.value)}
-                  rows={3}
-                  placeholder={t('strokesView.textareaPlaceholder')}
-                  className="w-full p-3 text-xs sm:text-sm bg-white dark:bg-[#131c2e] border border-teal-400 focus:border-teal-600 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/20 font-sans shadow-inner leading-relaxed"
-                />
-                <div className="flex items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditableText(inputText);
-                      setIsEditingSourceText(false);
-                    }}
-                    className="px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer"
-                  >
-                    {t('common:cancel')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setInputText(editableText);
-                      setIsEditingSourceText(false);
-                    }}
-                    className="px-3.5 py-1.5 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-all cursor-pointer shadow-2xs flex items-center gap-1"
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                    <span>{t('common:save')}</span>
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="bg-white dark:bg-[#131c2e] rounded-xl p-3 border border-slate-200/80 dark:border-slate-700/80 text-xs sm:text-sm text-slate-800 dark:text-slate-100 leading-relaxed font-sans max-h-36 overflow-y-auto whitespace-pre-wrap select-text">
-                {inputText ? (
-                  inputText
-                ) : (
-                  <span className="italic text-slate-400">
-                    {t('strokesView.emptySource')}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
       {/* Horizontal Quick-Selection Bar */}
       <KanjiQuickBar
         kanjiList={filteredKanjiList}
@@ -776,6 +722,121 @@ export const KanjiStrokesView: React.FC = () => {
           onToggleCompareKanji={toggleCompareKanji}
         />
       )}
+
+      {/* Bottom Quick-Add Kanji Bar (at end of list for fast continuous appending) */}
+      <div className="bg-slate-50/90 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 rounded-xl sm:rounded-2xl p-3 sm:p-4 space-y-2.5">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5">
+            <Plus className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
+            <span>{t('strokesView.quickAddSectionTitle')}</span>
+          </span>
+          <span className="text-slate-500 dark:text-slate-400 font-medium tabular-nums">
+            {t('strokesView.kanjiCountSimple', { count: extractedKanjiList.length })}
+          </span>
+        </div>
+
+        {quickAddPreviewKanji.length > 0 && (
+          <div className="flex items-center gap-2 overflow-x-auto py-1 px-2.5 bg-teal-50/70 dark:bg-teal-950/60 border border-teal-200/80 dark:border-teal-800/70 rounded-xl text-xs transition-all">
+            <span className="text-[10px] sm:text-[11px] font-semibold text-teal-900 dark:text-teal-200 shrink-0 flex items-center gap-1">
+              <Languages className="w-3 h-3 text-teal-700 dark:text-teal-400" />
+              {t('strokesView.reading')}
+            </span>
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+              {quickAddPreviewKanji.map((item) => (
+                <div
+                  key={item.kanji}
+                  onClick={() => handleSelectRecentKanji(item.kanji)}
+                  className="inline-flex flex-col items-center gap-0.5 bg-white dark:bg-[#131c2e] px-2 py-0.5 rounded-xl border border-teal-200 dark:border-teal-800/70 shadow-2xs cursor-pointer hover:border-teal-400 hover:bg-teal-50/50 dark:hover:bg-teal-950/60 transition-colors"
+                  title={t('strokesView.clickForAnim')}
+                >
+                  <ruby className="font-kanji font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 leading-none inline-flex flex-col items-center">
+                    {item.hiragana && (
+                      <rt className="text-[9px] font-semibold text-teal-700 dark:text-teal-400 font-sans pb-0.5 select-none">
+                        {item.hiragana}
+                      </rt>
+                    )}
+                    <span>{item.kanji}</span>
+                  </ruby>
+                  <span className="text-[8px] sm:text-[9px] font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50/90 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/70 px-1 py-0.2 rounded leading-tight max-w-[85px] truncate">
+                    {item.meaning
+                      ? `${item.hanViet ? `${item.hanViet}: ` : ''}${item.meaning}`
+                      : item.hanViet}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="flex items-center gap-2 w-full">
+          <div className="relative flex-1 min-w-0">
+            <input
+              ref={quickIme.inputRef}
+              type="text"
+              value={quickInput}
+              onChange={quickIme.handleChange}
+              onKeyDown={(e) => {
+                if (!quickIme.imeState.isOpen && e.key === 'Enter') {
+                  handleQuickAdd();
+                } else {
+                  quickIme.handleKeyDown(e);
+                }
+              }}
+              placeholder={t('strokesView.quickAddPlaceholder')}
+              aria-label={t('strokesView.quickAddSectionTitle')}
+              className="w-full px-3.5 pr-18 h-10 text-xs sm:text-[13px] bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/80 focus:bg-white dark:focus:bg-[#131c2e] rounded-xl border border-slate-200/90 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 transition-all font-medium shadow-inner"
+            />
+            <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setQuickImeMode(!quickImeMode)}
+                className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-all cursor-pointer ${
+                  quickImeMode
+                    ? 'bg-teal-700 text-white shadow-2xs'
+                    : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+                }`}
+                title={quickImeMode ? t('strokesView.imeOnShort') : t('strokesView.imeOffShort')}
+              >
+                IME
+              </button>
+              {quickInput && (
+                <button
+                  type="button"
+                  onClick={() => setQuickInput('')}
+                  className="p-1 text-slate-400 hover:text-slate-600 rounded-full cursor-pointer"
+                  title={t('common:clear')}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {quickIme.imeState.isOpen && (
+              <ImeCandidatePopover
+                candidates={quickIme.imeState.candidates}
+                selectedIndex={quickIme.imeState.selectedIndex}
+                onSelectCandidate={quickIme.commitCandidate}
+                onClose={quickIme.closeIme}
+                reading={quickIme.imeState.reading}
+                position={quickIme.imeState.position}
+                isLoading={quickIme.imeState.isLoading}
+                openUpward
+              />
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleQuickAdd}
+            disabled={!quickInput.trim()}
+            className="h-10 px-4 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-100 dark:disabled:bg-slate-800 disabled:text-slate-400 disabled:border-slate-200 dark:disabled:border-slate-700 border border-teal-800 rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed shadow-2xs hover:shadow-xs active:scale-95 flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+            title={t('strokesView.addTitle')}
+          >
+            <Plus className="w-4 h-4" />
+            <span>{t('strokesView.add')}</span>
+          </button>
+        </div>
+      </div>
 
       {/* Floating Bottom Action Bar khi có Kanji được chọn để so sánh */}
       {selectedCompareKanji.length > 0 && (

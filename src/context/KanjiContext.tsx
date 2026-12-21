@@ -68,14 +68,14 @@ const LOCAL_STORAGE_HISTORY_LIMIT_KEY = 'luyenkanji_history_limit';
 const LOCAL_STORAGE_DETAILS_CACHE_KEY = 'luyenkanji_details_cache_v2';
 
 export const KanjiProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Input text state
+  // Input text state (starts empty unless provided via URL query parameter)
   const [inputText, setInputText] = useState<string>(() => {
     try {
       const urlParams = new URLSearchParams(window.location.search);
       const q = urlParams.get('text') || urlParams.get('kanji') || urlParams.get('q');
       if (q && q.trim()) return q.trim();
     } catch {}
-    return '日本語能力試験（JLPT）で思い出す漢字の練習：日本人は漢字を毎日勉強する。一期一会、温故知新。';
+    return '';
   });
 
   // Cached Kanji Details (localStorage persistent to avoid repeat API calls)
