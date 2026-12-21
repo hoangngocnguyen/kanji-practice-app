@@ -166,6 +166,83 @@ export function translatePosToVi(pos: string): string {
   return clean;
 }
 
+export type WordJlptLevelFilter = 'all' | 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
+export type WordPosCategory = 'all' | 'noun' | 'verb' | 'adj' | 'other';
+
+export function normalizeWordJlpt(jlpt?: string): Exclude<WordJlptLevelFilter, 'all'> | '' {
+  if (!jlpt) return '';
+  const match = String(jlpt).trim().toUpperCase().match(/N[1-5]/);
+  return match ? (match[0] as Exclude<WordJlptLevelFilter, 'all'>) : '';
+}
+
+function classifySinglePosTag(rawTag: string): Exclude<WordPosCategory, 'all'> | null {
+  const lower = String(rawTag || '').trim().toLowerCase();
+  if (!lower) return null;
+
+  // Check verbs first so "Suru verb" / "Động từ する" classify as verb rather than noun
+  if (
+    lower.includes('verb') ||
+    lower.includes('động từ') ||
+    lower.includes('godan') ||
+    lower.includes('ichidan') ||
+    lower.includes('kuru') ||
+    lower.includes('suru')
+  ) {
+    return 'verb';
+  }
+
+  if (
+    lower.includes('adjective') ||
+    lower.includes('adjectival') ||
+    lower.includes('keiyoushi') ||
+    lower.includes('keiyodoshi') ||
+    lower.includes('rentaishi') ||
+    lower.includes('tính từ')
+  ) {
+    return 'adj';
+  }
+
+  if (
+    lower.includes('noun') ||
+    lower.includes('pronoun') ||
+    lower.includes('danh từ') ||
+    lower.includes('đại từ')
+  ) {
+    return 'noun';
+  }
+
+  return 'other';
+}
+
+export function getWordPosCategories(
+  entry: DictionaryWordEntry
+): Set<Exclude<WordPosCategory, 'all'>> {
+  const categories = new Set<Exclude<WordPosCategory, 'all'>>();
+
+  for (const sense of entry.sensesEn || []) {
+    for (const rawPos of sense.partsOfSpeech || []) {
+      const cat = classifySinglePosTag(rawPos);
+      if (cat) categories.add(cat);
+    }
+  }
+
+  for (const pos of entry.partsOfSpeech || []) {
+    const cat = classifySinglePosTag(pos);
+    if (cat) categories.add(cat);
+  }
+
+  return categories;
+}
+
+export function matchesWordPosCategory(
+  entry: DictionaryWordEntry,
+  category: WordPosCategory
+): boolean {
+  if (category === 'all') return true;
+  const cats = getWordPosCategories(entry);
+  return cats.has(category);
+}
+
 export function translatePosListToVi(posList: string[], limit = 2): string[] {
   const seen = new Set<string>();
   const result: string[] = [];

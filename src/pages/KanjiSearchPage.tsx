@@ -19,7 +19,6 @@ import {
   RotateCcw,
   PlayCircle,
   Repeat1,
-  ArrowRight,
   PenLine,
   BookMarked,
   Clock,
@@ -62,12 +61,16 @@ import {
 import {
   DictionaryWordEntry,
   LocalDictionaryCorpus,
+  WordJlptLevelFilter,
+  WordPosCategory,
   attachExamplesToWord,
   buildQuickKanjiSuggestions,
   detectQueryKind,
   fetchOnlineDictionaryWords,
   loadLocalDictionaryCorpus,
+  matchesWordPosCategory,
   mergeLocalAndOnlineWords,
+  normalizeWordJlpt,
   searchLocalWords,
 } from '../services/dictionaryService';
 import { speakJapanese } from '../utils/speech';
@@ -88,6 +91,18 @@ const LEVEL_FILTERS: Array<{ key: NonNullable<SearchFilterOptions['level']>; lab
   { key: 'N2', label: 'N2' },
   { key: 'N1', label: 'N1' },
   { key: 'EXT', label: 'Ngoài Jōyō' },
+];
+
+const VOCAB_LEVEL_FILTERS: WordJlptLevelFilter[] = ['all', 'N5', 'N4', 'N3', 'N2', 'N1'];
+const VOCAB_POS_FILTERS: Array<{
+  key: WordPosCategory;
+  labelKey: 'posAll' | 'posNoun' | 'posVerb' | 'posAdj' | 'posOther';
+}> = [
+  { key: 'all', labelKey: 'posAll' },
+  { key: 'noun', labelKey: 'posNoun' },
+  { key: 'verb', labelKey: 'posVerb' },
+  { key: 'adj', labelKey: 'posAdj' },
+  { key: 'other', labelKey: 'posOther' },
 ];
 
 /**
@@ -219,6 +234,8 @@ export const KanjiSearchPage: React.FC = () => {
 
   const [levelFilter, setLevelFilter] = useState<NonNullable<SearchFilterOptions['level']>>('all');
   const [strokeFilter, setStrokeFilter] = useState<NonNullable<SearchFilterOptions['strokeRange']>>('all');
+  const [vocabLevelFilter, setVocabLevelFilter] = useState<WordJlptLevelFilter>('all');
+  const [vocabPosFilter, setVocabPosFilter] = useState<WordPosCategory>('all');
   const [visibleLimit, setVisibleLimit] = useState<number>(BATCH_SIZE);
 
   // Unified local corpus data
@@ -296,6 +313,12 @@ export const KanjiSearchPage: React.FC = () => {
     setVisibleLimit(BATCH_SIZE);
     setActiveSuggestIdx(-1);
   }, [urlQuery, urlModeParam, urlPickParam]);
+
+  // Reset vocabulary filters only when a new query is committed
+  useEffect(() => {
+    setVocabLevelFilter('all');
+    setVocabPosFilter('all');
+  }, [urlQuery]);
 
   // Load unified local corpus (3,000+ Kanji + static JP-VI compounds + static sentences) once
   useEffect(() => {
@@ -471,21 +494,36 @@ export const KanjiSearchPage: React.FC = () => {
     return merged.map((w) => attachExamplesToWord(w, staticSentences, 5));
   }, [urlQuery, dictCorpus, onlineWordsRaw, staticSentences]);
 
+  const hasActiveVocabFilter = vocabLevelFilter !== 'all' || vocabPosFilter !== 'all';
+
+  const filteredWordResults = useMemo<DictionaryWordEntry[]>(() => {
+    if (!hasActiveVocabFilter) return wordResults;
+    return wordResults.filter((entry) => {
+      if (vocabLevelFilter !== 'all' && normalizeWordJlpt(entry.jlpt) !== vocabLevelFilter) {
+        return false;
+      }
+      if (vocabPosFilter !== 'all' && !matchesWordPosCategory(entry, vocabPosFilter)) {
+        return false;
+      }
+      return true;
+    });
+  }, [wordResults, hasActiveVocabFilter, vocabLevelFilter, vocabPosFilter]);
+
   const activeWord = useMemo<DictionaryWordEntry | null>(() => {
-    if (wordResults.length === 0) return null;
+    if (filteredWordResults.length === 0) return null;
     if (selectedWordKey) {
-      const exact = wordResults.find(
+      const exact = filteredWordResults.find(
         (w) => `${w.word}|${w.reading}` === selectedWordKey || w.id === selectedWordKey
       );
       if (exact) return exact;
     }
-    return wordResults[0];
-  }, [wordResults, selectedWordKey]);
+    return filteredWordResults[0];
+  }, [filteredWordResults, selectedWordKey]);
 
   const otherWords = useMemo<DictionaryWordEntry[]>(() => {
     if (!activeWord) return [];
-    return wordResults.filter((w) => w.id !== activeWord.id);
-  }, [wordResults, activeWord]);
+    return filteredWordResults.filter((w) => w.id !== activeWord.id);
+  }, [filteredWordResults, activeWord]);
 
   const queryKind = useMemo(() => detectQueryKind(urlQuery), [urlQuery]);
 
@@ -968,8 +1006,81 @@ export const KanjiSearchPage: React.FC = () => {
           </div>
         )}
 
-        {/* Filter Toolbar (only shown when viewing Kanji results) */}
-        {(!urlQuery.trim() || effectiveView === 'kanji') && (
+        {/* Vocabulary Filter Toolbar (shown when viewing Vocabulary results) */}
+        {urlQuery.trim() && effectiveView === 'vocab' && wordResults.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex flex-wrap items-center gap-2 max-w-full">
+              {/* JLPT Level segmented buttons */}
+              <div
+                role="group"
+                aria-label={t('vocabFilterJlptLabel')}
+                className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200/70 dark:border-slate-700/80 overflow-x-auto max-w-full"
+              >
+                {VOCAB_LEVEL_FILTERS.map((lv) => (
+                  <button
+                    key={lv}
+                    type="button"
+                    onClick={() => setVocabLevelFilter(lv)}
+                    className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                      vocabLevelFilter === lv
+                        ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs font-bold'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {lv === 'all' ? t('common:all') : lv}
+                  </button>
+                ))}
+              </div>
+
+              {/* Part of Speech segmented buttons */}
+              <div
+                role="group"
+                aria-label={t('vocabFilterPosLabel')}
+                className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200/70 dark:border-slate-700/80 overflow-x-auto max-w-full"
+              >
+                {VOCAB_POS_FILTERS.map((pos) => (
+                  <button
+                    key={pos.key}
+                    type="button"
+                    onClick={() => setVocabPosFilter(pos.key)}
+                    className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                      vocabPosFilter === pos.key
+                        ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs font-bold'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {t(pos.labelKey)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {hasActiveVocabFilter && (
+              <div className="flex items-center gap-2.5 text-xs shrink-0">
+                <span className="text-slate-500 dark:text-slate-400 font-medium tabular-nums">
+                  {t('vocabShowingFiltered', {
+                    filtered: filteredWordResults.length,
+                    total: wordResults.length,
+                  })}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVocabLevelFilter('all');
+                    setVocabPosFilter('all');
+                  }}
+                  className="h-8 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-teal-800 dark:text-teal-300 font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
+                >
+                  <RotateCcw className="w-3 h-3 shrink-0" />
+                  <span>{t('vocabResetFilters')}</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Kanji Filter Toolbar (only shown when viewing Kanji results with an active query) */}
+        {urlQuery.trim() && effectiveView === 'kanji' && (
           <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
             {/* Level segmented buttons */}
             <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200/70 dark:border-slate-700/80 overflow-x-auto max-w-full">
@@ -1113,174 +1224,156 @@ export const KanjiSearchPage: React.FC = () => {
           </button>
         </div>
       ) : !urlQuery.trim() ? (
-        /* Zero-State: Recent Search History + Suggested Queries */
-        <div className="space-y-4">
-          {searchHistory.length > 0 && (
-            <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-4 sm:p-6 space-y-3">
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
-                <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 inline-flex items-center gap-2 min-w-0">
-                  <Clock className="w-4 h-4 text-slate-400 shrink-0" />
-                  <span className="truncate">{t('recentTitle')}</span>
-                  <span className="text-xs font-medium text-slate-400 tabular-nums shrink-0">
-                    ({searchHistory.length})
-                  </span>
-                </h2>
+        /* Zero-State: Compact Typed Recent Search Chips (or minimal prompt when empty) */
+        searchHistory.length > 0 ? (
+          <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-4 sm:p-5 space-y-3.5">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 inline-flex items-center gap-2 min-w-0">
+                <Clock className="w-4 h-4 text-slate-400 shrink-0" />
+                <span className="truncate">{t('recentTitle')}</span>
+                <span className="text-xs font-medium text-slate-400 tabular-nums shrink-0">
+                  ({searchHistory.length})
+                </span>
+              </h2>
 
-                {confirmClearHistory ? (
-                  <div className="flex items-center gap-2 text-xs shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        clearSearchHistory();
-                        setConfirmClearHistory(false);
-                        setShowAllHistory(false);
-                      }}
-                      className="font-bold text-rose-600 dark:text-rose-400 hover:text-rose-800 cursor-pointer whitespace-nowrap"
-                    >
-                      {t('common:confirmClear')}
-                    </button>
-                    <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmClearHistory(false)}
-                      className="font-medium text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer whitespace-nowrap"
-                    >
-                      {t('common:cancel')}
-                    </button>
-                  </div>
-                ) : (
+              {confirmClearHistory ? (
+                <div className="flex items-center gap-2 text-xs shrink-0">
                   <button
                     type="button"
-                    onClick={() => setConfirmClearHistory(true)}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-rose-600 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+                    onClick={() => {
+                      clearSearchHistory();
+                      setConfirmClearHistory(false);
+                      setShowAllHistory(false);
+                    }}
+                    className="font-bold text-rose-600 dark:text-rose-400 hover:text-rose-800 cursor-pointer whitespace-nowrap"
                   >
-                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                    <span>{t('common:clearAll')}</span>
+                    {t('common:confirmClear')}
                   </button>
-                )}
-              </div>
-
-              <div className="divide-y divide-slate-100 dark:divide-slate-800 sm:divide-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-1.5">
-                {(showAllHistory ? searchHistory : searchHistory.slice(0, 12)).map((item) => {
-                  const showReading =
-                    item.type === 'word' && item.reading && item.reading !== item.label;
-                  return (
-                    <div
-                      key={item.id}
-                      onClick={() => handleSelectHistoryItem(item)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          handleSelectHistoryItem(item);
-                        }
-                      }}
-                      className="min-h-[44px] px-2.5 py-2 sm:rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/70 flex items-center justify-between gap-2 cursor-pointer transition-colors group"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        {item.type === 'word' ? (
-                          <BookMarked className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-                        ) : item.type === 'kanji' ? (
-                          <PenTool className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-                        ) : (
-                          <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-baseline gap-1.5 min-w-0">
-                            <span
-                              className={`text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-teal-800 dark:group-hover:text-teal-300 truncate ${
-                                item.type !== 'query' ? 'font-kanji' : ''
-                              }`}
-                            >
-                              {item.label}
-                            </span>
-                            {showReading && (
-                              <span className="text-xs text-teal-700 dark:text-teal-400 truncate shrink-0">
-                                {item.reading}
-                              </span>
-                            )}
-                          </div>
-                          {item.subtext && (
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                              {item.subtext}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          removeSearchHistory(item.id);
-                        }}
-                        aria-label={t('removeItemAria', { label: item.label })}
-                        title={t('removeFromHistory')}
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 shrink-0 cursor-pointer transition-colors"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {searchHistory.length > 12 && (
-                <div className="pt-1 text-center">
+                  <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
                   <button
                     type="button"
-                    onClick={() => setShowAllHistory((v) => !v)}
-                    className="text-xs font-bold text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 cursor-pointer tabular-nums"
+                    onClick={() => setConfirmClearHistory(false)}
+                    className="font-medium text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer whitespace-nowrap"
                   >
-                    {showAllHistory
-                      ? t('collapseList')
-                      : t('showAllHistory', { count: searchHistory.length })}
+                    {t('common:cancel')}
                   </button>
                 </div>
-              )}
-            </section>
-          )}
-
-          <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-4 sm:p-6 space-y-3">
-            <h2 className="text-xs font-bold text-slate-500 dark:text-slate-400 tracking-wide">
-              {t('suggestedQueries')}
-            </h2>
-
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-              {[
-                { label: '先生', hint: t('suggestions.sensei'), mode: 'vocab' as const },
-                { label: 'sensei', hint: t('suggestions.romaji'), mode: 'vocab' as const },
-                { label: '食べる', hint: t('suggestions.verb'), mode: 'vocab' as const },
-                { label: 'ありがとう', hint: t('suggestions.kana'), mode: 'vocab' as const },
-                { label: showHanViet ? 'nam' : 'water', hint: t('suggestions.nam'), mode: 'kanji' as const },
-                { label: showHanViet ? 'giáo viên' : 'teacher', hint: t('suggestions.teacher'), mode: 'all' as const },
-                { label: showHanViet ? 'học tập' : 'study', hint: t('suggestions.study'), mode: 'all' as const },
-                { label: showHanViet ? 'ánh sáng' : 'light', hint: t('suggestions.light'), mode: 'kanji' as const },
-              ].map((item) => (
+              ) : (
                 <button
-                  key={item.label}
                   type="button"
-                  onClick={() => {
-                    recordSearchHistory({ type: 'query', label: item.label });
-                    commitQueryToUrl(item.label, item.mode);
-                  }}
-                  className="text-left p-3 sm:p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-900 hover:bg-teal-50/70 dark:hover:bg-teal-950/60 border border-slate-200/80 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 transition-all cursor-pointer group"
+                  onClick={() => setConfirmClearHistory(true)}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-rose-600 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-kanji text-sm font-bold text-slate-800 dark:text-slate-100 group-hover:text-teal-800 dark:group-hover:text-teal-300 truncate">
-                      “{item.label}”
-                    </span>
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-teal-700 shrink-0" />
-                  </div>
-                  <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                    {item.hint}
-                  </div>
+                  <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t('common:clearAll')}</span>
                 </button>
-              ))}
+              )}
             </div>
+
+            <div className="flex flex-wrap gap-2">
+              {(showAllHistory ? searchHistory : searchHistory.slice(0, 12)).map((item) => {
+                const showReading =
+                  item.type === 'word' && item.reading && item.reading !== item.label;
+                const typeLabel =
+                  item.type === 'word'
+                    ? t('historyTypeWord')
+                    : item.type === 'kanji'
+                      ? t('historyTypeKanji')
+                      : t('historyTypeQuery');
+                const badgeStyle =
+                  item.type === 'word'
+                    ? 'bg-teal-100/80 dark:bg-teal-950/80 text-teal-800 dark:text-teal-300'
+                    : item.type === 'kanji'
+                      ? 'bg-amber-100/85 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
+                      : 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+
+                return (
+                  <div
+                    key={item.id}
+                    onClick={() => handleSelectHistoryItem(item)}
+                    role="button"
+                    tabIndex={0}
+                    title={item.subtext ? `${item.label} — ${item.subtext}` : item.label}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleSelectHistoryItem(item);
+                      }
+                    }}
+                    className="min-h-[40px] max-w-full sm:max-w-[340px] pl-2.5 pr-1.5 py-1.5 rounded-xl bg-slate-50/90 dark:bg-slate-900/90 hover:bg-teal-50/70 dark:hover:bg-teal-950/50 border border-slate-200/90 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 inline-flex items-center gap-2 cursor-pointer transition-colors group"
+                  >
+                    <span
+                      className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold tracking-tight inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${badgeStyle}`}
+                    >
+                      {item.type === 'word' ? (
+                        <BookMarked className="w-3 h-3 shrink-0" />
+                      ) : item.type === 'kanji' ? (
+                        <PenTool className="w-3 h-3 shrink-0" />
+                      ) : (
+                        <Search className="w-3 h-3 shrink-0" />
+                      )}
+                      <span>{typeLabel}</span>
+                    </span>
+
+                    <div className="min-w-0 flex items-baseline gap-1.5">
+                      <span
+                        className={`text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-teal-800 dark:group-hover:text-teal-300 truncate ${
+                          item.type !== 'query' ? 'font-kanji' : ''
+                        }`}
+                      >
+                        {item.label}
+                      </span>
+                      {showReading && (
+                        <span className="text-xs text-teal-700 dark:text-teal-400 truncate shrink-0">
+                          {item.reading}
+                        </span>
+                      )}
+                      {item.subtext && (
+                        <span className="hidden sm:inline text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[130px]">
+                          · {item.subtext}
+                        </span>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeSearchHistory(item.id);
+                      }}
+                      aria-label={t('removeItemAria', { label: item.label })}
+                      title={t('removeFromHistory')}
+                      className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 shrink-0 cursor-pointer transition-colors"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {searchHistory.length > 12 && (
+              <div className="pt-0.5 text-center">
+                <button
+                  type="button"
+                  onClick={() => setShowAllHistory((v) => !v)}
+                  className="text-xs font-bold text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 cursor-pointer tabular-nums"
+                >
+                  {showAllHistory
+                    ? t('collapseList')
+                    : t('showAllHistory', { count: searchHistory.length })}
+                </button>
+              </div>
+            )}
           </section>
-        </div>
+        ) : (
+          <div className="py-10 px-4 text-center space-y-2">
+            <Search className="w-5 h-5 mx-auto text-slate-300 dark:text-slate-600" />
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+              {t('emptyHistoryMinimal')}
+            </p>
+          </div>
+        )
       ) : effectiveView === 'vocab' ? (
         /* Vocabulary 2-Column Detail View */
         activeWord && dictCorpus ? (
@@ -1312,6 +1405,29 @@ export const KanjiSearchPage: React.FC = () => {
           </div>
         ) : isLoadingOnline ? (
           <KanjiSearchResultsSkeleton />
+        ) : wordResults.length > 0 && hasActiveVocabFilter ? (
+          <div className="space-y-4">
+            <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-10 sm:p-12 text-center space-y-3">
+              <h2 className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100">
+                {t('noFilteredVocabTitle')}
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                {t('noFilteredVocabDesc', { total: wordResults.length })}
+              </p>
+              <div className="flex items-center justify-center gap-2 flex-wrap pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVocabLevelFilter('all');
+                    setVocabPosFilter('all');
+                  }}
+                  className="px-4 py-2 bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold rounded-xl cursor-pointer transition-colors"
+                >
+                  {t('resetFilters')}
+                </button>
+              </div>
+            </section>
+          </div>
         ) : (
           <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-10 sm:p-14 text-center space-y-3">
             <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 flex items-center justify-center font-kanji text-2xl text-slate-500 dark:text-slate-400">
