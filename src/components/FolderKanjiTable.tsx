@@ -58,6 +58,8 @@ import { MoveKanjiItemsModal } from './MoveKanjiItemsModal';
 import { KanjiPrintModal } from './KanjiPrintModal';
 import { DrillCompoundSeed, InteractiveDrillsModal } from './InteractiveDrillsModal';
 import { DeckTableExporterModal } from './DeckTableExporterModal';
+import { useTranslation, Trans } from 'react-i18next';
+import { useLocale } from '../context/LocaleContext';
 
 export interface ReadOnlyFolderBundle {
   folders: StudyFolder[];
@@ -102,6 +104,8 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
   initialSearchQuery,
 }) => {
   const navigate = useNavigate();
+  const { t } = useTranslation(['srs', 'common']);
+  const { locale, isEn, showHanViet, toLocalePath } = useLocale();
   const {
     folders: contextFolders,
     items: contextItems,
@@ -408,9 +412,11 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
     return (
       <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-12 text-center space-y-2">
         <BookOpen className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto" />
-        <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">Chưa chọn thư mục bài học</h3>
+        <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
+          {t('srs:kanjiTable.noFolderTitle')}
+        </h3>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Hãy chọn hoặc tạo một thư mục ở cột bên trái để thêm chữ Kanji và từ ghép.
+          {t('srs:kanjiTable.noFolderDesc')}
         </p>
       </div>
     );
@@ -569,13 +575,13 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
     const text = chars.join('');
     try {
       await navigator.clipboard.writeText(text);
-      const label = `Đã chép ${chars.length} chữ`;
+      const label = t('srs:kanjiTable.copiedChars', { count: chars.length });
       setCopiedBanner(label);
       window.setTimeout(() => {
         setCopiedBanner((prev) => (prev === label ? null : prev));
       }, 2200);
     } catch {
-      showTempNotice(`Danh sách Kanji: ${text}`);
+      showTempNotice(t('srs:kanjiTable.kanjiListFallback', { text }));
     }
   };
 
@@ -583,7 +589,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
     const chars = getActiveKanjiCharsForAction();
     if (chars.length === 0) return;
     setInputText(chars.join(''));
-    navigate('/kanji');
+    navigate(toLocalePath('/kanji'));
   };
 
   const dueCards = isReadOnly
@@ -611,8 +617,8 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
       const changed = bulkUpdateItemsCardMode(selectedItemIds, nextMode, true);
       showTempNotice(
         nextMode === 'both'
-          ? `Đã bật ôn 2 chiều cho ${changed} chữ Kanji & từ ghép đi kèm.`
-          : `Đã đổi ${changed} chữ Kanji & từ ghép đi kèm về ôn 1 chiều.`
+          ? t('srs:kanjiTable.bulkTwoWayItems', { count: changed })
+          : t('srs:kanjiTable.bulkOneWayItems', { count: changed })
       );
       return;
     }
@@ -645,8 +651,8 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
 
     showTempNotice(
       nextMode === 'both'
-        ? `Đã bật ôn 2 chiều cho ${totalUpdated} thẻ đã chọn.`
-        : `Đã đổi ${totalUpdated} thẻ đã chọn về ôn 1 chiều.`
+        ? t('srs:kanjiTable.bulkTwoWayCards', { count: totalUpdated })
+        : t('srs:kanjiTable.bulkOneWayCards', { count: totalUpdated })
     );
   };
 
@@ -665,8 +671,9 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
   };
 
   const handleSaveEditKanji = (itemId: string) => {
+    const existing = folderItems.find((it) => it.id === itemId);
     updateKanjiItem(itemId, {
-      hanViet: editHv.trim().toUpperCase(),
+      hanViet: showHanViet ? editHv.trim().toUpperCase() : (existing?.hanViet || ''),
       meanings: editMeanings
         .split(',')
         .map((m) => m.trim())
@@ -679,9 +686,9 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
     if (missingDataItems.length === 0) return;
     const updated = await enrichKanjiItems(missingDataItems, true);
     if (updated > 0) {
-      showTempNotice(`Đã cập nhật dữ liệu cho ${updated} chữ Kanji.`);
+      showTempNotice(t('srs:kanjiTable.retryUpdated', { count: updated }));
     } else {
-      showTempNotice('Đã kiểm tra lại nhưng chưa có thêm dữ liệu mới từ máy chủ từ điển.');
+      showTempNotice(t('srs:kanjiTable.retryNoNewData'));
     }
   };
 
@@ -733,27 +740,36 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
 
               {/* Clean unboxed metadata with typographic separators */}
               <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                <span>
-                  <strong className="text-slate-800 dark:text-slate-100">{folderItems.length}</strong> chữ Kanji
+                <span className="font-semibold text-slate-700 dark:text-slate-200">
+                  {t('srs:kanjiTable.kanjiCount', { count: folderItems.length })}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span>
-                  <strong className="text-slate-800 dark:text-slate-100">{totalCompoundWords}</strong> từ ghép
+                <span className="font-semibold text-slate-700 dark:text-slate-200">
+                  {t('srs:kanjiTable.compoundCount', { count: totalCompoundWords })}
                 </span>
                 <span aria-hidden="true">·</span>
                 {isReadOnly ? (
-                  <span>
-                    <strong className="text-teal-700 dark:text-teal-400">{totalCards}</strong> thẻ Flashcard
+                  <span className="font-semibold text-teal-700 dark:text-teal-400">
+                    {t('srs:kanjiTable.flashcardCount', { count: totalCards })}
                   </span>
                 ) : (
                   <span>
-                    <strong className="text-teal-700 dark:text-teal-400">{dueCards.length}</strong> / {totalReviewSides} lượt đến hạn ôn
+                    <Trans
+                      ns="srs"
+                      i18nKey="kanjiTable.dueRatio"
+                      values={{ due: dueCards.length, total: totalReviewSides }}
+                      components={{
+                        teal: <strong className="text-teal-700 dark:text-teal-400" />,
+                      }}
+                    />
                   </span>
                 )}
                 {hasSubfolders && (!isReadOnly || includeSubfolders) && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="text-teal-700 dark:text-teal-400 font-medium">Bao gồm các thư mục con</span>
+                    <span className="text-teal-700 dark:text-teal-400 font-medium">
+                      {t('srs:kanjiTable.includesSubfolders')}
+                    </span>
                   </>
                 )}
                 {enrichingCount > 0 && (
@@ -761,7 +777,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                     <span aria-hidden="true">·</span>
                     <span className="inline-flex items-center gap-1 text-teal-700 dark:text-teal-400 font-medium">
                       <Loader2 className="w-3 h-3 animate-spin" />
-                      <span>Đang tải dữ liệu ({enrichingCount})...</span>
+                      <span>{t('srs:kanjiTable.loadingData', { count: enrichingCount })}</span>
                     </span>
                   </>
                 )}
@@ -779,12 +795,12 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                 <Play className="w-3.5 h-3.5 fill-current" />
                 <span>
                   {isReadOnly
-                    ? `Ôn nhánh này (${totalCards})`
+                    ? t('srs:kanjiTable.studyBranch', { count: totalCards })
                     : dueCards.length > 0
-                    ? `Ôn tập ngay (${dueCards.length})`
+                    ? t('srs:kanjiTable.studyNowCount', { count: dueCards.length })
                     : totalCards > 0
-                    ? `Ôn lại tất cả (${totalCards})`
-                    : 'Ôn tập ngay'}
+                    ? t('srs:kanjiTable.reviewAllCount', { count: totalCards })
+                    : t('srs:kanjiTable.studyNow')}
                 </span>
               </button>
             </div>
@@ -798,21 +814,21 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                 className="w-10 h-10 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 text-white flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed shadow-2xs"
                 title={
                   isReadOnly
-                    ? `Ôn nhánh này (${totalCards})`
+                    ? t('srs:kanjiTable.studyBranch', { count: totalCards })
                     : dueCards.length > 0
-                    ? `Ôn tập ngay (${dueCards.length})`
+                    ? t('srs:kanjiTable.studyNowCount', { count: dueCards.length })
                     : totalCards > 0
-                    ? `Ôn lại tất cả (${totalCards})`
-                    : 'Ôn tập ngay'
+                    ? t('srs:kanjiTable.reviewAllCount', { count: totalCards })
+                    : t('srs:kanjiTable.studyNow')
                 }
                 aria-label={
                   isReadOnly
-                    ? `Ôn nhánh này (${totalCards})`
+                    ? t('srs:kanjiTable.studyBranch', { count: totalCards })
                     : dueCards.length > 0
-                    ? `Ôn tập ngay (${dueCards.length})`
+                    ? t('srs:kanjiTable.studyNowCount', { count: dueCards.length })
                     : totalCards > 0
-                    ? `Ôn lại tất cả (${totalCards})`
-                    : 'Ôn tập ngay'
+                    ? t('srs:kanjiTable.reviewAllCount', { count: totalCards })
+                    : t('srs:kanjiTable.studyNow')
                 }
               >
                 <Play className="w-4 h-4 fill-current" />
@@ -827,8 +843,8 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                       ? 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100'
                       : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300'
                   }`}
-                  title="Tùy chọn bộ thẻ"
-                  aria-label="Tùy chọn bộ thẻ"
+                  title={t('srs:kanjiTable.deckOptions')}
+                  aria-label={t('srs:kanjiTable.deckOptions')}
                   aria-expanded={isHeaderMenuOpen}
                 >
                   <MoreVertical className="w-4 h-4" />
@@ -852,7 +868,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                             ) : (
                               <Copy className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                             )}
-                            <span>{copiedBanner || 'Chép Kanji'}</span>
+                            <span>{copiedBanner || t('srs:kanjiTable.copyKanji')}</span>
                           </button>
 
                           <button
@@ -864,7 +880,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                             className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer font-medium"
                           >
                             <PenTool className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-                            <span>Luyện viết nét</span>
+                            <span>{t('srs:kanjiTable.strokePractice')}</span>
                           </button>
 
                           <button
@@ -877,7 +893,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                           >
                             <Printer className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                             <span>
-                              In tập viết
+                              {t('srs:kanjiTable.printSheet')}
                               {selectedItemIds.length > 0 ? ` (${selectedItemIds.length})` : ''}
                             </span>
                           </button>
@@ -892,7 +908,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                           >
                             <Table className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                             <span>
-                              Xuất bảng
+                              {t('srs:kanjiTable.exportTable')}
                               {isTableExportSelectionScoped ? ` (${tableExportItems.length})` : ''}
                             </span>
                           </button>
@@ -907,7 +923,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                               className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer font-medium"
                             >
                               <Layers3 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-                              <span>Ghép bộ thủ &amp; Từ</span>
+                              <span>{t('srs:kanjiTable.drillsMenu')}</span>
                             </button>
                           )}
                         </>
@@ -923,7 +939,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                           className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer font-medium"
                         >
                           <ListPlus className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-                          <span>Nhập hàng loạt</span>
+                          <span>{t('srs:kanjiTable.batchImport')}</span>
                         </button>
                       )}
 
@@ -951,12 +967,14 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                     'both',
                                     true
                                   );
-                                  showTempNotice(`Đã bật ôn 2 chiều cho cả bài (${changed} mục).`);
+                                  showTempNotice(
+                                    t('srs:kanjiTable.enableTwoWayAllNotice', { count: changed })
+                                  );
                                 }}
                                 className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer font-medium"
                               >
                                 <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-                                <span>Bật 2 chiều cả bài</span>
+                                <span>{t('srs:kanjiTable.enableTwoWayAll')}</span>
                               </button>
                             )}
                             {hasTwoWay && (
@@ -969,12 +987,14 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                     'one-way',
                                     true
                                   );
-                                  showTempNotice(`Đã đổi cả bài về ôn 1 chiều (${changed} mục).`);
+                                  showTempNotice(
+                                    t('srs:kanjiTable.switchOneWayAllNotice', { count: changed })
+                                  );
                                 }}
                                 className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                               >
                                 <ArrowLeftRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                                <span>Đổi cả bài về 1 chiều</span>
+                                <span>{t('srs:kanjiTable.switchOneWayAll')}</span>
                               </button>
                             )}
                           </>
@@ -991,7 +1011,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                           className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                         >
                           <Download className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span>Xuất JSON</span>
+                          <span>{t('srs:decks.exportJson')}</span>
                         </button>
                       )}
 
@@ -1009,7 +1029,11 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                           ) : (
                             <Share2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                           )}
-                          <span>{selectedFolder.isPublic ? 'Đang chia sẻ' : 'Chia sẻ'}</span>
+                          <span>
+                            {selectedFolder.isPublic
+                              ? t('srs:kanjiTable.sharingActive')
+                              : t('srs:kanjiTable.shareBtn')}
+                          </span>
                         </button>
                       )}
                     </div>
@@ -1027,24 +1051,24 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                   type="button"
                   onClick={handleCopyKanjiList}
                   className="px-3 py-1.5 text-xs sm:text-[13px] font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                  title="Sao chép toàn bộ chữ Kanji trong bộ thẻ"
+                  title={t('srs:kanjiTable.copyKanjiTitle')}
                 >
                   {copiedBanner ? (
                     <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                   ) : (
                     <Copy className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
                   )}
-                  <span>{copiedBanner || 'Chép Kanji'}</span>
+                  <span>{copiedBanner || t('srs:kanjiTable.copyKanji')}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleOpenStrokeWritingPage}
                   className="px-3 py-1.5 text-xs sm:text-[13px] font-semibold text-teal-800 dark:text-teal-300 bg-teal-50/70 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                  title="Nạp các chữ Kanji này vào trang Nét viết Kanji để học viết"
+                  title={t('srs:kanjiTable.strokePracticeTitle')}
                 >
                   <PenTool className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-                  <span>Luyện viết nét</span>
+                  <span>{t('srs:kanjiTable.strokePractice')}</span>
                 </button>
 
                 <button
@@ -1053,13 +1077,15 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                   className="px-3 py-1.5 text-xs sm:text-[13px] font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                   title={
                     selectedItemIds.length > 0
-                      ? `In phiếu tập viết cho ${selectedItemIds.length} chữ đang chọn`
-                      : `In phiếu tập viết cho bộ thẻ "${selectedFolder.name}"`
+                      ? t('srs:kanjiTable.printSheetSelectedTitle', {
+                          count: selectedItemIds.length,
+                        })
+                      : t('srs:kanjiTable.printSheetFolderTitle', { name: selectedFolder.name })
                   }
                 >
                   <Printer className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                   <span>
-                    In tập viết
+                    {t('srs:kanjiTable.printSheet')}
                     {selectedItemIds.length > 0 ? ` (${selectedItemIds.length})` : ''}
                   </span>
                 </button>
@@ -1070,13 +1096,15 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                   className="px-3 py-1.5 text-xs sm:text-[13px] font-semibold text-teal-800 dark:text-teal-300 bg-teal-50/70 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                   title={
                     isTableExportSelectionScoped
-                      ? `Xuất bảng tổng quan cho ${tableExportItems.length} cụm Kanji đang chọn`
-                      : `Xuất bảng tổng quan Kanji, từ ghép & ảnh nét vẽ cho "${selectedFolder.name}"`
+                      ? t('srs:kanjiTable.exportTableSelectedTitle', {
+                          count: tableExportItems.length,
+                        })
+                      : t('srs:kanjiTable.exportTableFolderTitle', { name: selectedFolder.name })
                   }
                 >
                   <Table className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                   <span>
-                    Xuất bảng
+                    {t('srs:kanjiTable.exportTable')}
                     {isTableExportSelectionScoped ? ` (${tableExportItems.length})` : ''}
                   </span>
                 </button>
@@ -1086,10 +1114,10 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                     type="button"
                     onClick={() => setIsDrillsOpen(true)}
                     className="px-3 py-1.5 text-xs sm:text-[13px] font-semibold text-teal-800 dark:text-teal-300 bg-teal-50/70 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                    title="Luyện ghép bộ thủ & nối từ ghép trong thư mục này"
+                    title={t('srs:kanjiTable.drillsTitle')}
                   >
                     <Layers3 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-                    <span>Ghép bộ thủ</span>
+                    <span>{t('srs:kanjiTable.drillsBtn')}</span>
                   </button>
                 )}
               </>
@@ -1100,10 +1128,10 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                 type="button"
                 onClick={() => setIsBatchImportOpen(true)}
                 className="px-3 py-1.5 text-xs sm:text-[13px] font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                title="Nhập hàng loạt Kanji kèm từ ghép bằng Text hoặc JSON"
+                title={t('srs:kanjiTable.batchImportTitle')}
               >
                 <ListPlus className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-                <span>Nhập hàng loạt</span>
+                <span>{t('srs:kanjiTable.batchImport')}</span>
               </button>
             )}
 
@@ -1114,7 +1142,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                 className="px-3 py-1.5 text-xs sm:text-[13px] font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-                <span>Xuất JSON</span>
+                <span>{t('srs:decks.exportJson')}</span>
               </button>
             )}
 
@@ -1133,7 +1161,11 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                 ) : (
                   <Share2 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
                 )}
-                <span>{selectedFolder.isPublic ? 'Đang chia sẻ' : 'Chia sẻ'}</span>
+                <span>
+                  {selectedFolder.isPublic
+                    ? t('srs:kanjiTable.sharingActive')
+                    : t('srs:kanjiTable.shareBtn')}
+                </span>
               </button>
             )}
           </div>
@@ -1148,15 +1180,23 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                 type="text"
                 value={deckSearchQuery}
                 onChange={(e) => setDeckSearchQuery(e.target.value)}
-                placeholder="Tìm kiếm trong các bộ thẻ theo Hán-Việt, nghĩa, Kanji..."
-                aria-label="Tìm kiếm trong các bộ thẻ theo Hán-Việt, nghĩa, Kanji"
+                placeholder={
+                  showHanViet
+                    ? t('srs:kanjiTable.searchPlaceholder')
+                    : t('srs:kanjiTable.searchPlaceholderEn')
+                }
+                aria-label={
+                  showHanViet
+                    ? t('srs:kanjiTable.searchPlaceholder')
+                    : t('srs:kanjiTable.searchPlaceholderEn')
+                }
                 className="w-full h-11 min-h-[44px] pl-10 pr-9 py-2.5 text-xs sm:text-[13px] leading-normal bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 transition-all"
               />
               {deckSearchQuery && (
                 <button
                   type="button"
                   onClick={() => setDeckSearchQuery('')}
-                  aria-label="Xóa từ khóa tìm kiếm"
+                  aria-label={t('srs:kanjiTable.clearSearchAria')}
                   className="absolute right-2.5 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 rounded-lg cursor-pointer transition-colors"
                 >
                   <X className="w-4 h-4" />
@@ -1173,7 +1213,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                Tất cả bộ thẻ
+                {t('srs:kanjiTable.scopeAll')}
               </button>
               <button
                 type="button"
@@ -1184,7 +1224,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                Thư mục này
+                {t('srs:kanjiTable.scopeCurrent')}
               </button>
             </div>
           </div>
@@ -1209,7 +1249,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                     }`}
                   >
                     <LayoutList className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-                    <span className="tabular-nums truncate">Kanji ({folderItems.length})</span>
+                    <span className="tabular-nums truncate">{t('srs:kanjiTable.tabKanji', { count: folderItems.length })}</span>
                   </button>
                   <button
                     type="button"
@@ -1222,7 +1262,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                   >
                     <Layers className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                     <span className="tabular-nums truncate">
-                      Tất cả thẻ ({!isReadOnly && activeSearchFilter ? flatCardRows.length : totalCards})
+                      {t('srs:kanjiTable.tabAllCards', { count: !isReadOnly && activeSearchFilter ? flatCardRows.length : totalCards })}
                     </span>
                   </button>
                 </div>
@@ -1239,7 +1279,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    Gồm bài con ({recursiveFolderItems.length})
+                    {t('srs:kanjiTable.includeSubfoldersTab', { count: recursiveFolderItems.length })}
                   </button>
                   <button
                     type="button"
@@ -1250,7 +1290,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    Chỉ thư mục này ({directFolderItems.length})
+                    {t('srs:kanjiTable.currentFolderOnlyTab', { count: directFolderItems.length })}
                   </button>
                 </div>
               )}
@@ -1265,22 +1305,22 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                   <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
                     <span className="tabular-nums">
                       {isCrossFolderSearch
-                        ? `Tìm thấy ${folderItems.length} chữ trong ${matchedFolderCount} bộ thẻ`
-                        : `Đang lọc ${folderItems.length}/${rawFolderItems.length} chữ trong ${selectedFolder.name}`}
+                        ? t('srs:kanjiTable.foundAcrossDecks', { count: folderItems.length, folders: matchedFolderCount })
+                        : t('srs:kanjiTable.filteringInFolder', { matched: folderItems.length, total: rawFolderItems.length, folder: selectedFolder.name })}
                     </span>
                     <button
                       type="button"
                       onClick={() => setDeckSearchQuery('')}
                       className="font-semibold text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 hover:underline cursor-pointer"
                     >
-                      Xóa lọc
+                      {t('srs:kanjiTable.clearFilter')}
                     </button>
                   </div>
                 )}
                 {isReadOnly && activeSearchFilter && !isFilteringByFolderNameOnly && (
                   <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
                     <span className="tabular-nums">
-                      Đang lọc {folderItems.length}/{rawFolderItems.length} chữ cho &ldquo;{activeSearchFilter}&rdquo;
+                      {t('srs:kanjiTable.filteringReadOnly', { matched: folderItems.length, total: rawFolderItems.length, query: activeSearchFilter })}
                     </span>
                     {readOnlyBundle?.onClearSearch && (
                       <button
@@ -1288,7 +1328,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                         onClick={readOnlyBundle.onClearSearch}
                         className="font-semibold text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 hover:underline cursor-pointer"
                       >
-                        Xóa lọc
+                        {t('srs:kanjiTable.clearFilter')}
                       </button>
                     )}
                   </div>
@@ -1303,8 +1343,8 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                     <RefreshCw className={`w-3.5 h-3.5 ${enrichingCount > 0 ? 'animate-spin' : ''}`} />
                     <span className="tabular-nums">
                       {enrichingCount > 0
-                        ? `Đang tải (${enrichingCount})...`
-                        : `Tải lại thẻ thiếu (${missingDataItems.length})`}
+                        ? t('srs:kanjiTable.retryingBtn', { count: enrichingCount })
+                        : t('srs:kanjiTable.retryMissingBtn', { count: missingDataItems.length })}
                     </span>
                   </button>
                 )}
@@ -1321,10 +1361,10 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
             {isReadOnly && activeSearchFilter && rawFolderItems.length > 0 ? (
               <>
                 <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                  Không tìm thấy chữ Kanji khớp &ldquo;{activeSearchFilter}&rdquo; trong {selectedFolder.name}
+                  {t('srs:kanjiTable.readOnlyNoMatchTitle', { query: activeSearchFilter, folder: selectedFolder.name })}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Bạn có thể quay lại danh sách thư mục để chọn bài khác hoặc xóa từ khóa để xem lại toàn bộ danh sách.
+                  {t('srs:kanjiTable.readOnlyNoMatchDesc')}
                 </p>
                 {readOnlyBundle?.onClearSearch && (
                   <button
@@ -1332,18 +1372,20 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                     onClick={readOnlyBundle.onClearSearch}
                     className="inline-flex items-center px-3.5 py-2 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors cursor-pointer"
                   >
-                    Xóa bộ lọc tìm kiếm
+                    {t('srs:kanjiTable.clearSearchFilterBtn')}
                   </button>
                 )}
               </>
             ) : !isReadOnly && activeSearchFilter ? (
               <>
                 <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                  Không tìm thấy kết quả cho &ldquo;{activeSearchFilter}&rdquo;
-                  {searchScope === 'current' ? ` trong ${selectedFolder.name}` : ' trong các bộ thẻ'}
+                  {t('srs:kanjiTable.noMatchTitle', { query: activeSearchFilter })}
+                  {searchScope === 'current'
+                    ? t('srs:kanjiTable.noMatchInFolder', { folder: selectedFolder.name })
+                    : t('srs:kanjiTable.noMatchInDecks')}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Thử tìm theo âm Hán-Việt (vd: chân, quốc), nghĩa tiếng Việt, chữ Kanji hoặc từ ghép.
+                  {t(isEn ? 'srs:kanjiTable.noMatchHintEn' : 'srs:kanjiTable.noMatchHint')}
                 </p>
                 <div className="flex items-center justify-center flex-wrap gap-2 pt-1">
                   {searchScope === 'current' && (
@@ -1352,7 +1394,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                       onClick={() => setSearchScope('all')}
                       className="inline-flex items-center px-3.5 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-colors cursor-pointer"
                     >
-                      Tìm trong tất cả bộ thẻ
+                      {t('srs:kanjiTable.searchAllDecksBtn')}
                     </button>
                   )}
                   <button
@@ -1360,22 +1402,26 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                     onClick={() => setDeckSearchQuery('')}
                     className="inline-flex items-center px-3.5 py-2 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors cursor-pointer"
                   >
-                    Xóa tìm kiếm
+                    {t('srs:kanjiTable.clearSearchBtn')}
                   </button>
                 </div>
               </>
             ) : isReadOnly ? (
               <>
-                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Thư mục này chưa có chữ Kanji nào</p>
+                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{t('srs:kanjiTable.emptyFolderTitle')}</p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Hãy quay lại danh sách thư mục để chọn một bài học khác.
+                  {t('srs:kanjiTable.emptyReadOnlyDesc')}
                 </p>
               </>
             ) : (
               <>
-                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Thư mục này chưa có chữ Kanji nào</p>
+                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{t('srs:kanjiTable.emptyFolderTitle')}</p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Hãy dùng nút <strong className="text-slate-700 dark:text-slate-200">Nhập hàng loạt</strong> ở thanh công cụ phía trên để thêm chữ Kanji và từ ghép vào thư mục này.
+                  <Trans
+                    ns="srs"
+                    i18nKey="kanjiTable.emptyEditableDesc"
+                    components={{ bold: <strong className="text-slate-700 dark:text-slate-200" /> }}
+                  />
                 </p>
               </>
             )}
@@ -1389,20 +1435,30 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                   {viewMode === 'kanji' ? (
                     <>
                       <span>
-                        Đã chọn <strong>{selectedItemIds.length}</strong> / {folderItems.length} thẻ Kanji
+                        <Trans
+                          ns="srs"
+                          i18nKey="kanjiTable.selectedKanjiSummary"
+                          values={{ count: selectedItemIds.length, total: folderItems.length }}
+                          components={{ bold: <strong /> }}
+                        />
                       </span>
                       {selectedCompoundCount > 0 && (
                         <>
                           <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
                           <span className="text-slate-600 dark:text-slate-300">
-                            {selectedCompoundCount} từ ghép đi kèm
+                            {t('srs:kanjiTable.selectedCompoundsInfo', { count: selectedCompoundCount })}
                           </span>
                         </>
                       )}
                     </>
                   ) : (
                     <span>
-                      Đã chọn <strong>{selectedFlatKeys.length}</strong> / {flatCardRows.length} thẻ Flashcard
+                      <Trans
+                        ns="srs"
+                        i18nKey="kanjiTable.selectedFlashcardsSummary"
+                        values={{ count: selectedFlatKeys.length, total: flatCardRows.length }}
+                        components={{ bold: <strong /> }}
+                      />
                     </span>
                   )}
                 </div>
@@ -1414,7 +1470,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                     className="px-2.5 sm:px-3 py-1.5 text-xs sm:text-[13px] font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-lg transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <Copy className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                    <span>Chép Kanji</span>
+                    <span>{t('srs:kanjiTable.copyKanji')}</span>
                   </button>
 
                   <button
@@ -1423,7 +1479,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                     className="px-2.5 sm:px-3 py-1.5 text-xs sm:text-[13px] font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-lg transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <PenTool className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                    <span>Viết nét</span>
+                    <span>{t('srs:kanjiTable.writeStrokesShort')}</span>
                   </button>
 
                   <button
@@ -1432,7 +1488,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                     className="px-2.5 sm:px-3 py-1.5 text-xs sm:text-[13px] font-semibold text-teal-800 dark:text-teal-300 bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <Table className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                    <span>Xuất bảng ({tableExportItems.length})</span>
+                    <span>{t('srs:kanjiTable.exportTable')} ({tableExportItems.length})</span>
                   </button>
 
                   {movableKanjiIdsFromSelection.length > 0 && (
@@ -1442,7 +1498,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                       className="px-2.5 sm:px-3 py-1.5 text-xs sm:text-[13px] font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <FolderInput className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                      <span>Di chuyển ({movableKanjiIdsFromSelection.length})</span>
+                      <span>{t('srs:kanjiTable.moveCountBtn', { count: movableKanjiIdsFromSelection.length })}</span>
                     </button>
                   )}
 
@@ -1452,7 +1508,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                     className="px-2.5 sm:px-3 py-1.5 text-xs sm:text-[13px] font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-lg transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                    <span>Bật 2 chiều</span>
+                    <span>{t('srs:kanjiTable.enableTwoWayBtn')}</span>
                   </button>
 
                   <button
@@ -1460,7 +1516,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                     onClick={() => handleBulkUpdateCardMode('one-way')}
                     className="px-2.5 sm:px-3 py-1.5 text-xs sm:text-[13px] font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    <span>Đổi về 1 chiều</span>
+                    <span>{t('srs:kanjiTable.switchOneWayBtn')}</span>
                   </button>
 
                   <button
@@ -1470,7 +1526,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                     }
                     className="px-2.5 sm:px-3 py-1.5 text-xs sm:text-[13px] font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    Bỏ chọn
+                    {t('srs:kanjiTable.deselectBtn')}
                   </button>
 
                   <button
@@ -1479,7 +1535,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                     className="px-3 py-1.5 text-xs sm:text-[13px] font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>Xóa ({activeSelectionCount})</span>
+                    <span>{t('srs:kanjiTable.deleteCountBtn', { count: activeSelectionCount })}</span>
                   </button>
                 </div>
               </div>
@@ -1497,7 +1553,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                         onChange={toggleSelectAll}
                         className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400 focus:ring-teal-600 cursor-pointer"
                       />
-                      <span className="tabular-nums">Chọn tất cả ({folderItems.length} thẻ)</span>
+                      <span className="tabular-nums">{t('srs:kanjiTable.selectAllCardsCount', { count: folderItems.length })}</span>
                     </label>
                   </div>
                 )}
@@ -1511,25 +1567,25 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                   {!isReadOnly && (
                     <label
                       className="w-7 h-7 -ml-1.5 flex items-center justify-center rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-700 cursor-pointer shrink-0"
-                      title={allSelected ? 'Bỏ chọn tất cả' : 'Chọn tất cả thẻ'}
+                      title={allSelected ? t('srs:kanjiTable.deselectAllTitle') : t('srs:kanjiTable.selectAllTitle')}
                     >
                       <input
                         ref={masterCheckboxRef}
                         type="checkbox"
                         checked={allSelected}
                         onChange={toggleSelectAll}
-                        aria-label="Chọn tất cả thẻ Kanji"
+                        aria-label={t('srs:kanjiTable.selectAllKanjiAria')}
                         className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400 focus:ring-teal-600 cursor-pointer"
                       />
                     </label>
                   )}
                   <div className="flex-1 min-w-0 grid grid-cols-12 gap-3 items-center">
-                    <div className="col-span-2">Kanji</div>
-                    <div className="col-span-2">Hán-Việt</div>
-                    <div className="col-span-2">Âm On / Kun</div>
-                    <div className="col-span-3">Nghĩa</div>
-                    <div className="col-span-2">{isReadOnly ? 'Từ ghép' : 'Từ ghép & SRS'}</div>
-                    <div className="col-span-1 text-right">{isReadOnly ? 'Chi tiết' : 'Thao tác'}</div>
+                    <div className="col-span-2">{t('srs:kanjiTable.colKanji')}</div>
+                    {showHanViet && <div className="col-span-2">{t('srs:kanjiTable.colHanViet')}</div>}
+                    <div className={showHanViet ? 'col-span-2' : 'col-span-3'}>{t('srs:kanjiTable.colOnKun')}</div>
+                    <div className={showHanViet ? 'col-span-3' : 'col-span-4'}>{t('srs:kanjiTable.colMeaning')}</div>
+                    <div className="col-span-2">{isReadOnly ? t('srs:kanjiTable.colCompounds') : t('srs:kanjiTable.colCompoundsSrs')}</div>
+                    <div className="col-span-1 text-right">{isReadOnly ? t('srs:kanjiTable.colDetails') : t('srs:kanjiTable.colActions')}</div>
                   </div>
                 </div>
 
@@ -1567,7 +1623,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                 type="checkbox"
                                 checked={isSelected}
                                 onChange={() => toggleSelectItem(item.id)}
-                                aria-label={`Chọn thẻ ${item.kanji}`}
+                                aria-label={t('srs:kanjiTable.selectCardAria', { kanji: item.kanji })}
                                 className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400 focus:ring-teal-600 cursor-pointer shrink-0"
                               />
                             )}
@@ -1575,31 +1631,31 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                               type="button"
                               onClick={() => openKanjiPracticeModal(item.kanji, deckKanjiChars)}
                               className="w-11 h-11 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 flex items-center justify-center font-kanji text-2xl font-black text-slate-900 dark:text-slate-100 hover:text-teal-800 dark:hover:text-teal-300 transition-colors cursor-pointer shrink-0"
-                              title="Xem nét viết & bộ thủ"
+                              title={t('srs:kanjiTable.viewStrokesRadicals')}
                             >
                               {item.kanji}
                             </button>
 
                             <div className="min-w-0 flex-1">
-                              {!isReadOnly && editingKanjiId === item.id ? (
+                              {!isReadOnly && editingKanjiId === item.id && showHanViet ? (
                                 <input
                                   type="text"
                                   value={editHv}
                                   onChange={(e) => setEditHv(e.target.value)}
-                                  placeholder="Hán-Việt"
+                                  placeholder={t('srs:kanjiTable.editHvPlaceholder')}
                                   className="w-full px-2 py-1 text-xs border border-teal-400 rounded-lg focus:outline-none"
                                 />
                               ) : (
                                 <div className="flex items-center gap-1.5 min-w-0">
                                   <span className="text-sm font-extrabold text-slate-900 dark:text-slate-100 truncate">
-                                    {item.hanViet || '—'}
+                                    {showHanViet ? (item.hanViet || '—') : (cleanMeanings[0] || item.kanji)}
                                   </span>
                                   <button
                                     type="button"
                                     onClick={() => speakJapanese(item.kanji)}
                                     className="p-1 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded-md cursor-pointer shrink-0"
-                                    title="Nghe phát âm"
-                                    aria-label="Nghe phát âm"
+                                    title={t('srs:session.listenTitle')}
+                                    aria-label={t('srs:session.listenAria')}
                                   >
                                     <Volume2 className="w-3.5 h-3.5" />
                                   </button>
@@ -1610,21 +1666,21 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                   {!isReadOnly && (
                                     isTwoWay ? (
                                       <>
-                                        <span className="font-semibold text-teal-700 dark:text-teal-400">2 chiều</span>
+                                        <span className="font-semibold text-teal-700 dark:text-teal-400">{t('srs:kanjiTable.twoWayLabel')}</span>
                                         <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
                                         <span className={isFwdDue ? 'text-amber-700 font-medium' : 'text-emerald-700 dark:text-emerald-400'}>
-                                          Thuận: {isFwdDue ? 'Đến hạn' : formatIntervalLabel(item.srsState.intervalMinutes)}
+                                          {t('srs:kanjiTable.dirForward')} {isFwdDue ? t('srs:kanjiTable.dueTag') : formatIntervalLabel(item.srsState.intervalMinutes, locale)}
                                         </span>
                                         <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
                                         <span className={isRevDue ? 'text-amber-700 font-medium' : 'text-emerald-700 dark:text-emerald-400'}>
-                                          Đảo: {isRevDue ? 'Đến hạn' : formatIntervalLabel(item.reverseSrsState?.intervalMinutes ?? 0)}
+                                          {t('srs:kanjiTable.dirReverse')} {isRevDue ? t('srs:kanjiTable.dueTag') : formatIntervalLabel(item.reverseSrsState?.intervalMinutes ?? 0, locale)}
                                         </span>
                                       </>
                                     ) : isFwdDue ? (
-                                      <span className="text-amber-700 font-medium">● Đến hạn ôn</span>
+                                      <span className="text-amber-700 font-medium">{t('srs:kanjiTable.dueBullet')}</span>
                                     ) : (
                                       <span className="text-emerald-700 dark:text-emerald-400">
-                                        ✓ Ôn sau {formatIntervalLabel(item.srsState.intervalMinutes)}
+                                        {t('srs:kanjiTable.reviewAfter', { interval: formatIntervalLabel(item.srsState.intervalMinutes, locale) })}
                                       </span>
                                     )
                                   )}
@@ -1646,13 +1702,13 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                             }
                                           }}
                                           className="truncate max-w-[190px] text-teal-700 dark:text-teal-400 hover:underline font-medium cursor-pointer text-left"
-                                          title={`Mở bộ thẻ: ${belongFolderName}`}
+                                          title={t('srs:kanjiTable.openDeckTitle', { name: belongFolderName })}
                                         >
                                           {belongFolderName}
                                         </button>
                                       ) : (
                                         <span className="truncate max-w-[160px] text-slate-500 dark:text-slate-400">
-                                          {isReadOnly ? `Bài: ${belongFolderName}` : belongFolderName}
+                                          {isReadOnly ? t('srs:kanjiTable.lessonPrefix', { name: belongFolderName }) : belongFolderName}
                                         </span>
                                       )}
                                     </>
@@ -1669,8 +1725,8 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                 type="button"
                                 onClick={() => setDetailItemId(item.id)}
                                 className="p-2 rounded-xl border border-transparent hover:border-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-teal-800 dark:hover:text-teal-300 transition-colors cursor-pointer"
-                                title="Xem chi tiết & Từ ghép"
-                                aria-label="Xem chi tiết & Từ ghép"
+                                title={t('srs:kanjiTable.viewDetailCompounds')}
+                                aria-label={t('srs:kanjiTable.viewDetailCompounds')}
                               >
                                 <BookOpen className="w-4 h-4" />
                               </button>
@@ -1680,7 +1736,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                   type="button"
                                   onClick={() => handleSaveEditKanji(item.id)}
                                   className="p-1.5 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-lg cursor-pointer"
-                                  title="Lưu"
+                                  title={t('common:save')}
                                 >
                                   <Check className="w-4 h-4" />
                                 </button>
@@ -1688,7 +1744,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                   type="button"
                                   onClick={() => setEditingKanjiId(null)}
                                   className="p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
-                                  title="Hủy"
+                                  title={t('common:cancel')}
                                 >
                                   <X className="w-4 h-4" />
                                 </button>
@@ -1707,8 +1763,8 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                       ? 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100'
                                       : 'bg-white dark:bg-[#131c2e] border-transparent hover:border-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
                                   }`}
-                                  title="Thao tác chữ Kanji"
-                                  aria-label="Thao tác chữ Kanji"
+                                  title={t('srs:kanjiTable.kanjiActions')}
+                                  aria-label={t('srs:kanjiTable.kanjiActions')}
                                 >
                                   <MoreVertical className="w-4 h-4" />
                                 </button>
@@ -1725,7 +1781,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                         className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer font-medium"
                                       >
                                         <BookOpen className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                                        <span>Xem chi tiết &amp; Từ ghép</span>
+                                        <span>{t('srs:kanjiTable.viewDetailCompounds')}</span>
                                       </button>
 
                                       <button
@@ -1737,7 +1793,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                         className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                                       >
                                         <Eye className="w-3.5 h-3.5 text-slate-400" />
-                                        <span>Xem nét viết &amp; Bộ thủ</span>
+                                        <span>{t('srs:kanjiTable.viewStrokesRadicals')}</span>
                                       </button>
 
                                       <button
@@ -1749,7 +1805,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                         className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                                       >
                                         <Pencil className="w-3.5 h-3.5 text-slate-400" />
-                                        <span>Sửa Hán-Việt &amp; Nghĩa</span>
+                                        <span>{showHanViet ? t('srs:kanjiTable.editHvMeaning') : t('srs:kanjiTable.editMeaning')}</span>
                                       </button>
 
                                       <button
@@ -1761,7 +1817,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                         className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                                       >
                                         <ListPlus className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                                        <span>Nhập từ ghép (Text / JSON)</span>
+                                        <span>{t('srs:kanjiTable.importCompounds')}</span>
                                       </button>
 
                                       <button
@@ -1772,15 +1828,15 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                           updateKanjiItem(item.id, { cardMode: nextMode });
                                           showTempNotice(
                                             nextMode === 'both'
-                                              ? `Đã bật ôn 2 chiều cho "${item.kanji}".`
-                                              : `Đã đổi "${item.kanji}" về ôn 1 chiều.`
+                                              ? t('srs:kanjiTable.noticeTwoWay', { label: item.kanji })
+                                              : t('srs:kanjiTable.noticeOneWay', { label: item.kanji })
                                           );
                                         }}
                                         className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                                       >
                                         <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                                         <span>
-                                          {isTwoWay ? 'Đổi thẻ về 1 chiều' : 'Bật ôn 2 chiều (A ↔ B)'}
+                                          {isTwoWay ? t('srs:kanjiTable.switchCardOneWay') : t('srs:kanjiTable.enableCardTwoWay')}
                                         </span>
                                       </button>
 
@@ -1798,8 +1854,8 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                               bulkUpdateItemsCardMode([item.id], nextBulkMode, true);
                                               showTempNotice(
                                                 nextBulkMode === 'both'
-                                                  ? `Đã bật 2 chiều cho "${item.kanji}" & ${cwCount} từ ghép.`
-                                                  : `Đã đổi "${item.kanji}" & ${cwCount} từ ghép về 1 chiều.`
+                                                  ? t('srs:kanjiTable.noticeBulkTwoWay', { kanji: item.kanji, count: cwCount })
+                                                  : t('srs:kanjiTable.noticeBulkOneWay', { kanji: item.kanji, count: cwCount })
                                               );
                                             }}
                                             className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
@@ -1807,8 +1863,8 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                             <Layers className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                                             <span>
                                               {nextBulkMode === 'both'
-                                                ? `Bật 2 chiều cả ${cwCount} từ ghép`
-                                                : `Đổi cả ${cwCount} từ ghép về 1 chiều`}
+                                                ? t('srs:kanjiTable.enableBulkCompoundsTwoWay', { count: cwCount })
+                                                : t('srs:kanjiTable.switchBulkCompoundsOneWay', { count: cwCount })}
                                             </span>
                                           </button>
                                         );
@@ -1823,7 +1879,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                         className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                                       >
                                         <FolderInput className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                                        <span>Di chuyển sang bộ khác</span>
+                                        <span>{t('srs:kanjiTable.moveToAnotherDeck')}</span>
                                       </button>
 
                                       {hasMissingKanjiData(item) && (
@@ -1836,7 +1892,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                           className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                                         >
                                           <RefreshCw className="w-3.5 h-3.5 text-amber-600" />
-                                          <span>Tải lại dữ liệu từ điển</span>
+                                          <span>{t('srs:kanjiTable.reloadDictData')}</span>
                                         </button>
                                       )}
 
@@ -1851,7 +1907,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                         className="w-full px-3.5 py-2 text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center gap-2.5 cursor-pointer"
                                       >
                                         <Trash2 className="w-3.5 h-3.5" />
-                                        <span>Xóa khỏi bài</span>
+                                        <span>{t('srs:kanjiTable.removeFromDeck')}</span>
                                       </button>
                                     </div>
                                   </div>
@@ -1886,7 +1942,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                               type="text"
                               value={editMeanings}
                               onChange={(e) => setEditMeanings(e.target.value)}
-                              placeholder="Nghĩa (phân cách bằng dấu phẩy)"
+                              placeholder={t('srs:kanjiTable.editMeaningsPlaceholder')}
                               className="w-full px-2 py-1 text-xs border border-teal-400 rounded-lg focus:outline-none"
                             />
                           ) : isEnriching && cleanMeanings.length === 0 ? (
@@ -1901,7 +1957,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                 onClick={() => setDetailItemId(item.id)}
                                 className="inline-flex items-center gap-0.5 text-xs font-semibold text-teal-800 dark:text-teal-300 hover:underline cursor-pointer shrink-0"
                               >
-                                <span className="tabular-nums">{cwCount} từ ghép</span>
+                                <span className="tabular-nums">{t('srs:kanjiTable.cwCountLabel', { count: cwCount })}</span>
                                 <ChevronRight className="w-3.5 h-3.5" />
                               </button>
                             </div>
@@ -1914,17 +1970,17 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                   className="inline-flex items-center gap-1 text-xs text-amber-700 hover:text-amber-900 cursor-pointer"
                                 >
                                   <RefreshCw className="w-3 h-3" />
-                                  <span>Chưa có nghĩa · Tải lại</span>
+                                  <span>{t('srs:kanjiTable.noMeaningReload')}</span>
                                 </button>
                               ) : (
-                                <span className="text-xs text-slate-400">Chưa có nghĩa</span>
+                                <span className="text-xs text-slate-400">{t('srs:kanjiTable.noMeaningYet')}</span>
                               )}
                               <button
                                 type="button"
                                 onClick={() => setDetailItemId(item.id)}
                                 className="inline-flex items-center gap-0.5 text-xs font-semibold text-teal-800 dark:text-teal-300 hover:underline cursor-pointer shrink-0"
                               >
-                                <span className="tabular-nums">{cwCount} từ ghép</span>
+                                <span className="tabular-nums">{t('srs:kanjiTable.cwCountLabel', { count: cwCount })}</span>
                                 <ChevronRight className="w-3.5 h-3.5" />
                               </button>
                             </div>
@@ -1937,13 +1993,13 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                         {!isReadOnly && (
                           <label
                             className="w-8 h-8 -ml-2 flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
-                            title={isSelected ? 'Bỏ chọn thẻ' : 'Chọn thẻ'}
+                            title={isSelected ? t('srs:kanjiTable.deselectCard') : t('srs:kanjiTable.selectCard')}
                           >
                             <input
                               type="checkbox"
                               checked={isSelected}
                               onChange={() => toggleSelectItem(item.id)}
-                              aria-label={`Chọn thẻ ${item.kanji}`}
+                              aria-label={t('srs:kanjiTable.selectCardAria', { kanji: item.kanji })}
                               className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400 focus:ring-teal-600 cursor-pointer"
                             />
                           </label>
@@ -1955,7 +2011,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                               type="button"
                               onClick={() => openKanjiPracticeModal(item.kanji, deckKanjiChars)}
                               className="w-11 h-11 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 flex items-center justify-center font-kanji text-2xl font-black text-slate-900 dark:text-slate-100 hover:text-teal-800 dark:hover:text-teal-300 transition-colors cursor-pointer shrink-0"
-                              title="Xem nét viết & bộ thủ (có nút chuyển trái/phải)"
+                              title={t('srs:kanjiTable.strokeHintTitle')}
                             >
                               {item.kanji}
                             </button>
@@ -1963,60 +2019,62 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                               type="button"
                               onClick={() => speakJapanese(item.kanji)}
                               className="p-1.5 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded-lg transition-colors cursor-pointer"
-                              title="Nghe phát âm"
-                              aria-label="Nghe phát âm"
+                              title={t('srs:session.listenTitle')}
+                              aria-label={t('srs:session.listenAria')}
                             >
                               <Volume2 className="w-4 h-4" />
                             </button>
                           </div>
 
                           {/* Hán Việt & Source folder if viewing parent */}
-                          <div className="col-span-2 min-w-0">
-                            {editingKanjiId === item.id ? (
-                              <input
-                                type="text"
-                                value={editHv}
-                                onChange={(e) => setEditHv(e.target.value)}
-                                placeholder="Hán-Việt"
-                                className="w-full px-2 py-1 text-xs border border-teal-400 rounded-lg focus:outline-none"
-                              />
-                            ) : (
-                              <div>
-                                <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                                  {item.hanViet || '—'}
+                          {showHanViet && (
+                            <div className="col-span-2 min-w-0">
+                              {editingKanjiId === item.id ? (
+                                <input
+                                  type="text"
+                                  value={editHv}
+                                  onChange={(e) => setEditHv(e.target.value)}
+                                  placeholder={t('srs:kanjiTable.editHvPlaceholder')}
+                                  className="w-full px-2 py-1 text-xs border border-teal-400 rounded-lg focus:outline-none"
+                                />
+                              ) : (
+                                <div>
+                                  <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                                    {item.hanViet || '—'}
+                                  </div>
+                                  {belongFolderName && (
+                                    isCrossFolderSearch ? (
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setDeckSearchQuery('');
+                                          if (onSelectFolder) {
+                                            onSelectFolder(item.folderId);
+                                          } else {
+                                            setSelectedFolderId(item.folderId);
+                                          }
+                                        }}
+                                        className="text-[11px] text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 hover:underline truncate max-w-full block text-left cursor-pointer"
+                                        title={t('srs:kanjiTable.openDeckTitle', { name: belongFolderName })}
+                                      >
+                                        {belongFolderName}
+                                      </button>
+                                    ) : (
+                                      <div className="text-[11px] text-slate-400 truncate">
+                                        {t('srs:kanjiTable.lessonPrefix', { name: belongFolderName })}
+                                      </div>
+                                    )
+                                  )}
                                 </div>
-                                {belongFolderName && (
-                                  isCrossFolderSearch ? (
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setDeckSearchQuery('');
-                                        if (onSelectFolder) {
-                                          onSelectFolder(item.folderId);
-                                        } else {
-                                          setSelectedFolderId(item.folderId);
-                                        }
-                                      }}
-                                      className="text-[11px] text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 hover:underline truncate max-w-full block text-left cursor-pointer"
-                                      title={`Mở bộ thẻ: ${belongFolderName}`}
-                                    >
-                                      {belongFolderName}
-                                    </button>
-                                  ) : (
-                                    <div className="text-[11px] text-slate-400 truncate">
-                                      Bài: {belongFolderName}
-                                    </div>
-                                  )
-                                )}
-                              </div>
-                            )}
-                          </div>
+                              )}
+                            </div>
+                          )}
 
                           {/* On / Kun */}
-                          <div className="col-span-2 text-xs space-y-1 min-w-0">
+                          <div className={`${showHanViet ? 'col-span-2' : 'col-span-3'} text-xs space-y-1 min-w-0`}>
                             {isEnriching && cleanOn.length === 0 && cleanKun.length === 0 ? (
-                              <div className="space-y-1.5 py-0.5" aria-label="Đang tải âm On/Kun">
+                              <div className="space-y-1.5 py-0.5" aria-label={t('srs:kanjiTable.loadingReadingsAria')}>
                                 <div className="h-3 w-20 rounded bg-slate-200/80 dark:bg-slate-700 animate-pulse" />
                                 <div className="h-3 w-16 rounded bg-slate-200/70 dark:bg-slate-700 animate-pulse" />
                               </div>
@@ -2032,20 +2090,44 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                 </div>
                               </>
                             )}
+                            {!showHanViet && belongFolderName && (
+                              isCrossFolderSearch ? (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setDeckSearchQuery('');
+                                    if (onSelectFolder) {
+                                      onSelectFolder(item.folderId);
+                                    } else {
+                                      setSelectedFolderId(item.folderId);
+                                    }
+                                  }}
+                                  className="text-[11px] text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 hover:underline truncate max-w-full block text-left cursor-pointer"
+                                  title={t('srs:kanjiTable.openDeckTitle', { name: belongFolderName })}
+                                >
+                                  {belongFolderName}
+                                </button>
+                              ) : (
+                                <div className="text-[11px] text-slate-400 truncate">
+                                  {t('srs:kanjiTable.lessonPrefix', { name: belongFolderName })}
+                                </div>
+                              )
+                            )}
                           </div>
 
                           {/* Meanings */}
-                          <div className="col-span-3 min-w-0">
+                          <div className={`${showHanViet ? 'col-span-3' : 'col-span-4'} min-w-0`}>
                             {editingKanjiId === item.id ? (
                               <input
                                 type="text"
                                 value={editMeanings}
                                 onChange={(e) => setEditMeanings(e.target.value)}
-                                placeholder="Nghĩa (phân cách bằng dấu phẩy)"
+                                placeholder={t('srs:kanjiTable.editMeaningsPlaceholder')}
                                 className="w-full px-2 py-1 text-xs border border-teal-400 rounded-lg focus:outline-none"
                               />
                             ) : isEnriching && cleanMeanings.length === 0 ? (
-                              <div className="space-y-1.5 py-0.5" aria-label="Đang tải nghĩa">
+                              <div className="space-y-1.5 py-0.5" aria-label={t('srs:kanjiTable.loadingMeaningsAria')}>
                                 <div className="h-3 w-3/4 rounded bg-slate-200/80 dark:bg-slate-700 animate-pulse" />
                                 <div className="h-2.5 w-1/2 rounded bg-slate-100 dark:bg-slate-800 animate-pulse" />
                               </div>
@@ -2060,10 +2142,10 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                 className="inline-flex items-center gap-1 text-xs text-amber-700 hover:text-amber-900 cursor-pointer"
                               >
                                 <RefreshCw className="w-3 h-3" />
-                                <span>Chưa có nghĩa · Tải lại</span>
+                                <span>{t('srs:kanjiTable.noMeaningReload')}</span>
                               </button>
                             ) : (
-                              <span className="text-xs text-slate-400">Chưa có nghĩa</span>
+                              <span className="text-xs text-slate-400">{t('srs:kanjiTable.noMeaningYet')}</span>
                             )}
                           </div>
 
@@ -2074,26 +2156,26 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                               onClick={() => setDetailItemId(item.id)}
                               className="inline-flex items-center gap-1 text-xs font-semibold text-teal-800 dark:text-teal-300 hover:text-teal-950 hover:underline cursor-pointer"
                             >
-                              <span className="tabular-nums">{cwCount} từ ghép</span>
+                              <span className="tabular-nums">{t('srs:kanjiTable.cwCountLabel', { count: cwCount })}</span>
                               <ChevronRight className="w-3.5 h-3.5" />
                             </button>
                             {!isReadOnly && (
                               <div className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
                                 {isTwoWay ? (
                                   <div className="space-y-0.5">
-                                    <div className="font-semibold text-teal-700 dark:text-teal-400">2 chiều</div>
+                                    <div className="font-semibold text-teal-700 dark:text-teal-400">{t('srs:kanjiTable.twoWayLabel')}</div>
                                     <div className={isFwdDue ? 'text-amber-700 font-medium' : 'text-emerald-700 dark:text-emerald-400'}>
-                                      Thuận: {isFwdDue ? 'Đến hạn' : formatIntervalLabel(item.srsState.intervalMinutes)}
+                                      {t('srs:kanjiTable.dirForward')} {isFwdDue ? t('srs:kanjiTable.dueTag') : formatIntervalLabel(item.srsState.intervalMinutes, locale)}
                                     </div>
                                     <div className={isRevDue ? 'text-amber-700 font-medium' : 'text-emerald-700 dark:text-emerald-400'}>
-                                      Đảo: {isRevDue ? 'Đến hạn' : formatIntervalLabel(item.reverseSrsState?.intervalMinutes ?? 0)}
+                                      {t('srs:kanjiTable.dirReverse')} {isRevDue ? t('srs:kanjiTable.dueTag') : formatIntervalLabel(item.reverseSrsState?.intervalMinutes ?? 0, locale)}
                                     </div>
                                   </div>
                                 ) : isFwdDue ? (
-                                  <span className="text-amber-700 font-medium">● Đến hạn ôn</span>
+                                  <span className="text-amber-700 font-medium">{t('srs:kanjiTable.dueBullet')}</span>
                                 ) : (
                                   <span className="text-emerald-700 dark:text-emerald-400">
-                                    ✓ Ôn sau {formatIntervalLabel(item.srsState.intervalMinutes)}
+                                    {t('srs:kanjiTable.reviewAfter', { interval: formatIntervalLabel(item.srsState.intervalMinutes, locale) })}
                                   </span>
                                 )}
                               </div>
@@ -2115,8 +2197,8 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                 type="button"
                                 onClick={() => setDetailItemId(item.id)}
                                 className="p-2 rounded-xl border border-transparent hover:border-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-teal-800 dark:hover:text-teal-300 transition-colors cursor-pointer"
-                                title="Xem chi tiết & Từ ghép"
-                                aria-label="Xem chi tiết & Từ ghép"
+                                title={t('srs:kanjiTable.viewDetailCompounds')}
+                                aria-label={t('srs:kanjiTable.viewDetailCompounds')}
                               >
                                 <BookOpen className="w-4 h-4" />
                               </button>
@@ -2126,7 +2208,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                   type="button"
                                   onClick={() => handleSaveEditKanji(item.id)}
                                   className="p-1.5 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 rounded-lg cursor-pointer"
-                                  title="Lưu"
+                                  title={t('common:save')}
                                 >
                                   <Check className="w-4 h-4" />
                                 </button>
@@ -2134,7 +2216,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                   type="button"
                                   onClick={() => setEditingKanjiId(null)}
                                   className="p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
-                                  title="Hủy"
+                                  title={t('common:cancel')}
                                 >
                                   <X className="w-4 h-4" />
                                 </button>
@@ -2153,8 +2235,8 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                       ? 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100'
                                       : 'bg-white dark:bg-[#131c2e] border-transparent hover:border-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
                                   }`}
-                                  title="Thao tác chữ Kanji"
-                                  aria-label="Thao tác chữ Kanji"
+                                  title={t('srs:kanjiTable.kanjiActions')}
+                                  aria-label={t('srs:kanjiTable.kanjiActions')}
                                 >
                                   <MoreVertical className="w-4 h-4" />
                                 </button>
@@ -2171,7 +2253,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                         className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer font-medium"
                                       >
                                         <BookOpen className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                                        <span>Xem chi tiết &amp; Từ ghép</span>
+                                        <span>{t('srs:kanjiTable.viewDetailCompounds')}</span>
                                       </button>
 
                                       <button
@@ -2183,7 +2265,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                         className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                                       >
                                         <Eye className="w-3.5 h-3.5 text-slate-400" />
-                                        <span>Xem nét viết &amp; Bộ thủ</span>
+                                        <span>{t('srs:kanjiTable.viewStrokesRadicals')}</span>
                                       </button>
 
                                       <button
@@ -2195,7 +2277,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                         className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                                       >
                                         <Pencil className="w-3.5 h-3.5 text-slate-400" />
-                                        <span>Sửa Hán-Việt &amp; Nghĩa</span>
+                                        <span>{showHanViet ? t('srs:kanjiTable.editHvMeaning') : t('srs:kanjiTable.editMeaning')}</span>
                                       </button>
 
                                       <button
@@ -2207,7 +2289,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                         className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                                       >
                                         <ListPlus className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                                        <span>Nhập từ ghép (Text / JSON)</span>
+                                        <span>{t('srs:kanjiTable.importCompounds')}</span>
                                       </button>
 
                                       <button
@@ -2218,15 +2300,15 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                           updateKanjiItem(item.id, { cardMode: nextMode });
                                           showTempNotice(
                                             nextMode === 'both'
-                                              ? `Đã bật ôn 2 chiều cho "${item.kanji}".`
-                                              : `Đã đổi "${item.kanji}" về ôn 1 chiều.`
+                                              ? t('srs:kanjiTable.noticeTwoWay', { label: item.kanji })
+                                              : t('srs:kanjiTable.noticeOneWay', { label: item.kanji })
                                           );
                                         }}
                                         className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                                       >
                                         <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                                         <span>
-                                          {isTwoWay ? 'Đổi thẻ về 1 chiều' : 'Bật ôn 2 chiều (A ↔ B)'}
+                                          {isTwoWay ? t('srs:kanjiTable.switchCardOneWay') : t('srs:kanjiTable.enableCardTwoWay')}
                                         </span>
                                       </button>
 
@@ -2244,8 +2326,8 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                               bulkUpdateItemsCardMode([item.id], nextBulkMode, true);
                                               showTempNotice(
                                                 nextBulkMode === 'both'
-                                                  ? `Đã bật 2 chiều cho "${item.kanji}" & ${cwCount} từ ghép.`
-                                                  : `Đã đổi "${item.kanji}" & ${cwCount} từ ghép về 1 chiều.`
+                                                  ? t('srs:kanjiTable.noticeBulkTwoWay', { kanji: item.kanji, count: cwCount })
+                                                  : t('srs:kanjiTable.noticeBulkOneWay', { kanji: item.kanji, count: cwCount })
                                               );
                                             }}
                                             className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
@@ -2253,8 +2335,8 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                             <Layers className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                                             <span>
                                               {nextBulkMode === 'both'
-                                                ? `Bật 2 chiều cả ${cwCount} từ ghép`
-                                                : `Đổi cả ${cwCount} từ ghép về 1 chiều`}
+                                                ? t('srs:kanjiTable.enableBulkCompoundsTwoWay', { count: cwCount })
+                                                : t('srs:kanjiTable.switchBulkCompoundsOneWay', { count: cwCount })}
                                             </span>
                                           </button>
                                         );
@@ -2269,7 +2351,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                         className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                                       >
                                         <FolderInput className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                                        <span>Di chuyển sang bộ khác</span>
+                                        <span>{t('srs:kanjiTable.moveToAnotherDeck')}</span>
                                       </button>
 
                                       {hasMissingKanjiData(item) && (
@@ -2282,7 +2364,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                           className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                                         >
                                           <RefreshCw className="w-3.5 h-3.5 text-amber-600" />
-                                          <span>Tải lại dữ liệu từ điển</span>
+                                          <span>{t('srs:kanjiTable.reloadDictData')}</span>
                                         </button>
                                       )}
 
@@ -2297,7 +2379,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                         className="w-full px-3.5 py-2 text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center gap-2.5 cursor-pointer"
                                       >
                                         <Trash2 className="w-3.5 h-3.5" />
-                                        <span>Xóa khỏi bài</span>
+                                        <span>{t('srs:kanjiTable.removeFromDeck')}</span>
                                       </button>
                                     </div>
                                   </div>
@@ -2323,7 +2405,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                         onChange={toggleSelectAllFlat}
                         className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400 focus:ring-teal-600 cursor-pointer"
                       />
-                      <span className="tabular-nums">Chọn tất cả ({flatCardRows.length} thẻ)</span>
+                      <span className="tabular-nums">{t('srs:kanjiTable.selectAllCardsCount', { count: flatCardRows.length })}</span>
                     </label>
                   </div>
                 )}
@@ -2336,24 +2418,24 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                   {!isReadOnly && (
                     <label
                       className="w-7 h-7 -ml-1.5 flex items-center justify-center rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-700 cursor-pointer shrink-0"
-                      title={allFlatSelected ? 'Bỏ chọn tất cả' : 'Chọn tất cả thẻ Flashcard'}
+                      title={allFlatSelected ? t('srs:kanjiTable.deselectAllTitle') : t('srs:kanjiTable.selectAllTitle')}
                     >
                       <input
                         ref={flatMasterCheckboxRef}
                         type="checkbox"
                         checked={allFlatSelected}
                         onChange={toggleSelectAllFlat}
-                        aria-label="Chọn tất cả thẻ Flashcard"
+                        aria-label={t('srs:kanjiTable.selectAllFlashcardsAria')}
                         className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400 focus:ring-teal-600 cursor-pointer"
                       />
                     </label>
                   )}
                   <div className="flex-1 min-w-0 grid grid-cols-12 gap-3 items-center">
-                    <div className="col-span-3">Mặt trước &amp; Loại thẻ</div>
-                    <div className="col-span-3">Hán-Việt &amp; Cách đọc</div>
-                    <div className="col-span-3">Nghĩa</div>
-                    <div className="col-span-2">{isReadOnly ? 'Thư mục' : 'Trạng thái SRS'}</div>
-                    <div className="col-span-1 text-right">{isReadOnly ? 'Chi tiết' : 'Thao tác'}</div>
+                    <div className="col-span-3">{t('srs:kanjiTable.colFrontType')}</div>
+                    <div className="col-span-3">{showHanViet ? t('srs:kanjiTable.colHvReading') : t('srs:kanjiTable.colReading')}</div>
+                    <div className="col-span-3">{t('srs:kanjiTable.colMeaning')}</div>
+                    <div className="col-span-2">{isReadOnly ? t('srs:kanjiTable.colFolder') : t('srs:kanjiTable.colSrsStatus')}</div>
+                    <div className="col-span-1 text-right">{isReadOnly ? t('srs:kanjiTable.colDetails') : t('srs:kanjiTable.colActions')}</div>
                   </div>
                 </div>
 
@@ -2388,7 +2470,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                   type="checkbox"
                                   checked={isRowSelected}
                                   onChange={() => toggleSelectFlatRow(row.rowKey)}
-                                  aria-label={`Chọn thẻ Kanji ${item.kanji}`}
+                                  aria-label={t('srs:kanjiTable.selectKanjiAria', { kanji: item.kanji })}
                                   className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400 focus:ring-teal-600 cursor-pointer shrink-0"
                                 />
                               )}
@@ -2402,7 +2484,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-1.5 min-w-0">
                                   <span className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
-                                    {item.hanViet || '—'}
+                                    {showHanViet ? (item.hanViet || '—') : (cleanMeanings[0] || item.kanji)}
                                   </span>
                                   <span className="text-[11px] text-teal-800 dark:text-teal-300 font-semibold shrink-0">
                                     · Kanji
@@ -2411,7 +2493,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                     type="button"
                                     onClick={() => speakJapanese(item.kanji)}
                                     className="p-1 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 rounded-md cursor-pointer shrink-0"
-                                    aria-label="Phát âm"
+                                    aria-label={t('common:listen')}
                                   >
                                     <Volume2 className="w-3.5 h-3.5" />
                                   </button>
@@ -2421,21 +2503,21 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                     <span className="text-slate-500 dark:text-slate-400 truncate block">{itemFolderName}</span>
                                   ) : isTwoWay ? (
                                     <>
-                                      <span className="font-semibold text-teal-700 dark:text-teal-400">2 chiều</span>
+                                      <span className="font-semibold text-teal-700 dark:text-teal-400">{t('srs:kanjiTable.twoWayLabel')}</span>
                                       <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
                                       <span className={isFwdDue ? 'text-amber-700 font-medium' : 'text-emerald-700 dark:text-emerald-400'}>
-                                        Thuận: {isFwdDue ? 'Đến hạn' : formatIntervalLabel(item.srsState.intervalMinutes)}
+                                        {t('srs:kanjiTable.dirForward')} {isFwdDue ? t('srs:kanjiTable.dueTag') : formatIntervalLabel(item.srsState.intervalMinutes, locale)}
                                       </span>
                                       <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
                                       <span className={isRevDue ? 'text-amber-700 font-medium' : 'text-emerald-700 dark:text-emerald-400'}>
-                                        Đảo: {isRevDue ? 'Đến hạn' : formatIntervalLabel(item.reverseSrsState?.intervalMinutes ?? 0)}
+                                        {t('srs:kanjiTable.dirReverse')} {isRevDue ? t('srs:kanjiTable.dueTag') : formatIntervalLabel(item.reverseSrsState?.intervalMinutes ?? 0, locale)}
                                       </span>
                                     </>
                                   ) : isFwdDue ? (
-                                    <span className="text-amber-700 font-medium">● Đến hạn ôn</span>
+                                    <span className="text-amber-700 font-medium">{t('srs:kanjiTable.dueBullet')}</span>
                                   ) : (
                                     <span className="text-emerald-700 dark:text-emerald-400">
-                                      ✓ Ôn sau {formatIntervalLabel(item.srsState.intervalMinutes)}
+                                      {t('srs:kanjiTable.reviewAfter', { interval: formatIntervalLabel(item.srsState.intervalMinutes, locale) })}
                                     </span>
                                   )}
                                 </div>
@@ -2448,7 +2530,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                   type="button"
                                   onClick={() => setDetailItemId(item.id)}
                                   className="p-1.5 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 rounded-lg cursor-pointer"
-                                  title="Chi tiết & từ ghép"
+                                  title={t('srs:kanjiTable.detailAndCompounds')}
                                 >
                                   <BookOpen className="w-3.5 h-3.5" />
                                 </button>
@@ -2466,8 +2548,8 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                         ? 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100'
                                         : 'bg-white dark:bg-[#131c2e] border-transparent hover:border-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
                                     }`}
-                                    title="Thao tác thẻ"
-                                    aria-label="Thao tác thẻ"
+                                    title={t('srs:kanjiTable.cardActions')}
+                                    aria-label={t('srs:kanjiTable.cardActions')}
                                   >
                                     <MoreVertical className="w-4 h-4" />
                                   </button>
@@ -2484,7 +2566,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                           className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer font-medium"
                                         >
                                           <BookOpen className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                                          <span>Chi tiết &amp; Từ ghép</span>
+                                          <span>{t('srs:kanjiTable.detailAndCompoundsCap')}</span>
                                         </button>
 
                                         <button
@@ -2495,15 +2577,15 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                             updateKanjiItem(item.id, { cardMode: nextMode });
                                             showTempNotice(
                                               nextMode === 'both'
-                                                ? `Đã bật ôn 2 chiều cho "${item.kanji}".`
-                                                : `Đã đổi "${item.kanji}" về ôn 1 chiều.`
+                                                ? t('srs:kanjiTable.noticeTwoWay', { label: item.kanji })
+                                                : t('srs:kanjiTable.noticeOneWay', { label: item.kanji })
                                             );
                                           }}
                                           className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                                         >
                                           <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                                           <span>
-                                            {isTwoWay ? 'Đổi về 1 chiều (A → B)' : 'Bật ôn 2 chiều (A ↔ B)'}
+                                            {isTwoWay ? t('srs:kanjiTable.switchFlatOneWay') : t('srs:kanjiTable.enableCardTwoWay')}
                                           </span>
                                         </button>
 
@@ -2516,7 +2598,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                           className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                                         >
                                           <FolderInput className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                                          <span>Di chuyển sang bộ khác</span>
+                                          <span>{t('srs:kanjiTable.moveToAnotherDeck')}</span>
                                         </button>
 
                                         <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
@@ -2530,7 +2612,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                           className="w-full px-3.5 py-2 text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center gap-2.5 cursor-pointer"
                                         >
                                           <Trash2 className="w-3.5 h-3.5" />
-                                          <span>Xóa thẻ Kanji</span>
+                                          <span>{t('srs:kanjiTable.deleteKanjiCard')}</span>
                                         </button>
                                       </div>
                                     </div>
@@ -2545,7 +2627,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                               {[...cleanOn, ...cleanKun].slice(0, 3).join(', ') || '—'}
                             </div>
                             <div className="text-slate-700 dark:text-slate-200 line-clamp-2">
-                              {cleanMeanings.length > 0 ? cleanMeanings.join(', ') : 'Chưa có nghĩa'}
+                              {cleanMeanings.length > 0 ? cleanMeanings.join(', ') : t('srs:kanjiTable.noMeaningYet')}
                             </div>
                           </div>
                         </div>
@@ -2558,7 +2640,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                 type="checkbox"
                                 checked={isRowSelected}
                                 onChange={() => toggleSelectFlatRow(row.rowKey)}
-                                aria-label={`Chọn thẻ Kanji ${item.kanji}`}
+                                aria-label={t('srs:kanjiTable.selectKanjiAria', { kanji: item.kanji })}
                                 className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400 focus:ring-teal-600 cursor-pointer"
                               />
                             </label>
@@ -2569,13 +2651,13 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                 type="button"
                                 onClick={() => openKanjiPracticeModal(item.kanji, deckKanjiChars)}
                                 className="w-10 h-10 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 flex items-center justify-center font-kanji text-xl font-black text-slate-900 dark:text-slate-100 hover:text-teal-800 dark:hover:text-teal-300 transition-colors cursor-pointer shrink-0"
-                                title="Xem nét viết & bộ thủ"
+                                title={t('srs:kanjiTable.viewStrokesRadicals')}
                               >
                                 {item.kanji}
                               </button>
                               <div className="min-w-0">
                                 <div className="text-[11px] font-semibold text-teal-800 dark:text-teal-300">
-                                  Thẻ Kanji
+                                  {t('srs:kanjiTable.kanjiCardType')}
                                 </div>
                                 <button
                                   type="button"
@@ -2583,15 +2665,17 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                   className="text-[11px] text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 inline-flex items-center gap-1 cursor-pointer"
                                 >
                                   <Volume2 className="w-3.5 h-3.5" />
-                                  <span>Phát âm</span>
+                                  <span>{t('common:listen')}</span>
                                 </button>
                               </div>
                             </div>
 
                             <div className="col-span-3 min-w-0 text-xs">
-                              <div className="font-bold text-slate-900 dark:text-slate-100 truncate">
-                                {item.hanViet || '—'}
-                              </div>
+                              {showHanViet && (
+                                <div className="font-bold text-slate-900 dark:text-slate-100 truncate">
+                                  {item.hanViet || '—'}
+                                </div>
+                              )}
                               {isEnriching && cleanOn.length === 0 && cleanKun.length === 0 ? (
                                 <div className="h-3 w-24 mt-1 rounded bg-slate-200/80 dark:bg-slate-700 animate-pulse" />
                               ) : (
@@ -2606,7 +2690,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                 <div className="h-3 w-3/4 rounded bg-slate-200/80 dark:bg-slate-700 animate-pulse" />
                               ) : (
                                 <span className="line-clamp-2">
-                                  {cleanMeanings.length > 0 ? cleanMeanings.join(', ') : 'Chưa có nghĩa'}
+                                  {cleanMeanings.length > 0 ? cleanMeanings.join(', ') : t('srs:kanjiTable.noMeaningYet')}
                                 </span>
                               )}
                             </div>
@@ -2616,19 +2700,19 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                 <span className="text-slate-500 dark:text-slate-400 truncate block">{itemFolderName}</span>
                               ) : isTwoWay ? (
                                 <div className="space-y-0.5">
-                                  <div className="font-semibold text-teal-700 dark:text-teal-400">2 chiều</div>
+                                  <div className="font-semibold text-teal-700 dark:text-teal-400">{t('srs:kanjiTable.twoWayLabel')}</div>
                                   <div className={isFwdDue ? 'text-amber-700 font-medium' : 'text-emerald-700 dark:text-emerald-400'}>
-                                    Thuận: {isFwdDue ? 'Đến hạn' : formatIntervalLabel(item.srsState.intervalMinutes)}
+                                    {t('srs:kanjiTable.dirForward')} {isFwdDue ? t('srs:kanjiTable.dueTag') : formatIntervalLabel(item.srsState.intervalMinutes, locale)}
                                   </div>
                                   <div className={isRevDue ? 'text-amber-700 font-medium' : 'text-emerald-700 dark:text-emerald-400'}>
-                                    Đảo: {isRevDue ? 'Đến hạn' : formatIntervalLabel(item.reverseSrsState?.intervalMinutes ?? 0)}
+                                    {t('srs:kanjiTable.dirReverse')} {isRevDue ? t('srs:kanjiTable.dueTag') : formatIntervalLabel(item.reverseSrsState?.intervalMinutes ?? 0, locale)}
                                   </div>
                                 </div>
                               ) : isFwdDue ? (
-                                <span className="text-amber-700 font-medium">● Đến hạn ôn</span>
+                                <span className="text-amber-700 font-medium">{t('srs:kanjiTable.dueBullet')}</span>
                               ) : (
                                 <span className="text-emerald-700 dark:text-emerald-400">
-                                  ✓ Ôn sau {formatIntervalLabel(item.srsState.intervalMinutes)}
+                                  {t('srs:kanjiTable.reviewAfter', { interval: formatIntervalLabel(item.srsState.intervalMinutes, locale) })}
                                 </span>
                               )}
                             </div>
@@ -2642,7 +2726,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                   type="button"
                                   onClick={() => setDetailItemId(item.id)}
                                   className="p-1.5 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded-lg cursor-pointer"
-                                  title="Chi tiết & từ ghép"
+                                  title={t('srs:kanjiTable.detailAndCompounds')}
                                 >
                                   <BookOpen className="w-3.5 h-3.5" />
                                 </button>
@@ -2660,8 +2744,8 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                         ? 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100'
                                         : 'bg-white dark:bg-[#131c2e] border-transparent hover:border-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
                                     }`}
-                                    title="Thao tác thẻ"
-                                    aria-label="Thao tác thẻ"
+                                    title={t('srs:kanjiTable.cardActions')}
+                                    aria-label={t('srs:kanjiTable.cardActions')}
                                   >
                                     <MoreVertical className="w-4 h-4" />
                                   </button>
@@ -2678,7 +2762,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                           className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer font-medium"
                                         >
                                           <BookOpen className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                                          <span>Chi tiết &amp; Từ ghép</span>
+                                          <span>{t('srs:kanjiTable.detailAndCompoundsCap')}</span>
                                         </button>
 
                                         <button
@@ -2689,15 +2773,15 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                             updateKanjiItem(item.id, { cardMode: nextMode });
                                             showTempNotice(
                                               nextMode === 'both'
-                                                ? `Đã bật ôn 2 chiều cho "${item.kanji}".`
-                                                : `Đã đổi "${item.kanji}" về ôn 1 chiều.`
+                                                ? t('srs:kanjiTable.noticeTwoWay', { label: item.kanji })
+                                                : t('srs:kanjiTable.noticeOneWay', { label: item.kanji })
                                             );
                                           }}
                                           className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                                         >
                                           <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                                           <span>
-                                            {isTwoWay ? 'Đổi về 1 chiều (A → B)' : 'Bật ôn 2 chiều (A ↔ B)'}
+                                            {isTwoWay ? t('srs:kanjiTable.switchFlatOneWay') : t('srs:kanjiTable.enableCardTwoWay')}
                                           </span>
                                         </button>
 
@@ -2710,7 +2794,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                           className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                                         >
                                           <FolderInput className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                                          <span>Di chuyển sang bộ khác</span>
+                                          <span>{t('srs:kanjiTable.moveToAnotherDeck')}</span>
                                         </button>
 
                                         <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
@@ -2724,7 +2808,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                           className="w-full px-3.5 py-2 text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center gap-2.5 cursor-pointer"
                                         >
                                           <Trash2 className="w-3.5 h-3.5" />
-                                          <span>Xóa thẻ Kanji</span>
+                                          <span>{t('srs:kanjiTable.deleteKanjiCard')}</span>
                                         </button>
                                       </div>
                                     </div>
@@ -2761,7 +2845,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                 type="checkbox"
                                 checked={isRowSelected}
                                 onChange={() => toggleSelectFlatRow(row.rowKey)}
-                                aria-label={`Chọn từ ghép ${cw.word}`}
+                                aria-label={t('srs:kanjiTable.selectCompoundAria', { word: cw.word })}
                                 className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400 focus:ring-teal-600 cursor-pointer shrink-0"
                               />
                             )}
@@ -2775,13 +2859,13 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5 min-w-0">
                                 <span className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
-                                  {cw.hanViet || '—'}
+                                  {showHanViet ? (cw.hanViet || '—') : (cw.meaning || cw.word)}
                                 </span>
                                 <button
                                   type="button"
                                   onClick={() => speakJapanese(cw.word)}
                                   className="p-1 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 rounded-md cursor-pointer shrink-0"
-                                  aria-label="Phát âm"
+                                  aria-label={t('common:listen')}
                                 >
                                   <Volume2 className="w-3.5 h-3.5" />
                                 </button>
@@ -2791,21 +2875,21 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                   <span className="text-slate-500 dark:text-slate-400 truncate">{itemFolderName}</span>
                                 ) : isTwoWay ? (
                                   <>
-                                    <span className="font-semibold text-teal-700 dark:text-teal-400">2 chiều</span>
+                                    <span className="font-semibold text-teal-700 dark:text-teal-400">{t('srs:kanjiTable.twoWayLabel')}</span>
                                     <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
                                     <span className={isFwdDue ? 'text-amber-700 font-medium' : 'text-emerald-700 dark:text-emerald-400'}>
-                                      Thuận: {isFwdDue ? 'Đến hạn' : formatIntervalLabel(cw.srsState.intervalMinutes)}
+                                      {t('srs:kanjiTable.dirForward')} {isFwdDue ? t('srs:kanjiTable.dueTag') : formatIntervalLabel(cw.srsState.intervalMinutes, locale)}
                                     </span>
                                     <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
                                     <span className={isRevDue ? 'text-amber-700 font-medium' : 'text-emerald-700 dark:text-emerald-400'}>
-                                      Đảo: {isRevDue ? 'Đến hạn' : formatIntervalLabel(cw.reverseSrsState?.intervalMinutes ?? 0)}
+                                      {t('srs:kanjiTable.dirReverse')} {isRevDue ? t('srs:kanjiTable.dueTag') : formatIntervalLabel(cw.reverseSrsState?.intervalMinutes ?? 0, locale)}
                                     </span>
                                   </>
                                 ) : isFwdDue ? (
-                                  <span className="text-amber-700 font-medium">● Đến hạn ôn</span>
+                                  <span className="text-amber-700 font-medium">{t('srs:kanjiTable.dueBullet')}</span>
                                 ) : (
                                   <span className="text-emerald-700 dark:text-emerald-400">
-                                    ✓ Ôn sau {formatIntervalLabel(cw.srsState.intervalMinutes)}
+                                    {t('srs:kanjiTable.reviewAfter', { interval: formatIntervalLabel(cw.srsState.intervalMinutes, locale) })}
                                   </span>
                                 )}
                                 <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
@@ -2820,7 +2904,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                 type="button"
                                 onClick={() => setDetailItemId(kanjiItem.id)}
                                 className="p-1.5 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 rounded-lg cursor-pointer"
-                                title="Xem chi tiết chữ Kanji"
+                                title={t('srs:kanjiTable.viewKanjiDetail')}
                               >
                                 <BookOpen className="w-3.5 h-3.5" />
                               </button>
@@ -2838,8 +2922,8 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                       ? 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100'
                                       : 'bg-white dark:bg-[#131c2e] border-transparent hover:border-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
                                   }`}
-                                  title="Thao tác từ ghép"
-                                  aria-label="Thao tác từ ghép"
+                                  title={t('srs:kanjiTable.compoundActions')}
+                                  aria-label={t('srs:kanjiTable.compoundActions')}
                                 >
                                   <MoreVertical className="w-4 h-4" />
                                 </button>
@@ -2856,7 +2940,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                         className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer font-medium"
                                       >
                                         <Pencil className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                                        <span>Xem &amp; Sửa từ ghép</span>
+                                        <span>{t('srs:kanjiTable.viewAndEditCompound')}</span>
                                       </button>
 
                                       <button
@@ -2867,15 +2951,15 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                           updateCompoundWord(kanjiItem.id, cw.id, { cardMode: nextMode });
                                           showTempNotice(
                                             nextMode === 'both'
-                                              ? `Đã bật ôn 2 chiều cho "${cw.word}".`
-                                              : `Đã đổi "${cw.word}" về ôn 1 chiều.`
+                                              ? t('srs:kanjiTable.noticeTwoWay', { label: cw.word })
+                                              : t('srs:kanjiTable.noticeOneWay', { label: cw.word })
                                           );
                                         }}
                                         className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                                       >
                                         <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                                         <span>
-                                          {isTwoWay ? 'Đổi về 1 chiều (A → B)' : 'Bật ôn 2 chiều (A ↔ B)'}
+                                          {isTwoWay ? t('srs:kanjiTable.switchFlatOneWay') : t('srs:kanjiTable.enableCardTwoWay')}
                                         </span>
                                       </button>
 
@@ -2890,7 +2974,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                         className="w-full px-3.5 py-2 text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center gap-2.5 cursor-pointer"
                                       >
                                         <Trash2 className="w-3.5 h-3.5" />
-                                        <span>Xóa từ ghép</span>
+                                        <span>{t('srs:kanjiTable.deleteCompound')}</span>
                                       </button>
                                     </div>
                                   </div>
@@ -2914,7 +2998,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                               type="checkbox"
                               checked={isRowSelected}
                               onChange={() => toggleSelectFlatRow(row.rowKey)}
-                              aria-label={`Chọn từ ghép ${cw.word}`}
+                              aria-label={t('srs:kanjiTable.selectCompoundAria', { word: cw.word })}
                               className="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400 focus:ring-teal-600 cursor-pointer"
                             />
                           </label>
@@ -2925,13 +3009,13 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                               type="button"
                               onClick={() => openKanjiPracticeModal(kanjiItem.kanji, deckKanjiChars)}
                               className="px-2.5 h-10 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 flex items-center justify-center font-kanji text-base font-bold text-slate-900 dark:text-slate-100 hover:text-teal-800 dark:hover:text-teal-300 transition-colors cursor-pointer shrink-0"
-                              title={`Xem nét viết chữ ${kanjiItem.kanji}`}
+                              title={t('srs:kanjiTable.viewStrokeTitle', { kanji: kanjiItem.kanji })}
                             >
                               {cw.word}
                             </button>
                             <div className="min-w-0">
                               <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
-                                Từ ghép · <span className="font-kanji text-slate-800 dark:text-slate-100">{kanjiItem.kanji}</span>
+                                {t('srs:kanjiTable.compoundTypePrefix')}<span className="font-kanji text-slate-800 dark:text-slate-100">{kanjiItem.kanji}</span>
                               </div>
                               <button
                                 type="button"
@@ -2939,15 +3023,17 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                 className="text-[11px] text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 inline-flex items-center gap-1 cursor-pointer"
                               >
                                 <Volume2 className="w-3.5 h-3.5" />
-                                <span>Phát âm</span>
+                                <span>{t('common:listen')}</span>
                               </button>
                             </div>
                           </div>
 
                           <div className="col-span-3 min-w-0 text-xs">
-                            <div className="font-bold text-slate-900 dark:text-slate-100 truncate">
-                              {cw.hanViet || '—'}
-                            </div>
+                            {showHanViet && (
+                              <div className="font-bold text-slate-900 dark:text-slate-100 truncate">
+                                {cw.hanViet || '—'}
+                              </div>
+                            )}
                             <div className="font-mono text-slate-600 dark:text-slate-300 truncate">
                               {cw.reading || '—'}
                             </div>
@@ -2962,19 +3048,19 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                               <span className="text-slate-500 dark:text-slate-400 truncate block">{itemFolderName}</span>
                             ) : isTwoWay ? (
                               <div className="space-y-0.5">
-                                <div className="font-semibold text-teal-700 dark:text-teal-400">2 chiều</div>
+                                <div className="font-semibold text-teal-700 dark:text-teal-400">{t('srs:kanjiTable.twoWayLabel')}</div>
                                 <div className={isFwdDue ? 'text-amber-700 font-medium' : 'text-emerald-700 dark:text-emerald-400'}>
-                                  Thuận: {isFwdDue ? 'Đến hạn' : formatIntervalLabel(cw.srsState.intervalMinutes)}
+                                  {t('srs:kanjiTable.dirForward')} {isFwdDue ? t('srs:kanjiTable.dueTag') : formatIntervalLabel(cw.srsState.intervalMinutes, locale)}
                                 </div>
                                 <div className={isRevDue ? 'text-amber-700 font-medium' : 'text-emerald-700 dark:text-emerald-400'}>
-                                  Đảo: {isRevDue ? 'Đến hạn' : formatIntervalLabel(cw.reverseSrsState?.intervalMinutes ?? 0)}
+                                  {t('srs:kanjiTable.dirReverse')} {isRevDue ? t('srs:kanjiTable.dueTag') : formatIntervalLabel(cw.reverseSrsState?.intervalMinutes ?? 0, locale)}
                                 </div>
                               </div>
                             ) : isFwdDue ? (
-                              <span className="text-amber-700 font-medium">● Đến hạn ôn</span>
+                              <span className="text-amber-700 font-medium">{t('srs:kanjiTable.dueBullet')}</span>
                             ) : (
                               <span className="text-emerald-700 dark:text-emerald-400">
-                                ✓ Ôn sau {formatIntervalLabel(cw.srsState.intervalMinutes)}
+                                {t('srs:kanjiTable.reviewAfter', { interval: formatIntervalLabel(cw.srsState.intervalMinutes, locale) })}
                               </span>
                             )}
                           </div>
@@ -2988,7 +3074,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                 type="button"
                                 onClick={() => setDetailItemId(kanjiItem.id)}
                                 className="p-1.5 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded-lg cursor-pointer"
-                                title="Xem chi tiết chữ Kanji"
+                                title={t('srs:kanjiTable.viewKanjiDetail')}
                               >
                                 <BookOpen className="w-3.5 h-3.5" />
                               </button>
@@ -3006,8 +3092,8 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                       ? 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100'
                                       : 'bg-white dark:bg-[#131c2e] border-transparent hover:border-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
                                   }`}
-                                  title="Thao tác từ ghép"
-                                  aria-label="Thao tác từ ghép"
+                                  title={t('srs:kanjiTable.compoundActions')}
+                                  aria-label={t('srs:kanjiTable.compoundActions')}
                                 >
                                   <MoreVertical className="w-4 h-4" />
                                 </button>
@@ -3024,7 +3110,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                         className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer font-medium"
                                       >
                                         <Pencil className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                                        <span>Xem &amp; Sửa từ ghép</span>
+                                        <span>{t('srs:kanjiTable.viewAndEditCompound')}</span>
                                       </button>
 
                                       <button
@@ -3035,15 +3121,15 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                           updateCompoundWord(kanjiItem.id, cw.id, { cardMode: nextMode });
                                           showTempNotice(
                                             nextMode === 'both'
-                                              ? `Đã bật ôn 2 chiều cho "${cw.word}".`
-                                              : `Đã đổi "${cw.word}" về ôn 1 chiều.`
+                                              ? t('srs:kanjiTable.noticeTwoWay', { label: cw.word })
+                                              : t('srs:kanjiTable.noticeOneWay', { label: cw.word })
                                           );
                                         }}
                                         className="w-full px-3.5 py-2 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:text-teal-800 dark:hover:text-teal-300 flex items-center gap-2.5 cursor-pointer"
                                       >
                                         <ArrowLeftRight className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                                         <span>
-                                          {isTwoWay ? 'Đổi về 1 chiều (A → B)' : 'Bật ôn 2 chiều (A ↔ B)'}
+                                          {isTwoWay ? t('srs:kanjiTable.switchFlatOneWay') : t('srs:kanjiTable.enableCardTwoWay')}
                                         </span>
                                       </button>
 
@@ -3058,7 +3144,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                         className="w-full px-3.5 py-2 text-left text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 flex items-center gap-2.5 cursor-pointer"
                                       >
                                         <Trash2 className="w-3.5 h-3.5" />
-                                        <span>Xóa từ ghép</span>
+                                        <span>{t('srs:kanjiTable.deleteCompound')}</span>
                                       </button>
                                     </div>
                                   </div>
@@ -3094,18 +3180,23 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
               <div className="space-y-1 min-w-0">
                 <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                   {viewMode === 'kanji'
-                    ? `Xác nhận xóa ${selectedItemsList.length} thẻ Kanji`
-                    : `Xác nhận xóa ${selectedFlatRows.length} thẻ Flashcard`}
+                    ? t('srs:kanjiTable.bulkDeleteKanjiTitle', { count: selectedItemsList.length })
+                    : t('srs:kanjiTable.bulkDeleteCardsTitle', { count: selectedFlatRows.length })}
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Các thẻ đã chọn sẽ bị xóa khỏi bài học{' '}
-                  <strong className="text-slate-900 dark:text-slate-100">{selectedFolder.name}</strong>.
+                  <Trans
+                    ns="srs"
+                    i18nKey="kanjiTable.bulkDeleteDesc"
+                    values={{ folder: selectedFolder.name }}
+                    components={{ bold: <strong className="text-slate-900 dark:text-slate-100" /> }}
+                  />
                   {viewMode === 'kanji' && selectedCompoundCount > 0 && (
-                    <>
-                      {' '}
-                      Đồng thời <strong className="text-rose-700 dark:text-rose-400">{selectedCompoundCount} thẻ từ ghép</strong>{' '}
-                      đi kèm cũng sẽ bị xóa theo.
-                    </>
+                    <Trans
+                      ns="srs"
+                      i18nKey="kanjiTable.bulkDeleteCompoundsNote"
+                      values={{ count: selectedCompoundCount }}
+                      components={{ rose: <strong className="text-rose-700 dark:text-rose-400" /> }}
+                    />
                   )}
                 </p>
               </div>
@@ -3135,7 +3226,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                 onClick={() => setIsBulkDeleteModalOpen(false)}
                 className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
               >
-                Hủy bỏ
+                {t('common:cancel')}
               </button>
               <button
                 type="button"
@@ -3143,7 +3234,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                 className="px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Xóa {activeSelectionCount} thẻ</span>
+                <span>{t('srs:kanjiTable.deleteCountBtn', { count: activeSelectionCount })}</span>
               </button>
             </div>
           </div>
@@ -3162,9 +3253,14 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
               setSelectedItemIds([]);
               setSelectedFlatKeys([]);
               const parts: string[] = [];
-              if (movedCount > 0) parts.push(`chuyển ${movedCount} thẻ`);
-              if (mergedCount > 0) parts.push(`gộp ${mergedCount} thẻ trùng`);
-              showTempNotice(`Đã ${parts.join(' và ')} sang "${targetName}".`);
+              if (movedCount > 0) parts.push(t('srs:kanjiTable.moveMovedPart', { count: movedCount }));
+              if (mergedCount > 0) parts.push(t('srs:kanjiTable.moveMergedPart', { count: mergedCount }));
+              showTempNotice(
+                t('srs:kanjiTable.moveNotice', {
+                  parts: parts.join(isEn ? ' and ' : ' và '),
+                  target: targetName,
+                })
+              );
             }}
           />
 
@@ -3200,8 +3296,8 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
         onClose={() => setIsPrintModalOpen(false)}
         sourceLabel={
           selectedItemIds.length > 0
-            ? `${selectedFolder.name} · ${printableDeckItems.length} chữ đã chọn`
-            : `Bộ thẻ: ${selectedFolder.name} (${printableDeckItems.length} chữ)`
+            ? t('srs:kanjiTable.printSourceSelected', { folder: selectedFolder.name, count: printableDeckItems.length })
+            : t('srs:kanjiTable.printSourceFolder', { folder: selectedFolder.name, count: printableDeckItems.length })
         }
       />
 

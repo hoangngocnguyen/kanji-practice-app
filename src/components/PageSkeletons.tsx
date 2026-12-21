@@ -1,7 +1,10 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
-export const ProfilePageSkeleton: React.FC = () => (
-  <div className="w-full space-y-5 animate-in fade-in duration-150" aria-busy="true" aria-label="Đang tải hồ sơ cá nhân">
+export const ProfilePageSkeleton: React.FC = () => {
+  const { t } = useTranslation('common');
+  return (
+  <div className="w-full space-y-5 animate-in fade-in duration-150" aria-busy="true" aria-label={t('skeleton.profile')}>
     <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-5 sm:p-8 space-y-5">
       <div className="flex items-start gap-4">
         <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full lk-shimmer shrink-0" />
@@ -62,10 +65,13 @@ export const ProfilePageSkeleton: React.FC = () => (
       ))}
     </div>
   </div>
-);
+  );
+};
 
-export const PublicProfilePageSkeleton: React.FC = () => (
-  <div className="w-full space-y-5 animate-in fade-in duration-150" aria-busy="true" aria-label="Đang tải hồ sơ cộng đồng">
+export const PublicProfilePageSkeleton: React.FC = () => {
+  const { t } = useTranslation('common');
+  return (
+  <div className="w-full space-y-5 animate-in fade-in duration-150" aria-busy="true" aria-label={t('skeleton.publicProfile')}>
     <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-5 sm:p-8 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start sm:items-center gap-4">
@@ -106,10 +112,13 @@ export const PublicProfilePageSkeleton: React.FC = () => (
       ))}
     </section>
   </div>
-);
+  );
+};
 
-export const SharedDecksManagerSkeleton: React.FC = () => (
-  <div className="space-y-5 animate-in fade-in duration-150" aria-busy="true" aria-label="Đang tải bộ thẻ chia sẻ">
+export const SharedDecksManagerSkeleton: React.FC = () => {
+  const { t } = useTranslation('common');
+  return (
+  <div className="space-y-5 animate-in fade-in duration-150" aria-busy="true" aria-label={t('skeleton.sharedDecks')}>
     <div className="grid grid-cols-3 gap-2 sm:gap-3 p-3 sm:p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80">
       {[0, 1, 2].map((i) => (
         <div key={i} className="space-y-1.5">
@@ -137,10 +146,13 @@ export const SharedDecksManagerSkeleton: React.FC = () => (
       ))}
     </div>
   </div>
-);
+  );
+};
 
-export const PublicShareViewSkeleton: React.FC = () => (
-  <div className="w-full space-y-5 animate-in fade-in duration-150" aria-busy="true" aria-label="Đang tải bộ thẻ chia sẻ">
+export const PublicShareViewSkeleton: React.FC = () => {
+  const { t } = useTranslation('common');
+  return (
+  <div className="w-full space-y-5 animate-in fade-in duration-150" aria-busy="true" aria-label={t('skeleton.sharedDecks')}>
     <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-5 sm:p-7 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-2.5 flex-1">
@@ -172,10 +184,13 @@ export const PublicShareViewSkeleton: React.FC = () => (
       ))}
     </div>
   </div>
-);
+  );
+};
 
-export const KanjiListRowsSkeleton: React.FC = () => (
-  <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 overflow-hidden divide-y divide-slate-100 dark:divide-slate-800 animate-in fade-in duration-150" aria-busy="true" aria-label="Đang tải danh sách chữ Kanji">
+export const KanjiListRowsSkeleton: React.FC = () => {
+  const { t } = useTranslation('common');
+  return (
+  <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 overflow-hidden divide-y divide-slate-100 dark:divide-slate-800 animate-in fade-in duration-150" aria-busy="true" aria-label={t('skeleton.kanjiList')}>
     {[0, 1, 2, 3, 4, 5].map((idx) => (
       <div key={idx} className="p-4 sm:p-5 flex items-center gap-4">
         <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl lk-shimmer shrink-0" />
@@ -194,10 +209,13 @@ export const KanjiListRowsSkeleton: React.FC = () => (
       </div>
     ))}
   </div>
-);
+  );
+};
 
-export const KanjiSearchResultsSkeleton: React.FC = () => (
-  <div className="space-y-3 animate-in fade-in duration-150" aria-busy="true" aria-label="Đang tải chỉ mục tìm kiếm Kanji">
+export const KanjiSearchResultsSkeleton: React.FC = () => {
+  const { t } = useTranslation('common');
+  return (
+  <div className="space-y-3 animate-in fade-in duration-150" aria-busy="true" aria-label={t('skeleton.kanjiSearch')}>
     {[0, 1, 2, 3, 4].map((idx) => (
       <div
         key={idx}
@@ -218,4 +236,5 @@ export const KanjiSearchResultsSkeleton: React.FC = () => (
       </div>
     ))}
   </div>
-);
+  );
+};

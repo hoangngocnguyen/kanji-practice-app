@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Trans, useTranslation } from 'react-i18next';
 import { AlertCircle, Check, Copy, ExternalLink, Globe, Loader2, Share2, X } from 'lucide-react';
 import { useVocab } from '../../context/VocabContext';
 import { useAuth } from '../../context/AuthContext';
+import { useLocale } from '../../context/LocaleContext';
 
 interface VocabShareModalProps {
   isOpen: boolean;
@@ -17,6 +19,8 @@ export const VocabShareModal: React.FC<VocabShareModalProps> = ({
   onClose,
   onNotice,
 }) => {
+  const { t } = useTranslation(['vocab', 'common']);
+  const { toLocalePath } = useLocale();
   const {
     folders,
     getCardsForFolderRecursive,
@@ -36,9 +40,10 @@ export const VocabShareModal: React.FC<VocabShareModalProps> = ({
   if (!targetFolder) return null;
 
   const totalCards = getCardsForFolderRecursive(targetFolder.id).length;
-  const shareUrl = targetFolder.shareSlug
-    ? `${window.location.origin}/share/${targetFolder.shareSlug}`
+  const sharePath = targetFolder.shareSlug
+    ? toLocalePath(`/share/${targetFolder.shareSlug}`)
     : '';
+  const shareUrl = sharePath ? `${window.location.origin}${sharePath}` : '';
 
   const handlePublishOrRepublish = async () => {
     setError(null);
@@ -47,12 +52,12 @@ export const VocabShareModal: React.FC<VocabShareModalProps> = ({
     try {
       const slug = await publishVocabFolderPublicly(targetFolder.id);
       const msg = targetFolder.isPublic
-        ? 'Đã cập nhật bản chia sẻ mới nhất!'
-        : 'Đã xuất bản bộ từ vựng công khai!';
+        ? t('shareModal.updatedNotice')
+        : t('shareModal.publishedNotice');
       setStatusMsg(msg);
-      onNotice?.(`${msg} (/share/${slug})`);
+      onNotice?.(`${msg} (${toLocalePath(`/share/${slug}`)})`);
     } catch (err: any) {
-      setError(err?.message || 'Không thể xuất bản chia sẻ bộ từ vựng.');
+      setError(err?.message || t('shareModal.publishError'));
     } finally {
       setBusy(false);
     }
@@ -64,10 +69,10 @@ export const VocabShareModal: React.FC<VocabShareModalProps> = ({
     setBusy(true);
     try {
       await unpublishVocabFolderPublicly(targetFolder.id);
-      setStatusMsg('Đã tắt chia sẻ công khai.');
-      onNotice?.(`Đã tắt chia sẻ công khai "${targetFolder.name}".`);
+      setStatusMsg(t('shareModal.unpublished'));
+      onNotice?.(t('shareModal.unpublishedNotice', { name: targetFolder.name }));
     } catch (err: any) {
-      setError(err?.message || 'Không thể tắt chia sẻ công khai.');
+      setError(err?.message || t('shareModal.unpublishError'));
     } finally {
       setBusy(false);
     }
@@ -80,7 +85,7 @@ export const VocabShareModal: React.FC<VocabShareModalProps> = ({
       setCopiedLink(true);
       window.setTimeout(() => setCopiedLink(false), 1800);
     } catch {
-      setStatusMsg(`Link chia sẻ: ${shareUrl}`);
+      setStatusMsg(t('shareModal.linkPrefix', { url: shareUrl }));
     }
   };
 
@@ -96,13 +101,15 @@ export const VocabShareModal: React.FC<VocabShareModalProps> = ({
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3 gap-2">
           <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2 min-w-0">
             <Share2 className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
-            <span className="truncate">Chia sẻ bộ từ vựng: {targetFolder.name}</span>
+            <span className="truncate">
+              {t('shareModal.title', { name: targetFolder.name })}
+            </span>
           </h3>
           <button
             type="button"
             onClick={onClose}
             className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer shrink-0"
-            aria-label="Đóng"
+            aria-label={t('common:close')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -110,17 +117,24 @@ export const VocabShareModal: React.FC<VocabShareModalProps> = ({
 
         {!supabaseEnabled ? (
           <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-900 dark:text-amber-200 space-y-1">
-            <p className="font-bold">Chưa bật kết nối Cloud</p>
+            <p className="font-bold">{t('shareModal.cloudDisabledTitle')}</p>
             <p>
-              Tính năng chia sẻ công khai cần cấu hình Supabase. Bạn vẫn có thể dùng nút{' '}
-              <strong>Xuất JSON</strong> để gửi trực tiếp cho bạn bè.
+              <Trans
+                i18nKey="shareModal.cloudDisabledDesc"
+                ns="vocab"
+                components={{ bold: <strong /> }}
+              />
             </p>
           </div>
         ) : !user ? (
           <div className="space-y-4 text-xs text-slate-600 dark:text-slate-300">
             <p className="leading-relaxed">
-              Vui lòng đăng nhập tài khoản để xuất bản liên kết chia sẻ công khai cho bộ từ vựng{' '}
-              <strong className="text-slate-900 dark:text-slate-100">{targetFolder.name}</strong> ({totalCards} từ).
+              <Trans
+                i18nKey="shareModal.authPrompt"
+                ns="vocab"
+                values={{ name: targetFolder.name, count: totalCards }}
+                components={{ bold: <strong className="text-slate-900 dark:text-slate-100" /> }}
+              />
             </p>
             <button
               type="button"
@@ -130,7 +144,7 @@ export const VocabShareModal: React.FC<VocabShareModalProps> = ({
               }}
               className="w-full py-2.5 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-xl cursor-pointer transition-colors min-h-[42px]"
             >
-              Đăng nhập / Đăng ký tài khoản
+              {t('shareModal.signInOrUp')}
             </button>
           </div>
         ) : (
@@ -139,7 +153,7 @@ export const VocabShareModal: React.FC<VocabShareModalProps> = ({
               <div className="min-w-0">
                 <div className="font-bold text-slate-900 dark:text-slate-100 truncate">{targetFolder.name}</div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
-                  Bao gồm {totalCards} từ vựng &amp; ví dụ Cloze (không kèm tiến độ cá nhân)
+                  {t('shareModal.deckSummary', { count: totalCards })}
                 </div>
               </div>
               <span
@@ -147,7 +161,7 @@ export const VocabShareModal: React.FC<VocabShareModalProps> = ({
                   targetFolder.isPublic ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-400'
                 }`}
               >
-                {targetFolder.isPublic ? 'Đang công khai' : 'Riêng tư'}
+                {targetFolder.isPublic ? t('shareModal.statusPublic') : t('shareModal.statusPrivate')}
               </span>
             </div>
 
@@ -167,7 +181,7 @@ export const VocabShareModal: React.FC<VocabShareModalProps> = ({
             {targetFolder.isPublic && shareUrl && (
               <div className="space-y-2">
                 <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                  Liên kết chia sẻ công khai
+                  {t('shareModal.publicLinkLabel')}
                 </label>
                 <div className="flex items-center gap-1.5">
                   <input
@@ -185,23 +199,23 @@ export const VocabShareModal: React.FC<VocabShareModalProps> = ({
                     {copiedLink ? (
                       <>
                         <Check className="w-3.5 h-3.5 text-emerald-600" />
-                        <span className="text-emerald-700 dark:text-emerald-400">Đã chép</span>
+                        <span className="text-emerald-700 dark:text-emerald-400">{t('common:copied')}</span>
                       </>
                     ) : (
                       <>
                         <Copy className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                        <span>Chép</span>
+                        <span>{t('shareModal.copyShort')}</span>
                       </>
                     )}
                   </button>
                 </div>
                 <Link
-                  to={`/share/${targetFolder.shareSlug}`}
+                  to={sharePath}
                   onClick={onClose}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
-                  <span>Mở trang chia sẻ cộng đồng</span>
+                  <span>{t('shareModal.openCommunityPage')}</span>
                 </Link>
               </div>
             )}
@@ -214,7 +228,7 @@ export const VocabShareModal: React.FC<VocabShareModalProps> = ({
                   onClick={() => void handleUnpublish()}
                   className="px-3.5 py-2 text-xs font-semibold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/45 hover:bg-rose-100 border border-rose-200 dark:border-rose-800/70 rounded-xl cursor-pointer disabled:opacity-50 min-h-[40px]"
                 >
-                  Tắt chia sẻ
+                  {t('shareModal.turnOffShare')}
                 </button>
               )}
               <button
@@ -229,7 +243,9 @@ export const VocabShareModal: React.FC<VocabShareModalProps> = ({
                   <Globe className="w-3.5 h-3.5" />
                 )}
                 <span>
-                  {targetFolder.isPublic ? 'Cập nhật bản chia sẻ' : 'Tạo link chia sẻ công khai'}
+                  {targetFolder.isPublic
+                    ? t('shareModal.updateShare')
+                    : t('shareModal.createShare')}
                 </span>
               </button>
             </div>

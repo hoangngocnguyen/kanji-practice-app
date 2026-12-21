@@ -7,8 +7,10 @@ import {
   GraduationCap,
   X,
 } from 'lucide-react';
+import { Trans, useTranslation } from 'react-i18next';
 import { useDecks } from '../context/DeckContext';
 import { useVocab } from '../context/VocabContext';
+import { useLocale } from '../context/LocaleContext';
 import {
   KanjiCatalogEntry,
   LEVEL_METADATA,
@@ -33,6 +35,8 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
   onStartVocabReview,
   onStartVocabMistakeReview,
 }) => {
+  const { t } = useTranslation(['srs', 'common']);
+  const { toLocalePath } = useLocale();
   const navigate = useNavigate();
   const {
     folders,
@@ -170,27 +174,30 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
           <div className="space-y-1 min-w-0">
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
-                Trung tâm ôn tập hằng ngày
+                {t('dailyHub.eyebrow')}
               </span>
             </div>
             <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100 tracking-tight tabular-nums">
               {combinedDueTotal > 0
-                ? `${combinedDueTotal} thẻ đến hạn ôn hôm nay`
+                ? t('dailyHub.dueTitle', { count: combinedDueTotal })
                 : totalAllCards + vocabCards.length > 0
-                ? 'Bạn đã hoàn thành hết thẻ đến hạn hôm nay!'
-                : 'Chưa có thẻ ôn tập trong thư mục'}
+                ? t('dailyHub.allDoneTitle')
+                : t('dailyHub.emptyTitle')}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-              {combinedDueTotal > 0 ? (
-                <>
-                  {dueBreakdown.kanji} thẻ Kanji · {dueBreakdown.compound} từ ghép ·{' '}
-                  {vocabDueCount} từ vựng · {foldersWithDue.length} thư mục Kanji cần ôn
-                </>
-              ) : (
-                <>
-                  Tổng {items.length} chữ Kanji ({totalAllCards} thẻ SRS) · {vocabCards.length} từ vựng · {totalMasteredAll} chữ đã nhớ vững
-                </>
-              )}
+              {combinedDueTotal > 0
+                ? t('dailyHub.dueBreakdown', {
+                    kanji: dueBreakdown.kanji,
+                    compound: dueBreakdown.compound,
+                    vocab: vocabDueCount,
+                    folders: foldersWithDue.length,
+                  })
+                : t('dailyHub.summaryStats', {
+                    kanji: items.length,
+                    cards: totalAllCards,
+                    vocab: vocabCards.length,
+                    mastered: totalMasteredAll,
+                  })}
             </p>
           </div>
 
@@ -206,8 +213,8 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
               <Play className="w-3.5 h-3.5 fill-current shrink-0" />
               <span className="tabular-nums">
                 {dueBreakdown.total > 0
-                  ? `Ôn Kanji (${dueBreakdown.total})`
-                  : `Ôn lại (${totalAllCards})`}
+                  ? t('dailyHub.studyKanjiDue', { count: dueBreakdown.total })
+                  : t('dailyHub.reviewAgainCount', { count: totalAllCards })}
               </span>
             </button>
 
@@ -219,16 +226,16 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
                   if (onStartVocabReview) {
                     onStartVocabReview(list);
                   } else {
-                    navigate('/vocab');
+                    navigate(toLocalePath('/vocab'));
                   }
                 }}
                 className="justify-center px-3 sm:px-3.5 py-2.5 text-xs font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[42px] sm:min-h-[40px]"
               >
                 <BookOpen className="w-3.5 h-3.5 shrink-0" />
                 <span className="tabular-nums">
-                  {vocabDueCount > 0
-                    ? `Từ vựng (${vocabDueCount})`
-                    : `Từ vựng (${vocabCards.length})`}
+                  {t('dailyHub.vocabCount', {
+                    count: vocabDueCount > 0 ? vocabDueCount : vocabCards.length,
+                  })}
                 </span>
               </button>
             )}
@@ -238,10 +245,10 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
                 type="button"
                 onClick={onStartInteractiveDrills}
                 className="justify-center px-3 py-2.5 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[42px] sm:min-h-[40px]"
-                title="Luyện ghép bộ thủ thành chữ Kanji & nối từ ghép"
+                title={t('dailyHub.drillsTitle')}
               >
                 <Layers3 className="w-3.5 h-3.5 shrink-0" />
-                <span>Ghép bộ thủ</span>
+                <span>{t('dailyHub.drillsBtn')}</span>
               </button>
             )}
 
@@ -250,10 +257,10 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
                 type="button"
                 onClick={() => setIsJlptModalOpen(true)}
                 className="justify-center px-3 py-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-teal-900 dark:hover:text-teal-200 bg-slate-50 dark:bg-slate-900 hover:bg-teal-50/70 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[42px] sm:min-h-[40px]"
-                title="Xem tiến độ ghi nhớ Kanji theo cấp độ JLPT N5 → N1"
+                title={t('dailyHub.jlptTitle')}
               >
                 <GraduationCap className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-                <span>Tiến độ JLPT</span>
+                <span>{t('dailyHub.jlptBtn')}</span>
               </button>
             )}
           </div>
@@ -263,7 +270,7 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
         {foldersWithDue.length > 0 && (
           <div className="pt-2.5 sm:pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2 flex-nowrap overflow-x-auto sm:flex-wrap pb-0.5 sm:pb-0">
             <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap">
-              Thư mục:
+              {t('dailyHub.foldersPrefix')}
             </span>
             {foldersWithDue.map(({ folder, dueCount }) => (
               <button
@@ -271,7 +278,7 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
                 type="button"
                 onClick={() => onStartUnifiedReview(folder.id, 'all', true)}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:text-teal-900 dark:hover:text-teal-200 bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 rounded-lg transition-colors cursor-pointer max-w-[180px] sm:max-w-[200px] shrink-0 whitespace-nowrap"
-                title={`Ôn riêng thư mục ${folder.name}`}
+                title={t('dailyHub.studyFolderTitle', { name: folder.name })}
               >
                 <span className="truncate">{folder.name}</span>
                 <span className="text-[11px] font-bold text-teal-700 dark:text-teal-400 tabular-nums shrink-0">
@@ -283,7 +290,7 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
         )}
       </div>
 
-      {/* Mistake Bank (Chữ & Từ hay sai) */}
+      {/* Mistake Bank */}
       <MistakeBankCard
         onStartMistakeReview={() => onStartUnifiedReview('__MISTAKES__', 'all', false)}
         onStartVocabMistakeReview={onStartVocabMistakeReview}
@@ -296,7 +303,7 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
           className="fixed inset-0 z-50 max-h-[100dvh] bg-slate-900/55 backdrop-blur-[2px] flex items-center justify-center p-2.5 sm:p-4 overflow-hidden"
           role="dialog"
           aria-modal="true"
-          aria-label="Tiến độ ghi nhớ JLPT"
+          aria-label={t('dailyHub.jlptModalAria')}
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -310,10 +317,10 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
                 </div>
                 <div className="min-w-0">
                   <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100 truncate">
-                    Tiến độ ghi nhớ JLPT (N5 → N1)
+                    {t('dailyHub.jlptModalTitle')}
                   </h2>
                   <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate tabular-nums">
-                    Đã nhớ vững {totalMasteredAll} chữ · Tổng {items.length} chữ trong bộ thẻ
+                    {t('dailyHub.jlptModalSub', { mastered: totalMasteredAll, total: items.length })}
                   </p>
                 </div>
               </div>
@@ -322,7 +329,7 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
                 type="button"
                 onClick={() => setIsJlptModalOpen(false)}
                 className="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
-                aria-label="Đóng"
+                aria-label={t('common:close')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -332,17 +339,20 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <span>
-                  &ldquo;Đã nhớ vững&rdquo;: thẻ có <strong className="text-slate-700 dark:text-slate-200">≥ 2 lần nhớ đúng</strong> và chu kỳ ôn{' '}
-                  <strong className="text-slate-700 dark:text-slate-200">≥ 7 ngày</strong>. Bấm từng cấp để học chữ còn thiếu.
+                  <Trans
+                    i18nKey="dailyHub.jlptLegendDesc"
+                    ns="srs"
+                    components={{ bold: <strong className="text-slate-700 dark:text-slate-200" /> }}
+                  />
                 </span>
                 <div className="flex items-center gap-3 shrink-0">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-xs bg-emerald-600 inline-block" />
-                    Đã nhớ vững
+                    {t('dailyHub.legendMastered')}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-xs bg-teal-300 inline-block" />
-                    Đang ôn tập
+                    {t('dailyHub.legendLearning')}
                   </span>
                 </div>
               </div>
@@ -354,7 +364,7 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
                     type="button"
                     onClick={() => {
                       setIsJlptModalOpen(false);
-                      navigate(`/levels?level=${lvl.key}`);
+                      navigate(toLocalePath(`/levels?level=${lvl.key}`));
                     }}
                     className="p-3.5 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 hover:border-teal-400 bg-slate-50/60 dark:bg-slate-900 hover:bg-teal-50/35 dark:hover:bg-teal-950/60 text-left transition-colors cursor-pointer space-y-2.5"
                   >

@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Printer, X, CheckSquare, Square, Check } from 'lucide-react';
 import { KanjiItem } from '../types/kanji';
 import { getPrimaryHiragana, katakanaToHiragana } from '../utils/kanji';
+import { useLocale } from '../context/LocaleContext';
+import { getEnglishMeaningsSync, preloadEnglishMeanings } from '../services/kanjiEnService';
 import { KanjiSvgView } from './KanjiSvgView';
 
 interface KanjiPrintModalProps {
@@ -19,6 +22,9 @@ export const KanjiPrintModal: React.FC<KanjiPrintModalProps> = ({
   sourceLabel,
   showToast,
 }) => {
+  const { t } = useTranslation('tools');
+  const { isEn, showHanViet } = useLocale();
+  const [, setEnLoadedTick] = useState(0);
   // Column selection states for printing
   const [printStt, setPrintStt] = useState<boolean>(true);
   const [printKanji, setPrintKanji] = useState<boolean>(true);
@@ -34,8 +40,17 @@ export const KanjiPrintModal: React.FC<KanjiPrintModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setSelectedHexes(new Set(kanjiList.map((k) => k.hex)));
+      if (isEn) {
+        let active = true;
+        preloadEnglishMeanings().then(() => {
+          if (active) setEnLoadedTick((n) => n + 1);
+        });
+        return () => {
+          active = false;
+        };
+      }
     }
-  }, [isOpen, kanjiList]);
+  }, [isOpen, kanjiList, isEn]);
 
   if (!isOpen) return null;
 
@@ -63,17 +78,17 @@ export const KanjiPrintModal: React.FC<KanjiPrintModalProps> = ({
 
   const handlePrint = () => {
     if (printableList.length === 0) {
-      if (showToast) showToast('Vui lòng chọn ít nhất một chữ Kanji để in!', 'error');
+      if (showToast) showToast(t('print.errNoKanji'), 'error');
       return;
     }
     if (!printStt && !printKanji && !printReadings && !printImage && !printPracticeBoxes) {
-      if (showToast) showToast('Vui lòng chọn ít nhất một cột để in!', 'error');
+      if (showToast) showToast(t('print.errNoCols'), 'error');
       return;
     }
     window.print();
   };
 
-  const currentDate = new Date().toLocaleDateString('vi-VN', {
+  const currentDate = new Date().toLocaleDateString(isEn ? 'en-US' : 'vi-VN', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -96,10 +111,10 @@ export const KanjiPrintModal: React.FC<KanjiPrintModalProps> = ({
             </div>
             <div className="min-w-0">
               <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 truncate">
-                Tùy Chọn &amp; In Phiếu Luyện Viết Kanji
+                {t('print.modalTitle')}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                {sourceLabel ? `${sourceLabel} · ` : ''}Chọn chữ Kanji và các cột cần in · Khổ giấy A4 đa trang
+                {t('print.modalSubtitle', { prefix: sourceLabel ? `${sourceLabel} · ` : '' })}
               </p>
             </div>
           </div>
@@ -107,7 +122,7 @@ export const KanjiPrintModal: React.FC<KanjiPrintModalProps> = ({
             type="button"
             onClick={onClose}
             className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
-            title="Đóng"
+            title={t('print.close')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -117,9 +132,9 @@ export const KanjiPrintModal: React.FC<KanjiPrintModalProps> = ({
         <div className="px-6 py-3 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700/80 space-y-2 shrink-0">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-700 dark:text-slate-200">Chọn chữ Kanji để in:</span>
+              <span className="font-bold text-slate-700 dark:text-slate-200">{t('print.selectKanjiLabel')}</span>
               <span className="text-teal-800 dark:text-teal-300 font-semibold bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 px-2 py-0.5 rounded-full text-[11px]">
-                {printableList.length} / {kanjiList.length} chữ được chọn
+                {t('print.selectedCount', { selected: printableList.length, total: kanjiList.length })}
               </span>
             </div>
             <div className="flex items-center gap-2 text-xs">
@@ -128,7 +143,7 @@ export const KanjiPrintModal: React.FC<KanjiPrintModalProps> = ({
                 onClick={selectAllKanji}
                 className="text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 font-semibold underline cursor-pointer"
               >
-                Chọn tất cả
+                {t('print.selectAll')}
               </button>
               <span className="text-slate-300 dark:text-slate-600">·</span>
               <button
@@ -136,7 +151,7 @@ export const KanjiPrintModal: React.FC<KanjiPrintModalProps> = ({
                 onClick={deselectAllKanji}
                 className="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 font-semibold underline cursor-pointer"
               >
-                Bỏ chọn tất cả
+                {t('print.deselectAll')}
               </button>
             </div>
           </div>
@@ -145,7 +160,7 @@ export const KanjiPrintModal: React.FC<KanjiPrintModalProps> = ({
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
             {kanjiList.map((k) => {
               const isSelected = selectedHexes.has(k.hex);
-              const hanViet = k.detail?.hanViet;
+              const hanViet = showHanViet ? k.detail?.hanViet : undefined;
               return (
                 <button
                   key={k.hex}
@@ -156,7 +171,10 @@ export const KanjiPrintModal: React.FC<KanjiPrintModalProps> = ({
                       ? 'bg-teal-700 text-white border-teal-800 shadow-2xs font-bold'
                       : 'bg-white dark:bg-[#131c2e] text-slate-400 border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600 opacity-60'
                   }`}
-                  title={`Click để ${isSelected ? 'bỏ chọn' : 'chọn'} chữ ${k.kanji}`}
+                  title={t('print.chipTitle', {
+                    action: isSelected ? t('print.chipActionDeselect') : t('print.chipActionSelect'),
+                    kanji: k.kanji,
+                  })}
                 >
                   <span className="font-kanji text-sm leading-none">{k.kanji}</span>
                   {hanViet && (
@@ -173,7 +191,7 @@ export const KanjiPrintModal: React.FC<KanjiPrintModalProps> = ({
         {/* Column Selection Toggles */}
         <div className="kanji-print-modal-controls px-6 py-2.5 bg-white dark:bg-[#131c2e] border-b border-slate-200 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-700 dark:text-slate-200">Các cột hiển thị:</span>
+            <span className="font-bold text-slate-700 dark:text-slate-200">{t('print.columnsLabel')}</span>
             <button
               type="button"
               onClick={() => {
@@ -188,8 +206,8 @@ export const KanjiPrintModal: React.FC<KanjiPrintModalProps> = ({
               className="text-[11px] text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 font-semibold underline cursor-pointer"
             >
               {printStt && printKanji && printReadings && printImage && printPracticeBoxes
-                ? 'Bỏ chọn tất cả cột'
-                : 'Chọn tất cả cột'}
+                ? t('print.deselectAllCols')
+                : t('print.selectAllCols')}
             </button>
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:gap-4">
@@ -199,7 +217,7 @@ export const KanjiPrintModal: React.FC<KanjiPrintModalProps> = ({
               className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white cursor-pointer select-none"
             >
               {printStt ? <CheckSquare className="w-4 h-4 text-teal-700 dark:text-teal-400" /> : <Square className="w-4 h-4 text-slate-400" />}
-              <span>STT</span>
+              <span>{t('print.colStt')}</span>
             </button>
             <button
               type="button"
@@ -207,7 +225,7 @@ export const KanjiPrintModal: React.FC<KanjiPrintModalProps> = ({
               className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white cursor-pointer select-none"
             >
               {printKanji ? <CheckSquare className="w-4 h-4 text-teal-700 dark:text-teal-400" /> : <Square className="w-4 h-4 text-slate-400" />}
-              <span>Chữ Hán &amp; Hán-Việt</span>
+              <span>{showHanViet ? t('print.colKanjiHv') : t('print.colKanjiOnly')}</span>
             </button>
             <button
               type="button"
@@ -215,7 +233,7 @@ export const KanjiPrintModal: React.FC<KanjiPrintModalProps> = ({
               className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white cursor-pointer select-none"
             >
               {printReadings ? <CheckSquare className="w-4 h-4 text-teal-700 dark:text-teal-400" /> : <Square className="w-4 h-4 text-slate-400" />}
-              <span>Âm đọc &amp; Ý nghĩa</span>
+              <span>{t('print.colReadingsMeaning')}</span>
             </button>
             <button
               type="button"
@@ -223,7 +241,7 @@ export const KanjiPrintModal: React.FC<KanjiPrintModalProps> = ({
               className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white cursor-pointer select-none"
             >
               {printImage ? <CheckSquare className="w-4 h-4 text-teal-700 dark:text-teal-400" /> : <Square className="w-4 h-4 text-slate-400" />}
-              <span>Ảnh Nét Vẽ</span>
+              <span>{t('print.colStrokeImage')}</span>
             </button>
             <button
               type="button"
@@ -231,7 +249,7 @@ export const KanjiPrintModal: React.FC<KanjiPrintModalProps> = ({
               className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white cursor-pointer select-none"
             >
               {printPracticeBoxes ? <CheckSquare className="w-4 h-4 text-teal-700 dark:text-teal-400" /> : <Square className="w-4 h-4 text-slate-400" />}
-              <span>Ô Luyện Viết Tay</span>
+              <span>{t('print.colPracticeBoxes')}</span>
             </button>
           </div>
         </div>
@@ -239,7 +257,14 @@ export const KanjiPrintModal: React.FC<KanjiPrintModalProps> = ({
         {/* Toolbar & Action summary */}
         <div className="kanji-print-modal-toolbar px-6 py-3 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="text-xs text-slate-600 dark:text-slate-300">
-            Số chữ in: <strong className="text-slate-900 dark:text-slate-100 font-bold">{printableList.length}</strong> chữ Kanji • Tự động ngắt trang A4 chuẩn
+            <Trans
+              ns="tools"
+              i18nKey="print.printSummary"
+              values={{ count: printableList.length }}
+              components={{
+                bold: <strong className="text-slate-900 dark:text-slate-100 font-bold" />,
+              }}
+            />
           </div>
           <button
             type="button"
@@ -248,7 +273,7 @@ export const KanjiPrintModal: React.FC<KanjiPrintModalProps> = ({
             className="inline-flex items-center gap-2 px-5 py-2 bg-teal-700 hover:bg-teal-800 disabled:bg-slate-300 text-white text-xs font-bold rounded-xl transition-all shadow-xs hover:shadow-md disabled:cursor-not-allowed cursor-pointer active:scale-95"
           >
             <Printer className="w-4 h-4" />
-            <span>Tiến Hành In Hoặc Lưu PDF</span>
+            <span>{t('print.printBtn')}</span>
           </button>
         </div>
 
@@ -259,31 +284,31 @@ export const KanjiPrintModal: React.FC<KanjiPrintModalProps> = ({
             <div className="border-b-2 border-slate-900 pb-3 mb-4 flex items-center justify-between">
               <div>
                 <h1 className="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-slate-100 uppercase">
-                  Bảng Tra Cứu &amp; Phiếu Luyện Viết Kanji
+                  {t('print.sheetTitle')}
                 </h1>
                 <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
-                  Thứ tự nét viết chuẩn • Furigana • Âm Hán-Việt &amp; Ô tập viết tay
+                  {showHanViet ? t('print.sheetSubtitleHv') : t('print.sheetSubtitle')}
                 </p>
               </div>
               <div className="text-right text-[11px] text-slate-600 dark:text-slate-300">
-                <div>Ngày in: <strong className="text-slate-900 dark:text-slate-100">{currentDate}</strong></div>
-                <div>Tổng số: <strong className="text-slate-900 dark:text-slate-100">{printableList.length}</strong> chữ</div>
+                <div>{t('print.printDate')} <strong className="text-slate-900 dark:text-slate-100">{currentDate}</strong></div>
+                <div>{t('print.totalLabel')} <strong className="text-slate-900 dark:text-slate-100">{t('print.charUnit', { count: printableList.length })}</strong></div>
               </div>
             </div>
 
             {printableList.length === 0 ? (
               <div className="py-12 text-center text-slate-400 text-xs">
-                Chưa có chữ Kanji nào được chọn để in. Vui lòng tick chọn ít nhất một chữ ở trên.
+                {t('print.emptySelection')}
               </div>
             ) : (
               <table className="w-full border-collapse border border-slate-400 text-xs">
                 <thead>
                   <tr className="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold border-b border-slate-400 text-center">
-                    {printStt && <th className="p-2 border-r border-slate-300 dark:border-slate-600 w-12">STT</th>}
-                    {printKanji && <th className="p-2 border-r border-slate-300 dark:border-slate-600 w-32">Chữ Hán &amp; Hán-Việt</th>}
-                    {printReadings && <th className="p-2 border-r border-slate-300 dark:border-slate-600 text-left">Âm đọc &amp; Ý nghĩa</th>}
-                    {printImage && <th className="p-2 border-r border-slate-300 dark:border-slate-600 w-28">Thứ tự nét</th>}
-                    {printPracticeBoxes && <th className="p-2 w-48">Ô luyện viết tay</th>}
+                    {printStt && <th className="p-2 border-r border-slate-300 dark:border-slate-600 w-12">{t('print.thStt')}</th>}
+                    {printKanji && <th className="p-2 border-r border-slate-300 dark:border-slate-600 w-32">{showHanViet ? t('print.thKanjiHv') : t('print.thKanjiOnly')}</th>}
+                    {printReadings && <th className="p-2 border-r border-slate-300 dark:border-slate-600 text-left">{t('print.thReadingsMeaning')}</th>}
+                    {printImage && <th className="p-2 border-r border-slate-300 dark:border-slate-600 w-28">{t('print.thStrokeOrder')}</th>}
+                    {printPracticeBoxes && <th className="p-2 w-48">{t('print.thPracticeBoxes')}</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -291,8 +316,10 @@ export const KanjiPrintModal: React.FC<KanjiPrintModalProps> = ({
                     const hiragana = getPrimaryHiragana(item.detail);
                     const onReadings = item.detail?.on || [];
                     const kunReadings = item.detail?.kun || [];
-                    const meanings = item.detail?.meanings || [];
-                    const hanViet = item.detail?.hanViet || '';
+                    const meanings = isEn
+                      ? getEnglishMeaningsSync(item.kanji) || []
+                      : item.detail?.meanings || [];
+                    const hanViet = showHanViet ? item.detail?.hanViet || '' : '';
                     const jlpt = item.detail?.jlpt;
 
                     return (
@@ -341,7 +368,7 @@ export const KanjiPrintModal: React.FC<KanjiPrintModalProps> = ({
                               )}
                               {meanings.length > 0 && (
                                 <div className="font-medium text-slate-900 dark:text-slate-100 mt-1">
-                                  <strong>Nghĩa: </strong> {meanings.join('; ')}
+                                  <strong>{t('print.meaningPrefix')} </strong> {meanings.join('; ')}
                                 </div>
                               )}
                             </div>
@@ -390,13 +417,13 @@ export const KanjiPrintModal: React.FC<KanjiPrintModalProps> = ({
 
         {/* Modal Footer */}
         <div className="kanji-print-modal-footer px-6 py-3 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700/80 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 shrink-0">
-          <span>Khổ giấy A4 tiêu chuẩn (Portrait / Landscape)</span>
+          <span>{t('print.paperFormatFooter')}</span>
           <button
             type="button"
             onClick={onClose}
             className="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-100 font-semibold rounded-xl transition-colors cursor-pointer"
           >
-            Đóng
+            {t('print.close')}
           </button>
         </div>
       </div>

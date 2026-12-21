@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, Play, PenTool, Volume2, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
   getActiveMistakes,
   KanjiMistakeRecord,
@@ -21,6 +22,7 @@ import { getKanjiInfo } from '../data/kanjiDictionary';
 import { useAuth } from '../context/AuthContext';
 import { useKanji } from '../context/KanjiContext';
 import { useVocab } from '../context/VocabContext';
+import { useLocale } from '../context/LocaleContext';
 import { VocabCard } from '../types/vocab';
 import { speakJapanese } from '../utils/speech';
 import { createInitialSrsState } from '../utils/srsAlgorithm';
@@ -34,6 +36,8 @@ export const MistakeBankCard: React.FC<MistakeBankCardProps> = ({
   onStartMistakeReview,
   onStartVocabMistakeReview,
 }) => {
+  const { t } = useTranslation('srs');
+  const { showHanViet, toLocalePath } = useLocale();
   const navigate = useNavigate();
   const { user, supabaseEnabled } = useAuth();
   const { openKanjiPracticeModal } = useKanji();
@@ -115,9 +119,9 @@ export const MistakeBankCard: React.FC<MistakeBankCardProps> = ({
         <div className="flex items-center gap-2.5 min-w-0">
           <AlertTriangle className="w-4 h-4 text-slate-400 shrink-0" />
           <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
-            <strong className="text-slate-700 dark:text-slate-200 font-bold">Chữ &amp; Từ hay sai (0)</strong>
+            <strong className="text-slate-700 dark:text-slate-200 font-bold">{t('mistakeBank.emptyTitle')}</strong>
             <span className="mx-1.5 text-slate-300 dark:text-slate-600">·</span>
-            <span>Tự động gom Kanji &amp; Từ vựng khi bấm Quên SRS, sai Quiz, Điền từ hoặc Cloze.</span>
+            <span>{t('mistakeBank.emptyDesc')}</span>
           </div>
         </div>
       </div>
@@ -136,7 +140,7 @@ export const MistakeBankCard: React.FC<MistakeBankCardProps> = ({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">
-                Kho hay sai ({totalMistakes})
+                {t('mistakeBank.title', { count: totalMistakes })}
               </h3>
               <div className="inline-flex p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg">
                 <button
@@ -148,7 +152,7 @@ export const MistakeBankCard: React.FC<MistakeBankCardProps> = ({
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
-                  Kanji ({activeMistakes.length})
+                  {t('mistakeBank.tabKanji', { count: activeMistakes.length })}
                 </button>
                 <button
                   type="button"
@@ -159,12 +163,12 @@ export const MistakeBankCard: React.FC<MistakeBankCardProps> = ({
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
-                  Từ vựng ({activeVocabMistakes.length})
+                  {t('mistakeBank.tabVocab', { count: activeVocabMistakes.length })}
                 </button>
               </div>
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-              Đúng 2 lần liên tiếp để tự xóa khỏi nhóm hay nhầm
+              {t('mistakeBank.hint')}
             </p>
           </div>
         </div>
@@ -177,13 +181,13 @@ export const MistakeBankCard: React.FC<MistakeBankCardProps> = ({
                 if (onStartVocabMistakeReview) {
                   onStartVocabMistakeReview(vocabReviewCards);
                 } else {
-                  navigate('/vocab?mistakes=1');
+                  navigate(toLocalePath('/vocab?mistakes=1'));
                 }
               }}
               className="px-3.5 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap min-h-[40px]"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
-              <span className="tabular-nums">Ôn từ hay sai ({activeVocabMistakes.length})</span>
+              <span className="tabular-nums">{t('mistakeBank.reviewVocabBtn', { count: activeVocabMistakes.length })}</span>
             </button>
           ) : (
             activeMistakes.length > 0 && (
@@ -194,7 +198,7 @@ export const MistakeBankCard: React.FC<MistakeBankCardProps> = ({
                   className="px-3.5 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap min-h-[40px]"
                 >
                   <Play className="w-3.5 h-3.5 fill-current" />
-                  <span className="tabular-nums">Ôn ngay ({activeMistakes.length})</span>
+                  <span className="tabular-nums">{t('mistakeBank.reviewNowBtn', { count: activeMistakes.length })}</span>
                 </button>
 
                 <button
@@ -203,7 +207,7 @@ export const MistakeBankCard: React.FC<MistakeBankCardProps> = ({
                   className="px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap min-h-[40px]"
                 >
                   <PenTool className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                  <span>Luyện viết</span>
+                  <span>{t('mistakeBank.practiceWriteBtn')}</span>
                 </button>
               </>
             )
@@ -223,7 +227,7 @@ export const MistakeBankCard: React.FC<MistakeBankCardProps> = ({
                 type="button"
                 onClick={() => speakJapanese(rec.reading || rec.word)}
                 className="flex items-center gap-1.5 pl-2.5 pr-1.5 py-1.5 cursor-pointer"
-                title={`Nghe phát âm ${rec.word}${rec.meaning ? ` — ${rec.meaning}` : ''}`}
+                title={`${t('mistakeBank.listenTitle', { word: rec.word })}${rec.meaning ? ` — ${rec.meaning}` : ''}`}
               >
                 <Volume2 className="w-3 h-3 text-teal-700 dark:text-teal-400 shrink-0" />
                 <span className="font-kanji font-bold text-sm text-slate-900 dark:text-slate-100 leading-none">
@@ -242,8 +246,8 @@ export const MistakeBankCard: React.FC<MistakeBankCardProps> = ({
                 type="button"
                 onClick={() => void removeVocabMistake(rec.cardId)}
                 className="p-1 mr-1 text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer transition-colors"
-                title={`Xóa dấu ${rec.word}`}
-                aria-label={`Xóa dấu ${rec.word}`}
+                title={t('mistakeBank.removeAria', { item: rec.word })}
+                aria-label={t('mistakeBank.removeAria', { item: rec.word })}
               >
                 <X className="w-3 h-3" />
               </button>
@@ -251,14 +255,14 @@ export const MistakeBankCard: React.FC<MistakeBankCardProps> = ({
           ))}
           {activeVocabMistakes.length > visibleVocab.length && (
             <span className="text-[11px] font-semibold text-slate-400 px-1.5 tabular-nums">
-              +{activeVocabMistakes.length - visibleVocab.length} từ khác
+              {t('mistakeBank.moreVocab', { count: activeVocabMistakes.length - visibleVocab.length })}
             </span>
           )}
         </div>
       ) : activeMistakes.length > 0 ? (
         <div className="flex flex-wrap items-center gap-1.5 pt-1">
           {visibleChars.map((rec) => {
-            const hv = getKanjiInfo(rec.kanji)?.hanViet || '';
+            const hv = showHanViet ? getKanjiInfo(rec.kanji)?.hanViet || '' : '';
             return (
               <div
                 key={rec.kanji}
@@ -268,7 +272,7 @@ export const MistakeBankCard: React.FC<MistakeBankCardProps> = ({
                   type="button"
                   onClick={() => openKanjiPracticeModal(rec.kanji, activeCharList)}
                   className="flex items-center gap-1.5 pl-2.5 pr-1.5 py-1.5 cursor-pointer"
-                  title={`Sai ${rec.mistakeCount} lần · Bấm xem nét & luyện viết`}
+                  title={t('mistakeBank.kanjiMistakeTitle', { count: rec.mistakeCount })}
                 >
                   <span className="font-kanji font-bold text-base text-slate-900 dark:text-slate-100 leading-none">
                     {rec.kanji}
@@ -284,8 +288,8 @@ export const MistakeBankCard: React.FC<MistakeBankCardProps> = ({
                   type="button"
                   onClick={() => void removeKanjiMistake(rec.kanji)}
                   className="p-1 mr-1 text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer transition-colors"
-                  title={`Xóa dấu ${rec.kanji}`}
-                  aria-label={`Xóa dấu ${rec.kanji}`}
+                  title={t('mistakeBank.removeAria', { item: rec.kanji })}
+                  aria-label={t('mistakeBank.removeAria', { item: rec.kanji })}
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -294,13 +298,13 @@ export const MistakeBankCard: React.FC<MistakeBankCardProps> = ({
           })}
           {activeMistakes.length > visibleChars.length && (
             <span className="text-[11px] font-semibold text-slate-400 px-1.5 tabular-nums">
-              +{activeMistakes.length - visibleChars.length} chữ khác
+              {t('mistakeBank.moreKanji', { count: activeMistakes.length - visibleChars.length })}
             </span>
           )}
         </div>
       ) : (
         <div className="text-xs text-slate-500 dark:text-slate-400 pt-1">
-          Chưa có chữ Kanji hay sai nào đang chờ ôn.
+          {t('mistakeBank.noKanjiPending')}
         </div>
       )}
     </div>

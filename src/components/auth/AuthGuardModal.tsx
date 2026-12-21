@@ -1,8 +1,12 @@
 import React, { useEffect } from 'react';
 import { Cloud, Lock, LogIn, ShieldCheck, X } from 'lucide-react';
+import { Trans, useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
+import { useLocale } from '../../context/LocaleContext';
 
 export const AuthGuardModal: React.FC = () => {
+  const { t } = useTranslation(['auth', 'common']);
+  const { brandName } = useLocale();
   const { authGuardFeature, closeAuthGuard, openAuthModal } = useAuth();
 
   useEffect(() => {
@@ -32,10 +36,10 @@ export const AuthGuardModal: React.FC = () => {
             </div>
             <div>
               <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-                Yêu cầu đăng nhập tài khoản
+                {t('guard.title')}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Tính năng dành cho thành viên đã đăng nhập
+                {t('guard.subtitle')}
               </p>
             </div>
           </div>
@@ -43,7 +47,7 @@ export const AuthGuardModal: React.FC = () => {
             type="button"
             onClick={closeAuthGuard}
             className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
-            aria-label="Đóng"
+            aria-label={t('common:close')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -51,25 +55,24 @@ export const AuthGuardModal: React.FC = () => {
 
         <div className="p-6 space-y-4 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
           <p>
-            Để sử dụng tính năng{' '}
-            <strong className="text-slate-900 dark:text-slate-100">{authGuardFeature}</strong>, bạn
-            cần đăng nhập vào tài khoản Luyện Kanji.
+            <Trans
+              i18nKey="guard.body"
+              ns="auth"
+              values={{ feature: authGuardFeature, brand: brandName }}
+              components={{
+                bold: <strong className="text-slate-900 dark:text-slate-100" />,
+              }}
+            />
           </p>
 
           <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 space-y-2 text-xs text-slate-600 dark:text-slate-300">
             <div className="flex items-start gap-2">
               <Cloud className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
-              <span>
-                Lưu trữ an toàn toàn bộ thư mục bài học, từ ghép và tiến độ ôn
-                tập SRS lên Cloud.
-              </span>
+              <span>{t('guard.benefitCloud')}</span>
             </div>
             <div className="flex items-start gap-2">
               <ShieldCheck className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
-              <span>
-                Tự động kiểm tra phiên bản và bảo vệ dữ liệu không bị ghi đè
-                nhầm giữa nhiều thiết bị.
-              </span>
+              <span>{t('guard.benefitVersion')}</span>
             </div>
           </div>
 
@@ -79,7 +82,7 @@ export const AuthGuardModal: React.FC = () => {
               onClick={closeAuthGuard}
               className="px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer"
             >
-              Tiếp tục dùng bản Guest
+              {t('guard.continueGuest')}
             </button>
             <button
               type="button"
@@ -87,7 +90,7 @@ export const AuthGuardModal: React.FC = () => {
               className="px-4 py-2.5 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <LogIn className="w-3.5 h-3.5" />
-              <span>Đăng nhập / Đăng ký</span>
+              <span>{t('guard.signInOrUp')}</span>
             </button>
           </div>
         </div>

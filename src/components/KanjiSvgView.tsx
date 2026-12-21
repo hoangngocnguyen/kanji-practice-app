@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MAZII_STROKE_COLORS, adaptStrokeColorForTheme } from './StrokeAnimation';
 import { fetchKanjiSvg, sanitizeSvgDocument } from '../utils/kanji';
 import { useTheme } from '../context/ThemeContext';
@@ -40,6 +41,7 @@ export const KanjiSvgView: React.FC<KanjiSvgViewProps> = ({
   loopMode,
   animKey = 0,
 }) => {
+  const { t } = useTranslation('tools');
   const { isDark } = useTheme();
   const [coloredSvgText, setColoredSvgText] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
@@ -286,13 +288,13 @@ export const KanjiSvgView: React.FC<KanjiSvgViewProps> = ({
         className={`flex flex-col items-center justify-center text-center p-2 rounded-xl border border-dashed border-slate-200 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-900 hover:bg-teal-50/50 dark:hover:bg-teal-950/60 transition-colors cursor-pointer ${className}`}
         style={style}
         onClick={onClick}
-        title={title || `Click để xem chi tiết chữ ${kanji || ''}`}
+        title={title || t('gridTable.svgFallbackTitle', { kanji: kanji || '' })}
       >
         <span className="font-kanji font-bold text-3xl sm:text-4xl text-slate-800 dark:text-slate-100 leading-none">
           {kanji || '字'}
         </span>
         <span className="text-[10px] text-teal-700 dark:text-teal-400 font-semibold mt-1 flex items-center gap-0.5">
-          Chi tiết
+          {t('gridTable.detailLabel')}
         </span>
       </div>
     );

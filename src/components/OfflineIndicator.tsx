@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { WifiOff, Wifi } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
 export const OfflineIndicator: React.FC = () => {
+  const { t } = useTranslation('common');
   const { isOnline } = usePWAInstall();
   const [showBackOnline, setShowBackOnline] = useState(false);
   const [wasOffline, setWasOffline] = useState(false);
@@ -13,11 +15,11 @@ export const OfflineIndicator: React.FC = () => {
       setShowBackOnline(false);
     } else if (wasOffline) {
       setShowBackOnline(true);
-      const t = window.setTimeout(() => {
+      const timer = window.setTimeout(() => {
         setShowBackOnline(false);
         setWasOffline(false);
       }, 2600);
-      return () => window.clearTimeout(t);
+      return () => window.clearTimeout(timer);
     }
   }, [isOnline, wasOffline]);
 
@@ -36,12 +38,12 @@ export const OfflineIndicator: React.FC = () => {
       {!isOnline ? (
         <>
           <WifiOff className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-          <span>Đang ngoại tuyến · Tra cứu, ôn thẻ SRS &amp; luyện viết vẫn hoạt động</span>
+          <span>{t('offline.offlineBanner')}</span>
         </>
       ) : (
         <>
           <Wifi className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
-          <span>Đã kết nối mạng trở lại</span>
+          <span>{t('offline.backOnline')}</span>
         </>
       )}
     </div>

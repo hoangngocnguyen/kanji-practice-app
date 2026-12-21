@@ -8,10 +8,12 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { VocabCard } from '../../types/vocab';
 import type { CardStudyMode } from '../../types/deck';
 import { useVocab } from '../../context/VocabContext';
 import { useKanji } from '../../context/KanjiContext';
+import { useLocale } from '../../context/LocaleContext';
 import { speakJapanese } from '../../utils/speech';
 import { formatIntervalLabel } from '../../utils/srsAlgorithm';
 import { stripAnkiClozeTags } from '../../utils/vocabParser';
@@ -29,6 +31,8 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
   card,
   onClose,
 }) => {
+  const { t } = useTranslation(['vocab', 'common']);
+  const { isEn, showHanViet } = useLocale();
   const { updateCard, addExample, updateExample, deleteExample } = useVocab();
   const { enrichedDetails } = useKanji();
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -123,12 +127,12 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
         <div className="shrink-0 px-4 sm:px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
             <BookOpen className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-            <span>Chi tiết từ vựng &amp; Câu ví dụ</span>
+            <span>{t('cardModal.title')}</span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng"
+            aria-label={t('common:close')}
             className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -146,7 +150,7 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                      Từ vựng *
+                      {t('cardModal.wordLabel')}
                     </label>
                     <input
                       type="text"
@@ -157,7 +161,7 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                      Cách đọc (Kana)
+                      {t('cardModal.readingLabel')}
                     </label>
                     <input
                       type="text"
@@ -168,7 +172,7 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                      Nghĩa tiếng Việt *
+                      {t('cardModal.meaningLabel')}
                     </label>
                     <input
                       type="text"
@@ -179,45 +183,47 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                      Từ loại (tùy chọn)
+                      {t('cardModal.posLabel')}
                     </label>
                     <input
                       type="text"
                       value={partOfSpeech}
                       onChange={(e) => setPartOfSpeech(e.target.value)}
-                      placeholder="Danh từ, Động từ nhóm 1..."
+                      placeholder={t('cardModal.posPlaceholder')}
                       className="w-full h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#131c2e] text-sm"
                     />
                   </div>
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                        Hán-Việt (tùy chọn)
-                      </label>
-                      {(() => {
-                        const suggested = suggestWordHanViet(word, enrichedDetails);
-                        if (!suggested || suggested === hanViet.trim().toUpperCase()) return null;
-                        return (
-                          <button
-                            type="button"
-                            onClick={() => setHanViet(suggested)}
-                            className="text-[11px] font-semibold text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 underline decoration-teal-300 underline-offset-2 cursor-pointer"
-                          >
-                            Điền nhanh: {suggested}
-                          </button>
-                        );
-                      })()}
+                  {showHanViet && (
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                          {t('cardModal.hanVietLabel')}
+                        </label>
+                        {(() => {
+                          const suggested = suggestWordHanViet(word, enrichedDetails);
+                          if (!suggested || suggested === hanViet.trim().toUpperCase()) return null;
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => setHanViet(suggested)}
+                              className="text-[11px] font-semibold text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 underline decoration-teal-300 underline-offset-2 cursor-pointer"
+                            >
+                              {t('cardModal.quickFill', { hv: suggested })}
+                            </button>
+                          );
+                        })()}
+                      </div>
+                      <input
+                        type="text"
+                        value={hanViet}
+                        onChange={(e) => setHanViet(e.target.value)}
+                        className="w-full h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#131c2e] text-sm uppercase"
+                      />
                     </div>
-                    <input
-                      type="text"
-                      value={hanViet}
-                      onChange={(e) => setHanViet(e.target.value)}
-                      className="w-full h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#131c2e] text-sm uppercase"
-                    />
-                  </div>
+                  )}
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                      Ghi chú
+                      {t('cardModal.noteLabel')}
                     </label>
                     <input
                       type="text"
@@ -231,7 +237,7 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                   compact
                   value={cardMode}
                   onChange={setCardMode}
-                  label="Kiểu mặt thẻ khi ôn"
+                  label={t('cardModal.studyModeLabel')}
                 />
                 <div className="flex items-center justify-end gap-2">
                   <button
@@ -239,7 +245,7 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                     onClick={() => setIsEditingWord(false)}
                     className="px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
                   >
-                    Hủy
+                    {t('common:cancel')}
                   </button>
                   <button
                     type="button"
@@ -247,7 +253,7 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                     className="px-3.5 py-1.5 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-lg inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Check className="w-3.5 h-3.5" />
-                    <span>Lưu thay đổi</span>
+                    <span>{t('common:saveChanges')}</span>
                   </button>
                 </div>
               </div>
@@ -267,7 +273,7 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                         type="button"
                         onClick={() => speakJapanese(card.reading || card.word)}
                         className="p-2 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 hover:border-teal-300 dark:hover:border-teal-700 cursor-pointer"
-                        title="Nghe phát âm"
+                        title={t('common:listen')}
                       >
                         <Volume2 className="w-4 h-4" />
                       </button>
@@ -279,7 +285,7 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                           {card.reading}
                         </span>
                       )}
-                      {(() => {
+                      {showHanViet && (() => {
                         const displayHv =
                           card.hanViet || suggestWordHanViet(card.word, enrichedDetails);
                         if (!displayHv) return null;
@@ -307,22 +313,22 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                       <span aria-hidden="true">·</span>
                       {isTwoWay ? (
                         <span className="tabular-nums">
-                          <span className="font-semibold text-teal-700 dark:text-teal-400">2 chiều</span>
+                          <span className="font-semibold text-teal-700 dark:text-teal-400">{t('cardModal.twoWayBadge')}</span>
                           {' · '}
                           <span className={isDue ? 'text-amber-700 font-semibold' : 'text-emerald-700 dark:text-emerald-400 font-semibold'}>
-                            Thuận: {isDue ? 'Đến hạn ôn' : formatIntervalLabel(card.srsState.intervalMinutes)}
+                            {t('cardModal.fwdPrefix')} {isDue ? t('cardModal.dueNow') : formatIntervalLabel(card.srsState.intervalMinutes)}
                           </span>
                           {' · '}
                           <span className={isReverseDue ? 'text-amber-700 font-semibold' : 'text-emerald-700 dark:text-emerald-400 font-semibold'}>
-                            Đảo:{' '}
+                            {t('cardModal.revPrefix')}{' '}
                             {isReverseDue
-                              ? 'Đến hạn ôn'
+                              ? t('cardModal.dueNow')
                               : formatIntervalLabel(card.reverseSrsState?.intervalMinutes ?? 0)}
                           </span>
                         </span>
                       ) : (
                         <span className={`tabular-nums ${isDue ? 'text-amber-700 font-semibold' : 'text-emerald-700 dark:text-emerald-400 font-semibold'}`}>
-                          {isDue ? 'Đến hạn ôn' : `Ôn sau ${formatIntervalLabel(card.srsState.intervalMinutes)}`}
+                          {isDue ? t('cardModal.dueNow') : t('cardModal.reviewIn', { interval: formatIntervalLabel(card.srsState.intervalMinutes) })}
                         </span>
                       )}
                     </div>
@@ -339,7 +345,7 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                     className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
                   >
                     <Pencil className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                    <span>Sửa từ</span>
+                    <span>{t('cardModal.editWord')}</span>
                   </button>
                 </div>
 
@@ -348,13 +354,13 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                     compact
                     value={isTwoWay ? 'both' : 'one-way'}
                     onChange={(nextMode) => updateCard(card.id, { cardMode: nextMode })}
-                    label="Chế độ ôn"
+                    label={t('cardModal.modeViewLabel')}
                   />
                 </div>
 
                 <KanjiBreakdownStrip
                   text={card.word}
-                  label="Phân tích chữ Kanji cấu thành (nhấp từng chữ để tra cứu):"
+                  label={t('cardModal.breakdownLabel')}
                   className="pt-2 border-t border-slate-200/80 dark:border-slate-700/80"
                 />
               </div>
@@ -365,19 +371,19 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Câu ví dụ ({card.examples.length})
+                {t('cardModal.examplesHeading', { count: card.examples.length })}
               </h4>
               <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                Hỗ trợ thẻ Cloze kiểu Anki:{' '}
+                {t('cardModal.clozeHint')}{' '}
                 <code className="px-1 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-teal-800 dark:text-teal-300">
-                  {'{{c1::từ cần đoán}}'}
+                  {t('cardModal.clozeSample', { tag: isEn ? '{{c1::target word}}' : '{{c1::từ cần đoán}}' })}
                 </code>
               </span>
             </div>
 
             {card.examples.length === 0 ? (
               <div className="p-6 rounded-xl border border-dashed border-slate-200 dark:border-slate-700/80 text-center text-xs text-slate-500 dark:text-slate-400">
-                Chưa có câu ví dụ nào cho từ này. Hãy thêm bên dưới để luyện Điền chỗ trống và Cloze câu!
+                {t('cardModal.emptyExamples')}
               </div>
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl overflow-hidden">
@@ -389,7 +395,7 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                           type="text"
                           value={exJp}
                           onChange={(e) => setExJp(e.target.value)}
-                          placeholder="Câu tiếng Nhật..."
+                          placeholder={t('cardModal.exJpPlaceholder')}
                           className="w-full h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-sm font-kanji"
                         />
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -397,14 +403,14 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                             type="text"
                             value={exKana}
                             onChange={(e) => setExKana(e.target.value)}
-                            placeholder="Phiên âm Kana (tùy chọn)"
+                            placeholder={t('cardModal.exKanaPlaceholder')}
                             className="w-full h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-kanji"
                           />
                           <input
                             type="text"
                             value={exVi}
                             onChange={(e) => setExVi(e.target.value)}
-                            placeholder="Nghĩa tiếng Việt..."
+                            placeholder={t('cardModal.exMeaningPlaceholder')}
                             className="w-full h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-600 text-xs"
                           />
                         </div>
@@ -414,14 +420,14 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                             onClick={() => setEditingExId(null)}
                             className="px-2.5 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
                           >
-                            Hủy
+                            {t('common:cancel')}
                           </button>
                           <button
                             type="button"
                             onClick={saveEditExample}
                             className="px-3 py-1 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-lg cursor-pointer"
                           >
-                            Lưu câu
+                            {t('cardModal.saveSentence')}
                           </button>
                         </div>
                       </div>
@@ -445,7 +451,7 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                             type="button"
                             onClick={() => speakJapanese(stripAnkiClozeTags(ex.jp))}
                             className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
-                            title="Nghe câu ví dụ"
+                            title={t('cardModal.listenExampleTitle')}
                           >
                             <Volume2 className="w-3.5 h-3.5" />
                           </button>
@@ -453,7 +459,7 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                             type="button"
                             onClick={() => startEditExample(ex.id, ex.jp, ex.kana, ex.vi)}
                             className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
-                            title="Sửa câu ví dụ"
+                            title={t('cardModal.editExampleTitle')}
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
@@ -461,7 +467,7 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                             type="button"
                             onClick={() => deleteExample(card.id, ex.id)}
                             className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg cursor-pointer"
-                            title="Xóa câu ví dụ"
+                            title={t('cardModal.deleteExampleTitle')}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -478,12 +484,12 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
               onSubmit={handleAddExample}
               className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 space-y-2.5"
             >
-              <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">Thêm câu ví dụ mới</div>
+              <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">{t('cardModal.addExampleHeading')}</div>
               <input
                 type="text"
                 value={newJp}
                 onChange={(e) => setNewJp(e.target.value)}
-                placeholder="Câu tiếng Nhật (vd: 週末は{{c1::図書館}}で勉強します。)"
+                placeholder={t('cardModal.addExampleJpPlaceholder', { cloze: '{{c1::図書館}}' })}
                 className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] text-xs sm:text-sm font-kanji focus:outline-none focus:border-teal-700"
               />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -491,14 +497,14 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                   type="text"
                   value={newKana}
                   onChange={(e) => setNewKana(e.target.value)}
-                  placeholder="Phiên âm Kana (tùy chọn)"
+                  placeholder={t('cardModal.exKanaPlaceholder')}
                   className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] text-xs font-kanji focus:outline-none focus:border-teal-700"
                 />
                 <input
                   type="text"
                   value={newVi}
                   onChange={(e) => setNewVi(e.target.value)}
-                  placeholder="Nghĩa tiếng Việt *"
+                  placeholder={t('cardModal.addExampleMeaningPlaceholder')}
                   className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] text-xs focus:outline-none focus:border-teal-700"
                 />
               </div>
@@ -509,7 +515,7 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                   className="px-3.5 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 rounded-xl inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Thêm câu ví dụ</span>
+                  <span>{t('cardModal.addExampleBtn')}</span>
                 </button>
               </div>
             </form>

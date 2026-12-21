@@ -1,6 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { ImeCandidate } from '../utils/kanjiImeEngine';
 import { Languages, CornerDownLeft, X, Loader2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { useLocale } from '../context/LocaleContext';
 
 interface ImeCandidatePopoverProps {
   candidates: ImeCandidate[];
@@ -21,6 +23,8 @@ export const ImeCandidatePopover: React.FC<ImeCandidatePopoverProps> = ({
   position,
   isLoading = false,
 }) => {
+  const { t } = useTranslation(['tools']);
+  const { showHanViet } = useLocale();
   const containerRef = useRef<HTMLDivElement>(null);
   const activeItemRef = useRef<HTMLButtonElement>(null);
 
@@ -73,7 +77,7 @@ export const ImeCandidatePopover: React.FC<ImeCandidatePopoverProps> = ({
           <div className="w-5 h-5 rounded-md bg-teal-700/80 border border-teal-500/40 flex items-center justify-center shrink-0 shadow-inner">
             <Languages className="w-3 h-3 text-teal-200" />
           </div>
-          <span className="text-xs font-semibold text-teal-100">Gợi ý Kanji:</span>
+          <span className="text-xs font-semibold text-teal-100">{t('tools:ime.headerLabel')}</span>
           <span className="font-japanese font-bold text-xs sm:text-sm text-white bg-teal-700/90 border border-teal-400/40 px-2 py-0.5 rounded-md shadow-2xs tracking-wide truncate max-w-[140px]">
             {reading}
           </span>
@@ -82,9 +86,10 @@ export const ImeCandidatePopover: React.FC<ImeCandidatePopoverProps> = ({
           )}
         </div>
         <button
+          type="button"
           onClick={onClose}
           className="text-teal-200 hover:text-white hover:bg-teal-700/60 p-1 rounded-lg transition-colors cursor-pointer"
-          title="Đóng bảng gợi ý (Esc)"
+          title={t('tools:ime.closeTitle')}
         >
           <X className="w-4 h-4" />
         </button>
@@ -133,7 +138,7 @@ export const ImeCandidatePopover: React.FC<ImeCandidatePopoverProps> = ({
                     >
                       {cand.word}
                     </span>
-                    {cand.hanViet && (
+                    {showHanViet && cand.hanViet && (
                       <span className="text-[10px] font-bold text-amber-900 dark:text-amber-200 bg-amber-100/90 dark:bg-amber-900/45 border border-amber-300 dark:border-amber-700/80 px-1.5 py-0.2 rounded shadow-2xs shrink-0">
                         {cand.hanViet}
                       </span>
@@ -151,7 +156,7 @@ export const ImeCandidatePopover: React.FC<ImeCandidatePopoverProps> = ({
               {isSelected && (
                 <div className="shrink-0 flex items-center text-teal-700 dark:text-teal-400 text-[11px] font-bold gap-1 bg-teal-100/70 dark:bg-teal-900/50 border border-teal-300 dark:border-teal-700/80 px-1.5 py-0.5 rounded shadow-2xs">
                   <CornerDownLeft className="w-3 h-3" />
-                  <span>Chọn</span>
+                  <span>{t('tools:ime.selectBadge')}</span>
                 </div>
               )}
             </button>
@@ -166,13 +171,13 @@ export const ImeCandidatePopover: React.FC<ImeCandidatePopoverProps> = ({
             <kbd className="px-1.5 py-0.5 bg-white dark:bg-[#131c2e] border border-teal-300 dark:border-teal-700/80 text-teal-800 dark:text-teal-300 rounded font-mono font-bold shadow-2xs text-[10px]">
               Tab
             </kbd>{' '}
-            / <kbd className="px-1.5 py-0.5 bg-white dark:bg-[#131c2e] border border-teal-300 dark:border-teal-700/80 text-teal-800 dark:text-teal-300 rounded font-mono font-bold shadow-2xs text-[10px]">Space</kbd> Tiếp
+            / <kbd className="px-1.5 py-0.5 bg-white dark:bg-[#131c2e] border border-teal-300 dark:border-teal-700/80 text-teal-800 dark:text-teal-300 rounded font-mono font-bold shadow-2xs text-[10px]">Space</kbd> {t('tools:ime.hintNext')}
           </span>
           <span className="flex items-center gap-1">
             <kbd className="px-1.5 py-0.5 bg-white dark:bg-[#131c2e] border border-teal-300 dark:border-teal-700/80 text-teal-800 dark:text-teal-300 rounded font-mono font-bold shadow-2xs text-[10px]">
               1-9
             </kbd>{' '}
-            Số
+            {t('tools:ime.hintNum')}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -180,16 +185,17 @@ export const ImeCandidatePopover: React.FC<ImeCandidatePopoverProps> = ({
             <kbd className="px-1.5 py-0.5 bg-white dark:bg-[#131c2e] border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 rounded font-mono text-[10px] shadow-2xs">
               Enter
             </kbd>{' '}
-            Chọn
+            {t('tools:ime.hintPick')}
           </span>
           <span className="flex items-center gap-1">
             <kbd className="px-1.5 py-0.5 bg-white dark:bg-[#131c2e] border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 rounded font-mono text-[10px] shadow-2xs">
               Esc
             </kbd>{' '}
-            Hủy
+            {t('tools:ime.hintCancel')}
           </span>
         </div>
       </div>
     </div>
   );
 };
+

@@ -3,18 +3,17 @@ import {
   X,
   Upload,
   Camera,
-  Image as ImageIcon,
   Check,
   Copy,
   Search,
   FileText,
   RefreshCw,
   AlertCircle,
-  // [DISABLED] ScanText,
 } from 'lucide-react';
+import { Trans, useTranslation } from 'react-i18next';
 import { createWorker } from 'tesseract.js';
 import { SINO_VIETNAMESE_MAP } from '../data/kanjiDictionary';
-// [DISABLED] import { TextbookScanPanel } from './vocab/TextbookScanPanel';
+import { useLocale } from '../context/LocaleContext';
 
 interface KanjiScannerModalProps {
   isOpen: boolean;
@@ -29,8 +28,6 @@ interface DetectedKanji {
   hanViet: string;
 }
 
-
-
 export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
   isOpen,
   onClose,
@@ -38,36 +35,40 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
   onApplyToSearch,
   onInspectKanji,
 }) => {
-  // [DISABLED] const [scannerMode, setScannerMode] = useState<'kanji-ocr' | 'textbook-vocab'>('kanji-ocr');
+  const { t } = useTranslation(['tools', 'common']);
+  const { showHanViet } = useLocale();
   const scannerMode = 'kanji-ocr' as const;
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState<boolean>(false);
   const [scanProgress, setScanProgress] = useState<number>(0);
   const [statusMessage, setStatusMessage] = useState<string>('');
-  const [extractedRawText, setExtractedRawText] = useState<string>('');
+  const [, setExtractedRawText] = useState<string>('');
   const [detectedKanjiList, setDetectedKanjiList] = useState<DetectedKanji[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [copiedAll, setCopiedAll] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Extract CJK characters from text
-  const parseKanjiFromText = useCallback((raw: string) => {
-    const kanjiRegex = /[\u4e00-\u9faf]/g;
-    const matches = raw.match(kanjiRegex) || [];
-    const seen = new Set<string>();
-    const unique: DetectedKanji[] = [];
+  const parseKanjiFromText = useCallback(
+    (raw: string) => {
+      const kanjiRegex = /[\u4e00-\u9faf]/g;
+      const matches = raw.match(kanjiRegex) || [];
+      const seen = new Set<string>();
+      const unique: DetectedKanji[] = [];
 
-    for (const char of matches) {
-      if (!seen.has(char)) {
-        seen.add(char);
-        unique.push({
-          char,
-          hanViet: SINO_VIETNAMESE_MAP[char] || 'Chữ Hán',
-        });
+      for (const char of matches) {
+        if (!seen.has(char)) {
+          seen.add(char);
+          unique.push({
+            char,
+            hanViet: showHanViet ? SINO_VIETNAMESE_MAP[char] || t('tools:scanner.kanjiFallback') : '',
+          });
+        }
       }
-    }
-    return unique;
-  }, []);
+      return unique;
+    },
+    [showHanViet, t]
+  );
 
   // Preprocess image on canvas to boost Tesseract recognition accuracy (grayscale + high contrast)
   const preprocessImageSource = (source: string | File): Promise<string | File> => {
@@ -77,14 +78,13 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
       }
       const img = new Image();
       img.crossOrigin = 'anonymous';
-      
+
       const handleLoad = () => {
         try {
           const width = img.naturalWidth || img.width;
           const height = img.naturalHeight || img.height;
           if (!width || !height) return resolve(source);
 
-          // Scale factor to make small text recognizable by Tesseract
           const scale = width < 800 ? Math.max(2, Math.round(1200 / width)) : 1;
           const canvas = document.createElement('canvas');
           canvas.width = width * scale;
@@ -96,12 +96,10 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
           ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-          // Grayscale & binarization pass
           const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
           const data = imgData.data;
           for (let i = 0; i < data.length; i += 4) {
-            const avg = (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114);
-            // High contrast boost
+            const avg = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
             const v = avg < 140 ? Math.max(0, avg - 30) : Math.min(255, avg + 30);
             data[i] = v;
             data[i + 1] = v;
@@ -136,22 +134,22 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
       setIsScanning(true);
       setErrorMessage(null);
       setScanProgress(0);
-      setStatusMessage('Đang khởi tạo & tối ưu hóa ảnh bằng AI...');
+      setStatusMessage(t('tools:scanner.statusInit'));
 
       try {
         const processedSource = await preprocessImageSource(source);
         let worker: any = null;
         try {
-          // Initialize worker with Japanese + English
           worker = await createWorker(['jpn', 'eng'], 1, {
             logger: (m) => {
               if (m.status === 'recognizing text') {
-                setScanProgress(Math.round(m.progress * 100));
-                setStatusMessage(`Đang nhận diện chữ Hán... ${Math.round(m.progress * 100)}%`);
+                const progress = Math.round(m.progress * 100);
+                setScanProgress(progress);
+                setStatusMessage(t('tools:scanner.statusRecognizing', { progress }));
               } else if (m.status === 'loading tesseract core') {
-                setStatusMessage('Đang nạp lõi xử lý hình ảnh...');
+                setStatusMessage(t('tools:scanner.statusLoadingCore'));
               } else if (m.status === 'loading language traineddata') {
-                setStatusMessage('Đang nạp từ điển Hán tự...');
+                setStatusMessage(t('tools:scanner.statusLoadingLang'));
               }
             },
           });
@@ -166,17 +164,17 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
           await worker.terminate();
 
           if (kanjiItems.length === 0) {
-            setErrorMessage('Không nhận diện được chữ Kanji nào trong ảnh này. Hãy thử ảnh rõ nét hơn hoặc chọn một mẫu bên dưới.');
+            setErrorMessage(t('tools:scanner.noKanjiFound'));
           }
         } catch (ocrError: any) {
           console.warn('Tesseract worker fallback:', ocrError);
-          // Try fallback worker with single language 'jpn'
           try {
             worker = await createWorker('jpn', 1, {
               logger: (m) => {
                 if (m.status === 'recognizing text') {
-                  setScanProgress(Math.round(m.progress * 100));
-                  setStatusMessage(`Đang quét lại với từ điển tiếng Nhật... ${Math.round(m.progress * 100)}%`);
+                  const progress = Math.round(m.progress * 100);
+                  setScanProgress(progress);
+                  setStatusMessage(t('tools:scanner.statusRetrying', { progress }));
                 }
               },
             });
@@ -187,21 +185,19 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
             setDetectedKanjiList(kanjiItems);
             await worker.terminate();
             if (kanjiItems.length === 0) {
-              setErrorMessage('Không nhận diện được chữ Kanji nào trong ảnh này. Vui lòng chọn tệp ảnh có độ phân giải cao hơn.');
+              setErrorMessage(t('tools:scanner.noKanjiRetry'));
             }
-          } catch (retryErr) {
+          } catch {
             throw ocrError;
           }
         }
-      } catch (err: any) {
-        setErrorMessage(
-          'Không thể hoàn tất quét OCR tự động (do kết nối mạng tải từ điển OCR). Bạn có thể bấm chọn các mẫu ảnh mẫu có sẵn bên dưới để thử nghiệm ngay!'
-        );
+      } catch {
+        setErrorMessage(t('tools:scanner.ocrNetworkError'));
       } finally {
         setIsScanning(false);
       }
     },
-    [parseKanjiFromText]
+    [parseKanjiFromText, t]
   );
 
   // Handle file select
@@ -210,7 +206,7 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      setErrorMessage('Vui lòng chọn một tệp hình ảnh (PNG, JPG, WEBP,...)');
+      setErrorMessage(t('tools:scanner.invalidImageError'));
       return;
     }
 
@@ -290,63 +286,38 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
               </div>
               <div>
                 <h3 className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100">
-                  Quét ảnh trích xuất Kanji (OCR)
+                  {t('tools:scanner.title')}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Tải ảnh lên hoặc bấm{' '}
-                  <kbd className="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded text-[10px] font-mono">
-                    Ctrl+V
-                  </kbd>{' '}
-                  để dán ảnh chụp màn hình
+                  <Trans
+                    ns="tools"
+                    i18nKey="scanner.subtitle"
+                    components={{
+                      kbd: (
+                        <kbd className="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded text-[10px] font-mono" />
+                      ),
+                    }}
+                  />
                 </p>
               </div>
             </div>
 
             <button
+              type="button"
               onClick={onClose}
               className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
-              title="Đóng cửa sổ"
+              title={t('tools:scanner.closeTitle')}
+              aria-label={t('common:close')}
             >
               <X className="w-5 h-5" />
             </button>
           </div>
-
-          {/* [DISABLED] Chuyển chế độ AI Quét trang sách
-          <div className="grid grid-cols-2 p-1 bg-slate-200/70 dark:bg-slate-700 rounded-xl gap-1">
-            <button
-              type="button"
-              onClick={() => setScannerMode('kanji-ocr')}
-              className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
-                scannerMode === 'kanji-ocr'
-                  ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <Camera className="w-3.5 h-3.5 shrink-0" />
-              <span>Tách Kanji Offline</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setScannerMode('textbook-vocab')}
-              className={`py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
-                scannerMode === 'textbook-vocab'
-                  ? 'bg-white dark:bg-[#131c2e] text-indigo-800 dark:text-indigo-300 shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              <ScanText className="w-3.5 h-3.5 shrink-0" />
-              <span>Trang sách ra Bộ thẻ AI</span>
-            </button>
-          </div>
-          */}
         </div>
 
         {/* Content Body */}
         <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
-          {/* [DISABLED] scannerMode === 'textbook-vocab' && <TextbookScanPanel isActive={isOpen} /> */}
-          <>
-              {/* Upload Dropzone */}
-              <div
+          {/* Upload Dropzone */}
+          <div
             onDragOver={(e) => e.preventDefault()}
             onDrop={handleDrop}
             onClick={() => fileInputRef.current?.click()}
@@ -367,11 +338,11 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
             {imageSrc ? (
               <div className="flex flex-col items-center gap-3">
                 <div className="relative max-h-48 max-w-full rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700/80 shadow-xs bg-white dark:bg-[#131c2e]">
-                  <img src={imageSrc} alt="Ảnh đã tải lên" className="max-h-48 object-contain" />
+                  <img src={imageSrc} alt={t('tools:scanner.uploadedAlt')} className="max-h-48 object-contain" />
                 </div>
                 <div className="flex items-center gap-2 text-xs text-teal-700 dark:text-teal-400 font-semibold">
                   <Upload className="w-3.5 h-3.5" />
-                  <span>Bấm để thay đổi ảnh khác (hoặc dán Ctrl+V)</span>
+                  <span>{t('tools:scanner.changeImageHint')}</span>
                 </div>
               </div>
             ) : (
@@ -381,17 +352,23 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
                 </div>
                 <div>
                   <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                    Kéo & thả ảnh vào đây, hoặc <span className="text-teal-700 dark:text-teal-400 underline">chọn tệp từ máy</span>
+                    <Trans
+                      ns="tools"
+                      i18nKey="scanner.dropHeadline"
+                      components={{ teal: <span className="text-teal-700 dark:text-teal-400 underline" /> }}
+                    />
                   </p>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Hỗ trợ JPG, PNG, WEBP • Bạn có thể chụp màn hình và nhấn <strong>Ctrl+V</strong> bất cứ lúc nào
+                    <Trans
+                      ns="tools"
+                      i18nKey="scanner.dropFormats"
+                      components={{ bold: <strong /> }}
+                    />
                   </p>
                 </div>
               </div>
             )}
           </div>
-
-
 
           {/* Progress / Status Bar */}
           {isScanning && (
@@ -423,9 +400,16 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
                   <Check className="w-4 h-4 text-emerald-600" />
-                  Tìm thấy <strong className="text-teal-700 dark:text-teal-400">{detectedKanjiList.length}</strong> chữ Kanji:
+                  <span>
+                    <Trans
+                      ns="tools"
+                      i18nKey="scanner.foundCount"
+                      values={{ count: detectedKanjiList.length }}
+                      components={{ teal: <strong className="text-teal-700 dark:text-teal-400" /> }}
+                    />
+                  </span>
                 </span>
-                <span className="text-[11px] text-slate-400">Click từng chữ để xem nét</span>
+                <span className="text-[11px] text-slate-400">{t('tools:scanner.clickToInspectHint')}</span>
               </div>
 
               {/* Detected Kanji Chips */}
@@ -441,14 +425,20 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
                       }
                     }}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-400 rounded-xl transition-all cursor-pointer shadow-2xs group"
-                    title={`Click để mở hoạt ảnh chữ ${item.char} (${item.hanViet})`}
+                    title={
+                      showHanViet && item.hanViet
+                        ? t('tools:scanner.chipTitleHv', { char: item.char, hanViet: item.hanViet })
+                        : t('tools:scanner.chipTitle', { char: item.char })
+                    }
                   >
                     <span className="font-kanji font-bold text-base text-slate-900 dark:text-slate-100 group-hover:text-teal-700">
                       {item.char}
                     </span>
-                    <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 group-hover:bg-teal-100 group-hover:text-teal-800 px-1.5 py-0.5 rounded">
-                      {item.hanViet}
-                    </span>
+                    {showHanViet && item.hanViet && (
+                      <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 group-hover:bg-teal-100 group-hover:text-teal-800 px-1.5 py-0.5 rounded">
+                        {item.hanViet}
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>
@@ -465,7 +455,7 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
                   className="w-full sm:flex-1 py-2.5 px-4 bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <FileText className="w-4 h-4" />
-                  <span>Dán vào ô nhập chính ({detectedKanjiList.length} chữ)</span>
+                  <span>{t('tools:scanner.applyToInputBtn', { count: detectedKanjiList.length })}</span>
                 </button>
 
                 {/* Apply to Search Box */}
@@ -478,7 +468,7 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
                   className="w-full sm:flex-1 py-2.5 px-4 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs rounded-xl border border-slate-200 dark:border-slate-700/80 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Search className="w-4 h-4 text-teal-600" />
-                  <span>Điền vào ô tìm kiếm nhanh</span>
+                  <span>{t('tools:scanner.applyToSearchBtn')}</span>
                 </button>
 
                 {/* Copy String */}
@@ -490,17 +480,19 @@ export const KanjiScannerModal: React.FC<KanjiScannerModalProps> = ({
                     setTimeout(() => setCopiedAll(false), 1500);
                   }}
                   className="w-full sm:w-auto p-2.5 text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 rounded-xl border border-slate-200 dark:border-slate-700/80 transition-colors flex items-center justify-center gap-1 cursor-pointer"
-                  title="Sao chép chuỗi chữ Hán vào Clipboard"
+                  title={t('tools:scanner.copyStringTitle')}
                 >
                   {copiedAll ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-                  <span className="sm:hidden">{copiedAll ? 'Đã sao chép' : 'Sao chép chuỗi'}</span>
+                  <span className="sm:hidden">
+                    {copiedAll ? t('tools:scanner.copiedShort') : t('tools:scanner.copyStringShort')}
+                  </span>
                 </button>
               </div>
             </div>
           )}
-          </>
         </div>
       </div>
     </div>
   );
 };
+

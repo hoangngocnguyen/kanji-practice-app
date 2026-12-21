@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation, Trans } from 'react-i18next';
 import {
   Check,
   CheckSquare,
@@ -16,6 +17,7 @@ import { FolderKanjiItem } from '../types/deck';
 import { KANJI_DICTIONARY, SINO_VIETNAMESE_MAP } from '../data/kanjiDictionary';
 import { cleanMeaningsList, cleanReadingsList } from '../utils/kanjiApi';
 import { convertSvgToPngBlob, katakanaToHiragana } from '../utils/kanji';
+import { useLocale } from '../context/LocaleContext';
 import { KanjiSvgView } from './KanjiSvgView';
 import { KanjiGridOverlay } from './KanjiGridOverlay';
 
@@ -117,6 +119,8 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
   items,
   isSelectionScoped = false,
 }) => {
+  const { t } = useTranslation(['srs', 'common']);
+  const { isEn, showHanViet } = useLocale();
   // Column & content selection toggles
   const [includeStt, setIncludeStt] = useState<boolean>(false);
   const [includeKanji, setIncludeKanji] = useState<boolean>(true);
@@ -229,10 +233,12 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
 
   if (!isOpen) return null;
 
+  const effectiveIncludeHanViet = showHanViet && includeHanViet;
+
   const hasMainColumns =
     includeStt ||
     includeKanji ||
-    includeHanViet ||
+    effectiveIncludeHanViet ||
     includeOnKun ||
     includeCompounds ||
     includeCompoundMeanings;
@@ -241,7 +247,7 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
   const mainColCount =
     (includeStt ? 1 : 0) +
     (includeKanji ? 1 : 0) +
-    (includeHanViet ? 1 : 0) +
+    (effectiveIncludeHanViet ? 1 : 0) +
     (includeOnKun ? 1 : 0) +
     (includeCompounds ? 1 : 0) +
     (includeCompoundMeanings ? 1 : 0);
@@ -317,37 +323,51 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
     if (hasMainColumns) {
       if (includeStt) {
         headerCells.push(
-          '<th style="padding: 9px 8px; border: 1px solid #94a3b8; background-color: #f1f5f9; color: #0f172a; font-weight: bold; text-align: center; width: 42px;">STT</th>'
+          `<th style="padding: 9px 8px; border: 1px solid #94a3b8; background-color: #f1f5f9; color: #0f172a; font-weight: bold; text-align: center; width: 42px;">${escapeHtml(
+            t('srs:tableExporter.colStt')
+          )}</th>`
         );
       }
       if (includeKanji) {
         headerCells.push(
-          '<th style="padding: 9px 10px; border: 1px solid #94a3b8; background-color: #f1f5f9; color: #0f172a; font-weight: bold; text-align: center; width: 88px;">Kanji</th>'
+          `<th style="padding: 9px 10px; border: 1px solid #94a3b8; background-color: #f1f5f9; color: #0f172a; font-weight: bold; text-align: center; width: 88px;">${escapeHtml(
+            t('srs:tableExporter.colKanji')
+          )}</th>`
         );
       }
-      if (includeHanViet) {
+      if (effectiveIncludeHanViet) {
         headerCells.push(
-          '<th style="padding: 9px 10px; border: 1px solid #94a3b8; background-color: #f1f5f9; color: #0f172a; font-weight: bold; text-align: center; width: 120px;">Hán-Việt</th>'
+          `<th style="padding: 9px 10px; border: 1px solid #94a3b8; background-color: #f1f5f9; color: #0f172a; font-weight: bold; text-align: center; width: 120px;">${escapeHtml(
+            t('srs:tableExporter.colHanViet')
+          )}</th>`
         );
       }
       if (includeOnKun) {
         headerCells.push(
-          '<th style="padding: 9px 10px; border: 1px solid #94a3b8; background-color: #f1f5f9; color: #0f172a; font-weight: bold; text-align: left; width: 210px;">Âm On / Kun &amp; Nghĩa</th>'
+          `<th style="padding: 9px 10px; border: 1px solid #94a3b8; background-color: #f1f5f9; color: #0f172a; font-weight: bold; text-align: left; width: 210px;">${escapeHtml(
+            t('srs:tableExporter.headerOnKunMeaning')
+          )}</th>`
         );
       }
       if (includeCompounds) {
         headerCells.push(
-          '<th style="padding: 9px 10px; border: 1px solid #94a3b8; background-color: #f1f5f9; color: #0f172a; font-weight: bold; text-align: left; width: 190px;">Từ ghép</th>'
+          `<th style="padding: 9px 10px; border: 1px solid #94a3b8; background-color: #f1f5f9; color: #0f172a; font-weight: bold; text-align: left; width: 190px;">${escapeHtml(
+            t('srs:tableExporter.colCompounds')
+          )}</th>`
         );
       }
       if (includeCompoundMeanings) {
         headerCells.push(
-          '<th style="padding: 9px 10px; border: 1px solid #94a3b8; background-color: #f1f5f9; color: #0f172a; font-weight: bold; text-align: left;">Nghĩa từ ghép</th>'
+          `<th style="padding: 9px 10px; border: 1px solid #94a3b8; background-color: #f1f5f9; color: #0f172a; font-weight: bold; text-align: left;">${escapeHtml(
+            t('srs:tableExporter.colCompoundMeanings')
+          )}</th>`
         );
       }
     } else {
       headerCells.push(
-        '<th style="padding: 9px 10px; border: 1px solid #94a3b8; background-color: #f1f5f9; color: #0f172a; font-weight: bold; text-align: left;">Ảnh nét vẽ theo cụm Kanji</th>'
+        `<th style="padding: 9px 10px; border: 1px solid #94a3b8; background-color: #f1f5f9; color: #0f172a; font-weight: bold; text-align: left;">${escapeHtml(
+          t('srs:tableExporter.headerStrokeOnly')
+        )}</th>`
       );
     }
 
@@ -371,15 +391,16 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
             `  - ${cw.word}${cw.reading ? ` (${cw.reading})` : ''}: ${cw.meaning}`
         )
         .join('\n');
+      const hvSegment = showHanViet ? ` (${group.hanViet || '—'})` : '';
       textLines.push(
-        `[${groupIdx + 1}] ${group.kanji} (${group.hanViet || '—'})${
+        `[${groupIdx + 1}] ${group.kanji}${hvSegment}${
           onText ? ` | On: ${onText}` : ''
         }${kunText ? ` | Kun: ${kunText}` : ''}${
-          meaningText ? ` | Nghĩa: ${meaningText}` : ''
+          meaningText ? ` | ${t('srs:tableExporter.textLineMeaning')}: ${meaningText}` : ''
         }\n${compoundText ? `${compoundText}\n` : ''}${
           includeStrokeRow
-            ? `  Nét vẽ: ${group.strokeChars
-                .map((sc) => (sc.hanViet ? `${sc.char} (${sc.hanViet})` : sc.char))
+            ? `  ${t('srs:tableExporter.textLineStrokes')}: ${group.strokeChars
+                .map((sc) => (showHanViet && sc.hanViet ? `${sc.char} (${sc.hanViet})` : sc.char))
                 .join(', ')}\n`
             : ''
         }`
@@ -405,13 +426,15 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                 )}</div>
                 ${
                   group.strokeCount
-                    ? `<div style="font-size: 10px; color: #64748b; margin-top: 4px;">${group.strokeCount} nét</div>`
+                    ? `<div style="font-size: 10px; color: #64748b; margin-top: 4px;">${escapeHtml(
+                        t('srs:tableExporter.strokeUnit', { count: group.strokeCount })
+                      )}</div>`
                     : ''
                 }
               </td>`
             );
           }
-          if (includeHanViet) {
+          if (effectiveIncludeHanViet) {
             cells.push(
               `<td rowspan="${rowSpan}" style="padding: 10px 8px; border: 1px solid #cbd5e1; text-align: center; vertical-align: middle; font-weight: bold; font-size: 12px; color: #0f766e; background-color: #ffffff;">${escapeHtml(
                 group.hanViet || '—'
@@ -435,9 +458,9 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                 }
                 ${
                   meaningText
-                    ? `<div style="margin-top: 4px; color: #475569;"><strong style="color: #0f172a;">Nghĩa:</strong> ${escapeHtml(
-                        meaningText
-                      )}</div>`
+                    ? `<div style="margin-top: 4px; color: #475569;"><strong style="color: #0f172a;">${escapeHtml(
+                        t('srs:tableExporter.meaningPrefix')
+                      )}</strong> ${escapeHtml(meaningText)}</div>`
                     : ''
                 }
                 ${!onText && !kunText && !meaningText ? '<span style="color: #94a3b8;">—</span>' : ''}
@@ -453,7 +476,9 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
             const emptyCells: string[] = [];
             if (includeCompounds) {
               emptyCells.push(
-                '<td style="padding: 8px 10px; border: 1px solid #cbd5e1; color: #94a3b8; font-style: italic; font-size: 12px; background-color: #ffffff;">Chưa có từ ghép</td>'
+                `<td style="padding: 8px 10px; border: 1px solid #cbd5e1; color: #94a3b8; font-style: italic; font-size: 12px; background-color: #ffffff;">${escapeHtml(
+                  t('srs:tableExporter.noCompounds')
+                )}</td>`
               );
             }
             if (includeCompoundMeanings) {
@@ -479,7 +504,7 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                     : ''
                 }
                 ${
-                  cw.hanViet
+                  showHanViet && cw.hanViet
                     ? `<div style="font-size: 10px; color: #64748b; text-transform: uppercase; margin-top: 1px;">${escapeHtml(
                         cw.hanViet
                       )}</div>`
@@ -524,7 +549,7 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
               <span style="display: block; font-size: 11px; font-weight: bold; color: #0f172a; margin-top: 3px;">${escapeHtml(
                 sc.char
               )}${
-                sc.hanViet
+                showHanViet && sc.hanViet
                   ? ` <span style="font-weight: 600; color: #475569; font-size: 10px;">· ${escapeHtml(
                       sc.hanViet
                     )}</span>`
@@ -540,11 +565,15 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
               <div style="font-size: 11px; font-weight: bold; color: #475569; margin-bottom: 4px;">
                 ${
                   !hasMainColumns
-                    ? `Cụm ${escapeHtml(group.kanji)}${
-                        group.hanViet ? ` (${escapeHtml(group.hanViet)})` : ''
+                    ? `${escapeHtml(
+                        t('srs:tableExporter.strokeGroupPrefix', { kanji: group.kanji })
+                      )}${
+                        showHanViet && group.hanViet ? ` (${escapeHtml(group.hanViet)})` : ''
                       } · `
                     : ''
-                }Ảnh nét vẽ trong cụm (${group.strokeChars.length} chữ):
+                }${escapeHtml(
+                  t('srs:tableExporter.strokeGroupImagesLabel', { count: group.strokeChars.length })
+                )}:
               </div>
               <div>${strokeTiles}</div>
             </td>
@@ -601,11 +630,11 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
 
   const handleCopyTable = async () => {
     if (!hasAnySelection || exportGroups.length === 0) {
-      setFeedback({ text: 'Vui lòng chọn ít nhất một cột hoặc hàng để xuất!', type: 'error' });
+      setFeedback({ text: t('srs:tableExporter.msg.needOneSelection'), type: 'error' });
       return;
     }
     setBusyAction('copy');
-    setFeedback({ text: 'Đang dựng bảng tổng quan và ảnh nét vẽ...', type: 'info' });
+    setFeedback({ text: t('srs:tableExporter.msg.buildingCopy'), type: 'info' });
     try {
       const { html, text } = await buildTableHtmlAndText();
       let copySucceeded = false;
@@ -630,18 +659,18 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
       if (copySucceeded) {
         setCopied(true);
         setFeedback({
-          text: 'Đã sao chép bảng có đầy đủ từ ghép & ảnh nét vẽ! Mở Google Docs, Word hoặc Notion và nhấn Ctrl + V để dán.',
+          text: t('srs:tableExporter.msg.copySuccess'),
           type: 'success',
         });
         window.setTimeout(() => setCopied(false), 3000);
       } else {
         setFeedback({
-          text: 'Trình duyệt chặn ghi Clipboard tự động. Bạn có thể dùng nút "Tải Excel (.xls)" hoặc "Tải HTML".',
+          text: t('srs:tableExporter.msg.copyBlocked'),
           type: 'error',
         });
       }
     } catch {
-      setFeedback({ text: 'Không thể sao chép bảng vào Clipboard.', type: 'error' });
+      setFeedback({ text: t('srs:tableExporter.msg.copyError'), type: 'error' });
     } finally {
       setBusyAction(null);
       setImageProgress(null);
@@ -650,26 +679,28 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
 
   const handleDownloadCsv = () => {
     if (!hasAnySelection || exportGroups.length === 0) {
-      setFeedback({ text: 'Vui lòng chọn ít nhất một cột hoặc hàng để xuất!', type: 'error' });
+      setFeedback({ text: t('srs:tableExporter.msg.needOneSelection'), type: 'error' });
       return;
     }
 
     const headers: string[] = [];
-    if (includeStt) headers.push('STT');
-    if (includeKanji) headers.push('Kanji');
-    if (includeHanViet) headers.push('Han-Viet');
+    if (includeStt) headers.push(t('srs:tableExporter.csvHeaders.stt'));
+    if (includeKanji) headers.push(t('srs:tableExporter.csvHeaders.kanji'));
+    if (effectiveIncludeHanViet) headers.push(t('srs:tableExporter.csvHeaders.hanViet'));
     if (includeOnKun) {
-      headers.push('Am On');
-      headers.push('Am Kun');
-      headers.push('Nghia goc Kanji');
+      headers.push(t('srs:tableExporter.csvHeaders.on'));
+      headers.push(t('srs:tableExporter.csvHeaders.kun'));
+      headers.push(t('srs:tableExporter.csvHeaders.meaning'));
     }
     if (includeCompounds) {
-      headers.push('Tu ghep');
-      headers.push('Cach doc');
-      headers.push('Han-Viet tu ghep');
+      headers.push(t('srs:tableExporter.csvHeaders.compound'));
+      headers.push(t('srs:tableExporter.csvHeaders.reading'));
+      if (showHanViet) {
+        headers.push(t('srs:tableExporter.csvHeaders.compoundHv'));
+      }
     }
-    if (includeCompoundMeanings) headers.push('Nghia tu ghep');
-    if (includeStrokeRow) headers.push('Cac chu Kanji trong cum (net ve)');
+    if (includeCompoundMeanings) headers.push(t('srs:tableExporter.csvHeaders.compoundMeaning'));
+    if (includeStrokeRow) headers.push(t('srs:tableExporter.csvHeaders.strokeChars'));
 
     const rows: string[][] = [headers];
 
@@ -678,7 +709,7 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
       const kunStr = group.kunReadings.join(', ');
       const meaningStr = group.meanings.join('; ');
       const strokeSummary = group.strokeChars
-        .map((sc) => (sc.hanViet ? `${sc.char} (${sc.hanViet})` : sc.char))
+        .map((sc) => (showHanViet && sc.hanViet ? `${sc.char} (${sc.hanViet})` : sc.char))
         .join(', ');
 
       const compoundsToEmit: Array<ExportCompoundRow | null> =
@@ -688,7 +719,7 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
         const row: string[] = [];
         if (includeStt) row.push(String(idx + 1));
         if (includeKanji) row.push(group.kanji);
-        if (includeHanViet) row.push(group.hanViet);
+        if (effectiveIncludeHanViet) row.push(group.hanViet);
         if (includeOnKun) {
           row.push(onStr);
           row.push(kunStr);
@@ -697,7 +728,9 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
         if (includeCompounds) {
           row.push(cw?.word || '');
           row.push(cw?.reading || '');
-          row.push(cw?.hanViet || '');
+          if (showHanViet) {
+            row.push(cw?.hanViet || '');
+          }
         }
         if (includeCompoundMeanings) {
           row.push(cw?.meaning || '');
@@ -715,31 +748,33 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${sanitizeFilename(folderName)}-tong-quan.csv`;
+    link.download = `${sanitizeFilename(folderName)}-overview.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 
     setFeedback({
-      text: 'Đã tải file CSV (UTF-8 BOM mở Excel không lỗi font tiếng Việt). Lưu ý: CSV chỉ chứa dữ liệu chữ; hãy dùng nút Excel (.xls) nếu cần kèm ảnh nét vẽ.',
+      text: t('srs:tableExporter.msg.csvSuccess'),
       type: 'success',
     });
   };
 
   const handleDownloadExcelXls = async () => {
     if (!hasAnySelection || exportGroups.length === 0) {
-      setFeedback({ text: 'Vui lòng chọn ít nhất một cột hoặc hàng để xuất!', type: 'error' });
+      setFeedback({ text: t('srs:tableExporter.msg.needOneSelection'), type: 'error' });
       return;
     }
     setBusyAction('excel');
-    setFeedback({ text: 'Đang tạo file Excel (.xls) kèm ảnh nét vẽ...', type: 'info' });
+    setFeedback({ text: t('srs:tableExporter.msg.buildingExcel'), type: 'info' });
     try {
       const { html } = await buildTableHtmlAndText();
       const excelDoc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
         <head>
           <meta charset="utf-8" />
-          <!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Bang Kanji</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
+          <!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>${escapeHtml(
+            t('srs:tableExporter.excelSheetName')
+          )}</x:Name><x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
           <style>
             body { font-family: Arial, sans-serif; }
             table, th, td { border: 1px solid #cbd5e1; border-collapse: collapse; }
@@ -757,18 +792,18 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `${sanitizeFilename(folderName)}-bang-kanji.xls`;
+      link.download = `${sanitizeFilename(folderName)}-kanji-table.xls`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 
       setFeedback({
-        text: 'Đã tải file Excel (.xls) kèm bố cục nhóm và ảnh nét vẽ thành công!',
+        text: t('srs:tableExporter.msg.excelSuccess'),
         type: 'success',
       });
     } catch {
-      setFeedback({ text: 'Không thể tạo file Excel (.xls).', type: 'error' });
+      setFeedback({ text: t('srs:tableExporter.msg.excelError'), type: 'error' });
     } finally {
       setBusyAction(null);
       setImageProgress(null);
@@ -777,18 +812,20 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
 
   const handleDownloadHtml = async () => {
     if (!hasAnySelection || exportGroups.length === 0) {
-      setFeedback({ text: 'Vui lòng chọn ít nhất một cột hoặc hàng để xuất!', type: 'error' });
+      setFeedback({ text: t('srs:tableExporter.msg.needOneSelection'), type: 'error' });
       return;
     }
     setBusyAction('html');
-    setFeedback({ text: 'Đang chuẩn bị file HTML...', type: 'info' });
+    setFeedback({ text: t('srs:tableExporter.msg.buildingHtml'), type: 'info' });
     try {
       const { html } = await buildTableHtmlAndText();
       const fullDoc = `<!DOCTYPE html>
-        <html lang="vi">
+        <html lang="${isEn ? 'en' : 'vi'}">
         <head>
           <meta charset="utf-8" />
-          <title>${escapeHtml(folderName)} - Bảng tổng quan Kanji</title>
+          <title>${escapeHtml(folderName)} - ${escapeHtml(
+        t('srs:tableExporter.exportDocTitle')
+      )}</title>
           <style>
             body { font-family: Arial, 'Helvetica Neue', sans-serif; padding: 24px; color: #0f172a; }
             h1 { font-size: 18px; margin: 0 0 6px; }
@@ -797,7 +834,13 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
         </head>
         <body>
           <h1>${escapeHtml(folderPathLabel || folderName)}</h1>
-          <p>${exportGroups.length} chữ Kanji · ${totalCompoundCount} từ ghép · ${uniqueStrokeEntries.length} ảnh nét vẽ</p>
+          <p>${exportGroups.length} ${escapeHtml(
+        t('srs:tableExporter.kanjiUnit')
+      )} · ${totalCompoundCount} ${escapeHtml(
+        t('srs:tableExporter.compoundUnit')
+      )} · ${uniqueStrokeEntries.length} ${escapeHtml(
+        t('srs:tableExporter.strokeImageUnit')
+      )}</p>
           ${html}
         </body>
         </html>`;
@@ -806,15 +849,15 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `${sanitizeFilename(folderName)}-bang-kanji.html`;
+      link.download = `${sanitizeFilename(folderName)}-kanji-table.html`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 
-      setFeedback({ text: 'Đã tải file HTML bảng tổng quan thành công!', type: 'success' });
+      setFeedback({ text: t('srs:tableExporter.msg.htmlSuccess'), type: 'success' });
     } catch {
-      setFeedback({ text: 'Không thể tải file HTML.', type: 'error' });
+      setFeedback({ text: t('srs:tableExporter.msg.htmlError'), type: 'error' });
     } finally {
       setBusyAction(null);
       setImageProgress(null);
@@ -823,11 +866,11 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
 
   const handlePrintTable = async () => {
     if (!hasAnySelection || exportGroups.length === 0) {
-      setFeedback({ text: 'Vui lòng chọn ít nhất một cột hoặc hàng để in!', type: 'error' });
+      setFeedback({ text: t('srs:tableExporter.msg.needOnePrint'), type: 'error' });
       return;
     }
     setBusyAction('print');
-    setFeedback({ text: 'Đang chuẩn bị bản in bảng tổng quan...', type: 'info' });
+    setFeedback({ text: t('srs:tableExporter.msg.buildingPrint'), type: 'info' });
     try {
       const { html } = await buildTableHtmlAndText();
 
@@ -848,16 +891,18 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
 
       const doc = iframe.contentDocument || iframe.contentWindow?.document;
       if (!doc || !iframe.contentWindow) {
-        setFeedback({ text: 'Không thể khởi tạo khung in của trình duyệt.', type: 'error' });
+        setFeedback({ text: t('srs:tableExporter.msg.printInitError'), type: 'error' });
         return;
       }
 
       doc.open();
       doc.write(`<!DOCTYPE html>
-        <html lang="vi">
+        <html lang="${isEn ? 'en' : 'vi'}">
         <head>
           <meta charset="utf-8" />
-          <title>${escapeHtml(folderName)} - In bảng tổng quan Kanji</title>
+          <title>${escapeHtml(folderName)} - ${escapeHtml(
+        t('srs:tableExporter.printDocTitle')
+      )}</title>
           <style>
             @page { size: A4 portrait; margin: 12mm; }
             body { font-family: Arial, 'Helvetica Neue', sans-serif; margin: 0; color: #0f172a; }
@@ -870,7 +915,9 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
         </head>
         <body>
           <h1>${escapeHtml(folderPathLabel || folderName)}</h1>
-          <p>${exportGroups.length} chữ Kanji · ${totalCompoundCount} từ ghép</p>
+          <p>${exportGroups.length} ${escapeHtml(
+        t('srs:tableExporter.kanjiUnit')
+      )} · ${totalCompoundCount} ${escapeHtml(t('srs:tableExporter.compoundUnit'))}</p>
           ${html}
         </body>
         </html>`);
@@ -902,12 +949,12 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
         setFeedback(null);
       } catch {
         setFeedback({
-          text: 'Trình duyệt không mở được hộp thoại in tự động. Hãy tải file HTML để in.',
+          text: t('srs:tableExporter.msg.printDialogBlocked'),
           type: 'error',
         });
       }
     } catch {
-      setFeedback({ text: 'Không thể chuẩn bị bản in.', type: 'error' });
+      setFeedback({ text: t('srs:tableExporter.msg.printError'), type: 'error' });
     } finally {
       setBusyAction(null);
       setImageProgress(null);
@@ -918,7 +965,7 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
     const allEnabled =
       includeStt &&
       includeKanji &&
-      includeHanViet &&
+      (!showHanViet || includeHanViet) &&
       includeOnKun &&
       includeCompounds &&
       includeCompoundMeanings &&
@@ -948,40 +995,44 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
     checked: boolean;
     onToggle: () => void;
   }> = [
-    { key: 'stt', label: 'STT', checked: includeStt, onToggle: () => setIncludeStt((v) => !v) },
+    { key: 'stt', label: t('srs:tableExporter.colStt'), checked: includeStt, onToggle: () => setIncludeStt((v) => !v) },
     {
       key: 'kanji',
-      label: 'Kanji',
+      label: t('srs:tableExporter.colKanji'),
       checked: includeKanji,
       onToggle: () => setIncludeKanji((v) => !v),
     },
-    {
-      key: 'hanviet',
-      label: 'Hán-Việt',
-      checked: includeHanViet,
-      onToggle: () => setIncludeHanViet((v) => !v),
-    },
+    ...(showHanViet
+      ? [
+          {
+            key: 'hanviet',
+            label: t('srs:tableExporter.colHanViet'),
+            checked: includeHanViet,
+            onToggle: () => setIncludeHanViet((v) => !v),
+          },
+        ]
+      : []),
     {
       key: 'onkun',
-      label: 'Âm On/Kun & Nghĩa',
+      label: t('srs:tableExporter.colOnKun'),
       checked: includeOnKun,
       onToggle: () => setIncludeOnKun((v) => !v),
     },
     {
       key: 'compounds',
-      label: 'Từ ghép',
+      label: t('srs:tableExporter.colCompounds'),
       checked: includeCompounds,
       onToggle: () => setIncludeCompounds((v) => !v),
     },
     {
       key: 'compoundMeanings',
-      label: 'Nghĩa từ ghép',
+      label: t('srs:tableExporter.colCompoundMeanings'),
       checked: includeCompoundMeanings,
       onToggle: () => setIncludeCompoundMeanings((v) => !v),
     },
     {
       key: 'strokeRow',
-      label: 'Hàng ảnh nét vẽ cuối cụm',
+      label: t('srs:tableExporter.colStrokeRow'),
       checked: includeStrokeRow,
       onToggle: () => setIncludeStrokeRow((v) => !v),
     },
@@ -1006,7 +1057,7 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
             </div>
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 truncate">
-                Xuất Bảng Tổng Quan Bộ Thẻ
+                {t('srs:tableExporter.title')}
               </h2>
               <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                 <span className="font-semibold text-slate-700 dark:text-slate-200 truncate max-w-[260px] sm:max-w-[380px]">
@@ -1014,20 +1065,25 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>
-                  <strong className="text-slate-800 dark:text-slate-100">{exportGroups.length}</strong> chữ Kanji
+                  <strong className="text-slate-800 dark:text-slate-100">{exportGroups.length}</strong>{' '}
+                  {t('srs:tableExporter.kanjiUnit')}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>
-                  <strong className="text-slate-800 dark:text-slate-100">{totalCompoundCount}</strong> từ ghép
+                  <strong className="text-slate-800 dark:text-slate-100">{totalCompoundCount}</strong>{' '}
+                  {t('srs:tableExporter.compoundUnit')}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>
-                  <strong className="text-teal-700 dark:text-teal-400">{uniqueStrokeEntries.length}</strong> ảnh nét vẽ
+                  <strong className="text-teal-700 dark:text-teal-400">{uniqueStrokeEntries.length}</strong>{' '}
+                  {t('srs:tableExporter.strokeImageUnit')}
                 </span>
                 {isSelectionScoped && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="text-teal-700 dark:text-teal-400 font-semibold">Theo mục đang chọn</span>
+                    <span className="text-teal-700 dark:text-teal-400 font-semibold">
+                      {t('srs:tableExporter.selectionScoped')}
+                    </span>
                   </>
                 )}
               </div>
@@ -1037,7 +1093,7 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng"
+            aria-label={t('common:close')}
             className="w-9 h-9 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
@@ -1048,7 +1104,7 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
         <div className="shrink-0 px-4 sm:px-6 py-3 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700/80 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
-              Chọn các cột hiển thị để sao chép, in hoặc tải về:
+              {t('srs:tableExporter.chooseColumnsPrompt')}
             </span>
             <div className="flex items-center gap-3">
               {includeStrokeRow && (
@@ -1063,7 +1119,7 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                     <Square className="w-4 h-4 text-slate-400 shrink-0" />
                   )}
                   <Grid className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-                  <span>Kèm lưới ô nét vẽ</span>
+                  <span>{t('srs:tableExporter.withStrokeGrid')}</span>
                 </button>
               )}
               <button
@@ -1071,7 +1127,7 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                 onClick={toggleAllColumns}
                 className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 hover:underline cursor-pointer whitespace-nowrap"
               >
-                Bật tất cả / Mặc định
+                {t('srs:tableExporter.toggleAllDefault')}
               </button>
             </div>
           </div>
@@ -1104,10 +1160,10 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                 onClick={handleDownloadCsv}
                 disabled={isBusy || !hasAnySelection || exportGroups.length === 0}
                 className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border border-slate-300 dark:border-slate-600 rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap min-h-[40px]"
-                title="Tải file CSV chuẩn UTF-8 mở bằng Excel hoặc Google Sheets"
+                title={t('srs:tableExporter.btnCsvTitle')}
               >
                 <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-                <span>Tải CSV (Excel)</span>
+                <span>{t('srs:tableExporter.btnCsv')}</span>
               </button>
 
               <button
@@ -1115,14 +1171,14 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                 onClick={handleDownloadExcelXls}
                 disabled={isBusy || !hasAnySelection || exportGroups.length === 0}
                 className="px-3.5 py-2 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50/80 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap min-h-[40px]"
-                title="Tải file Excel (.xls) giữ nguyên bố cục nhóm và ảnh nét vẽ"
+                title={t('srs:tableExporter.btnExcelTitle')}
               >
                 {busyAction === 'excel' ? (
                   <div className="w-3.5 h-3.5 border-2 border-teal-300 dark:border-teal-700/80 border-t-teal-700 rounded-full animate-spin shrink-0" />
                 ) : (
                   <FileSpreadsheet className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                 )}
-                <span>Tải Excel có ảnh (.xls)</span>
+                <span>{t('srs:tableExporter.btnExcel')}</span>
               </button>
 
               <button
@@ -1130,10 +1186,10 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                 onClick={handleDownloadHtml}
                 disabled={isBusy || !hasAnySelection || exportGroups.length === 0}
                 className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border border-slate-300 dark:border-slate-600 rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap min-h-[40px]"
-                title="Tải file HTML độc lập để xem hoặc mở bằng Word"
+                title={t('srs:tableExporter.btnHtmlTitle')}
               >
                 <FileText className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-                <span>Tải HTML</span>
+                <span>{t('srs:tableExporter.btnHtml')}</span>
               </button>
 
               <button
@@ -1141,10 +1197,10 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                 onClick={handlePrintTable}
                 disabled={isBusy || !hasAnySelection || exportGroups.length === 0}
                 className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border border-slate-300 dark:border-slate-600 rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap min-h-[40px]"
-                title="In bảng tổng quan theo đúng các cột đang chọn"
+                title={t('srs:tableExporter.btnPrintTitle')}
               >
                 <Printer className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-                <span>In bảng</span>
+                <span>{t('srs:tableExporter.btnPrint')}</span>
               </button>
             </div>
 
@@ -1157,21 +1213,24 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
               {copied ? (
                 <>
                   <Check className="w-4 h-4 text-white shrink-0" />
-                  <span>Đã sao chép bảng!</span>
+                  <span>{t('srs:tableExporter.btnCopied')}</span>
                 </>
               ) : busyAction === 'copy' ? (
                 <>
                   <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin shrink-0" />
                   <span className="tabular-nums">
                     {imageProgress
-                      ? `Đang dựng ảnh (${imageProgress.done}/${imageProgress.total})...`
-                      : 'Đang sao chép...'}
+                      ? t('srs:tableExporter.btnGeneratingImages', {
+                          done: imageProgress.done,
+                          total: imageProgress.total,
+                        })
+                      : t('srs:tableExporter.btnCopying')}
                   </span>
                 </>
               ) : (
                 <>
                   <Copy className="w-4 h-4 shrink-0" />
-                  <span>Sao chép bảng vào Clipboard</span>
+                  <span>{t('srs:tableExporter.btnCopyTable')}</span>
                 </>
               )}
             </button>
@@ -1179,7 +1238,7 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
 
           {!hasAnySelection && (
             <div className="px-3 py-2 rounded-xl text-xs font-medium bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-800 dark:text-amber-300">
-              Vui lòng chọn ít nhất một cột thông tin hoặc hàng ảnh nét vẽ để hiển thị và xuất bảng.
+              {t('srs:tableExporter.warnNoSelection')}
             </div>
           )}
 
@@ -1202,11 +1261,11 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
         <div className="flex-1 min-h-0 overflow-auto overscroll-contain p-3.5 sm:p-5 bg-slate-100/70 dark:bg-slate-800 space-y-3">
           {exportGroups.length === 0 ? (
             <div className="bg-white dark:bg-[#131c2e] rounded-xl border border-slate-200 dark:border-slate-700/80 p-10 text-center text-xs text-slate-500 dark:text-slate-400">
-              Không có chữ Kanji nào để xuất bảng trong phạm vi hiện tại.
+              {t('srs:tableExporter.emptyScope')}
             </div>
           ) : !hasAnySelection ? (
             <div className="bg-white dark:bg-[#131c2e] rounded-xl border border-slate-200 dark:border-slate-700/80 p-10 text-center text-xs text-slate-500 dark:text-slate-400">
-              Hãy tích chọn ít nhất một cột ở thanh tùy chọn phía trên để xem trước bảng.
+              {t('srs:tableExporter.emptyColumnsPreview')}
             </div>
           ) : (
             <>
@@ -1218,35 +1277,39 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                         <>
                           {includeStt && (
                             <th className="p-2.5 border-r border-slate-200 dark:border-slate-700/80 text-center w-12">
-                              STT
+                              {t('srs:tableExporter.colStt')}
                             </th>
                           )}
                           {includeKanji && (
                             <th className="p-2.5 border-r border-slate-200 dark:border-slate-700/80 text-center w-24">
-                              Kanji
+                              {t('srs:tableExporter.colKanji')}
                             </th>
                           )}
-                          {includeHanViet && (
+                          {effectiveIncludeHanViet && (
                             <th className="p-2.5 border-r border-slate-200 dark:border-slate-700/80 text-center w-28">
-                              Hán-Việt
+                              {t('srs:tableExporter.colHanViet')}
                             </th>
                           )}
                           {includeOnKun && (
                             <th className="p-2.5 border-r border-slate-200 dark:border-slate-700/80 text-left w-56">
-                              Âm On / Kun &amp; Nghĩa
+                              {t('srs:tableExporter.headerOnKunMeaning')}
                             </th>
                           )}
                           {includeCompounds && (
                             <th className="p-2.5 border-r border-slate-200 dark:border-slate-700/80 text-left w-52">
-                              Từ ghép
+                              {t('srs:tableExporter.colCompounds')}
                             </th>
                           )}
                           {includeCompoundMeanings && (
-                            <th className="p-2.5 text-left">Nghĩa từ ghép</th>
+                            <th className="p-2.5 text-left">
+                              {t('srs:tableExporter.colCompoundMeanings')}
+                            </th>
                           )}
                         </>
                       ) : (
-                        <th className="p-2.5 text-left">Ảnh nét vẽ theo cụm Kanji</th>
+                        <th className="p-2.5 text-left">
+                          {t('srs:tableExporter.headerStrokeOnly')}
+                        </th>
                       )}
                     </tr>
                   </thead>
@@ -1293,12 +1356,14 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                                       </div>
                                       {group.strokeCount && (
                                         <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
-                                          {group.strokeCount} nét
+                                          {t('srs:tableExporter.strokeUnit', {
+                                            count: group.strokeCount,
+                                          })}
                                         </div>
                                       )}
                                     </td>
                                   )}
-                                  {includeHanViet && (
+                                  {effectiveIncludeHanViet && (
                                     <td
                                       rowSpan={rowSpan}
                                       className="p-2.5 border-r border-slate-200 dark:border-slate-700/80 text-center align-middle font-bold text-teal-800 dark:text-teal-300 uppercase bg-white dark:bg-[#131c2e]"
@@ -1343,7 +1408,9 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                                       )}
                                       {group.meanings.length > 0 && (
                                         <div className="text-slate-600 dark:text-slate-300 pt-0.5">
-                                          <strong className="text-slate-900 dark:text-slate-100">Nghĩa: </strong>
+                                          <strong className="text-slate-900 dark:text-slate-100">
+                                            {t('srs:tableExporter.meaningPrefix')}{' '}
+                                          </strong>
                                           {group.meanings.join(', ')}
                                         </div>
                                       )}
@@ -1373,7 +1440,7 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                                               </span>
                                             )}
                                           </div>
-                                          {cw.hanViet && (
+                                          {showHanViet && cw.hanViet && (
                                             <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase mt-0.5">
                                               {cw.hanViet}
                                             </div>
@@ -1381,7 +1448,7 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                                         </div>
                                       ) : (
                                         <span className="text-slate-400 italic">
-                                          Chưa có từ ghép
+                                          {t('srs:tableExporter.noCompounds')}
                                         </span>
                                       )}
                                     </td>
@@ -1403,11 +1470,15 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                                 <span>
                                   {!hasMainColumns && (
                                     <strong className="text-slate-800 dark:text-slate-100 mr-1.5">
-                                      Cụm {group.kanji}
-                                      {group.hanViet ? ` (${group.hanViet})` : ''} ·
+                                      {t('srs:tableExporter.strokeGroupPrefix', {
+                                        kanji: group.kanji,
+                                      })}
+                                      {showHanViet && group.hanViet ? ` (${group.hanViet})` : ''} ·
                                     </strong>
                                   )}
-                                  Ảnh nét vẽ xuất hiện trong cụm ({group.strokeChars.length} chữ)
+                                  {t('srs:tableExporter.strokeGroupImagesLabel', {
+                                    count: group.strokeChars.length,
+                                  })}
                                 </span>
                               </div>
                               <div className="flex flex-wrap gap-2">
@@ -1426,7 +1497,7 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
                                     </div>
                                     <div className="text-[11px] font-bold text-slate-900 dark:text-slate-100 leading-tight text-center truncate w-full">
                                       {sc.char}
-                                      {sc.hanViet && (
+                                      {showHanViet && sc.hanViet && (
                                         <span className="text-[9px] font-semibold text-slate-500 dark:text-slate-400 ml-0.5">
                                           · {sc.hanViet}
                                         </span>
@@ -1447,16 +1518,22 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
               {exportGroups.length > PREVIEW_INITIAL_LIMIT && !showAllPreview && (
                 <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-white dark:bg-[#131c2e] rounded-xl border border-slate-200 dark:border-slate-700/80 text-xs text-slate-600 dark:text-slate-300">
                   <span className="tabular-nums">
-                    Đang xem trước <strong>{PREVIEW_INITIAL_LIMIT}</strong> /{' '}
-                    <strong>{exportGroups.length}</strong> cụm Kanji (khi sao chép hoặc tải file
-                    sẽ xuất đầy đủ toàn bộ).
+                    <Trans
+                      ns="srs"
+                      i18nKey="tableExporter.previewCount"
+                      values={{
+                        limit: PREVIEW_INITIAL_LIMIT,
+                        total: exportGroups.length,
+                      }}
+                      components={{ bold: <strong /> }}
+                    />
                   </span>
                   <button
                     type="button"
                     onClick={() => setShowAllPreview(true)}
                     className="px-3 py-1.5 text-xs font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    Hiển thị tất cả ({exportGroups.length})
+                    {t('srs:tableExporter.showAllBtn', { count: exportGroups.length })}
                   </button>
                 </div>
               )}
@@ -1467,16 +1544,18 @@ export const DeckTableExporterModal: React.FC<DeckTableExporterModalProps> = ({
         {/* Footer */}
         <div className="shrink-0 px-4 sm:px-6 py-3 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
           <span>
-            Mẹo: Dùng <strong className="text-slate-700 dark:text-slate-200">Sao chép bảng</strong> để dán vào Google
-            Docs/Word, hoặc <strong className="text-slate-700 dark:text-slate-200">Tải Excel (.xls)</strong> để giữ cả
-            ảnh nét vẽ trong Excel.
+            <Trans
+              ns="srs"
+              i18nKey="tableExporter.footerTip"
+              components={{ bold: <strong className="text-slate-700 dark:text-slate-200" /> }}
+            />
           </span>
           <button
             type="button"
             onClick={onClose}
             className="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-100 font-semibold rounded-xl transition-colors cursor-pointer whitespace-nowrap"
           >
-            Đóng
+            {t('common:close')}
           </button>
         </div>
       </div>

@@ -1,0 +1,18 @@
+{
+  "title": "Luyện thi JLPT & Thư viện đề thi",
+  "levels": "Cấp độ JLPT",
+  "levelTitle": "Trung tâm ôn thi JLPT N{{level}}",
+  "examLibrary": "Thư viện đề thi",
+  "admin": "Quản trị nội dung",
+  "startExam": "Làm bài thi thử",
+  "timer": "Thời gian còn lại",
+  "score": "Điểm số",
+  "results": "Kết quả bài thi",
+  "reviewAnswers": "Xem lại đáp án",
+  "correct": "Đúng",
+  "incorrect": "Sai",
+  "explanation": "Giải thích đáp án",
+  "adminNotice": "Công cụ quản trị đề thi và file âm thanh JLPT.",
+  "audioPlayer": "Âm thanh nghe hiểu",
+  "scratchpad": "Bản nháp"
+}

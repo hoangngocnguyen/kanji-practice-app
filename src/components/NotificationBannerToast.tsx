@@ -1,9 +1,13 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BellRing, ArrowRight, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useNotifications } from '../context/NotificationContext';
+import { useLocale } from '../context/LocaleContext';
 
 export const NotificationBannerToast: React.FC = () => {
+  const { t } = useTranslation('common');
+  const { toLocalePath } = useLocale();
   const navigate = useNavigate();
   const { banner, dismissBanner, markAsRead } = useNotifications();
 
@@ -15,7 +19,7 @@ export const NotificationBannerToast: React.FC = () => {
     }
     const url = banner.actionUrl || '/leaderboard?tab=friends';
     dismissBanner();
-    navigate(url);
+    navigate(toLocalePath(url));
   };
 
   return (
@@ -43,7 +47,7 @@ export const NotificationBannerToast: React.FC = () => {
             onClick={handleOpen}
             className="px-3 py-1.5 min-h-[32px] text-[11px] font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-lg inline-flex items-center gap-1 cursor-pointer transition-colors"
           >
-            <span>Xem ngay</span>
+            <span>{t('notificationBanner.viewNow')}</span>
             <ArrowRight className="w-3 h-3" />
           </button>
           <button
@@ -51,7 +55,7 @@ export const NotificationBannerToast: React.FC = () => {
             onClick={dismissBanner}
             className="px-2.5 py-1.5 min-h-[32px] text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer transition-colors"
           >
-            Đóng
+            {t('close')}
           </button>
         </div>
       </div>
@@ -60,7 +64,7 @@ export const NotificationBannerToast: React.FC = () => {
         type="button"
         onClick={dismissBanner}
         className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer shrink-0"
-        aria-label="Đóng thông báo"
+        aria-label={t('notificationBanner.closeAria')}
       >
         <X className="w-4 h-4" />
       </button>

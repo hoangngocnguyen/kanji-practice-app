@@ -26,8 +26,12 @@ import {
   MySharedDeckItem,
 } from '../services/communityService';
 import { UserAvatar } from './UserAvatar';
+import { Trans, useTranslation } from 'react-i18next';
+import { useLocale } from '../context/LocaleContext';
 
 export const SharedDecksManager: React.FC = () => {
+  const { t } = useTranslation(['srs', 'common']);
+  const { toLocalePath, isEn } = useLocale();
   const { user, openAuthModal, supabaseEnabled } = useAuth();
   const { folders, publishFolderPublicly, unpublishFolderPublicly } = useDecks();
   const {
@@ -56,11 +60,11 @@ export const SharedDecksManager: React.FC = () => {
       const res = await apiGetMyShares();
       setShares(res.shares || []);
     } catch (err: any) {
-      setError(err?.message || 'Không thể tải danh sách bộ thẻ đã chia sẻ.');
+      setError(err?.message || t('srs:sharedManager.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, t]);
 
   useEffect(() => {
     void loadShares();
@@ -106,7 +110,7 @@ export const SharedDecksManager: React.FC = () => {
   };
 
   const handleCopyShareLink = async (slug: string) => {
-    const url = `${window.location.origin}/share/${slug}`;
+    const url = `${window.location.origin}${toLocalePath(`/share/${slug}`)}`;
     try {
       await navigator.clipboard.writeText(url);
       setCopiedSlug(slug);
@@ -114,7 +118,7 @@ export const SharedDecksManager: React.FC = () => {
         setCopiedSlug((prev) => (prev === slug ? null : prev));
       }, 2000);
     } catch {
-      setNotice(`Link chia sẻ: ${url}`);
+      setNotice(t('srs:sharedManager.shareLinkFallback', { url }));
     }
   };
 
@@ -132,9 +136,9 @@ export const SharedDecksManager: React.FC = () => {
         await publishFolderPublicly(resolved.id);
       }
       await loadShares();
-      setNotice(`Đã cập nhật bản chia sẻ mới nhất cho "${share.title}".`);
+      setNotice(t('srs:sharedManager.republishSuccess', { title: share.title }));
     } catch (err: any) {
-      setError(err?.message || 'Không thể cập nhật bản chia sẻ.');
+      setError(err?.message || t('srs:sharedManager.republishError'));
     } finally {
       setBusySlug(null);
     }
@@ -158,9 +162,9 @@ export const SharedDecksManager: React.FC = () => {
       }
       setShares((prev) => prev.filter((s) => s.slug !== share.slug));
       setConfirmUnpublishSlug(null);
-      setNotice(`Đã tắt chia sẻ công khai bộ thẻ "${share.title}".`);
+      setNotice(t('srs:sharedManager.unpublishSuccess', { title: share.title }));
     } catch (err: any) {
-      setError(err?.message || 'Không thể tắt chia sẻ bộ thẻ.');
+      setError(err?.message || t('srs:sharedManager.unpublishError'));
     } finally {
       setBusySlug(null);
     }
@@ -169,7 +173,7 @@ export const SharedDecksManager: React.FC = () => {
   if (!supabaseEnabled) {
     return (
       <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-6 text-center text-xs text-slate-500 dark:text-slate-400">
-        Tính năng chia sẻ cộng đồng cần cấu hình Supabase để hoạt động.
+        {t('srs:sharedManager.supabaseRequired')}
       </div>
     );
   }
@@ -182,10 +186,10 @@ export const SharedDecksManager: React.FC = () => {
         </div>
         <div className="space-y-1">
           <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-            Đăng nhập để quản lý bộ thẻ đã chia sẻ
+            {t('srs:sharedManager.loginHeading')}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-            Theo dõi lượt thích, xem ai đã thích bài chia sẻ, thống kê lượt tải và cập nhật nội dung bộ thẻ bất kỳ lúc nào.
+            {t('srs:sharedManager.loginDesc')}
           </p>
         </div>
         <button
@@ -194,7 +198,7 @@ export const SharedDecksManager: React.FC = () => {
           className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-colors cursor-pointer"
         >
           <LogIn className="w-3.5 h-3.5" />
-          <span>Đăng nhập ngay</span>
+          <span>{t('srs:sharedManager.loginBtn')}</span>
         </button>
       </div>
     );
@@ -207,10 +211,10 @@ export const SharedDecksManager: React.FC = () => {
         <div className="space-y-1 min-w-0">
           <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <Globe className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
-            <span>Bộ thẻ đã chia sẻ của tôi</span>
+            <span>{t('srs:sharedManager.title')}</span>
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Quản lý liên kết chia sẻ công khai, lượt thích, người đã thích và lượt tải về.
+            {t('srs:sharedManager.subtitle')}
           </p>
         </div>
 
@@ -221,7 +225,7 @@ export const SharedDecksManager: React.FC = () => {
           className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto min-h-[38px]"
         >
           <RefreshCw className={`w-3.5 h-3.5 text-teal-700 ${loading ? 'animate-spin' : ''}`} />
-          <span>Làm mới</span>
+          <span>{t('srs:sharedManager.refreshBtn')}</span>
         </button>
       </div>
 
@@ -232,15 +236,21 @@ export const SharedDecksManager: React.FC = () => {
           {/* Metrics Strip */}
           <div className="grid grid-cols-3 gap-2 sm:gap-3 p-3 sm:p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 tabular-nums text-xs">
             <div className="min-w-0">
-              <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">Bộ đã chia sẻ</div>
+              <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">
+                {t('srs:sharedManager.metricShared')}
+              </div>
               <div className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 mt-0.5">{shares.length}</div>
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">Tổng lượt thích</div>
+              <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">
+                {t('srs:sharedManager.metricLikes')}
+              </div>
               <div className="text-base sm:text-lg font-bold text-rose-600 dark:text-rose-400 mt-0.5">{totalLikes}</div>
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">Tổng lượt tải</div>
+              <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">
+                {t('srs:sharedManager.metricDownloads')}
+              </div>
               <div className="text-base sm:text-lg font-bold text-teal-700 dark:text-teal-400 mt-0.5">{totalDownloads}</div>
             </div>
           </div>
@@ -262,10 +272,14 @@ export const SharedDecksManager: React.FC = () => {
         <div className="py-10 px-4 text-center space-y-2 border border-dashed border-slate-200 dark:border-slate-700/80 rounded-xl bg-slate-50/50 dark:bg-slate-900">
           <Globe className="w-7 h-7 text-slate-300 dark:text-slate-600 mx-auto" />
           <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-            Bạn chưa chia sẻ công khai bộ thẻ nào
+            {t('srs:sharedManager.emptyTitle')}
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-            Mở một thư mục bài học bất kỳ và bấm nút <strong>Chia sẻ</strong> để xuất bản liên kết cộng đồng.
+            <Trans
+              i18nKey="sharedManager.emptyDesc"
+              ns="srs"
+              components={{ bold: <strong /> }}
+            />
           </p>
         </div>
       ) : (
@@ -276,7 +290,7 @@ export const SharedDecksManager: React.FC = () => {
             const isBusy = busySlug === share.slug;
             const hasLocalFolder = Boolean(resolveLocalFolder(share));
             const isVocabShare = share.deckType === 'vocab';
-            const updatedLabel = new Date(share.updatedAt).toLocaleDateString('vi-VN', {
+            const updatedLabel = new Date(share.updatedAt).toLocaleDateString(isEn ? 'en-US' : 'vi-VN', {
               day: '2-digit',
               month: '2-digit',
               year: 'numeric',
@@ -288,27 +302,27 @@ export const SharedDecksManager: React.FC = () => {
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-2 min-w-0">
                       <Link
-                        to={`/share/${share.slug}`}
+                        to={toLocalePath(`/share/${share.slug}`)}
                         className="text-sm font-bold text-slate-900 dark:text-slate-100 hover:text-teal-800 dark:hover:text-teal-300 truncate"
                       >
                         {share.title}
                       </Link>
                       <span className="text-[11px] font-semibold text-teal-700 dark:text-teal-400 shrink-0">
-                        · {isVocabShare ? 'Từ vựng' : 'Kanji'}
+                        · {isVocabShare ? t('srs:sharedManager.typeVocab') : t('srs:sharedManager.typeKanji')}
                       </span>
                     </div>
                     <div className="flex items-center flex-wrap gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                       {isVocabShare ? (
-                        <span>{share.cardCount} từ vựng</span>
+                        <span>{t('srs:sharedManager.vocabCount', { count: share.cardCount })}</span>
                       ) : (
                         <>
-                          <span>{share.kanjiCount} chữ Kanji</span>
+                          <span>{t('srs:decks.kanjiCount', { count: share.kanjiCount })}</span>
                           <span aria-hidden="true">·</span>
-                          <span>{share.cardCount} thẻ Flashcard</span>
+                          <span>{t('srs:folderExplorer.flashcardCount', { count: share.cardCount })}</span>
                         </>
                       )}
                       <span aria-hidden="true">·</span>
-                      <span>Cập nhật {updatedLabel}</span>
+                      <span>{t('srs:sharedManager.updatedAt', { date: updatedLabel })}</span>
                     </div>
                   </div>
 
@@ -327,7 +341,7 @@ export const SharedDecksManager: React.FC = () => {
                           ? 'bg-rose-50 dark:bg-rose-950/45 border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-400'
                           : 'bg-slate-50 dark:bg-slate-900 hover:bg-rose-50/60 dark:hover:bg-rose-950/50 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200'
                       }`}
-                      title="Xem danh sách người đã thích bộ thẻ này"
+                      title={t('srs:sharedManager.viewLikersTitle')}
                     >
                       <Heart
                         className={`w-3.5 h-3.5 ${
@@ -347,7 +361,7 @@ export const SharedDecksManager: React.FC = () => {
                     {/* Downloads count */}
                     <span
                       className="px-2.5 py-1.5 min-h-[36px] text-xs font-semibold rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 tabular-nums whitespace-nowrap"
-                      title="Số lượt người dùng lưu bộ thẻ về máy"
+                      title={t('srs:sharedManager.downloadsCountTitle')}
                     >
                       <Download className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                       <span>{share.downloadsCount}</span>
@@ -361,22 +375,22 @@ export const SharedDecksManager: React.FC = () => {
                       {copiedSlug === share.slug ? (
                         <>
                           <Check className="w-3.5 h-3.5 text-emerald-600" />
-                          <span className="text-emerald-700 dark:text-emerald-400">Đã chép</span>
+                          <span className="text-emerald-700 dark:text-emerald-400">{t('common:copied')}</span>
                         </>
                       ) : (
                         <>
                           <Copy className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                          <span>Chép link</span>
+                          <span>{t('srs:sharedManager.copyLinkBtn')}</span>
                         </>
                       )}
                     </button>
 
                     <Link
-                      to={`/share/${share.slug}`}
+                      to={toLocalePath(`/share/${share.slug}`)}
                       className="px-2.5 py-1.5 min-h-[36px] text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-lg inline-flex items-center gap-1 whitespace-nowrap"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
-                      <span>Mở</span>
+                      <span>{t('srs:sharedManager.openBtn')}</span>
                     </Link>
 
                     {hasLocalFolder && (
@@ -385,10 +399,10 @@ export const SharedDecksManager: React.FC = () => {
                         disabled={isBusy}
                         onClick={() => void handleRepublish(share)}
                         className="px-2.5 py-1.5 min-h-[36px] text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 border border-slate-200 dark:border-slate-700/80 rounded-lg inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                        title="Đẩy dữ liệu mới nhất từ thư mục trên máy lên liên kết chia sẻ này"
+                        title={t('srs:sharedManager.updateTitle')}
                       >
                         <RefreshCw className={`w-3.5 h-3.5 text-teal-700 ${isBusy ? 'animate-spin' : ''}`} />
-                        <span>Cập nhật</span>
+                        <span>{t('srs:sharedManager.updateBtn')}</span>
                       </button>
                     )}
 
@@ -400,7 +414,7 @@ export const SharedDecksManager: React.FC = () => {
                           onClick={() => void handleUnpublish(share)}
                           className="px-2.5 py-1.5 min-h-[36px] text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-lg cursor-pointer whitespace-nowrap"
                         >
-                          Xác nhận tắt
+                          {t('srs:sharedManager.confirmUnpublish')}
                         </button>
                         <button
                           type="button"
@@ -408,7 +422,7 @@ export const SharedDecksManager: React.FC = () => {
                           onClick={() => setConfirmUnpublishSlug(null)}
                           className="px-2 py-1.5 min-h-[36px] text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg cursor-pointer whitespace-nowrap"
                         >
-                          Hủy
+                          {t('common:cancel')}
                         </button>
                       </div>
                     ) : (
@@ -417,7 +431,7 @@ export const SharedDecksManager: React.FC = () => {
                         disabled={isBusy}
                         onClick={() => setConfirmUnpublishSlug(share.slug)}
                         className="p-2 min-h-[36px] min-w-[36px] text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg cursor-pointer inline-flex items-center justify-center"
-                        title="Tắt chia sẻ công khai"
+                        title={t('srs:sharedManager.unpublishTitle')}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -429,18 +443,18 @@ export const SharedDecksManager: React.FC = () => {
                 {isLikesExpanded && (
                   <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
                     <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-2">
-                      Người đã thích ({share.likedBy?.length || 0})
+                      {t('srs:sharedManager.likedByTitle', { count: share.likedBy?.length || 0 })}
                     </div>
                     {!share.likedBy || share.likedBy.length === 0 ? (
                       <p className="text-xs text-slate-400 italic">
-                        Chưa có ai thích bộ thẻ này.
+                        {t('srs:sharedManager.noLikesYet')}
                       </p>
                     ) : (
                       <div className="flex flex-wrap gap-2">
                         {share.likedBy.map((liker) => (
                           <Link
                             key={liker.id}
-                            to={`/u/${liker.id}`}
+                            to={toLocalePath(`/u/${liker.id}`)}
                             className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-200 text-xs transition-colors"
                           >
                             <UserAvatar

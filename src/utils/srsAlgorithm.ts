@@ -81,34 +81,42 @@ export function calculateNextSrsState(
   };
 }
 
-export function formatIntervalLabel(minutes: number): string {
+export function formatIntervalLabel(minutes: number, locale?: string): string {
+  const isEn =
+    (locale ?? (typeof document !== 'undefined' ? document.documentElement.lang : 'vi')) === 'en';
   if (minutes < 60) {
-    return `${Math.max(1, Math.round(minutes))} phút`;
+    const m = Math.max(1, Math.round(minutes));
+    return isEn ? `${m}m` : `${m} phút`;
   }
   const hours = minutes / 60;
   if (hours < 24) {
-    return `${Math.round(hours)} giờ`;
+    const h = Math.round(hours);
+    return isEn ? `${h}h` : `${h} giờ`;
   }
   const days = minutes / (60 * 24);
   if (days < 30) {
-    return `${Math.round(days)} ngày`;
+    const d = Math.round(days);
+    return isEn ? (d === 1 ? '1 day' : `${d} days`) : `${d} ngày`;
   }
   const months = days / 30;
   if (months < 12) {
-    return `${months.toFixed(1).replace(/\.0$/, '')} tháng`;
+    const mo = months.toFixed(1).replace(/\.0$/, '');
+    return isEn ? `${mo} mo` : `${mo} tháng`;
   }
   const years = days / 365;
-  return `${years.toFixed(1).replace(/\.0$/, '')} năm`;
+  const yr = years.toFixed(1).replace(/\.0$/, '');
+  return isEn ? `${yr} yr` : `${yr} năm`;
 }
 
 export function previewNextIntervals(
   current: SrsState,
-  config: SrsConfig = DEFAULT_SRS_CONFIG
+  config: SrsConfig = DEFAULT_SRS_CONFIG,
+  locale?: string
 ): Record<SrsRating, string> {
   const now = Date.now();
   return {
-    hard: formatIntervalLabel(calculateNextSrsState(current, 'hard', config, now).intervalMinutes),
-    good: formatIntervalLabel(calculateNextSrsState(current, 'good', config, now).intervalMinutes),
-    easy: formatIntervalLabel(calculateNextSrsState(current, 'easy', config, now).intervalMinutes),
+    hard: formatIntervalLabel(calculateNextSrsState(current, 'hard', config, now).intervalMinutes, locale),
+    good: formatIntervalLabel(calculateNextSrsState(current, 'good', config, now).intervalMinutes, locale),
+    easy: formatIntervalLabel(calculateNextSrsState(current, 'easy', config, now).intervalMinutes, locale),
   };
 }

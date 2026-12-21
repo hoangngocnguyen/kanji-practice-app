@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   AlertCircle,
   Loader2,
@@ -10,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useLocale } from '../../context/LocaleContext';
 import {
   apiGetMyFollows,
   apiGetPublicProfile,
@@ -48,7 +50,10 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
   initialFollowing,
   onOwnFollowCountsChange,
 }) => {
+  const { t, i18n } = useTranslation(['auth', 'common']);
+  const { toLocalePath } = useLocale();
   const { user, displayName, openAuthGuard, supabaseEnabled } = useAuth();
+  const dateLocale = i18n.language === 'en' ? 'en-US' : 'vi-VN';
 
   const [activeTab, setActiveTab] = useState<FollowModalTab>(initialTab);
   const [followers, setFollowers] = useState<FollowUserItem[]>(initialFollowers || []);
@@ -162,7 +167,7 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
     avatarUrl: string | null;
   }) => {
     if (!user) {
-      openAuthGuard('Theo dõi thành viên');
+      openAuthGuard(t('follow.guardFeature'));
       return;
     }
     if (person.id === user.id) return;
@@ -232,15 +237,15 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
         onOwnFollowCountsChange?.(prevFollowers, prevFollowing);
       }
       setActionError(
-        err?.message || `Không thể cập nhật theo dõi ${person.displayName}.`
+        err?.message || t('follow.updateError', { name: person.displayName })
       );
     });
   };
 
   const titleLabel = useMemo(() => {
-    if (isOwnProfile) return displayName || 'Cộng đồng của tôi';
-    return targetDisplayName || 'Cộng đồng thành viên';
-  }, [isOwnProfile, displayName, targetDisplayName]);
+    if (isOwnProfile) return displayName || t('follow.myCommunity');
+    return targetDisplayName || t('follow.memberCommunity');
+  }, [isOwnProfile, displayName, targetDisplayName, t]);
 
   if (!isOpen) return null;
 
@@ -262,7 +267,7 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
         className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/70 transition-colors min-h-[56px]"
       >
         <Link
-          to={`/u/${person.id}`}
+          to={toLocalePath(`/u/${person.id}`)}
           onClick={onClose}
           className="flex items-center gap-3 min-w-0 flex-1"
         >
@@ -297,15 +302,15 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
             {isViewerFollowing ? (
               <>
                 <UserCheck className="w-3.5 h-3.5" />
-                <span>Đang theo dõi</span>
+                <span>{t('follow.followingBadge')}</span>
               </>
             ) : (
               <>
                 <UserPlus className="w-3.5 h-3.5" />
                 <span>
                   {isOwnProfile && tabContext === 'followers'
-                    ? 'Theo dõi lại'
-                    : 'Theo dõi'}
+                    ? t('follow.followBack')
+                    : t('follow.follow')}
                 </span>
               </>
             )}
@@ -337,14 +342,17 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
               {titleLabel}
             </h2>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-              {followers.length} người theo dõi · Đang theo dõi {following.length}
+              {t('follow.statsSubtitle', {
+                followers: followers.length,
+                following: following.length,
+              })}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer min-h-[38px] min-w-[38px] flex items-center justify-center shrink-0"
-            aria-label="Đóng"
+            aria-label={t('common:close')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -362,7 +370,7 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
             }`}
           >
             <Users className="w-3.5 h-3.5" />
-            <span>Người theo dõi ({followers.length})</span>
+            <span>{t('follow.tabFollowers', { count: followers.length })}</span>
           </button>
 
           <button
@@ -375,7 +383,7 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
             }`}
           >
             <UserCheck className="w-3.5 h-3.5" />
-            <span>Đang theo dõi ({following.length})</span>
+            <span>{t('follow.tabFollowing', { count: following.length })}</span>
           </button>
 
           {showFindTab && (
@@ -389,7 +397,7 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
               }`}
             >
               <Search className="w-3.5 h-3.5" />
-              <span>Tìm bạn học</span>
+              <span>{t('follow.tabFindFriends')}</span>
             </button>
           )}
         </div>
@@ -420,7 +428,7 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Tìm thành viên theo tên hiển thị..."
+                  placeholder={t('follow.searchPlaceholder')}
                   className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
                 />
               </div>
@@ -428,11 +436,11 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
               {searchingUsers ? (
                 <div className="py-10 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                   <Loader2 className="w-4 h-4 animate-spin text-teal-700 dark:text-teal-400" />
-                  <span>Đang tìm kiếm thành viên...</span>
+                  <span>{t('follow.searching')}</span>
                 </div>
               ) : searchResults.length === 0 ? (
                 <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
-                  Không tìm thấy thành viên nào phù hợp.
+                  {t('follow.noSearchResults')}
                 </div>
               ) : (
                 <div className="border border-slate-200 dark:border-slate-700/80 rounded-xl divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
@@ -448,7 +456,7 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
                         className="px-3.5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-800/70 transition-colors min-h-[56px]"
                       >
                         <Link
-                          to={`/u/${person.id}`}
+                          to={toLocalePath(`/u/${person.id}`)}
                           onClick={onClose}
                           className="flex items-center gap-3 min-w-0 flex-1"
                         >
@@ -464,11 +472,12 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
                             </div>
                             {person.createdAt && (
                               <div className="text-[11px] text-slate-400 tabular-nums">
-                                Tham gia{' '}
-                                {new Date(person.createdAt).toLocaleDateString('vi-VN', {
-                                  day: '2-digit',
-                                  month: '2-digit',
-                                  year: 'numeric',
+                                {t('follow.joinedDate', {
+                                  date: new Date(person.createdAt).toLocaleDateString(dateLocale, {
+                                    day: '2-digit',
+                                    month: '2-digit',
+                                    year: 'numeric',
+                                  }),
                                 })}
                               </div>
                             )}
@@ -487,12 +496,12 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
                           {isFollowing ? (
                             <>
                               <UserCheck className="w-3.5 h-3.5" />
-                              <span>Đang theo dõi</span>
+                              <span>{t('follow.followingBadge')}</span>
                             </>
                           ) : (
                             <>
                               <UserPlus className="w-3.5 h-3.5" />
-                              <span>Theo dõi</span>
+                              <span>{t('follow.follow')}</span>
                             </>
                           )}
                         </button>
@@ -505,24 +514,26 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
           ) : loading && followers.length === 0 && following.length === 0 ? (
             <div className="py-12 flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400">
               <Loader2 className="w-4 h-4 animate-spin text-teal-700 dark:text-teal-400" />
-              <span>Đang tải danh sách...</span>
+              <span>{t('follow.loadingLists')}</span>
             </div>
           ) : activeTab === 'followers' ? (
             followers.length === 0 ? (
               <div className="py-12 px-6 text-center text-xs text-slate-500 dark:text-slate-400">
                 {isOwnProfile
-                  ? 'Chưa có ai theo dõi bạn. Chia sẻ bộ thẻ hay để kết nối thêm nhiều bạn học!'
-                  : 'Chưa có người theo dõi nào.'}
+                  ? t('follow.emptyOwnFollowers')
+                  : t('follow.emptyOtherFollowers')}
               </div>
             ) : (
               followers.map((person) =>
                 renderPersonRow(
                   person,
-                  `Theo dõi từ ${new Date(person.followedAt).toLocaleDateString('vi-VN', {
-                    day: '2-digit',
-                    month: '2-digit',
-                    year: 'numeric',
-                  })}`,
+                  t('follow.followedSince', {
+                    date: new Date(person.followedAt).toLocaleDateString(dateLocale, {
+                      day: '2-digit',
+                      month: '2-digit',
+                      year: 'numeric',
+                    }),
+                  }),
                   'followers'
                 )
               )
@@ -530,18 +541,20 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
           ) : following.length === 0 ? (
             <div className="py-12 px-6 text-center text-xs text-slate-500 dark:text-slate-400">
               {isOwnProfile
-                ? 'Bạn chưa theo dõi thành viên nào. Chuyển sang tab Tìm bạn học để khám phá!'
-                : 'Chưa theo dõi thành viên nào.'}
+                ? t('follow.emptyOwnFollowing')
+                : t('follow.emptyOtherFollowing')}
             </div>
           ) : (
             following.map((person) =>
               renderPersonRow(
                 person,
-                `Đang theo dõi từ ${new Date(person.followedAt).toLocaleDateString('vi-VN', {
-                  day: '2-digit',
-                  month: '2-digit',
-                  year: 'numeric',
-                })}`,
+                t('follow.followingSince', {
+                  date: new Date(person.followedAt).toLocaleDateString(dateLocale, {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                  }),
+                }),
                 'following'
               )
             )

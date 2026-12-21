@@ -10,6 +10,7 @@ export type StrokeStrictness = 'easy' | 'normal' | 'strict';
 
 export interface EvaluateStrokeOptions {
   strictness?: StrokeStrictness;
+  locale?: 'vi' | 'en';
 }
 
 export interface StrokeEvaluationResult {
@@ -234,11 +235,18 @@ export function evaluateUserStroke(
 ): StrokeEvaluationResult {
   const strictness: StrokeStrictness = options?.strictness || 'normal';
   const preset = STRICTNESS_PRESETS[strictness];
+  const isEn =
+    options?.locale === 'en' ||
+    (!options?.locale &&
+      typeof document !== 'undefined' &&
+      document.documentElement.lang.toLowerCase().startsWith('en'));
 
   const defaultFallback: StrokeEvaluationResult = {
     isPass: false,
     score: 0,
-    feedback: 'Nét vẽ quá ngắn hoặc chưa rõ ràng, hãy thử lại.',
+    feedback: isEn
+      ? 'Stroke too short or unclear, please try again.'
+      : 'Nét vẽ quá ngắn hoặc chưa rõ ràng, hãy thử lại.',
     isReversed: false,
     distanceScore: 0,
     directionScore: 0,
@@ -276,7 +284,9 @@ export function evaluateUserStroke(
     return {
       ...defaultFallback,
       score: 18,
-      feedback: 'Nét vẽ quá ngắn so với nét mẫu.',
+      feedback: isEn
+        ? 'Stroke is too short compared to the reference.'
+        : 'Nét vẽ quá ngắn so với nét mẫu.',
       startPoint: refStart,
       endPoint: refEnd,
     };
@@ -321,7 +331,9 @@ export function evaluateUserStroke(
     return {
       isPass: false,
       score: Math.min(32, Math.max(12, Math.round(48 - dStartEnd))),
-      feedback: 'Nét vẽ bị ngược chiều — hãy bắt đầu từ chấm đánh dấu.',
+      feedback: isEn
+        ? 'Stroke drawn backwards — start from the green dot.'
+        : 'Nét vẽ bị ngược chiều — hãy bắt đầu từ chấm đánh dấu.',
       isReversed: true,
       distanceScore: 25,
       directionScore: 0,
@@ -386,22 +398,38 @@ export function evaluateUserStroke(
   let feedback = '';
   if (isPass) {
     if (score >= 86) {
-      feedback = 'Xuất sắc! Nét vẽ chuẩn xác và đúng thứ tự.';
+      feedback = isEn
+        ? 'Excellent! Accurate stroke shape and order.'
+        : 'Xuất sắc! Nét vẽ chuẩn xác và đúng thứ tự.';
     } else if (score >= 72) {
-      feedback = 'Rất tốt! Đúng hướng và vị trí.';
+      feedback = isEn
+        ? 'Great! Good direction and placement.'
+        : 'Rất tốt! Đúng hướng và vị trí.';
     } else {
-      feedback = 'Đạt! Chuyển sang nét tiếp theo.';
+      feedback = isEn
+        ? 'Pass! Moving to the next stroke.'
+        : 'Đạt! Chuyển sang nét tiếp theo.';
     }
   } else if (lengthRatio < preset.minLengthRatio) {
-    feedback = 'Nét vẽ hơi ngắn — hãy kéo đủ chiều dài nét mẫu.';
+    feedback = isEn
+      ? 'Stroke a bit too short — extend to match the guide.'
+      : 'Nét vẽ hơi ngắn — hãy kéo đủ chiều dài nét mẫu.';
   } else if (lengthRatio > preset.maxLengthRatio) {
-    feedback = 'Nét vẽ kéo quá dài so với khung mẫu.';
+    feedback = isEn
+      ? 'Stroke extended too far compared to the guide.'
+      : 'Nét vẽ kéo quá dài so với khung mẫu.';
   } else if (dStartStart > effectiveMaxStart) {
-    feedback = 'Điểm đặt bút lệch khỏi vị trí đầu nét.';
+    feedback = isEn
+      ? 'Starting point is too far from the stroke start.'
+      : 'Điểm đặt bút lệch khỏi vị trí đầu nét.';
   } else if (effectiveCosine < 0.35 && !isShortStroke) {
-    feedback = 'Hướng kéo nét chưa đúng — kiểm tra lại chiều nét.';
+    feedback = isEn
+      ? 'Stroke direction is off — check the stroke arrow.'
+      : 'Hướng kéo nét chưa đúng — kiểm tra lại chiều nét.';
   } else {
-    feedback = 'Dáng nét chưa khớp — hãy bám sát quỹ đạo mẫu.';
+    feedback = isEn
+      ? 'Stroke shape did not match — follow the guide closely.'
+      : 'Dáng nét chưa khớp — hãy bám sát quỹ đạo mẫu.';
   }
 
   return {

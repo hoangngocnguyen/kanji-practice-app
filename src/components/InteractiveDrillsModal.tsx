@@ -13,8 +13,10 @@ import {
   Award,
   AlertTriangle,
 } from 'lucide-react';
+import { useTranslation, Trans } from 'react-i18next';
 import { KanjiDetail } from '../types/kanji';
 import { SrsMatchGradeResult, useDecks } from '../context/DeckContext';
+import { useLocale } from '../context/LocaleContext';
 import { RADICALS_LIST, getKanjiDecomposition } from '../data/radicalsData';
 import { fetchAndDecomposeKanji } from '../utils/kanjiSubElementParser';
 import { KANJI_DICTIONARY, SINO_VIETNAMESE_MAP } from '../data/kanjiDictionary';
@@ -201,6 +203,8 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
   onInspectChar,
   onClose,
 }) => {
+  const { t } = useTranslation(['srs', 'common']);
+  const { showHanViet } = useLocale();
   const { gradeKanjiCharSrs, gradeCompoundWordSrs } = useDecks();
   const [drillMode, setDrillMode] = useState<'radicals' | 'match'>(initialMode);
   const [isPreparing, setIsPreparing] = useState(false);
@@ -342,7 +346,9 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
         const cleanMeanings = cleanMeaningsList(info?.meanings);
         const meaning =
           cleanMeanings.slice(0, 3).join(', ') ||
-          (hv ? `Chữ Hán ${hv}` : 'Lắp ghép theo cấu tạo bộ thủ');
+          (showHanViet && hv
+            ? t('srs:drillsModal.meaningFallbackHv', { hv })
+            : t('srs:drillsModal.meaningFallbackDefault'));
 
         const bestStory = await resolveBestMnemonicText(char, dec.mnemonicStory);
 
@@ -365,7 +371,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
         setIsPreparing(false);
       }
     }
-  }, [uniqueChars]);
+  }, [uniqueChars, showHanViet, t]);
 
   // Prepare Pair Matching Rounds (uses real compounds if >=4, otherwise Kanji <-> Nghĩa & Hán-Việt)
   const prepareMatchDrill = useCallback(async () => {
@@ -395,7 +401,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
           rightMeaning: c.meaning,
           readingHint: [
             !isPlaceholderKanjiText(c.reading) ? c.reading : '',
-            !isPlaceholderKanjiText(c.hanViet) ? c.hanViet : '',
+            showHanViet && !isPlaceholderKanjiText(c.hanViet) ? c.hanViet : '',
           ]
             .filter(Boolean)
             .join(' · '),
@@ -443,8 +449,8 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
           return {
             id: `kan-${idx}-${char}`,
             leftWord: char,
-            rightMeaning: mean || (hv ? `Âm Hán-Việt: ${hv}` : ''),
-            readingHint: [hv, reading].filter(Boolean).join(' · '),
+            rightMeaning: mean || (showHanViet && hv ? t('srs:drillsModal.matchFallbackHv', { hv }) : reading),
+            readingHint: [showHanViet ? hv : '', reading].filter(Boolean).join(' · '),
             kanjiChar: char,
             isCompound: false,
           };
@@ -464,7 +470,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
         setIsPreparing(false);
       }
     }
-  }, [uniqueChars]);
+  }, [uniqueChars, showHanViet, t]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -664,7 +670,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
       className="fixed inset-0 z-50 max-h-[100dvh] bg-slate-900/55 backdrop-blur-[2px] flex items-center justify-center p-2.5 sm:p-4 overflow-hidden"
       role="dialog"
       aria-modal="true"
-      aria-label="Luyện tập Tương tác Ghép Bộ Thủ & Nối Từ"
+      aria-label={t('srs:drillsModal.dialogAria')}
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -677,16 +683,16 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
               type="button"
               onClick={onClose}
               className="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer shrink-0"
-              aria-label="Đóng"
+              aria-label={t('common:close')}
             >
               <X className="w-4 h-4" />
             </button>
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100 truncate">
-                Luyện tương tác · {title}
+                {t('srs:drillsModal.headerTitle', { title })}
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                Củng cố cấu tạo chữ Hán và phản xạ ghép nghĩa ngữ cảnh
+                {t('srs:drillsModal.headerSubtitle')}
               </p>
             </div>
           </div>
@@ -702,7 +708,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
               }`}
             >
               <Layers3 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-              <span>Ghép Bộ Thủ</span>
+              <span>{t('srs:drillsModal.tabRadicals')}</span>
             </button>
             <button
               type="button"
@@ -714,7 +720,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
               }`}
             >
               <Link2 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-              <span>Nối Từ Ghép</span>
+              <span>{t('srs:drillsModal.tabMatch')}</span>
             </button>
           </div>
         </div>
@@ -728,16 +734,25 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
               </div>
               <div className="space-y-1.5">
                 <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100">
-                  Hoàn thành lượt luyện tập!
+                  {t('srs:drillsModal.summaryTitle')}
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-slate-300 tabular-nums">
                   {drillMode === 'radicals'
-                    ? `Bạn ghép đúng ${radScore}/${radicalQuestions.length} chữ Kanji ngay từ lần đầu.`
-                    : `Bạn đã nối xong toàn bộ ${matchRounds.length} vòng (${matchMistakes} lần nhầm).`}
+                    ? t('srs:drillsModal.summaryRadicals', {
+                        score: radScore,
+                        total: radicalQuestions.length,
+                      })
+                    : t('srs:drillsModal.summaryMatch', {
+                        rounds: matchRounds.length,
+                        mistakes: matchMistakes,
+                      })}
                 </p>
                 {srsSessionCounts.good + srsSessionCounts.hard > 0 && (
                   <p className="text-xs font-semibold text-teal-800 dark:text-teal-300 tabular-nums">
-                    Đã cập nhật SRS trong bộ thẻ: {srsSessionCounts.good} mức Tốt · {srsSessionCounts.hard} mức Khó
+                    {t('srs:drillsModal.summarySrs', {
+                      good: srsSessionCounts.good,
+                      hard: srsSessionCounts.hard,
+                    })}
                   </p>
                 )}
               </div>
@@ -745,7 +760,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
               {wrongKanjiChars.length > 0 && (
                 <div className="p-3.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/45 border border-rose-200/80 dark:border-rose-800/70 text-left space-y-2">
                   <div className="text-xs font-bold text-rose-800 dark:text-rose-300">
-                    Các chữ vừa nhầm ({wrongKanjiChars.length}):
+                    {t('srs:drillsModal.missedHeading', { count: wrongKanjiChars.length })}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {wrongKanjiChars.map((ch) => (
@@ -754,7 +769,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                         type="button"
                         onClick={() => onInspectChar?.(ch)}
                         className="px-2.5 py-1 bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-rose-200 dark:border-rose-800/70 rounded-lg font-kanji text-base font-bold text-slate-900 dark:text-slate-100 cursor-pointer"
-                        title={`Xem chi tiết chữ ${ch}`}
+                        title={t('srs:drillsModal.inspectCharTitle', { char: ch })}
                       >
                         {ch}
                       </button>
@@ -774,7 +789,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                   className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl flex items-center gap-1.5 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Chơi lượt mới</span>
+                  <span>{t('srs:drillsModal.playAgainBtn')}</span>
                 </button>
 
                 {onSaveWrongKanji && wrongKanjiChars.length > 0 && (
@@ -784,7 +799,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                     className="px-3.5 py-2 text-xs font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl flex items-center gap-1.5 cursor-pointer"
                   >
                     <FolderPlus className="w-3.5 h-3.5" />
-                    <span>Lưu chữ hay sai</span>
+                    <span>{t('srs:drillsModal.saveWrongBtn')}</span>
                   </button>
                 )}
               </div>
@@ -794,25 +809,29 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
               <Loader2 className="w-7 h-7 animate-spin text-teal-700 dark:text-teal-400 mx-auto" />
               <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                 {drillMode === 'radicals'
-                  ? 'Đang phân tách cấu tạo bộ thủ các chữ Kanji...'
-                  : 'Đang nạp nghĩa và âm đọc chuẩn cho các cặp nối từ...'}
+                  ? t('srs:drillsModal.preparingRadicals')
+                  : t('srs:drillsModal.preparingMatch')}
               </p>
             </div>
           ) : drillMode === 'radicals' ? (
             !currentRadQ ? (
               <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-10 text-center space-y-2">
                 <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
-                  Chưa đủ chữ có từ 2 bộ thủ trở lên để ghép
+                  {t('srs:drillsModal.notEnoughRadicalsTitle')}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Hãy chuyển sang chế độ <strong>Nối Từ Ghép</strong> hoặc thêm thêm chữ Kanji vào bài học.
+                  <Trans
+                    ns="srs"
+                    i18nKey="drillsModal.notEnoughRadicalsDesc"
+                    components={{ bold: <strong /> }}
+                  />
                 </p>
                 <button
                   type="button"
                   onClick={() => setDrillMode('match')}
                   className="px-4 py-2 text-xs font-bold text-white bg-teal-700 rounded-xl cursor-pointer"
                 >
-                  Chuyển sang Nối Từ Ghép
+                  {t('srs:drillsModal.switchToMatchBtn')}
                 </button>
               </div>
             ) : (
@@ -820,18 +839,26 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                 {/* Progress & Status Header */}
                 <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 tabular-nums pb-2.5 border-b border-slate-100 dark:border-slate-800">
                   <span>
-                    Câu{' '}
-                    <strong className="text-slate-900 dark:text-slate-100">
-                      {radIdx + 1}/{radicalQuestions.length}
-                    </strong>{' '}
-                    · Đúng ngay: <strong className="text-teal-700 dark:text-teal-400">{radScore}</strong>
+                    <Trans
+                      ns="srs"
+                      i18nKey="drillsModal.questionCount"
+                      values={{ current: radIdx + 1, total: radicalQuestions.length }}
+                      components={{ bold: <strong className="text-slate-900 dark:text-slate-100" /> }}
+                    />
+                    {' · '}
+                    <Trans
+                      ns="srs"
+                      i18nKey="drillsModal.firstTryScore"
+                      values={{ score: radScore }}
+                      components={{ teal: <strong className="text-teal-700 dark:text-teal-400" /> }}
+                    />
                   </span>
                   <button
                     type="button"
                     onClick={handleRevealRadicalAnswer}
                     className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-teal-800 dark:hover:text-teal-300 cursor-pointer"
                   >
-                    Xem đáp án
+                    {t('srs:drillsModal.revealAnswerBtn')}
                   </button>
                 </div>
 
@@ -841,9 +868,9 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                   <div className="md:col-span-5 space-y-3.5 text-center">
                     <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 space-y-1">
                       <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
-                        Ghép bộ thủ tạo chữ
+                        {t('srs:drillsModal.promptEyebrow')}
                       </span>
-                      {currentRadQ.hanViet && (
+                      {showHanViet && currentRadQ.hanViet && (
                         <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100">
                           {currentRadQ.hanViet}
                         </div>
@@ -906,7 +933,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                       <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-xs text-rose-800 dark:text-rose-300 flex items-center justify-between gap-2">
                         <span className="flex items-center gap-1.5 font-semibold">
                           <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
-                          <span>Chưa đúng bộ cấu thành, chạm vào ô để đổi lại.</span>
+                          <span>{t('srs:drillsModal.wrongFeedback')}</span>
                         </span>
                         <button
                           type="button"
@@ -916,7 +943,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                           }}
                           className="font-bold underline cursor-pointer shrink-0"
                         >
-                          Xóa chọn
+                          {t('srs:drillsModal.clearSelectionBtn')}
                         </button>
                       </div>
                     )}
@@ -928,15 +955,18 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                             <span>
                               {radStatus === 'correct'
-                                ? `Chính xác! Chữ ${currentRadQ.kanji}`
-                                : `Đáp án: ${currentRadQ.kanji} (${currentRadQ.requiredGlyphs.join(' + ')})`}
+                                ? t('srs:drillsModal.correctBanner', { kanji: currentRadQ.kanji })
+                                : t('srs:drillsModal.revealedBanner', {
+                                    kanji: currentRadQ.kanji,
+                                    parts: currentRadQ.requiredGlyphs.join(' + '),
+                                  })}
                             </span>
                           </span>
                           <button
                             type="button"
                             onClick={() => speakJapanese(currentRadQ.kanji)}
                             className="p-1.5 rounded-lg bg-white dark:bg-[#131c2e] border border-emerald-200 dark:border-emerald-800/70 text-teal-700 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/60 cursor-pointer"
-                            title="Nghe phát âm"
+                            title={t('common:listen')}
                           >
                             <Volume2 className="w-3.5 h-3.5" />
                           </button>
@@ -959,9 +989,11 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                             )}
                             <span>
                               {radCurrentSrsStatus.rating === 'hard'
-                                ? 'Đã tính SRS mức Khó'
-                                : 'Đã tính SRS mức Tốt'}{' '}
-                              · Ôn lại sau {radCurrentSrsStatus.nextIntervalLabel}
+                                ? t('srs:drillsModal.srsHard')
+                                : t('srs:drillsModal.srsGood')}
+                              {t('srs:drillsModal.srsInterval', {
+                                interval: radCurrentSrsStatus.nextIntervalLabel,
+                              })}
                             </span>
                           </div>
                         )}
@@ -972,7 +1004,9 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                   {/* Right: Shuffled Radical Tray */}
                   <div className="md:col-span-7 space-y-2.5">
                     <div className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                      Chọn {currentRadQ.requiredGlyphs.length} bộ thủ ghép thành chữ trên:
+                      {t('srs:drillsModal.pickInstruction', {
+                        count: currentRadQ.requiredGlyphs.length,
+                      })}
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {currentRadQ.trayTiles.map((tile) => {
@@ -997,7 +1031,11 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                                 isPicked ? 'text-teal-100' : 'text-teal-800 dark:text-teal-300'
                               }`}
                             >
-                              {tile.hanViet || `${tile.strokeCount} nét`}
+                              {showHanViet && tile.hanViet
+                                ? tile.hanViet
+                                : t('srs:drillsModal.strokeTileLabel', {
+                                    count: tile.strokeCount,
+                                  })}
                             </span>
                           </button>
                         );
@@ -1013,8 +1051,8 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                         >
                           <span>
                             {radIdx + 1 >= radicalQuestions.length
-                              ? 'Xem kết quả'
-                              : 'Câu tiếp theo'}
+                              ? t('srs:drillsModal.viewResultsBtn')
+                              : t('srs:drillsModal.nextQuestionBtn')}
                           </span>
                           <ArrowRight className="w-4 h-4" />
                         </button>
@@ -1026,17 +1064,18 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
             )
           ) : currentRound.length === 0 ? (
             <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-10 text-center text-xs text-slate-500 dark:text-slate-400">
-              Cần tối thiểu 2 chữ Kanji hoặc từ ghép có nghĩa để tạo bảng nối cặp.
+              {t('srs:drillsModal.notEnoughMatch')}
             </div>
           ) : (
             <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 sm:p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums pb-3 border-b border-slate-100 dark:border-slate-800">
                 <span>
-                  Vòng{' '}
-                  <strong className="text-slate-900 dark:text-slate-100">
-                    {roundIdx + 1}/{matchRounds.length}
-                  </strong>{' '}
-                  · Chọn 1 thẻ bên trái rồi chọn nghĩa khớp bên phải
+                  <Trans
+                    ns="srs"
+                    i18nKey="drillsModal.roundProgress"
+                    values={{ current: roundIdx + 1, total: matchRounds.length }}
+                    components={{ bold: <strong className="text-slate-900 dark:text-slate-100" /> }}
+                  />
                 </span>
                 <div className="flex items-center gap-3">
                   {lastMatchSrsNotice && lastMatchSrsNotice.result.updatedCount > 0 && (
@@ -1054,13 +1093,20 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                       )}
                       <span>
                         {lastMatchSrsNotice.word}:{' '}
-                        {lastMatchSrsNotice.result.rating === 'hard' ? 'Khó' : 'Tốt'} (
-                        {lastMatchSrsNotice.result.nextIntervalLabel})
+                        {lastMatchSrsNotice.result.rating === 'hard'
+                          ? t('srs:drillsModal.matchRatingHard')
+                          : t('srs:drillsModal.matchRatingGood')}{' '}
+                        ({lastMatchSrsNotice.result.nextIntervalLabel})
                       </span>
                     </span>
                   )}
                   <span>
-                    Đã nối: <strong className="text-teal-700 dark:text-teal-400">{matchedIds.length}/{currentRound.length}</strong>
+                    <Trans
+                      ns="srs"
+                      i18nKey="drillsModal.matchedCounter"
+                      values={{ matched: matchedIds.length, total: currentRound.length }}
+                      components={{ teal: <strong className="text-teal-700 dark:text-teal-400" /> }}
+                    />
                   </span>
                 </div>
               </div>

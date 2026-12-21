@@ -1,6 +1,9 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { KanjiItem } from '../types/kanji';
 import { getKanjiInfo } from '../data/kanjiDictionary';
+import { useLocale } from '../context/LocaleContext';
+import { getPrimaryEnglishMeaningSync } from '../services/kanjiEnService';
 import { Zap, X } from 'lucide-react';
 
 interface KanjiQuickBarProps {
@@ -16,19 +19,24 @@ export const KanjiQuickBar: React.FC<KanjiQuickBarProps> = ({
   onSelectKanji,
   onRemoveKanji,
   selectedKanjiChar,
-  title = 'Chọn nhanh từ Kanji (Click mở xem nét vẽ & luyện viết ngay):',
+  title,
 }) => {
+  const { t } = useTranslation(['tools']);
+  const { isEn, showHanViet } = useLocale();
+
   if (!kanjiList || kanjiList.length === 0) return null;
+
+  const displayTitle = title ?? t('tools:quickBar.defaultTitle');
 
   return (
     <div className="relative z-0 bg-slate-50/90 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 rounded-2xl p-2.5 sm:p-3 space-y-2 transition-all">
       <div className="flex items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-200 min-w-0">
           <Zap className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-          <span className="truncate text-[11px] sm:text-xs">{title}</span>
+          <span className="truncate text-[11px] sm:text-xs">{displayTitle}</span>
         </div>
         <span className="text-[10px] sm:text-[11px] font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 px-2 py-0.5 rounded-full shrink-0">
-          {kanjiList.length} chữ
+          {t('tools:quickBar.charCount', { count: kanjiList.length })}
         </span>
       </div>
 
@@ -36,8 +44,12 @@ export const KanjiQuickBar: React.FC<KanjiQuickBarProps> = ({
       <div className="flex items-center gap-1.5 sm:gap-2.5 overflow-x-auto pb-1 pt-1.5 no-scrollbar touch-pan-x scroll-smooth select-none px-0.5">
         {kanjiList.map((item, index) => {
           const isSelected = selectedKanjiChar === item.kanji;
-          const hanViet = item.detail?.hanViet || getKanjiInfo(item.kanji)?.hanViet;
+          const hanViet = showHanViet ? (item.detail?.hanViet || getKanjiInfo(item.kanji)?.hanViet) : '';
+          const enMeaning = isEn ? getPrimaryEnglishMeaningSync(item.kanji) : '';
           const primaryMeaning = item.detail?.meanings?.[0] || getKanjiInfo(item.kanji)?.meanings?.[0];
+          const chipLabel = showHanViet
+            ? (hanViet || primaryMeaning || `#${index + 1}`)
+            : (enMeaning || primaryMeaning || `#${index + 1}`);
 
           return (
             <div key={`${item.kanji}-${index}`} className="group/pill relative inline-block shrink-0">
@@ -49,7 +61,11 @@ export const KanjiQuickBar: React.FC<KanjiQuickBarProps> = ({
                     ? 'bg-teal-700 text-white border-teal-800 shadow-md ring-2 ring-teal-500/30 scale-105 font-black min-w-[42px]'
                     : 'bg-white dark:bg-[#131c2e] hover:bg-teal-50/70 dark:hover:bg-teal-950/60 text-slate-800 dark:text-slate-100 border-slate-200/90 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 min-w-[40px]'
                 }`}
-                title={`Click mở xem nhanh thứ tự nét vẽ chữ "${item.kanji}"${hanViet ? ` (Hán-Việt: ${hanViet})` : ''}`}
+                title={
+                  showHanViet && hanViet
+                    ? t('tools:quickBar.chipTitleHv', { kanji: item.kanji, hanViet })
+                    : t('tools:quickBar.chipTitle', { kanji: item.kanji })
+                }
               >
                 <span
                   className={`font-kanji font-bold text-base sm:text-lg leading-none ${
@@ -65,11 +81,10 @@ export const KanjiQuickBar: React.FC<KanjiQuickBarProps> = ({
                       : 'bg-teal-50 dark:bg-teal-950/60 text-teal-900 dark:text-teal-200 border border-teal-200/80 dark:border-teal-800/70 group-hover:bg-teal-100 dark:group-hover:bg-teal-900/60'
                   }`}
                 >
-                  {hanViet || primaryMeaning || `#${index + 1}`}
+                  {chipLabel}
                 </span>
               </button>
 
-              {/* Nút X màu đỏ ở mép trên bên phải để loại chữ Kanji ra khỏi danh sách */}
               {onRemoveKanji && (
                 <button
                   type="button"
@@ -78,7 +93,7 @@ export const KanjiQuickBar: React.FC<KanjiQuickBarProps> = ({
                     onRemoveKanji(item.kanji);
                   }}
                   className="absolute -top-1.5 -right-1.5 z-10 w-4 h-4 rounded-full bg-white dark:bg-[#131c2e] hover:bg-red-600 text-slate-400 hover:text-white border border-slate-200 dark:border-slate-700/80 hover:border-red-600 shadow-xs flex items-center justify-center transition-all cursor-pointer active:scale-75 hover:scale-110"
-                  title={`Loại chữ "${item.kanji}" khỏi danh sách`}
+                  title={t('tools:quickBar.removeTitle', { kanji: item.kanji })}
                 >
                   <X className="w-2.5 h-2.5 stroke-[2.5]" />
                 </button>
@@ -90,3 +105,4 @@ export const KanjiQuickBar: React.FC<KanjiQuickBarProps> = ({
     </div>
   );
 };
+

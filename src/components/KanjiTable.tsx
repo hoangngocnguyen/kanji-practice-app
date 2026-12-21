@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Copy,
   CheckCheck,
@@ -17,6 +18,8 @@ import { speakJapanese } from '../utils/speech';
 import { getJlptBadgeClass } from '../utils/colorUtils';
 import { getPrimaryHiragana } from '../utils/kanji';
 import { cleanMeaningsList, cleanReadingsList, isPlaceholderKanjiText } from '../utils/kanjiApi';
+import { useLocale } from '../context/LocaleContext';
+import { getEnglishMeaningsSync, preloadEnglishMeanings } from '../services/kanjiEnService';
 import { KanjiGridOverlay } from './KanjiGridOverlay';
 import { KanjiSvgView } from './KanjiSvgView';
 
@@ -49,9 +52,23 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
   selectedCompareKanji = [],
   onToggleCompareKanji,
 }) => {
+  const { t } = useTranslation('tools');
+  const { isEn, showHanViet } = useLocale();
+  const [, setEnLoadedTick] = useState(0);
   const [animStateMap, setAnimStateMap] = useState<
     Record<string, { animKey: number; mode: 'off' | 'once' | 'infinite' }>
   >({});
+
+  useEffect(() => {
+    if (!isEn) return;
+    let active = true;
+    preloadEnglishMeanings().then(() => {
+      if (active) setEnLoadedTick((n) => n + 1);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isEn]);
 
   const handleTogglePlayMode = (hex: string) => {
     setAnimStateMap((prev) => {
@@ -74,16 +91,16 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
   const renderReloadButton = (hex: string, mode: 'off' | 'once' | 'infinite') => {
     let icon = <RotateCcw className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />;
     let btnStyle = "bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 border-slate-200 dark:border-slate-700/80 shadow-md hover:shadow-lg";
-    let title = "Phát nét vẽ (1 lần)";
+    let title = t('gridTable.playOnceTitle');
 
     if (mode === 'once') {
       icon = <Repeat1 className="w-3.5 h-3.5 text-white" />;
       btnStyle = "bg-teal-600 hover:bg-teal-700 text-white border-teal-700 shadow-md ring-2 ring-teal-300/60";
-      title = "Lặp lại liên tục (Đang phát 1 lần)";
+      title = t('gridTable.playLoopTitle');
     } else if (mode === 'infinite') {
       icon = <Repeat className="w-3.5 h-3.5 text-white animate-pulse" />;
       btnStyle = "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700 shadow-md ring-2 ring-emerald-300/60";
-      title = "Tắt nét vẽ (Đang lặp liên tục)";
+      title = t('gridTable.playOffTitle');
     }
 
     return (
@@ -113,12 +130,14 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
 
           const cleanOn = cleanReadingsList(detail?.on);
           const cleanKun = cleanReadingsList(detail?.kun);
-          const cleanMeanings = cleanMeaningsList(detail?.meanings);
+          const cleanMeanings = isEn
+            ? getEnglishMeaningsSync(item.kanji) || []
+            : cleanMeaningsList(detail?.meanings);
           const hasOn = cleanOn.length > 0;
           const hasKun = cleanKun.length > 0;
           const hasMeanings = cleanMeanings.length > 0;
           const isRowLoading = Boolean(enrichingChars[item.kanji]);
-          const hasHanViet = Boolean(detail?.hanViet && !isPlaceholderKanjiText(detail.hanViet));
+          const hasHanViet = Boolean(showHanViet && detail?.hanViet && !isPlaceholderKanjiText(detail.hanViet));
           const animState = animStateMap[item.hex] || { animKey: 0, mode: 'off' };
 
           return (
@@ -155,7 +174,7 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
                   )}
                   {detail?.strokeCount && (
                     <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded font-medium">
-                      {detail.strokeCount} nét
+                      {t('gridTable.strokesCount', { count: detail.strokeCount })}
                     </span>
                   )}
                   {onRemoveKanji && (
@@ -166,7 +185,7 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
                         onRemoveKanji(item.kanji);
                       }}
                       className="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer ml-1"
-                      title={`Loại chữ "${item.kanji}" khỏi danh sách`}
+                      title={t('gridTable.removeTitle', { kanji: item.kanji })}
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -181,7 +200,7 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
                   <div
                     onClick={() => onInspect(item)}
                     className="relative w-28 h-28 bg-white dark:bg-[#131c2e] rounded-xl border-2 border-slate-200/90 dark:border-slate-700/80 p-1.5 shadow-xs hover:border-teal-500 transition-all cursor-pointer flex items-center justify-center overflow-hidden group/img"
-                    title="Click để xem chi tiết nét vẽ"
+                    title={t('gridTable.inspectBoxTitle')}
                   >
                     {showGrid && <KanjiGridOverlay dashed={true} type="mi" />}
                     <KanjiSvgView
@@ -207,7 +226,7 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
                     <ruby
                       onClick={() => onInspect(item)}
                       className="font-kanji font-black text-3xl text-slate-900 dark:text-slate-100 leading-none cursor-pointer hover:text-teal-700 dark:hover:text-teal-300 transition-colors inline-flex flex-col items-start"
-                      title="Bấm để xem chi tiết nét vẽ"
+                      title={t('gridTable.inspectRubyTitle')}
                     >
                       {showFurigana && detail && getPrimaryHiragana(detail) && (
                         <rt className="text-[11px] font-semibold text-teal-700 dark:text-teal-400 select-none pb-0.5 tracking-normal">
@@ -219,7 +238,7 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
                     <button
                       onClick={() => speakJapanese(item.kanji)}
                       className="p-1 rounded-lg text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                      title="Nghe phát âm"
+                      title={t('gridTable.listenTitle')}
                     >
                       <Volume2 className="w-4 h-4" />
                     </button>
@@ -228,10 +247,10 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
                   {/* Meanings */}
                   {hasMeanings ? (
                     <p className="text-xs text-slate-700 dark:text-slate-200 font-medium line-clamp-2">
-                      <strong className="text-slate-900 dark:text-slate-100">Nghĩa:</strong> {cleanMeanings.join(', ')}
+                      <strong className="text-slate-900 dark:text-slate-100">{t('gridTable.meaningLabel')}</strong> {cleanMeanings.join(', ')}
                     </p>
                   ) : isRowLoading ? (
-                    <p className="text-[11px] text-slate-400 italic">Đang nạp nghĩa...</p>
+                    <p className="text-[11px] text-slate-400 italic">{t('gridTable.loadingMeaning')}</p>
                   ) : null}
 
                   {/* Readings: On & Kun */}
@@ -249,7 +268,7 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
                       <div className="flex items-center gap-1.5 text-slate-400">
                         <span className="px-1.5 py-0.2 rounded text-[10px] bg-slate-100 dark:bg-slate-800">On</span>
                         <span className="italic text-[10px]">
-                          {isRowLoading ? 'Đang nạp âm On...' : '—'}
+                          {isRowLoading ? t('gridTable.loadingOn') : '—'}
                         </span>
                       </div>
                     )}
@@ -267,7 +286,7 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
                       <div className="flex items-center gap-1.5 text-slate-400">
                         <span className="px-1.5 py-0.2 rounded text-[10px] bg-slate-100 dark:bg-slate-800">Kun</span>
                         <span className="italic text-[10px]">
-                          {isRowLoading ? 'Đang nạp âm Kun...' : '—'}
+                          {isRowLoading ? t('gridTable.loadingKun') : '—'}
                         </span>
                       </div>
                     )}
@@ -288,22 +307,22 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
                       ? 'bg-teal-100 dark:bg-teal-900/50 text-teal-900 dark:text-teal-200 border-teal-200 dark:border-teal-800/70 cursor-wait'
                       : 'bg-teal-700 hover:bg-teal-800 text-white border-teal-800 shadow-teal-900/15 hover:shadow-xs'
                   }`}
-                  title="Sao chép ảnh nét vẽ vào Clipboard"
+                  title={t('gridTable.copyImageTitle')}
                 >
                   {isCopied ? (
                     <>
                       <CheckCheck className="w-3.5 h-3.5 text-emerald-200 shrink-0" />
-                      <span>Đã chép!</span>
+                      <span>{t('gridTable.copied')}</span>
                     </>
                   ) : isCopying ? (
                     <>
                       <RefreshCw className="w-3.5 h-3.5 animate-spin text-teal-200 shrink-0" />
-                      <span>Đang tạo...</span>
+                      <span>{t('gridTable.copying')}</span>
                     </>
                   ) : (
                     <>
                       <Copy className="w-3.5 h-3.5 shrink-0" />
-                      <span>Sao chép ảnh</span>
+                      <span>{t('gridTable.copyImage')}</span>
                     </>
                   )}
                 </button>
@@ -320,19 +339,19 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
             <tr className="bg-slate-50/80 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700/80 text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
               {/* Cột 1: STT, Checkbox & JLPT */}
               <th scope="col" className="py-3.5 px-3 lg:px-4 w-20 text-center">
-                {isCompareSelectionMode ? 'So sánh' : 'STT'}
+                {isCompareSelectionMode ? t('gridTable.colCompare') : t('gridTable.colIndex')}
               </th>
               {/* Cột 2: Chữ Kanji & Âm Hán-Việt */}
               <th scope="col" className="py-3.5 px-3 lg:px-5 w-40 text-center">
-                Chữ Kanji / Hán-Việt
+                {showHanViet ? t('gridTable.colKanjiHv') : t('gridTable.colKanjiOnly')}
               </th>
               {/* Cột 3: Hình ảnh thứ tự nét vẽ & Ý nghĩa */}
               <th scope="col" className="py-3.5 px-4 lg:px-6 min-w-[320px]">
-                Nét vẽ & Âm đọc / Nghĩa
+                {t('gridTable.colStrokesMeaning')}
               </th>
               {/* Cột 4: Nút bấm Thao tác */}
               <th scope="col" className="py-3.5 px-4 lg:px-6 w-44 lg:w-48 text-center">
-                Thao tác Clipboard
+                {t('gridTable.colActions')}
               </th>
             </tr>
           </thead>
@@ -345,12 +364,14 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
 
               const cleanOn = cleanReadingsList(detail?.on);
               const cleanKun = cleanReadingsList(detail?.kun);
-              const cleanMeanings = cleanMeaningsList(detail?.meanings);
+              const cleanMeanings = isEn
+                ? getEnglishMeaningsSync(item.kanji) || []
+                : cleanMeaningsList(detail?.meanings);
               const hasOn = cleanOn.length > 0;
               const hasKun = cleanKun.length > 0;
               const hasMeanings = cleanMeanings.length > 0;
               const isRowLoading = Boolean(enrichingChars[item.kanji]);
-              const hasHanViet = Boolean(detail?.hanViet && !isPlaceholderKanjiText(detail.hanViet));
+              const hasHanViet = Boolean(showHanViet && detail?.hanViet && !isPlaceholderKanjiText(detail.hanViet));
               const animState = animStateMap[item.hex] || { animKey: 0, mode: 'off' };
 
               return (
@@ -391,7 +412,7 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
                         <ruby
                           onClick={() => onInspect(item)}
                           className="font-kanji font-black text-4xl lg:text-5xl text-slate-800 dark:text-slate-100 group-hover:text-teal-700 transition-colors cursor-pointer select-all drop-shadow-2xs leading-none inline-flex flex-col items-center"
-                          title={`Click để xem chi tiết nét vẽ chữ ${item.kanji}`}
+                          title={t('gridTable.inspectCharTitle', { kanji: item.kanji })}
                         >
                           {showFurigana && detail && getPrimaryHiragana(detail) && (
                             <rt className="text-xs font-semibold text-teal-700 dark:text-teal-400 select-none pb-0.5 tracking-normal font-sans">
@@ -403,7 +424,7 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
                         <button
                           onClick={() => speakJapanese(item.kanji)}
                           className="opacity-0 group-hover/kanji:opacity-100 absolute -right-6 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 transition-opacity cursor-pointer"
-                          title="Nghe phát âm tiếng Nhật"
+                          title={t('gridTable.listenJpTitle')}
                         >
                           <Volume2 className="w-4 h-4" />
                         </button>
@@ -426,7 +447,7 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
                         <div
                           onClick={() => onInspect(item)}
                           className="relative w-24 h-24 lg:w-28 lg:h-28 bg-white dark:bg-[#131c2e] rounded-xl border-2 border-slate-200/90 dark:border-slate-700/80 p-1.5 shadow-xs hover:shadow-md hover:border-teal-500 transition-all cursor-pointer group/img flex items-center justify-center overflow-hidden"
-                          title="Click để xem chi tiết nét vẽ"
+                          title={t('gridTable.inspectBoxTitle')}
                         >
                           {/* Lưới ô chữ nét đứt mảnh tinh tế */}
                           {showGrid && <KanjiGridOverlay dashed={true} type="mi" />}
@@ -441,7 +462,7 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
 
                           <div className="absolute inset-0 bg-slate-900/10 opacity-0 group-hover/img:opacity-100 flex items-center justify-center transition-opacity rounded-2xl backdrop-blur-2xs">
                             <span className="bg-white/95 dark:bg-[#131c2e] text-slate-800 dark:text-slate-100 font-bold text-xs px-2 py-0.5 rounded-lg shadow-sm flex items-center gap-1 border border-slate-200 dark:border-slate-700/80">
-                              <Info className="w-3.5 h-3.5 text-teal-600" /> Chi tiết
+                              <Info className="w-3.5 h-3.5 text-teal-600" /> {t('gridTable.detailLabel')}
                             </span>
                           </div>
                         </div>
@@ -456,12 +477,12 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
                         <div className="flex items-center gap-2 flex-wrap">
                           {detail?.strokeCount ? (
                             <span className="text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-2 py-0.5 rounded-md font-semibold">
-                              {detail.strokeCount} nét
+                              {t('gridTable.strokesCount', { count: detail.strokeCount })}
                             </span>
                           ) : null}
                           {detail?.radical && (
                             <span className="text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-md font-medium">
-                              Bộ: {detail.radical}
+                              {t('gridTable.radicalPrefix', { radical: detail.radical })}
                             </span>
                           )}
                         </div>
@@ -479,7 +500,7 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
                             <div className="inline-flex items-center gap-1 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 px-2 py-0.5 rounded-lg text-slate-400 text-xs">
                               <span className="font-bold text-[10px]">On:</span>
                               <span className="italic text-[11px]">
-                                {isRowLoading ? 'Đang nạp...' : '—'}
+                                {isRowLoading ? t('gridTable.loadingShort') : '—'}
                               </span>
                             </div>
                           )}
@@ -495,19 +516,19 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
                             <div className="inline-flex items-center gap-1 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 px-2 py-0.5 rounded-lg text-slate-400 text-xs">
                               <span className="font-bold text-[10px]">Kun:</span>
                               <span className="italic text-[11px]">
-                                {isRowLoading ? 'Đang nạp...' : '—'}
+                                {isRowLoading ? t('gridTable.loadingShort') : '—'}
                               </span>
                             </div>
                           )}
                         </div>
 
-                        {/* Hàng 3: Nghĩa tiếng Việt */}
+                        {/* Hàng 3: Nghĩa */}
                         {hasMeanings ? (
                           <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 leading-snug line-clamp-2">
-                            Nghĩa: <span className="text-slate-900 dark:text-slate-100 font-bold">{cleanMeanings.join(', ')}</span>
+                            {t('gridTable.meaningLabel')} <span className="text-slate-900 dark:text-slate-100 font-bold">{cleanMeanings.join(', ')}</span>
                           </p>
                         ) : isRowLoading ? (
-                          <p className="text-xs italic text-slate-400">Đang nạp nghĩa...</p>
+                          <p className="text-xs italic text-slate-400">{t('gridTable.loadingMeaning')}</p>
                         ) : null}
                       </div>
                     </div>
@@ -527,22 +548,22 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
                             ? 'bg-teal-100 dark:bg-teal-900/50 text-teal-900 dark:text-teal-200 border-teal-200 dark:border-teal-800/70 cursor-wait'
                             : 'bg-teal-700 hover:bg-teal-800 text-white border-teal-800 shadow-teal-900/15 hover:shadow-xs'
                         }`}
-                        title="Vẽ ảnh lên Canvas nền trắng (#FFFFFF) và sao chép trực tiếp vào Clipboard"
+                        title={t('gridTable.copyImageCanvasTitle')}
                       >
                         {isCopied ? (
                           <>
                             <CheckCheck className="w-4 h-4 text-emerald-200" />
-                            <span>Đã sao chép!</span>
+                            <span>{t('gridTable.copiedLong')}</span>
                           </>
                         ) : isCopying ? (
                           <>
                             <RefreshCw className="w-4 h-4 animate-spin text-teal-200" />
-                            <span>Đang xuất...</span>
+                            <span>{t('gridTable.exporting')}</span>
                           </>
                         ) : (
                           <>
                             <Copy className="w-4 h-4" />
-                            <span>Sao chép ảnh</span>
+                            <span>{t('gridTable.copyImage')}</span>
                           </>
                         )}
                       </button>
@@ -552,10 +573,10 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
                           type="button"
                           onClick={() => onDownloadPng(item)}
                           className="h-8 inline-flex items-center gap-1.5 px-3 text-xs text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-all cursor-pointer font-semibold shadow-2xs hover:shadow-xs active:scale-95 whitespace-nowrap"
-                          title="Tải ảnh PNG nền trắng về máy tính"
+                          title={t('gridTable.downloadPngTitle')}
                         >
                           <Download className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300 shrink-0" />
-                          <span>Tải ảnh</span>
+                          <span>{t('gridTable.downloadBtn')}</span>
                         </button>
 
                         {onRemoveKanji && (
@@ -563,7 +584,7 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
                             type="button"
                             onClick={() => onRemoveKanji(item.kanji)}
                             className="h-8 w-8 inline-flex items-center justify-center text-slate-400 hover:text-red-600 bg-slate-50 dark:bg-slate-900 hover:bg-red-50 border border-slate-200 dark:border-slate-700/80 hover:border-red-200 rounded-xl transition-all cursor-pointer shadow-2xs active:scale-95 shrink-0"
-                            title={`Loại chữ "${item.kanji}" khỏi danh sách`}
+                            title={t('gridTable.removeTitle', { kanji: item.kanji })}
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>

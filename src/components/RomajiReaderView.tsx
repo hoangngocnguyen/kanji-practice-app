@@ -14,6 +14,8 @@ import {
   Volume2,
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Trans, useTranslation } from 'react-i18next';
+import { useLocale } from '../context/LocaleContext';
 import { useKanji } from '../context/KanjiContext';
 import { useDecks } from '../context/DeckContext';
 import { useVocab } from '../context/VocabContext';
@@ -28,6 +30,7 @@ import {
 } from '../utils/srsReader';
 import { extractUniqueHanChars, isHanKanjiChar } from '../utils/vocabKanjiUtils';
 import { InteractiveKanjiText } from './vocab/InteractiveKanjiText';
+import { getPrimaryEnglishMeaningSync, preloadEnglishMeanings } from '../services/kanjiEnService';
 
 type ReaderTab = 'srs-reader' | 'romaji';
 const PLAYBACK_RATES = [0.75, 0.85, 1.0, 1.2] as const;
@@ -38,6 +41,8 @@ export const RomajiReaderView: React.FC = () => {
   const { folders: vocabFolders, cards: vocabCards, addCard } = useVocab();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { t } = useTranslation('tools');
+  const { isEn, showHanViet, toLocalePath } = useLocale();
 
   const initialTab: ReaderTab =
     searchParams.get('tab') === 'romaji' ? 'romaji' : 'srs-reader';
@@ -54,6 +59,20 @@ export const RomajiReaderView: React.FC = () => {
   const [targetFolderId, setTargetFolderId] = useState<string>(() => vocabFolders[0]?.id || '');
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
   const [activeTranslationHint, setActiveTranslationHint] = useState<string | null>(null);
+  const [, setEnReadyTick] = useState(0);
+
+  useEffect(() => {
+    if (!isEn) return;
+    let active = true;
+    preloadEnglishMeanings()
+      .then(() => {
+        if (active) setEnReadyTick((v) => v + 1);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isEn]);
 
   useEffect(() => {
     if (!targetFolderId && vocabFolders.length > 0) {
@@ -66,6 +85,36 @@ export const RomajiReaderView: React.FC = () => {
       stopJapaneseSpeech();
     };
   }, []);
+
+  const getSampleTitle = (id: string, fallbackTitle: string): string => {
+    switch (id) {
+      case 'n5-library':
+        return t('romajiReader.sampleTitles.n5Library');
+      case 'n4-kyoto-trip':
+        return t('romajiReader.sampleTitles.n4Kyoto');
+      case 'n3-work-habits':
+        return t('romajiReader.sampleTitles.n3Work');
+      default:
+        return fallbackTitle;
+    }
+  };
+
+  const getTokenDisplayMeaning = (tok: ReaderToken): string => {
+    if (!isEn) return tok.meaning;
+    if (tok.kanjiChars.length === 1 && tok.surface === tok.kanjiChars[0]) {
+      return getPrimaryEnglishMeaningSync(tok.kanjiChars[0]) || '';
+    }
+    if (tok.kanjiChars.length > 0) {
+      const enParts = tok.kanjiChars
+        .map((c) => {
+          const m = getPrimaryEnglishMeaningSync(c);
+          return m ? `${c}: ${m}` : '';
+        })
+        .filter(Boolean);
+      if (enParts.length > 0) return enParts.join(' · ');
+    }
+    return '';
+  };
 
   const handleTabChange = (nextTab: ReaderTab) => {
     setActiveTab(nextTab);
@@ -148,32 +197,27 @@ export const RomajiReaderView: React.FC = () => {
     });
   };
 
-  const handleSaveTokenToVocab = (tok: {
-    surface: string;
-    reading: string;
-    meaning: string;
-    hanViet: string;
-    partOfSpeech?: string;
-  }) => {
+  const handleSaveTokenToVocab = (tok: ReaderToken) => {
     const destId = targetFolderId || vocabFolders[0]?.id;
     if (!destId) {
-      setSaveFeedback('Hãy tạo ít nhất một thư mục Từ vựng trước khi lưu.');
+      setSaveFeedback(t('romajiReader.noFolderError'));
       return;
     }
+    const localizedMeaning = isEn ? getTokenDisplayMeaning(tok) : tok.meaning;
     const res = addCard(destId, {
       word: tok.surface,
       reading: tok.reading,
-      meaning: tok.meaning || tok.hanViet || 'Từ mới từ bài đọc',
-      partOfSpeech: tok.partOfSpeech || '',
-      hanViet: tok.hanViet || '',
+      meaning: localizedMeaning || (showHanViet ? tok.hanViet : '') || t('romajiReader.newWordFallback'),
+      partOfSpeech: showHanViet ? tok.partOfSpeech || '' : '',
+      hanViet: showHanViet ? tok.hanViet || '' : '',
       examples: [],
       cardMode: 'one-way',
     });
     if (res.card) {
       setSaveFeedback(
         res.created
-          ? `Đã lưu "${tok.surface}" vào kho Từ vựng.`
-          : `Từ "${tok.surface}" đã có trong thư mục này.`
+          ? t('romajiReader.savedOne', { word: tok.surface })
+          : t('romajiReader.alreadyInFolder', { word: tok.surface })
       );
       window.setTimeout(() => setSaveFeedback(null), 2600);
     }
@@ -184,11 +228,17 @@ export const RomajiReaderView: React.FC = () => {
     if (!destId || readerStats.uniqueUnseenWords.length === 0) return;
     let added = 0;
     for (const item of readerStats.uniqueUnseenWords) {
+      const enCharMeaning = isEn
+        ? Array.from(item.surface)
+            .map((c) => getPrimaryEnglishMeaningSync(c))
+            .filter(Boolean)
+            .join(', ')
+        : '';
       const res = addCard(destId, {
         word: item.surface,
         reading: item.reading,
-        meaning: item.meaning || item.hanViet || 'Từ mới từ bài đọc',
-        hanViet: item.hanViet,
+        meaning: (isEn ? enCharMeaning : item.meaning) || (showHanViet ? item.hanViet : '') || t('romajiReader.newWordFallback'),
+        hanViet: showHanViet ? item.hanViet : '',
         examples: [],
         cardMode: 'one-way',
       });
@@ -196,8 +246,8 @@ export const RomajiReaderView: React.FC = () => {
     }
     setSaveFeedback(
       added > 0
-        ? `Đã lưu ${added} từ/chữ mới vào kho Từ vựng.`
-        : 'Các từ mới trong bài đọc đều đã có sẵn trong thư mục.'
+        ? t('romajiReader.savedMany', { count: added })
+        : t('romajiReader.allAlreadySaved')
     );
     window.setTimeout(() => setSaveFeedback(null), 2800);
   };
@@ -209,6 +259,8 @@ export const RomajiReaderView: React.FC = () => {
       ? 'text-xl sm:text-2xl leading-[2.2]'
       : 'text-lg leading-[2.15]';
 
+  const selectedTokenMeaning = syncedSelectedToken ? getTokenDisplayMeaning(syncedSelectedToken) : '';
+
   return (
     <div className="space-y-4 animate-in fade-in duration-200">
       {/* Header Banner with Mode Switcher */}
@@ -219,14 +271,14 @@ export const RomajiReaderView: React.FC = () => {
               <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 text-teal-700 dark:text-teal-400 shrink-0" />
               <span className="truncate">
                 {activeTab === 'srs-reader'
-                  ? 'Đọc hiểu tiếng Nhật'
-                  : 'Phiên âm Romaji chuẩn Hepburn'}
+                  ? t('romajiReader.titleReader')
+                  : t('romajiReader.titleRomaji')}
               </span>
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-snug">
               {activeTab === 'srs-reader'
-                ? 'Ẩn Furigana theo từ đã thuộc, nghe phát âm từng câu và tra nét Kanji trực tiếp.'
-                : 'Đọc đoạn văn tiếng Nhật xen kẽ dòng phiên âm Latinh chuẩn Hepburn.'}
+                ? t('romajiReader.descReader')
+                : t('romajiReader.descRomaji')}
             </p>
           </div>
 
@@ -242,7 +294,7 @@ export const RomajiReaderView: React.FC = () => {
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                Đọc hiểu
+                {t('romajiReader.tabReader')}
               </button>
               <button
                 type="button"
@@ -253,14 +305,14 @@ export const RomajiReaderView: React.FC = () => {
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                Phiên âm Romaji
+                {t('romajiReader.tabRomaji')}
               </button>
             </div>
 
             {/* Font Size Picker */}
             <div
               className="inline-flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700/80 text-[11px] font-semibold"
-              aria-label="Cỡ chữ bài đọc"
+              aria-label={t('romajiReader.fontSizeAria')}
             >
               {(['sm', 'md', 'lg'] as const).map((sz) => (
                 <button
@@ -273,7 +325,7 @@ export const RomajiReaderView: React.FC = () => {
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
-                  {sz === 'sm' ? 'Nhỏ' : sz === 'md' ? 'Vừa' : 'Lớn'}
+                  {sz === 'sm' ? t('romajiReader.sizeSm') : sz === 'md' ? t('romajiReader.sizeMd') : t('romajiReader.sizeLg')}
                 </button>
               ))}
             </div>
@@ -289,7 +341,7 @@ export const RomajiReaderView: React.FC = () => {
                 ) : (
                   <Copy className="w-3.5 h-3.5" />
                 )}
-                <span>{copied ? 'Đã sao chép' : 'Sao chép'}</span>
+                <span>{copied ? t('romajiReader.copied') : t('romajiReader.copy')}</span>
               </button>
             )}
           </div>
@@ -300,7 +352,7 @@ export const RomajiReaderView: React.FC = () => {
       <div className="bg-white dark:bg-[#131c2e] rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs border-b border-slate-100 dark:border-slate-800 pb-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-bold text-slate-700 dark:text-slate-200">Đoạn văn tiếng Nhật:</span>
+            <span className="font-bold text-slate-700 dark:text-slate-200">{t('romajiReader.passageLabel')}</span>
             {activeTab === 'srs-reader' && (
               <div className="flex flex-wrap items-center gap-1.5">
                 {READER_SAMPLE_PASSAGES.map((sample) => (
@@ -309,12 +361,15 @@ export const RomajiReaderView: React.FC = () => {
                     type="button"
                     onClick={() => {
                       setInputText(sample.text);
-                      setActiveTranslationHint(sample.translationVi);
+                      setActiveTranslationHint(isEn ? null : sample.translationVi);
                       setSelectedToken(null);
                     }}
                     className="px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
                   >
-                    Mẫu {sample.level} · {sample.title}
+                    {t('romajiReader.sampleBtn', {
+                      level: sample.level,
+                      title: getSampleTitle(sample.id, sample.title),
+                    })}
                   </button>
                 ))}
               </div>
@@ -335,12 +390,12 @@ export const RomajiReaderView: React.FC = () => {
                 {speakingSentenceId === '__all__' ? (
                   <>
                     <Square className="w-3 h-3 fill-current" />
-                    <span>Dừng đọc</span>
+                    <span>{t('romajiReader.stopReading')}</span>
                   </>
                 ) : (
                   <>
                     <Volume2 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                    <span>Đọc toàn bài</span>
+                    <span>{t('romajiReader.readAll')}</span>
                   </>
                 )}
               </button>
@@ -354,7 +409,7 @@ export const RomajiReaderView: React.FC = () => {
               }}
               disabled={!inputText}
               className="text-slate-400 hover:text-rose-600 disabled:opacity-30 cursor-pointer p-1 rounded-lg"
-              title="Xóa trắng"
+              title={t('romajiReader.clearTitle')}
             >
               <Trash2 className="w-4 h-4" />
             </button>
@@ -367,7 +422,7 @@ export const RomajiReaderView: React.FC = () => {
             setInputText(e.target.value);
             setActiveTranslationHint(null);
           }}
-          placeholder="Dán bài đọc NHK Easy, đoạn văn JLPT hoặc hội thoại tiếng Nhật vào đây..."
+          placeholder={t('romajiReader.passagePlaceholder')}
           rows={3}
           className="w-full p-3.5 bg-slate-50/70 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 text-sm font-kanji text-slate-800 dark:text-slate-100 resize-y leading-relaxed"
         />
@@ -384,23 +439,23 @@ export const RomajiReaderView: React.FC = () => {
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
                     <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Đã thuộc (ẩn Furigana)</span>
+                      <span>{t('romajiReader.legendMastered')}</span>
                     </span>
                     <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                       ·
                     </span>
                     <span className="inline-flex items-center gap-1 font-medium text-amber-700">
-                      <span className="border-b-2 border-dashed border-amber-500 px-0.5">Đang ôn</span>
+                      <span className="border-b-2 border-dashed border-amber-500 px-0.5">{t('romajiReader.legendLearning')}</span>
                     </span>
                     <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                       ·
                     </span>
                     <span className="inline-flex items-center gap-1 font-medium text-teal-800 dark:text-teal-300">
-                      <span className="border-b-2 border-teal-600 px-0.5">+ Chưa học</span>
+                      <span className="border-b-2 border-teal-600 px-0.5">{t('romajiReader.legendUnseen')}</span>
                     </span>
                   </div>
                   <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Bấm chữ Kanji để mở bảng luyện nét · Chạm phần chữ đọc để xem nghĩa
+                    {t('romajiReader.readerHint')}
                   </span>
                 </div>
 
@@ -426,8 +481,8 @@ export const RomajiReaderView: React.FC = () => {
                                 ? 'bg-teal-700 text-white border-teal-700'
                                 : 'bg-white dark:bg-[#131c2e] text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700'
                             }`}
-                            title={isSpeakingThis ? 'Dừng đọc câu này' : `Nghe câu ${idx + 1}`}
-                            aria-label={isSpeakingThis ? 'Dừng đọc' : `Nghe câu ${idx + 1}`}
+                            title={isSpeakingThis ? t('romajiReader.stopSentenceTitle') : t('romajiReader.listenSentenceTitle', { num: idx + 1 })}
+                            aria-label={isSpeakingThis ? t('romajiReader.stopReading') : t('romajiReader.listenSentenceTitle', { num: idx + 1 })}
                           >
                             {isSpeakingThis ? (
                               <Square className="w-3.5 h-3.5 fill-current" />
@@ -457,6 +512,8 @@ export const RomajiReaderView: React.FC = () => {
                                   ? 'underline decoration-dashed decoration-amber-500 underline-offset-4 hover:bg-amber-50 dark:hover:bg-amber-950/50'
                                   : 'underline decoration-solid decoration-teal-600 underline-offset-4 hover:bg-teal-50 dark:hover:bg-teal-950/60 font-semibold';
 
+                              const tokHoverMeaning = getTokenDisplayMeaning(tok);
+
                               return (
                                 <span
                                   key={tok.id}
@@ -468,7 +525,7 @@ export const RomajiReaderView: React.FC = () => {
                                     isSelected ? 'ring-2 ring-teal-600 bg-teal-50/80 dark:bg-teal-950/60' : ''
                                   }`}
                                   title={`${tok.surface}${tok.reading ? ` (${tok.reading})` : ''}${
-                                    tok.meaning ? ` — ${tok.meaning}` : ''
+                                    tokHoverMeaning ? ` — ${tokHoverMeaning}` : ''
                                   }`}
                                 >
                                   <ruby className="ruby-align-center leading-[1.15]">
@@ -489,8 +546,8 @@ export const RomajiReaderView: React.FC = () => {
                                                   : tok.kanjiChars
                                               );
                                             }}
-                                            title={`Bấm để xem nét vẽ & luyện chữ ${ch}`}
-                                            aria-label={`Luyện nét chữ Kanji ${ch}`}
+                                            title={t('romajiReader.kanjiPracticeTitle', { char: ch })}
+                                            aria-label={t('romajiReader.kanjiPracticeAria', { char: ch })}
                                             className="inline font-kanji text-[length:inherit] leading-[1.15] [font-weight:inherit] hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-100/70 dark:hover:bg-teal-900/50 rounded px-[1px] transition-colors cursor-pointer"
                                           >
                                             {ch}
@@ -522,9 +579,9 @@ export const RomajiReaderView: React.FC = () => {
                   })}
                 </div>
 
-                {activeTranslationHint && (
+                {activeTranslationHint && !isEn && (
                   <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 space-y-1">
-                    <div className="text-xs font-bold text-slate-700 dark:text-slate-200">Bản dịch tham khảo</div>
+                    <div className="text-xs font-bold text-slate-700 dark:text-slate-200">{t('romajiReader.translationHintTitle')}</div>
                     <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                       {activeTranslationHint}
                     </p>
@@ -536,12 +593,12 @@ export const RomajiReaderView: React.FC = () => {
               <div className="lg:col-span-4 space-y-4">
                 {/* Reading Controls & SRS Coverage */}
                 <div className="bg-white dark:bg-[#131c2e] rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 sm:p-5 space-y-4">
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Điều khiển đọc &amp; Thống kê SRS</h3>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">{t('romajiReader.controlsTitle')}</h3>
 
                   {/* Furigana Mode */}
                   <div className="space-y-1.5">
                     <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
-                      Hiển thị Furigana:
+                      {t('romajiReader.furiganaLabel')}
                     </label>
                     <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700/80 text-xs font-semibold">
                       <button
@@ -553,7 +610,7 @@ export const RomajiReaderView: React.FC = () => {
                             : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                         }`}
                       >
-                        Thông minh
+                        {t('romajiReader.furiSmart')}
                       </button>
                       <button
                         type="button"
@@ -564,7 +621,7 @@ export const RomajiReaderView: React.FC = () => {
                             : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                         }`}
                       >
-                        Hiện hết
+                        {t('romajiReader.furiAll')}
                       </button>
                       <button
                         type="button"
@@ -575,22 +632,22 @@ export const RomajiReaderView: React.FC = () => {
                             : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                         }`}
                       >
-                        Ẩn hết
+                        {t('romajiReader.furiNone')}
                       </button>
                     </div>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug flex items-center gap-1">
                       {furiganaMode === 'smart' ? (
                         <>
                           <EyeOff className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
-                          <span>Tự ẩn Furigana ở các từ đã thuộc vững; chạm vào để xem lại.</span>
+                          <span>{t('romajiReader.furiSmartDesc')}</span>
                         </>
                       ) : (
                         <>
                           <Eye className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
                           <span>
                             {furiganaMode === 'all'
-                              ? 'Luôn hiện cách đọc Kana phía trên chữ Hán.'
-                              : 'Ẩn toàn bộ Furigana để tự kiểm tra đọc.'}
+                              ? t('romajiReader.furiAllDesc')
+                              : t('romajiReader.furiNoneDesc')}
                           </span>
                         </>
                       )}
@@ -600,7 +657,7 @@ export const RomajiReaderView: React.FC = () => {
                   {/* Playback Speed */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-slate-600 dark:text-slate-300">Tốc độ giọng đọc:</span>
+                      <span className="font-semibold text-slate-600 dark:text-slate-300">{t('romajiReader.speedLabel')}</span>
                       <span className="font-mono font-bold text-teal-800 dark:text-teal-300 tabular-nums">
                         {speechRate.toFixed(2)}x
                       </span>
@@ -626,9 +683,9 @@ export const RomajiReaderView: React.FC = () => {
                   {/* SRS Coverage Summary */}
                   <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-slate-700 dark:text-slate-200">Độ phủ từ vựng trong bài</span>
+                      <span className="font-semibold text-slate-700 dark:text-slate-200">{t('romajiReader.coverageLabel')}</span>
                       <span className="font-bold text-teal-800 dark:text-teal-300 tabular-nums">
-                        {readerStats.knownCoveragePct}% đã quen
+                        {t('romajiReader.knownPct', { pct: readerStats.knownCoveragePct })}
                       </span>
                     </div>
                     <div className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex">
@@ -651,15 +708,30 @@ export const RomajiReaderView: React.FC = () => {
                     </div>
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-600 dark:text-slate-300 tabular-nums">
                       <span>
-                        Thuộc: <strong className="text-emerald-700 dark:text-emerald-400">{readerStats.masteredCount}</strong>
+                        <Trans
+                          ns="tools"
+                          i18nKey="romajiReader.countMastered"
+                          values={{ count: readerStats.masteredCount }}
+                          components={{ strongEl: <strong className="text-emerald-700 dark:text-emerald-400" /> }}
+                        />
                       </span>
                       <span aria-hidden="true">·</span>
                       <span>
-                        Đang ôn: <strong className="text-amber-700">{readerStats.learningCount}</strong>
+                        <Trans
+                          ns="tools"
+                          i18nKey="romajiReader.countLearning"
+                          values={{ count: readerStats.learningCount }}
+                          components={{ strongEl: <strong className="text-amber-700" /> }}
+                        />
                       </span>
                       <span aria-hidden="true">·</span>
                       <span>
-                        Chưa học: <strong className="text-teal-800 dark:text-teal-300">{readerStats.unseenCount}</strong>
+                        <Trans
+                          ns="tools"
+                          i18nKey="romajiReader.countUnseen"
+                          values={{ count: readerStats.unseenCount }}
+                          components={{ strongEl: <strong className="text-teal-800 dark:text-teal-300" /> }}
+                        />
                       </span>
                     </div>
                   </div>
@@ -668,7 +740,7 @@ export const RomajiReaderView: React.FC = () => {
                   {vocabFolders.length > 0 && (
                     <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
                       <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
-                        Thư mục lưu từ mới:
+                        {t('romajiReader.saveFolderLabel')}
                       </label>
                       <select
                         value={targetFolderId}
@@ -689,7 +761,7 @@ export const RomajiReaderView: React.FC = () => {
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span className="tabular-nums">
-                            Lưu {readerStats.uniqueUnseenWords.length} từ/chữ chưa học vào kho
+                            {t('romajiReader.saveAllUnseen', { count: readerStats.uniqueUnseenWords.length })}
                           </span>
                         </button>
                       )}
@@ -705,7 +777,7 @@ export const RomajiReaderView: React.FC = () => {
 
                 {/* Selected Token Inspector */}
                 <div className="bg-white dark:bg-[#131c2e] rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 sm:p-5 space-y-3">
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Chi tiết từ đang chọn</h3>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">{t('romajiReader.inspectorTitle')}</h3>
                   {syncedSelectedToken ? (
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-2">
@@ -725,25 +797,27 @@ export const RomajiReaderView: React.FC = () => {
                             speakJapanese(syncedSelectedToken.surface, { rate: speechRate })
                           }
                           className="p-2 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-300 cursor-pointer"
-                          title="Phát âm từ này"
+                          title={t('romajiReader.speakWordTitle')}
                         >
                           <Volume2 className="w-4 h-4" />
                         </button>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
-                        {syncedSelectedToken.hanViet && (
-                          <span className="font-bold text-slate-800 dark:text-slate-100">
-                            {syncedSelectedToken.hanViet}
-                          </span>
-                        )}
-                        {syncedSelectedToken.partOfSpeech && (
+                        {showHanViet && syncedSelectedToken.hanViet && (
                           <>
+                            <span className="font-bold text-slate-800 dark:text-slate-100">
+                              {syncedSelectedToken.hanViet}
+                            </span>
                             <span aria-hidden="true">·</span>
-                            <span>{syncedSelectedToken.partOfSpeech}</span>
                           </>
                         )}
-                        <span aria-hidden="true">·</span>
+                        {!isEn && syncedSelectedToken.partOfSpeech && (
+                          <>
+                            <span>{syncedSelectedToken.partOfSpeech}</span>
+                            <span aria-hidden="true">·</span>
+                          </>
+                        )}
                         <span
                           className={
                             syncedSelectedToken.status === 'mastered'
@@ -754,16 +828,16 @@ export const RomajiReaderView: React.FC = () => {
                           }
                         >
                           {syncedSelectedToken.status === 'mastered'
-                            ? '✓ Đã thuộc'
+                            ? t('romajiReader.statusMastered')
                             : syncedSelectedToken.status === 'learning'
-                            ? '◔ Đang ôn SRS'
-                            : '+ Chưa có trong kho'}
+                            ? t('romajiReader.statusLearning')
+                            : t('romajiReader.statusUnseen')}
                         </span>
                       </div>
 
-                      {syncedSelectedToken.meaning && (
+                      {selectedTokenMeaning && (
                         <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
-                          {syncedSelectedToken.meaning}
+                          {selectedTokenMeaning}
                         </p>
                       )}
 
@@ -771,7 +845,7 @@ export const RomajiReaderView: React.FC = () => {
                       {syncedSelectedToken.kanjiChars.length > 0 && (
                         <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
                           <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                            Bấm chữ Hán để xem nét vẽ &amp; bộ thủ:
+                            {t('romajiReader.subKanjiHint')}
                           </div>
                           <div className="flex flex-wrap gap-1.5">
                             {syncedSelectedToken.kanjiChars.map((ch) => (
@@ -798,15 +872,14 @@ export const RomajiReaderView: React.FC = () => {
                         <Plus className="w-3.5 h-3.5" />
                         <span>
                           {syncedSelectedToken.matchedVocabCardId
-                            ? 'Đã có trong Kho Từ vựng'
-                            : 'Lưu từ này vào Kho Từ vựng'}
+                            ? t('romajiReader.alreadySavedWord')
+                            : t('romajiReader.saveWordBtn')}
                         </span>
                       </button>
                     </div>
                   ) : (
                     <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                      Chạm vào bất kỳ chữ Hán hoặc từ vựng nào trong bài đọc để xem cách đọc, âm
-                      Hán-Việt, tra thứ tự nét hoặc lưu nhanh vào thư mục ôn tập.
+                      {showHanViet ? t('romajiReader.inspectorEmpty') : t('romajiReader.inspectorEmptyEn')}
                     </p>
                   )}
                 </div>
@@ -816,7 +889,7 @@ export const RomajiReaderView: React.FC = () => {
             <div className="bg-white dark:bg-[#131c2e] rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-10 text-center space-y-2 text-slate-500 dark:text-slate-400">
               <BookOpen className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto" />
               <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                Chọn một bài đọc mẫu phía trên hoặc dán đoạn văn tiếng Nhật để bắt đầu.
+                {t('romajiReader.emptyReader')}
               </p>
             </div>
           )}
@@ -830,9 +903,9 @@ export const RomajiReaderView: React.FC = () => {
             <div className="bg-white dark:bg-[#131c2e] rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 sm:p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5 text-xs text-slate-500 dark:text-slate-400">
                 <span className="font-bold text-slate-700 dark:text-slate-200 tabular-nums">
-                  Kết quả đọc xen dòng ({romajiPairs.length} câu / dòng):
+                  {t('romajiReader.romajiResultHeader', { count: romajiPairs.length })}
                 </span>
-                <span>Chuẩn phiên âm Hepburn</span>
+                <span>{t('romajiReader.hepburnStandard')}</span>
               </div>
 
               <div className="space-y-3">
@@ -884,7 +957,7 @@ export const RomajiReaderView: React.FC = () => {
             <div className="bg-white dark:bg-[#131c2e] rounded-xl sm:rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-10 text-center space-y-2 text-slate-400">
               <Languages className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto" />
               <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-                Chưa có văn bản nào được nhập để chuyển sang Romaji.
+                {t('romajiReader.emptyRomaji')}
               </p>
             </div>
           )}
@@ -894,22 +967,12 @@ export const RomajiReaderView: React.FC = () => {
       {/* Quick Action Bar to Translate or Kanji View */}
       {inputText.trim() && (
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {/* [DISABLED]
           <button
             type="button"
-            onClick={() => navigate('/translate')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 rounded-xl cursor-pointer transition-colors"
-          >
-            <span>Dịch &amp; Phân tích ngữ pháp AI</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-          */}
-          <button
-            type="button"
-            onClick={() => navigate('/kanji')}
+            onClick={() => navigate(toLocalePath('/kanji'))}
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl cursor-pointer transition-colors"
           >
-            <span>Mở Bảng Nét Vẽ Kanji</span>
+            <span>{t('romajiReader.openKanjiStrokesBtn')}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>

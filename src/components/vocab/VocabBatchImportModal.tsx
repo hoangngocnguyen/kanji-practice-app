@@ -13,8 +13,10 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { Trans, useTranslation } from 'react-i18next';
 import { useVocab } from '../../context/VocabContext';
 import { useDecks } from '../../context/DeckContext';
+import { useLocale } from '../../context/LocaleContext';
 import {
   AI_VOCAB_JSON_PROMPT_TEMPLATE,
   SAMPLE_VOCAB_JSON,
@@ -34,16 +36,14 @@ interface VocabBatchImportModalProps {
 
 type ImportTab = 'json' | 'text' | 'kanji'; // [DISABLED] | 'scan'
 
-const SAMPLE_QUICK_VOCAB_TEXT = `図書館 | としょかん | Thư viện | 週末は図書館で勉強します。 | Cuối tuần tôi học ở thư viện.
-新幹線 | しんかんせん | Tàu cao tốc Shinkansen | 新幹線で京都へ行きます。 | Tôi đi Kyoto bằng tàu Shinkansen.
-便利 | べんり | Tiện lợi | このアプリはとても便利です。 | Ứng dụng này rất tiện lợi.`;
-
 export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
   isOpen,
   folderId,
   folderName,
   onClose,
 }) => {
+  const { t } = useTranslation(['vocab', 'common']);
+  const { isEn } = useLocale();
   const { cards, batchImportVocabToFolder, importCompoundWordsFromKanjiItems } = useVocab();
   const {
     folders: kanjiFolders,
@@ -136,7 +136,7 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
       setCopiedPrompt(true);
       window.setTimeout(() => setCopiedPrompt(false), 2000);
     } catch {
-      setFeedback({ type: 'error', message: 'Không thể sao chép Prompt tự động.' });
+      setFeedback({ type: 'error', message: t('batchImport.copyPromptError') });
     }
   };
 
@@ -172,14 +172,18 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
 
     if (activeTab === 'kanji') {
       if (!selectedKanjiFolderId) {
-        setFeedback({ type: 'error', message: 'Vui lòng chọn một thư mục Kanji nguồn.' });
+        setFeedback({ type: 'error', message: t('batchImport.selectKanjiFolderError') });
         return;
       }
       const sourceItems = getItemsForFolderRecursive(selectedKanjiFolderId);
       const res = importCompoundWordsFromKanjiItems(folderId, sourceItems, defaultCardMode);
       setFeedback({
         type: 'success',
-        message: `Đã lấy ${res.addedWords} từ vựng mới, gộp ${res.mergedWords} từ trùng và thêm ${res.addedExamples} câu ví dụ.`,
+        message: t('batchImport.kanjiImportSuccess', {
+          added: res.addedWords,
+          merged: res.mergedWords,
+          examples: res.addedExamples,
+        }),
       });
       return;
     }
@@ -187,9 +191,7 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
     if (parsed.items.length === 0) {
       setFeedback({
         type: 'error',
-        message:
-          parsed.errors[0] ||
-          'Chưa có dữ liệu từ vựng hợp lệ để nhập. Hãy dán JSON hoặc thử dữ liệu mẫu.',
+        message: parsed.errors[0] || t('batchImport.noValidDataError'),
       });
       return;
     }
@@ -200,7 +202,12 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
 
     setFeedback({
       type: 'success',
-      message: `Đã nhập ${res.addedWords} từ mới, gộp ${res.mergedWords} từ đã có và thêm ${res.addedExamples} câu ví dụ vào "${folderName}".`,
+      message: t('batchImport.importSuccess', {
+        added: res.addedWords,
+        merged: res.mergedWords,
+        examples: res.addedExamples,
+        folder: folderName,
+      }),
     });
   };
 
@@ -221,17 +228,22 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
             </div>
             <div className="min-w-0">
               <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 truncate">
-                Nhập hàng loạt Từ vựng &amp; Câu ví dụ
+                {t('batchImport.title')}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                Thư mục đích: <strong className="text-slate-700 dark:text-slate-200">{folderName}</strong>
+                <Trans
+                  i18nKey="batchImport.destFolder"
+                  ns="vocab"
+                  values={{ name: folderName }}
+                  components={{ bold: <strong className="text-slate-700 dark:text-slate-200" /> }}
+                />
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={handleClose}
-            aria-label="Đóng"
+            aria-label={t('common:close')}
             className="w-9 h-9 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -254,7 +266,7 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
               }`}
             >
               <FileJson className="w-3.5 h-3.5 shrink-0" />
-              <span>Nhập JSON</span>
+              <span>{t('batchImport.tabJson')}</span>
             </button>
             <button
               type="button"
@@ -269,7 +281,7 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
               }`}
             >
               <FileText className="w-3.5 h-3.5 shrink-0" />
-              <span>Nhập nhanh</span>
+              <span>{t('batchImport.tabText')}</span>
             </button>
             <button
               type="button"
@@ -284,7 +296,7 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
               }`}
             >
               <FolderKanban className="w-3.5 h-3.5 shrink-0" />
-              <span>Lấy từ Kanji</span>
+              <span>{t('batchImport.tabKanji')}</span>
             </button>
             {/* [DISABLED]
             <button
@@ -312,7 +324,7 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
             <CardStudyModeSelector
               value={defaultCardMode}
               onChange={setDefaultCardMode}
-              label="Kiểu thẻ từ nhập vào"
+              label={t('batchImport.cardModeLabel')}
             />
           </div>
 
@@ -326,7 +338,7 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
                     className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Upload className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                    <span>Chọn file .json</span>
+                    <span>{t('batchImport.chooseJsonFile')}</span>
                   </button>
                   <input
                     ref={fileInputRef}
@@ -342,7 +354,7 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
                     className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                    <span>Tải JSON mẫu</span>
+                    <span>{t('batchImport.downloadSample')}</span>
                   </button>
 
                   <button
@@ -350,7 +362,7 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
                     onClick={() => setJsonInput(JSON.stringify(SAMPLE_VOCAB_JSON, null, 2))}
                     className="px-3 py-1.5 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl cursor-pointer"
                   >
-                    Điền JSON mẫu
+                    {t('batchImport.fillSample')}
                   </button>
                 </div>
 
@@ -362,12 +374,12 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
                   {copiedPrompt ? (
                     <>
                       <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Đã chép Prompt AI</span>
+                      <span>{t('batchImport.copiedPrompt')}</span>
                     </>
                   ) : (
                     <>
                       <Copy className="w-3.5 h-3.5 text-amber-600" />
-                      <span>Chép Prompt nhờ AI tạo JSON</span>
+                      <span>{t('batchImport.copyPrompt')}</span>
                     </>
                   )}
                 </button>
@@ -375,11 +387,17 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
 
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
-                  Dán nội dung JSON từ vựng (hỗ trợ cả cú pháp Cloze{' '}
-                  <code className="px-1 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-teal-800 dark:text-teal-300">
-                    {'{{c1::từ cần đoán}}'}
-                  </code>{' '}
-                  trong câu ví dụ):
+                  <Trans
+                    i18nKey="batchImport.jsonInstruction"
+                    ns="vocab"
+                    components={{
+                      cloze: (
+                        <code className="px-1 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-teal-800 dark:text-teal-300">
+                          {isEn ? '{{c1::target word}}' : '{{c1::từ cần đoán}}'}
+                        </code>
+                      ),
+                    }}
+                  />
                 </label>
                 <textarea
                   rows={8}
@@ -388,7 +406,11 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
                     setJsonInput(e.target.value);
                     setFeedback(null);
                   }}
-                  placeholder='{ "items": [ { "word": "図書館", "reading": "としょかん", "meaning": "Thư viện", "examples": [...] } ] }'
+                  placeholder={
+                    isEn
+                      ? '{ "items": [ { "word": "図書館", "reading": "としょかん", "meaning": "Library", "examples": [...] } ] }'
+                      : '{ "items": [ { "word": "図書館", "reading": "としょかん", "meaning": "Thư viện", "examples": [...] } ] }'
+                  }
                   className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 font-mono text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
                 />
               </div>
@@ -399,17 +421,22 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-slate-600 dark:text-slate-300">
-                  Mỗi dòng 1 từ theo mẫu:{' '}
-                  <code className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-slate-800 dark:text-slate-100">
-                    Từ vựng | Cách đọc | Nghĩa | Câu ví dụ JP | Nghĩa câu ví dụ
-                  </code>
+                  <Trans
+                    i18nKey="batchImport.quickInstruction"
+                    ns="vocab"
+                    components={{
+                      code: (
+                        <code className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-slate-800 dark:text-slate-100" />
+                      ),
+                    }}
+                  />
                 </p>
                 <button
                   type="button"
-                  onClick={() => setTextInput(SAMPLE_QUICK_VOCAB_TEXT)}
+                  onClick={() => setTextInput(t('batchImport.sampleQuickText'))}
                   className="px-3 py-1.5 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl cursor-pointer"
                 >
-                  Điền dữ liệu mẫu
+                  {t('batchImport.fillQuickSample')}
                 </button>
               </div>
 
@@ -420,7 +447,7 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
                   setTextInput(e.target.value);
                   setFeedback(null);
                 }}
-                placeholder="図書館 | としょかん | Thư viện | 週末は図書館で勉強します。 | Cuối tuần tôi học ở thư viện."
+                placeholder={t('batchImport.quickPlaceholder')}
                 className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 text-xs sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
               />
             </>
@@ -429,37 +456,43 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
           {activeTab === 'kanji' && (
             <div className="space-y-3">
               <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                Chọn một thư mục bên phân hệ <strong className="text-slate-800 dark:text-slate-100">Kanji</strong> để sao
-                chép toàn bộ từ ghép (kèm cách đọc, Hán-Việt, nghĩa và câu ví dụ) sang thư mục từ
-                vựng này để luyện Quiz, Điền chỗ trống và Cloze mà không làm xáo trộn lịch ôn Kanji.
+                <Trans
+                  i18nKey="batchImport.kanjiHelpDesc"
+                  ns="vocab"
+                  components={{ bold: <strong className="text-slate-800 dark:text-slate-100" /> }}
+                />
               </p>
 
               {kanjiFolderOptions.length === 0 ? (
                 <div className="p-6 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-center text-xs text-slate-500 dark:text-slate-400">
-                  Chưa có thư mục Kanji nào chứa từ ghép.
+                  {t('batchImport.noKanjiFolders')}
                 </div>
               ) : (
                 <div className="space-y-2">
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
-                    Chọn thư mục Kanji nguồn:
+                    {t('batchImport.selectSourceKanji')}
                   </label>
                   <select
                     value={selectedKanjiFolderId}
                     onChange={(e) => setSelectedKanjiFolderId(e.target.value)}
                     className="w-full h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 text-xs sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:border-teal-700"
                   >
-                    <option value="">-- Chọn thư mục Kanji --</option>
+                    <option value="">{t('batchImport.selectSourcePlaceholder')}</option>
                     {kanjiFolderOptions.map(({ folder, pathLabel, compoundCount }) => (
                       <option key={folder.id} value={folder.id}>
-                        {pathLabel} ({compoundCount} từ ghép)
+                        {t('batchImport.kanjiOptionLabel', { path: pathLabel, count: compoundCount })}
                       </option>
                     ))}
                   </select>
 
                   {selectedKanjiFolderId && (
                     <div className="px-3.5 py-2.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 text-xs text-teal-900 dark:text-teal-200 tabular-nums">
-                      Sẽ sao chép tối đa <strong>{selectedKanjiCompoundCount}</strong> từ ghép sang
-                      bộ từ vựng <strong>{folderName}</strong> (tự động gộp từ trùng nếu đã tồn tại).
+                      <Trans
+                        i18nKey="batchImport.kanjiCopySummary"
+                        ns="vocab"
+                        values={{ count: selectedKanjiCompoundCount, folder: folderName }}
+                        components={{ bold: <strong /> }}
+                      />
                     </div>
                   )}
                 </div>
@@ -482,7 +515,7 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
             <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-xs text-rose-800 dark:text-rose-300 space-y-1">
               <div className="font-bold flex items-center gap-1.5">
                 <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>Phát hiện {parsed.errors.length} lỗi định dạng:</span>
+                <span>{t('batchImport.formatErrorsCount', { count: parsed.errors.length })}</span>
               </div>
               <ul className="list-disc pl-5 space-y-0.5">
                 {parsed.errors.slice(0, 4).map((err, i) => (
@@ -496,20 +529,24 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
             <div className="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 p-3.5 space-y-2.5">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-700 dark:text-slate-200 tabular-nums">
                 <span>
-                  Hợp lệ: <strong className="text-slate-900 dark:text-slate-100">{parsed.items.length}</strong> từ
+                  {t('batchImport.validCount')}{' '}
+                  <strong className="text-slate-900 dark:text-slate-100">{parsed.items.length}</strong>{' '}
+                  {t('batchImport.wordsUnit')}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>
-                  Thêm mới: <strong className="text-teal-700 dark:text-teal-400">{previewStats.newWords}</strong>
+                  {t('batchImport.newWords')}{' '}
+                  <strong className="text-teal-700 dark:text-teal-400">{previewStats.newWords}</strong>
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>
-                  Gộp ví dụ vào từ cũ:{' '}
+                  {t('batchImport.mergeExamples')}{' '}
                   <strong className="text-slate-900 dark:text-slate-100">{previewStats.mergeWords}</strong>
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>
-                  Câu ví dụ: <strong className="text-slate-900 dark:text-slate-100">{previewStats.totalExamples}</strong>
+                  {t('batchImport.examplesLabel')}{' '}
+                  <strong className="text-slate-900 dark:text-slate-100">{previewStats.totalExamples}</strong>
                 </span>
               </div>
 
@@ -529,8 +566,8 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
                         <span className="text-slate-600 dark:text-slate-300">{it.meaning}</span>
                       </div>
                       <span className="text-[11px] text-slate-500 dark:text-slate-400 shrink-0 tabular-nums">
-                        {effectiveMode === 'both' ? '2 chiều · ' : ''}
-                        {it.examples.length} ví dụ
+                        {effectiveMode === 'both' ? t('batchImport.twoWayShort') : ''}
+                        {t('batchImport.exampleCountShort', { count: it.examples.length })}
                       </span>
                     </div>
                   );
@@ -564,7 +601,7 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
             onClick={handleClose}
             className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl cursor-pointer"
           >
-            Đóng
+            {t('common:close')}
           </button>
           <button
             type="button"
@@ -575,10 +612,10 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
             <ListPlus className="w-3.5 h-3.5" />
             <span>
               {activeTab === 'kanji'
-                ? 'Sao chép sang Từ vựng'
+                ? t('batchImport.submitKanji')
                 : parsed.items.length > 0
-                ? `Nhập ${parsed.items.length} từ vựng`
-                : 'Nhập dữ liệu'}
+                ? t('batchImport.submitCount', { count: parsed.items.length })
+                : t('batchImport.submitDefault')}
             </span>
           </button>
         </div>

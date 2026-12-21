@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   Loader2,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import {
   completeGoogleOAuthCallback,
@@ -22,6 +23,7 @@ import {
 import { formatUserError } from '../../utils/errorFormatter';
 
 export const AuthModal: React.FC = () => {
+  const { t } = useTranslation(['auth', 'common']);
   const {
     isAuthModalOpen,
     authModalTab,
@@ -95,10 +97,7 @@ export const AuthModal: React.FC = () => {
 
       if (data.error) {
         setGoogleLoading(false);
-        setError(
-          data.errorDescription ||
-            'Đăng nhập Google không thành công. Vui lòng thử lại.'
-        );
+        setError(data.errorDescription || t('modal.googleFailed'));
         return;
       }
 
@@ -112,7 +111,7 @@ export const AuthModal: React.FC = () => {
         await refreshProfile();
         closeAuthModal();
       } catch (err: unknown) {
-        setError(formatUserError(err, 'Không thể hoàn tất đăng nhập Google.'));
+        setError(formatUserError(err, t('modal.googleFinishFailed')));
       } finally {
         setGoogleLoading(false);
       }
@@ -123,7 +122,7 @@ export const AuthModal: React.FC = () => {
       window.removeEventListener('message', handleMessage);
       cleanupPopupWatchers();
     };
-  }, [isAuthModalOpen, cleanupPopupWatchers, refreshProfile, closeAuthModal]);
+  }, [isAuthModalOpen, cleanupPopupWatchers, refreshProfile, closeAuthModal, t]);
 
   if (!isAuthModalOpen) return null;
 
@@ -132,9 +131,7 @@ export const AuthModal: React.FC = () => {
     setSuccessMsg(null);
 
     if (!supabaseEnabled) {
-      setError(
-        'Ứng dụng chưa cấu hình VITE_SUPABASE_URL và VITE_SUPABASE_PUBLISHABLE_KEY.'
-      );
+      setError(t('modal.supabaseNotConfigured'));
       return;
     }
 
@@ -146,16 +143,13 @@ export const AuthModal: React.FC = () => {
     );
 
     if (!popup) {
-      setError(
-        'Trình duyệt đã chặn cửa sổ bật lên (Popup). Vui lòng cho phép Popup cho trang này rồi thử lại.'
-      );
+      setError(t('modal.popupBlocked'));
       return;
     }
 
     try {
-      popup.document.title = 'Đang kết nối Google...';
-      popup.document.body.innerHTML =
-        '<p style="font-family:system-ui,sans-serif;text-align:center;margin-top:40vh;color:#334155;font-size:14px;">Đang chuyển tới trang đăng nhập Google...</p>';
+      popup.document.title = t('modal.popupTitle');
+      popup.document.body.innerHTML = `<p style="font-family:system-ui,sans-serif;text-align:center;margin-top:40vh;color:#334155;font-size:14px;">${t('modal.popupBody')}</p>`;
     } catch {}
 
     popupRef.current = popup;
@@ -184,7 +178,7 @@ export const AuthModal: React.FC = () => {
         popup.close();
       } catch {}
       setGoogleLoading(false);
-      setError(formatUserError(err, 'Không thể mở đăng nhập Google.'));
+      setError(formatUserError(err, t('modal.googleOpenFailed')));
     }
   };
 
@@ -194,14 +188,12 @@ export const AuthModal: React.FC = () => {
     setSuccessMsg(null);
 
     if (!supabaseEnabled) {
-      setError(
-        'Ứng dụng chưa cấu hình VITE_SUPABASE_URL và VITE_SUPABASE_PUBLISHABLE_KEY.'
-      );
+      setError(t('modal.supabaseNotConfigured'));
       return;
     }
 
     if (mode === 'signup' && !displayName.trim()) {
-      setError('Vui lòng nhập tên hiển thị của bạn.');
+      setError(t('modal.displayNameRequired'));
       return;
     }
 
@@ -217,14 +209,12 @@ export const AuthModal: React.FC = () => {
           await refreshProfile();
           closeAuthModal();
         } else {
-          setSuccessMsg(
-            'Đăng ký thành công! Vui lòng kiểm tra hộp thư email để xác nhận tài khoản rồi đăng nhập.'
-          );
+          setSuccessMsg(t('modal.signupCheckEmail'));
           setMode('login');
         }
       }
     } catch (err: unknown) {
-      setError(formatUserError(err, 'Không thể xác thực tài khoản lúc này.'));
+      setError(formatUserError(err, t('modal.authFailed')));
     } finally {
       setLoading(false);
     }
@@ -251,10 +241,10 @@ export const AuthModal: React.FC = () => {
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                {mode === 'login' ? 'Đăng nhập tài khoản' : 'Tạo tài khoản mới'}
+                {mode === 'login' ? t('modal.loginTitle') : t('modal.signupTitle')}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Đồng bộ bộ thẻ Kanji &amp; tiến độ SRS trên mọi thiết bị
+                {t('modal.subtitle')}
               </p>
             </div>
           </div>
@@ -262,7 +252,7 @@ export const AuthModal: React.FC = () => {
             type="button"
             onClick={closeAuthModal}
             className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
-            aria-label="Đóng"
+            aria-label={t('common:close')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -283,7 +273,7 @@ export const AuthModal: React.FC = () => {
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              Đăng nhập
+              {t('modal.loginTab')}
             </button>
             <button
               type="button"
@@ -297,7 +287,7 @@ export const AuthModal: React.FC = () => {
                   : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              Đăng ký
+              {t('modal.signupTab')}
             </button>
           </div>
 
@@ -335,14 +325,14 @@ export const AuthModal: React.FC = () => {
               </svg>
             )}
             <span>
-              {googleLoading ? 'Đang kết nối Google...' : 'Tiếp tục với Google'}
+              {googleLoading ? t('modal.connectingGoogle') : t('modal.continueWithGoogle')}
             </span>
           </button>
 
           <div className="relative flex items-center py-0.5">
             <div className="grow border-t border-slate-200 dark:border-slate-700/80" />
             <span className="shrink mx-3 text-[11px] font-medium text-slate-400">
-              hoặc dùng email
+              {t('modal.orUseEmail')}
             </span>
             <div className="grow border-t border-slate-200 dark:border-slate-700/80" />
           </div>
@@ -351,7 +341,7 @@ export const AuthModal: React.FC = () => {
             {mode === 'signup' && (
               <label className="block space-y-1.5">
                 <span className="font-semibold text-slate-700 dark:text-slate-200 block">
-                  Tên hiển thị
+                  {t('modal.displayNameLabel')}
                 </span>
                 <div className="relative">
                   <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -359,7 +349,7 @@ export const AuthModal: React.FC = () => {
                     type="text"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="Ví dụ: Minh Nhật"
+                    placeholder={t('modal.displayNamePlaceholder')}
                     maxLength={60}
                     required
                     className="w-full pl-9 pr-3 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
@@ -369,14 +359,16 @@ export const AuthModal: React.FC = () => {
             )}
 
             <label className="block space-y-1.5">
-              <span className="font-semibold text-slate-700 dark:text-slate-200 block">Email</span>
+              <span className="font-semibold text-slate-700 dark:text-slate-200 block">
+                {t('modal.emailLabel')}
+              </span>
               <div className="relative">
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="ten@example.com"
+                  placeholder={t('modal.emailPlaceholder')}
                   required
                   className="w-full pl-9 pr-3 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
                 />
@@ -384,14 +376,16 @@ export const AuthModal: React.FC = () => {
             </label>
 
             <label className="block space-y-1.5">
-              <span className="font-semibold text-slate-700 dark:text-slate-200 block">Mật khẩu</span>
+              <span className="font-semibold text-slate-700 dark:text-slate-200 block">
+                {t('modal.passwordLabel')}
+              </span>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Tối thiểu 6 ký tự"
+                  placeholder={t('modal.passwordPlaceholder')}
                   minLength={6}
                   required
                   className="w-full pl-9 pr-10 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
@@ -400,7 +394,7 @@ export const AuthModal: React.FC = () => {
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
-                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  aria-label={showPassword ? t('modal.hidePassword') : t('modal.showPassword')}
                 >
                   {showPassword ? (
                     <EyeOff className="w-4 h-4" />
@@ -433,10 +427,10 @@ export const AuthModal: React.FC = () => {
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>
                 {loading
-                  ? 'Đang xử lý...'
+                  ? t('modal.processing')
                   : mode === 'login'
-                  ? 'Đăng nhập'
-                  : 'Đăng ký tài khoản'}
+                  ? t('modal.loginBtn')
+                  : t('modal.signupBtn')}
               </span>
             </button>
           </form>

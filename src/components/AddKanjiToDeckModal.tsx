@@ -10,9 +10,11 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { Trans, useTranslation } from 'react-i18next';
 import { KanjiDetail } from '../types/kanji';
 import { CardStudyMode } from '../types/deck';
 import { useDecks } from '../context/DeckContext';
+import { useLocale } from '../context/LocaleContext';
 import { CardStudyModeSelector } from './CardStudyModeSelector';
 
 interface AddKanjiToDeckModalProps {
@@ -31,12 +33,16 @@ interface AddKanjiToDeckModalProps {
 export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
   isOpen,
   entries,
-  suggestedDeckName = 'Bộ thẻ Kanji mới',
+  suggestedDeckName: suggestedDeckNameProp,
   onClose,
   onSuccess,
 }) => {
+  const { t } = useTranslation(['srs', 'common']);
+  const { showHanViet, toLocalePath } = useLocale();
   const navigate = useNavigate();
   const { folders, items, createFolder, addCatalogKanjiToFolder } = useDecks();
+
+  const suggestedDeckName = suggestedDeckNameProp ?? t('addKanjiModal.suggestedDeckDefault');
 
   const [mode, setMode] = useState<'existing' | 'new'>('existing');
   const [selectedFolderId, setSelectedFolderId] = useState<string>('');
@@ -145,7 +151,7 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
 
     if (mode === 'existing') {
       if (!selectedFolderId) {
-        setError('Vui lòng chọn một bộ thẻ đích.');
+        setError(t('addKanjiModal.selectTargetError'));
         return;
       }
       const target = folders.find((f) => f.id === selectedFolderId);
@@ -153,7 +159,7 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
       const result = {
         ...res,
         folderId: selectedFolderId,
-        folderName: target?.name || 'Bộ thẻ',
+        folderName: target?.name || t('addKanjiModal.folderFallback'),
       };
       setCompletedInfo(result);
       onSuccess?.(result);
@@ -163,13 +169,13 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
     // Create new folder then populate it
     const trimmed = newFolderName.trim();
     if (!trimmed) {
-      setError('Tên bộ thẻ mới không được để trống.');
+      setError(t('addKanjiModal.emptyNameError'));
       return;
     }
 
     const createRes = createFolder(trimmed, newParentId, newDescription);
     if (!createRes.ok || !createRes.folder) {
-      setError(createRes.error || 'Không thể tạo bộ thẻ mới.');
+      setError(createRes.error || t('addKanjiModal.createError'));
       return;
     }
 
@@ -196,13 +202,13 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3 shrink-0">
           <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <FolderPlus className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-            <span>Lưu {entries.length} chữ Kanji vào Bộ thẻ</span>
+            <span>{t('addKanjiModal.title', { count: entries.length })}</span>
           </h3>
           <button
             type="button"
             onClick={onClose}
             className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
-            aria-label="Đóng"
+            aria-label={t('common:close')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -214,7 +220,7 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
             <span
               key={entry.kanji}
               className="w-8 h-8 rounded-lg bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 flex items-center justify-center font-kanji text-base font-bold text-slate-900 dark:text-slate-100"
-              title={`${entry.kanji}${entry.hanViet ? ` · ${entry.hanViet}` : ''}`}
+              title={`${entry.kanji}${showHanViet && entry.hanViet ? ` · ${entry.hanViet}` : ''}`}
             >
               {entry.kanji}
             </span>
@@ -231,14 +237,24 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
             <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-emerald-950 space-y-1.5">
               <div className="flex items-center gap-2 font-bold text-sm text-emerald-800 dark:text-emerald-300">
                 <Check className="w-4 h-4 shrink-0" />
-                <span>Đã lưu vào bộ thẻ "{completedInfo.folderName}"</span>
+                <span>{t('addKanjiModal.savedTitle', { name: completedInfo.folderName })}</span>
               </div>
               <p className="text-xs text-emerald-800/90 dark:text-emerald-300 tabular-nums">
-                Thêm mới <strong>{completedInfo.addedCount}</strong> chữ Kanji
-                {completedInfo.skippedCount > 0 && (
-                  <> · Bỏ qua <strong>{completedInfo.skippedCount}</strong> chữ đã có sẵn</>
+                {completedInfo.skippedCount > 0 ? (
+                  <Trans
+                    i18nKey="addKanjiModal.savedDesc"
+                    ns="srs"
+                    values={{ added: completedInfo.addedCount, skippedCount: completedInfo.skippedCount }}
+                    components={{ bold: <strong />, skipped: <span /> }}
+                  />
+                ) : (
+                  <Trans
+                    i18nKey="addKanjiModal.savedDescNoSkip"
+                    ns="srs"
+                    values={{ added: completedInfo.addedCount }}
+                    components={{ bold: <strong /> }}
+                  />
                 )}
-                . Toàn bộ âm Hán-Việt, On/Kun và nghĩa đã sẵn sàng để ôn tập Flashcard SRS.
               </p>
             </div>
 
@@ -248,17 +264,17 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
                 onClick={onClose}
                 className="px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer"
               >
-                Tiếp tục học cấp độ
+                {t('addKanjiModal.continueLevel')}
               </button>
               <button
                 type="button"
                 onClick={() => {
                   onClose();
-                  navigate(`/decks/${completedInfo.folderId}`);
+                  navigate(toLocalePath(`/decks/${completedInfo.folderId}`));
                 }}
                 className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl flex items-center gap-1.5 cursor-pointer"
               >
-                <span>Mở bộ thẻ ngay</span>
+                <span>{t('addKanjiModal.openDeckNow')}</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -280,7 +296,7 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
                 }`}
               >
                 <Layers3 className="w-3.5 h-3.5" />
-                <span>Thêm vào bộ có sẵn</span>
+                <span>{t('addKanjiModal.tabExisting')}</span>
               </button>
               <button
                 type="button"
@@ -295,7 +311,7 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
                 }`}
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Tạo bộ thẻ mới</span>
+                <span>{t('addKanjiModal.tabNew')}</span>
               </button>
             </div>
 
@@ -305,14 +321,14 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
                   compact
                   value={cardMode}
                   onChange={setCardMode}
-                  label="Kiểu mặt thẻ khi ôn"
+                  label={t('addKanjiModal.cardModeLabel')}
                 />
               </div>
 
               {mode === 'existing' ? (
                 folderOptions.length === 0 ? (
                   <div className="p-5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 text-center space-y-2 text-slate-600 dark:text-slate-300">
-                    <p>Bạn chưa có bộ thẻ nào. Hãy chuyển sang tab "Tạo bộ thẻ mới".</p>
+                    <p>{t('addKanjiModal.noExistingDecks')}</p>
                   </div>
                 ) : (
                   <div className="max-h-60 overflow-y-auto border border-slate-200 dark:border-slate-700/80 rounded-xl divide-y divide-slate-100 dark:divide-slate-800">
@@ -341,11 +357,10 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
                           <span className="truncate font-medium">{opt.name}</span>
                         </span>
                         <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
-                          {opt.totalCount} thẻ
+                          {t('addKanjiModal.cardCount', { count: opt.totalCount })}
                           {opt.alreadyHasCount > 0 && (
                             <span className="text-amber-700 font-medium">
-                              {' '}
-                              · đã có {opt.alreadyHasCount}
+                              {t('addKanjiModal.alreadyHasCount', { count: opt.alreadyHasCount })}
                             </span>
                           )}
                         </span>
@@ -357,7 +372,7 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
                 <div className="space-y-3">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                      Tên bộ thẻ mới <span className="text-rose-600 dark:text-rose-400">*</span>
+                      {t('addKanjiModal.newFolderLabel')} <span className="text-rose-600 dark:text-rose-400">*</span>
                     </label>
                     <input
                       type="text"
@@ -366,21 +381,21 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
                         setNewFolderName(e.target.value);
                         setError(null);
                       }}
-                      placeholder="Ví dụ: N5 · Tuần 1 (Số & Thời gian)"
+                      placeholder={t('addKanjiModal.newFolderPlaceholder')}
                       className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
                     />
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                      Thư mục cha (tuỳ chọn)
+                      {t('addKanjiModal.parentFolderLabel')}
                     </label>
                     <select
                       value={newParentId || ''}
                       onChange={(e) => setNewParentId(e.target.value || null)}
                       className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
                     >
-                      <option value="">Thư mục gốc (Cấp cao nhất)</option>
+                      <option value="">{t('addKanjiModal.rootOption')}</option>
                       {folderOptions.map((opt) => (
                         <option key={opt.id} value={opt.id}>
                           {'— '.repeat(opt.depth)}
@@ -392,13 +407,13 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                      Mô tả ngắn (tuỳ chọn)
+                      {t('addKanjiModal.descLabel')}
                     </label>
                     <input
                       type="text"
                       value={newDescription}
                       onChange={(e) => setNewDescription(e.target.value)}
-                      placeholder="Ghi chú nguồn bài học hoặc mục tiêu..."
+                      placeholder={t('addKanjiModal.descPlaceholder')}
                       className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
                     />
                   </div>
@@ -420,7 +435,7 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
                 onClick={onClose}
                 className="px-3.5 py-2 min-h-[38px] text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer whitespace-nowrap"
               >
-                Hủy
+                {t('common:cancel')}
               </button>
               <button
                 type="button"
@@ -431,8 +446,8 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
                 <Check className="w-3.5 h-3.5" />
                 <span>
                   {mode === 'new'
-                    ? `Tạo & Lưu ${entries.length} chữ`
-                    : `Lưu ${entries.length} chữ vào đây`}
+                    ? t('addKanjiModal.createAndSave', { count: entries.length })
+                    : t('addKanjiModal.saveHere', { count: entries.length })}
                 </span>
               </button>
             </div>

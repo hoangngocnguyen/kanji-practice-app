@@ -9,9 +9,11 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useDecks } from '../../context/DeckContext';
 
 export const ReviewSyncModal: React.FC = () => {
+  const { t } = useTranslation('auth');
   const { reviewSyncGate, retrySyncGate, bypassSyncGate } = useDecks();
 
   if (!reviewSyncGate.isOpen) return null;
@@ -25,24 +27,24 @@ export const ReviewSyncModal: React.FC = () => {
 
   const heading =
     context === 'start_session'
-      ? 'Đồng bộ thẻ trước khi ôn tập'
-      : 'Đang cập nhật bộ thẻ mới nhất';
+      ? t('reviewSync.headingStart')
+      : t('reviewSync.headingBrowse');
 
   const subtitle =
     context === 'start_session'
-      ? 'Đảm bảo hàng đợi thẻ Kanji & Từ vựng phản ánh kết quả học mới nhất từ mọi thiết bị'
-      : 'Tự động kiểm tra và gộp thay đổi Kanji & Từ vựng từ Cloud trước khi mở danh sách';
+      ? t('reviewSync.subtitleStart')
+      : t('reviewSync.subtitleBrowse');
 
   const steps = [
     {
       id: 'checking',
-      label: 'Kết nối & kiểm tra phiên bản trên Cloud',
+      label: t('reviewSync.stepChecking'),
       active: isChecking,
       completed: isMerging || isDone,
     },
     {
       id: 'merging',
-      label: 'Đối soát & gộp thẻ Kanji, Từ vựng và lịch ôn SRS gần nhất',
+      label: t('reviewSync.stepMerging'),
       active: isMerging,
       completed: isDone,
     },
@@ -50,8 +52,8 @@ export const ReviewSyncModal: React.FC = () => {
       id: 'done',
       label:
         context === 'start_session'
-          ? 'Sẵn sàng mở phiên ôn tập'
-          : 'Hoàn tất đồng bộ danh sách bộ thẻ',
+          ? t('reviewSync.stepDoneStart')
+          : t('reviewSync.stepDoneBrowse'),
       active: isDone,
       completed: isDone,
     },
@@ -107,8 +109,8 @@ export const ReviewSyncModal: React.FC = () => {
             type="button"
             onClick={bypassSyncGate}
             className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer shrink-0"
-            aria-label="Đóng và học ngoại tuyến"
-            title="Tiếp tục với dữ liệu trên máy"
+            aria-label={t('reviewSync.closeOfflineAria')}
+            title={t('reviewSync.closeOfflineTitle')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -146,7 +148,7 @@ export const ReviewSyncModal: React.FC = () => {
             <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5 leading-relaxed">
               <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
               <div>
-                <div className="font-bold">Chưa thể đồng bộ với Cloud</div>
+                <div className="font-bold">{t('reviewSync.errorTitle')}</div>
                 <p className="text-amber-800 dark:text-amber-300 mt-0.5">{errorText}</p>
               </div>
             </div>
@@ -168,7 +170,7 @@ export const ReviewSyncModal: React.FC = () => {
                 className="px-3.5 py-2 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span>Thử đồng bộ lại</span>
+                <span>{t('reviewSync.retrySync')}</span>
               </button>
             )}
 
@@ -183,8 +185,8 @@ export const ReviewSyncModal: React.FC = () => {
                 }`}
               >
                 {context === 'start_session'
-                  ? 'Học ngoại tuyến ngay'
-                  : 'Tiếp tục ngoại tuyến'}
+                  ? t('reviewSync.offlineStart')
+                  : t('reviewSync.offlineBrowse')}
               </button>
             )}
           </div>

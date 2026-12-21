@@ -1,0 +1,18 @@
+{
+  "title": "JLPT Practice & Exam Library",
+  "levels": "JLPT Levels",
+  "levelTitle": "JLPT N{{level}} Practice Hub",
+  "examLibrary": "Exam Library",
+  "admin": "Admin Dashboard",
+  "startExam": "Start Mock Test",
+  "timer": "Time Remaining",
+  "score": "Score",
+  "results": "Test Results",
+  "reviewAnswers": "Review Answers",
+  "correct": "Correct",
+  "incorrect": "Incorrect",
+  "explanation": "Explanation",
+  "adminNotice": "Admin tools for managing exam questions and audio files.",
+  "audioPlayer": "Listening Audio",
+  "scratchpad": "Scratchpad"
+}

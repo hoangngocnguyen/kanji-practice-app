@@ -17,8 +17,10 @@ import {
   Folder,
   ListTree,
 } from 'lucide-react';
+import { useTranslation, Trans } from 'react-i18next';
 import { FolderTreeNodeInput, useDecks } from '../context/DeckContext';
 import { useAuth } from '../context/AuthContext';
+import { useLocale } from '../context/LocaleContext';
 import { KanjiDeckExportBundle, StudyFolder } from '../types/deck';
 
 interface JsonImportModalProps {
@@ -27,6 +29,8 @@ interface JsonImportModalProps {
 }
 
 export const JsonImportModal: React.FC<JsonImportModalProps> = ({ isOpen, onClose }) => {
+  const { t } = useTranslation(['srs', 'common']);
+  const { brandName } = useLocale();
   const { folders, detectImportConflicts, importDeckBundle } = useDecks();
   const [bundle, setBundle] = useState<KanjiDeckExportBundle | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -55,13 +59,13 @@ export const JsonImportModal: React.FC<JsonImportModalProps> = ({ isOpen, onClos
           !Array.isArray(parsed.folders) ||
           !Array.isArray(parsed.items)
         ) {
-          setError('Tệp JSON không đúng định dạng bộ thẻ Luyện Kanji.');
+          setError(t('srs:deckModals.import.invalidFormat', { brandName }));
           setBundle(null);
           return;
         }
         setBundle(parsed as KanjiDeckExportBundle);
       } catch {
-        setError('Không thể đọc nội dung tệp JSON.');
+        setError(t('srs:deckModals.import.invalidRead'));
         setBundle(null);
       }
     };
@@ -78,8 +82,8 @@ export const JsonImportModal: React.FC<JsonImportModalProps> = ({ isOpen, onClos
     );
     setSuccessMsg(
       res.importedFolders > 0
-        ? `Đã nhập ${res.importedFolders} thư mục và ${res.importedKanji} chữ Kanji!`
-        : `Đã gộp thêm ${res.importedKanji} chữ Kanji vào thư mục có sẵn!`
+        ? t('srs:deckModals.import.importedMsg', { folders: res.importedFolders, kanji: res.importedKanji })
+        : t('srs:deckModals.import.mergedMsg', { kanji: res.importedKanji })
     );
     setTimeout(() => {
       setBundle(null);
@@ -96,11 +100,12 @@ export const JsonImportModal: React.FC<JsonImportModalProps> = ({ isOpen, onClos
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
           <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <Upload className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-            <span>Nhập thư mục bài học (.json)</span>
+            <span>{t('srs:deckModals.import.title')}</span>
           </h3>
           <button
             type="button"
             onClick={onClose}
+            aria-label={t('common:close')}
             className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -117,10 +122,10 @@ export const JsonImportModal: React.FC<JsonImportModalProps> = ({ isOpen, onClos
             />
             <Upload className="w-6 h-6 text-teal-700 dark:text-teal-400 mx-auto mb-1.5" />
             <span className="font-semibold text-slate-800 dark:text-slate-100 block">
-              Chọn tệp .json được chia sẻ từ bạn bè
+              {t('srs:deckModals.import.dropLabel')}
             </span>
             <span className="text-slate-400 text-[11px]">
-              Giữ nguyên cấu trúc thư mục cha-con & danh sách từ ghép
+              {t('srs:deckModals.import.dropDesc')}
             </span>
           </label>
 
@@ -134,27 +139,31 @@ export const JsonImportModal: React.FC<JsonImportModalProps> = ({ isOpen, onClos
           {bundle && (
             <div className="p-3 rounded-xl bg-teal-50/60 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 space-y-2">
               <div className="font-bold text-teal-950 dark:text-teal-100">
-                Bộ bài:{' '}
+                {t('srs:deckModals.import.bundleLabel')}{' '}
                 {bundle.rootFolderId === '__ALL__'
-                  ? `Toàn bộ thư mục (${bundle.folders.length} thư mục)`
-                  : rootFolderInBundle?.name || 'Thư mục nhập'}
+                  ? t('srs:deckModals.import.allFoldersBundle', { count: bundle.folders.length })
+                  : rootFolderInBundle?.name || t('srs:deckModals.import.importFolderDefault')}
               </div>
               <div className="text-slate-600 dark:text-slate-300 tabular-nums">
-                Gồm <strong>{bundle.folders.length}</strong> thư mục ·{' '}
-                <strong>{bundle.items.length}</strong> chữ Kanji
+                <Trans
+                  ns="srs"
+                  i18nKey="deckModals.import.summaryCount"
+                  values={{ folders: bundle.folders.length, kanji: bundle.items.length }}
+                  components={{ bold: <strong /> }}
+                />
               </div>
 
               <label className="block space-y-1 pt-1">
-                <span className="font-semibold text-slate-700 dark:text-slate-200 block">Nhập vào vị trí:</span>
+                <span className="font-semibold text-slate-700 dark:text-slate-200 block">{t('srs:deckModals.import.targetPosition')}</span>
                 <select
                   value={targetParentId}
                   onChange={(e) => setTargetParentId(e.target.value)}
                   className="w-full px-2.5 py-1.5 bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 rounded-lg text-xs"
                 >
-                  <option value="">Làm thư mục gốc (Ngoài cùng)</option>
+                  <option value="">{t('srs:deckModals.import.rootOption')}</option>
                   {folders.map((f) => (
                     <option key={f.id} value={f.id}>
-                      Bên trong: {f.name}
+                      {t('srs:deckModals.import.insideOption', { name: f.name })}
                     </option>
                   ))}
                 </select>
@@ -164,7 +173,7 @@ export const JsonImportModal: React.FC<JsonImportModalProps> = ({ isOpen, onClos
                 <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-950 dark:text-amber-100 space-y-2">
                   <div className="font-semibold flex items-center gap-1.5">
                     <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                    <span>Phát hiện trùng tên thư mục: "{conflicts[0]}"</span>
+                    <span>{t('srs:deckModals.import.conflictDetected', { name: conflicts[0] })}</span>
                   </div>
                   <div className="space-y-1.5 pl-1">
                     <label className="flex items-center gap-2 cursor-pointer">
@@ -175,7 +184,7 @@ export const JsonImportModal: React.FC<JsonImportModalProps> = ({ isOpen, onClos
                         onChange={() => setConflictMode('merge')}
                         className="text-teal-700 dark:text-teal-400"
                       />
-                      <span>Gộp vào thư mục có sẵn (chỉ thêm Kanji/từ ghép mới)</span>
+                      <span>{t('srs:deckModals.import.conflictMerge')}</span>
                     </label>
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input
@@ -185,7 +194,7 @@ export const JsonImportModal: React.FC<JsonImportModalProps> = ({ isOpen, onClos
                         onChange={() => setConflictMode('copy')}
                         className="text-teal-700 dark:text-teal-400"
                       />
-                      <span>Tạo thư mục mới với hậu tố (Bản sao)</span>
+                      <span>{t('srs:deckModals.import.conflictCopy')}</span>
                     </label>
                   </div>
                 </div>
@@ -199,7 +208,7 @@ export const JsonImportModal: React.FC<JsonImportModalProps> = ({ isOpen, onClos
                   className="rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400"
                 />
                 <span className="text-slate-700 dark:text-slate-200">
-                  Đặt lại tiến độ ôn SRS về ban đầu (khuyên dùng)
+                  {t('srs:deckModals.import.resetSrs')}
                 </span>
               </label>
             </div>
@@ -219,7 +228,7 @@ export const JsonImportModal: React.FC<JsonImportModalProps> = ({ isOpen, onClos
             onClick={onClose}
             className="px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer"
           >
-            Đóng
+            {t('common:close')}
           </button>
           <button
             type="button"
@@ -227,7 +236,7 @@ export const JsonImportModal: React.FC<JsonImportModalProps> = ({ isOpen, onClos
             onClick={handleImport}
             className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 rounded-xl cursor-pointer disabled:cursor-not-allowed"
           >
-            Xác nhận nhập
+            {t('srs:deckModals.import.confirmImport')}
           </button>
         </div>
       </div>
@@ -246,6 +255,8 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
   shareFolderId,
   onClose,
 }) => {
+  const { t } = useTranslation(['srs', 'common']);
+  const { isEn, toLocalePath } = useLocale();
   const {
     folders,
     supabaseEnabled,
@@ -271,7 +282,7 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
 
   const targetFolder = shareFolderId ? folders.find((f) => f.id === shareFolderId) : null;
   const shareUrl = targetFolder?.shareSlug
-    ? `${window.location.origin}/share/${targetFolder.shareSlug}`
+    ? `${window.location.origin}${toLocalePath(`/share/${targetFolder.shareSlug}`)}`
     : '';
 
   const handleToggleShare = async () => {
@@ -280,13 +291,13 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
     try {
       if (targetFolder.isPublic) {
         await unpublishFolderPublicly(targetFolder.id);
-        setStatusMsg('Đã tắt chia sẻ công khai.');
+        setStatusMsg(t('srs:deckModals.cloud.shareOffSuccess'));
       } else {
         await publishFolderPublicly(targetFolder.id);
-        setStatusMsg('Đã xuất bản bộ ôn tập công khai!');
+        setStatusMsg(t('srs:deckModals.cloud.shareOnSuccess'));
       }
     } catch (err: any) {
-      setAuthError(err?.message || 'Không thể cập nhật trạng thái chia sẻ.');
+      setAuthError(err?.message || t('srs:deckModals.cloud.shareToggleError'));
     }
   };
 
@@ -310,12 +321,15 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
           <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <Cloud className="w-4 h-4 text-teal-700 dark:text-teal-400" />
             <span>
-              {targetFolder ? `Chia sẻ: ${targetFolder.name}` : 'Tài khoản & Đồng bộ Cloud'}
+              {targetFolder
+                ? t('srs:deckModals.cloud.shareTitle', { name: targetFolder.name })
+                : t('srs:deckModals.cloud.defaultTitle')}
             </span>
           </h3>
           <button
             type="button"
             onClick={onClose}
+            aria-label={t('common:close')}
             className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -325,23 +339,45 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
         {!supabaseEnabled ? (
           <div className="space-y-3 text-xs text-slate-600 dark:text-slate-300">
             <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 space-y-1.5">
-              <p className="font-bold">Chế độ Offline-first đang hoạt động</p>
+              <p className="font-bold">{t('srs:deckModals.cloud.offlineHeading')}</p>
               <p>
-                Hiện tại mọi thư mục và tiến độ SRS được lưu an toàn trong trình duyệt của bạn. Bạn vẫn có thể dùng tính năng <strong>Xuất / Nhập file JSON</strong> để sao lưu hoặc chia sẻ ngay lập tức.
+                <Trans
+                  ns="srs"
+                  i18nKey="deckModals.cloud.offlineDesc"
+                  components={{ bold: <strong /> }}
+                />
               </p>
             </div>
             <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 space-y-1.5">
-              <p className="font-bold text-slate-800 dark:text-slate-100">Để bật đồng bộ Cloud &amp; Link chia sẻ công khai:</p>
+              <p className="font-bold text-slate-800 dark:text-slate-100">{t('srs:deckModals.cloud.setupHeading')}</p>
               <ol className="list-decimal pl-4 space-y-1">
-                <li>Chạy script SQL trong <code>docs/supabase_decks_schema.sql</code> trên Supabase.</li>
-                <li>Thêm <code>VITE_SUPABASE_URL</code>, <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>, <code>SUPABASE_URL</code> và <code>SUPABASE_SECRET_KEY</code> vào Vercel hoặc <code>.env</code>.</li>
+                <li>
+                  <Trans
+                    ns="srs"
+                    i18nKey="deckModals.cloud.setupStep1"
+                    components={{ code: <code>docs/supabase_decks_schema.sql</code> }}
+                  />
+                </li>
+                <li>
+                  <Trans
+                    ns="srs"
+                    i18nKey="deckModals.cloud.setupStep2"
+                    components={{
+                      c1: <code>VITE_SUPABASE_URL</code>,
+                      c2: <code>VITE_SUPABASE_PUBLISHABLE_KEY</code>,
+                      c3: <code>SUPABASE_URL</code>,
+                      c4: <code>SUPABASE_SECRET_KEY</code>,
+                      c5: <code>.env</code>,
+                    }}
+                  />
+                </li>
               </ol>
             </div>
           </div>
         ) : !cloudUser ? (
           <div className="space-y-4 text-xs text-slate-600 dark:text-slate-300">
             <p className="leading-relaxed">
-              Vui lòng đăng nhập tài khoản để đồng bộ bộ thẻ Flashcard hoặc xuất bản liên kết chia sẻ công khai.
+              {t('srs:deckModals.cloud.loginPrompt')}
             </p>
             <button
               type="button"
@@ -351,7 +387,7 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
               }}
               className="w-full py-2.5 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-xl cursor-pointer transition-colors"
             >
-              Đăng nhập / Đăng ký tài khoản
+              {t('srs:deckModals.cloud.loginBtn')}
             </button>
           </div>
         ) : (
@@ -361,15 +397,18 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
                 <div className="font-bold text-slate-900 dark:text-slate-100">{displayName}</div>
                 <div className="text-slate-500 dark:text-slate-400 text-[11px]">
                   {lastSyncedAt
-                    ? `Đồng bộ v${lastSyncedVersion}: ${new Date(lastSyncedAt).toLocaleTimeString('vi-VN')}`
-                    : 'Sẵn sàng đồng bộ đám mây'}
+                    ? t('srs:deckModals.cloud.syncVersion', {
+                        version: lastSyncedVersion,
+                        time: new Date(lastSyncedAt).toLocaleTimeString(isEn ? 'en-US' : 'vi-VN'),
+                      })
+                    : t('srs:deckModals.cloud.readySync')}
                 </div>
               </div>
               <button
                 type="button"
                 onClick={logoutCloud}
                 className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer"
-                title="Đăng xuất"
+                title={t('srs:deckModals.cloud.logoutTitle')}
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -380,34 +419,34 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
               disabled={isSyncing}
               onClick={() =>
                 triggerAnkiSync().then((res) => {
-                  if (res === 'synced') setStatusMsg('Đã kiểm tra và đồng bộ xong!');
+                  if (res === 'synced') setStatusMsg(t('srs:deckModals.cloud.syncedMsg'));
                   if (res === 'conflict') onClose();
                 })
               }
               className="w-full py-2.5 px-3 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-              <span>Đồng bộ &amp; Gộp thông minh ngay</span>
+              <span>{t('srs:deckModals.cloud.syncNowBtn')}</span>
             </button>
 
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 disabled={isSyncing}
-                onClick={() => resolveConflictPush().then(() => setStatusMsg('Đã tải lên ghi đè Cloud!'))}
+                onClick={() => resolveConflictPush().then(() => setStatusMsg(t('srs:deckModals.cloud.pushSuccess')))}
                 className="py-2 px-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Upload className="w-3.5 h-3.5" />
-                <span>Tải lên Cloud</span>
+                <span>{t('srs:deckModals.cloud.pushCloudBtn')}</span>
               </button>
               <button
                 type="button"
                 disabled={isSyncing}
-                onClick={() => resolveConflictPull().then(() => setStatusMsg('Đã tải từ Cloud về máy!'))}
+                onClick={() => resolveConflictPull().then(() => setStatusMsg(t('srs:deckModals.cloud.pullSuccess')))}
                 className="py-2 px-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Cloud className="w-3.5 h-3.5" />
-                <span>Tải từ Cloud</span>
+                <span>{t('srs:deckModals.cloud.pullCloudBtn')}</span>
               </button>
             </div>
 
@@ -416,7 +455,7 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
                     <Globe className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-                    <span>Chia sẻ công khai cho mọi người</span>
+                    <span>{t('srs:deckModals.cloud.publicShareLabel')}</span>
                   </span>
                   <button
                     type="button"
@@ -427,7 +466,7 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
                         : 'bg-teal-700 text-white'
                     }`}
                   >
-                    {targetFolder.isPublic ? 'Tắt chia sẻ' : 'Bật chia sẻ'}
+                    {targetFolder.isPublic ? t('srs:deckModals.cloud.turnOffShare') : t('srs:deckModals.cloud.turnOnShare')}
                   </button>
                 </div>
 
@@ -445,14 +484,14 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
                       className="px-2.5 py-1.5 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800/70 rounded-lg font-semibold cursor-pointer flex items-center gap-1"
                     >
                       {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                      <span>{copiedLink ? 'Đã chép' : 'Chép'}</span>
+                      <span>{copiedLink ? t('common:copied') : t('common:copy')}</span>
                     </button>
                     <a
                       href={shareUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="p-1.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700"
-                      title="Mở trang chia sẻ"
+                      title={t('srs:deckModals.cloud.openShareTitle')}
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
@@ -477,14 +516,6 @@ export const SupabaseCloudModal: React.FC<SupabaseCloudModalProps> = ({
     </div>
   );
 };
-
-const SAMPLE_FOLDER_TREE_TEXT = `JLPT N5
-  Bài 1 · Gia đình & Con người
-  Bài 2 · Thời gian & Số đếm
-  Bài 3 · Thiên nhiên
-JLPT N4
-  Bài 1 · Công việc
-  Bài 2 · Giao thông`;
 
 function parseFolderTreeText(raw: string): FolderTreeNodeInput[] {
   const roots: FolderTreeNodeInput[] = [];
@@ -567,6 +598,8 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
   folder,
   onClose,
 }) => {
+  const { t } = useTranslation(['srs', 'common']);
+  const sampleTreeText = t('srs:deckModals.folderForm.sampleTreeText');
   const {
     folders,
     isDuplicateFolderName,
@@ -620,13 +653,13 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
       }
       const res = createFolder(name, parentId);
       if (!res.ok) {
-        setError(res.error || 'Không thể tạo thư mục.');
+        setError(res.error || t('srs:deckModals.folderForm.createFailed'));
         return;
       }
     } else if (folder) {
       const res = renameFolder(folder.id, name);
       if (!res.ok) {
-        setError(res.error || 'Không thể đổi tên thư mục.');
+        setError(res.error || t('srs:deckModals.folderForm.renameFailed'));
         return;
       }
     }
@@ -665,14 +698,15 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
             <span>
               {mode === 'create'
                 ? parentFolder
-                  ? `Tạo thư mục con trong "${parentFolder.name}"`
-                  : 'Tạo thư mục mới'
-                : 'Đổi tên thư mục'}
+                  ? t('srs:deckModals.folderForm.createInTitle', { name: parentFolder.name })
+                  : t('srs:deckModals.folderForm.createNewTitle')
+                : t('srs:deckModals.folderForm.renameTitle')}
             </span>
           </h3>
           <button
             type="button"
             onClick={onClose}
+            aria-label={t('common:close')}
             className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -694,7 +728,7 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
               }`}
             >
               <FolderPlus className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-              <span>Tạo 1 thư mục</span>
+              <span>{t('srs:deckModals.folderForm.tabSingle')}</span>
             </button>
             <button
               type="button"
@@ -709,7 +743,7 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
               }`}
             >
               <ListTree className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-              <span>Tạo cả cấu trúc</span>
+              <span>{t('srs:deckModals.folderForm.tabTree')}</span>
             </button>
           </div>
         )}
@@ -719,17 +753,22 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 rounded-xl px-3 py-2">
               <div className="text-[11px] text-slate-600 dark:text-slate-300 space-y-0.5">
                 <div>
-                  Thụt đầu dòng (Space/Tab) để tạo thư mục con, hoặc dùng dấu{' '}
-                  <code className="font-mono font-semibold text-teal-800 dark:text-teal-300">/</code> (vd:{' '}
-                  <code className="font-mono">N5 / Bài 1</code>).
+                  <Trans
+                    ns="srs"
+                    i18nKey="deckModals.folderForm.treeHint"
+                    components={{
+                      code1: <code className="font-mono font-semibold text-teal-800 dark:text-teal-300" />,
+                      code2: <code className="font-mono" />,
+                    }}
+                  />
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => setTreeText(SAMPLE_FOLDER_TREE_TEXT)}
+                onClick={() => setTreeText(sampleTreeText)}
                 className="px-2.5 py-1 text-[11px] font-semibold text-teal-800 dark:text-teal-300 bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 rounded-lg cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-center"
               >
-                Chèn mẫu bộ khung
+                {t('srs:deckModals.folderForm.insertSampleBtn')}
               </button>
             </div>
 
@@ -737,7 +776,7 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
               value={treeText}
               onChange={(e) => setTreeText(e.target.value)}
               rows={6}
-              placeholder={SAMPLE_FOLDER_TREE_TEXT}
+              placeholder={sampleTreeText}
               autoFocus
               className="w-full p-3 text-xs font-mono bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 leading-relaxed"
             />
@@ -745,9 +784,9 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
             {totalTreeNodes > 0 && (
               <div className="border border-slate-200 dark:border-slate-700/80 rounded-xl overflow-hidden">
                 <div className="px-3 py-1.5 bg-slate-50 dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between text-[11px] font-semibold text-slate-700 dark:text-slate-200">
-                  <span>Xem trước cây thư mục</span>
+                  <span>{t('srs:deckModals.folderForm.treePreviewTitle')}</span>
                   <span className="text-teal-700 dark:text-teal-400 tabular-nums">
-                    {totalTreeNodes} thư mục
+                    {t('srs:deckModals.folderForm.folderCount', { count: totalTreeNodes })}
                   </span>
                 </div>
                 <div className="max-h-36 overflow-y-auto py-1.5 px-1 bg-white dark:bg-[#131c2e]">
@@ -759,7 +798,7 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
         ) : (
           <div className="space-y-2 text-xs">
             <label className="block space-y-1.5">
-              <span className="font-semibold text-slate-700 dark:text-slate-200 block">Tên thư mục</span>
+              <span className="font-semibold text-slate-700 dark:text-slate-200 block">{t('srs:deckModals.folderForm.nameLabel')}</span>
               <input
                 type="text"
                 value={name}
@@ -767,7 +806,7 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
                   setName(e.target.value);
                   setError(null);
                 }}
-                placeholder="Ví dụ: JLPT N3, Bài 5 - Gia đình..."
+                placeholder={t('srs:deckModals.folderForm.namePlaceholder')}
                 autoFocus
                 className="w-full px-3 py-2.5 text-sm bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
               />
@@ -777,7 +816,7 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
               <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-400 flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>
-                  {error || `Đã tồn tại thư mục "${name.trim()}" trong cùng cấp này.`}
+                  {error || t('srs:deckModals.folderForm.duplicateError', { name: name.trim() })}
                 </span>
               </div>
             )}
@@ -790,7 +829,7 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
             onClick={onClose}
             className="px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer"
           >
-            Hủy
+            {t('common:cancel')}
           </button>
           <button
             type="submit"
@@ -803,9 +842,11 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
           >
             {mode === 'create'
               ? createTab === 'tree'
-                ? `Tạo ${totalTreeNodes > 0 ? totalTreeNodes : ''} thư mục`
-                : 'Tạo thư mục'
-              : 'Lưu thay đổi'}
+                ? totalTreeNodes > 0
+                  ? t('srs:deckModals.folderForm.createCountBtn', { count: totalTreeNodes })
+                  : t('srs:deckModals.folderForm.createCountBtnEmpty')
+                : t('srs:deckModals.folderForm.createBtn')
+              : t('common:saveChanges')}
           </button>
         </div>
       </form>
@@ -824,6 +865,7 @@ export const MoveFolderModal: React.FC<MoveFolderModalProps> = ({
   folder,
   onClose,
 }) => {
+  const { t } = useTranslation(['srs', 'common']);
   const { folders, getDescendantFolderIds, moveFolder } = useDecks();
   const [selectedTarget, setSelectedTarget] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
@@ -862,7 +904,7 @@ export const MoveFolderModal: React.FC<MoveFolderModalProps> = ({
     const targetParentId = selectedTarget === '' ? null : selectedTarget;
     const res = moveFolder(folder.id, targetParentId);
     if (!res.ok) {
-      setError(res.error || 'Không thể di chuyển thư mục.');
+      setError(res.error || t('srs:deckModals.moveFolder.moveError'));
       return;
     }
     onClose();
@@ -874,11 +916,12 @@ export const MoveFolderModal: React.FC<MoveFolderModalProps> = ({
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
           <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
             <FolderInput className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-            <span className="truncate">Di chuyển "{folder.name}"</span>
+            <span className="truncate">{t('srs:deckModals.moveFolder.title', { name: folder.name })}</span>
           </h3>
           <button
             type="button"
             onClick={onClose}
+            aria-label={t('common:close')}
             className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -886,7 +929,7 @@ export const MoveFolderModal: React.FC<MoveFolderModalProps> = ({
         </div>
 
         <div className="space-y-2 text-xs">
-          <p className="text-slate-500 dark:text-slate-400">Chọn thư mục đích mới:</p>
+          <p className="text-slate-500 dark:text-slate-400">{t('srs:deckModals.moveFolder.selectTarget')}</p>
           <div className="max-h-64 overflow-y-auto border border-slate-200 dark:border-slate-700/80 rounded-xl divide-y divide-slate-100 dark:divide-slate-800">
             <label className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer">
               <input
@@ -900,7 +943,7 @@ export const MoveFolderModal: React.FC<MoveFolderModalProps> = ({
                 className="text-teal-700 dark:text-teal-400"
               />
               <span className="font-semibold text-slate-800 dark:text-slate-100">
-                Thư mục gốc (Ngoài cùng)
+                {t('srs:deckModals.moveFolder.rootOption')}
               </span>
             </label>
 
@@ -939,14 +982,14 @@ export const MoveFolderModal: React.FC<MoveFolderModalProps> = ({
             onClick={onClose}
             className="px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer"
           >
-            Hủy
+            {t('common:cancel')}
           </button>
           <button
             type="button"
             onClick={handleConfirmMove}
             className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl cursor-pointer"
           >
-            Di chuyển đến đây
+            {t('srs:deckModals.moveFolder.confirmBtn')}
           </button>
         </div>
       </div>
@@ -967,6 +1010,7 @@ export const DeleteFolderConfirmModal: React.FC<DeleteFolderConfirmModalProps> =
   onClose,
   onDeleted,
 }) => {
+  const { t } = useTranslation(['srs', 'common']);
   const { getDescendantFolderIds, getItemsForFolderRecursive, deleteFolder } = useDecks();
 
   if (!isOpen || !folder) return null;
@@ -986,11 +1030,12 @@ export const DeleteFolderConfirmModal: React.FC<DeleteFolderConfirmModalProps> =
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
           <h3 className="text-sm font-bold text-rose-700 dark:text-rose-400 flex items-center gap-2">
             <Trash2 className="w-4 h-4" />
-            <span>Xác nhận xóa thư mục</span>
+            <span>{t('srs:deckModals.deleteFolder.title')}</span>
           </h3>
           <button
             type="button"
             onClick={onClose}
+            aria-label={t('common:close')}
             className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -998,9 +1043,11 @@ export const DeleteFolderConfirmModal: React.FC<DeleteFolderConfirmModalProps> =
         </div>
 
         <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-          Bạn có chắc muốn xóa thư mục <strong className="text-slate-900 dark:text-slate-100">"{folder.name}"</strong>
-          {subCount > 0 ? ` cùng ${subCount} thư mục con` : ''}
-          {kanjiCount > 0 ? ` và ${kanjiCount} chữ Kanji bên trong` : ''}? Hành động này không thể hoàn tác.
+          {t('srs:deckModals.deleteFolder.confirmPrefix')}{' '}
+          <strong className="text-slate-900 dark:text-slate-100">"{folder.name}"</strong>
+          {subCount > 0 ? t('srs:deckModals.deleteFolder.subCountPart', { count: subCount }) : ''}
+          {kanjiCount > 0 ? t('srs:deckModals.deleteFolder.kanjiCountPart', { count: kanjiCount }) : ''}
+          {t('srs:deckModals.deleteFolder.confirmSuffix')}
         </p>
 
         <div className="flex justify-end gap-2">
@@ -1009,14 +1056,14 @@ export const DeleteFolderConfirmModal: React.FC<DeleteFolderConfirmModalProps> =
             onClick={onClose}
             className="px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer"
           >
-            Hủy
+            {t('common:cancel')}
           </button>
           <button
             type="button"
             onClick={handleConfirm}
             className="px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl cursor-pointer"
           >
-            Xóa vĩnh viễn
+            {t('srs:deckModals.deleteFolder.deleteForeverBtn')}
           </button>
         </div>
       </div>

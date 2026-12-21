@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { KanjiItem } from '../types/kanji';
 import { getPrimaryHiragana, katakanaToHiragana } from '../utils/kanji';
+import { useLocale } from '../context/LocaleContext';
+import { getEnglishMeaningsSync, preloadEnglishMeanings } from '../services/kanjiEnService';
 import { KanjiSvgView } from './KanjiSvgView';
 
 interface KanjiPrintSheetProps {
@@ -8,7 +11,22 @@ interface KanjiPrintSheetProps {
 }
 
 export const KanjiPrintSheet: React.FC<KanjiPrintSheetProps> = ({ kanjiList }) => {
-  const currentDate = new Date().toLocaleDateString('vi-VN', {
+  const { t } = useTranslation('tools');
+  const { isEn, showHanViet } = useLocale();
+  const [, setEnLoadedTick] = useState(0);
+
+  useEffect(() => {
+    if (!isEn) return;
+    let active = true;
+    preloadEnglishMeanings().then(() => {
+      if (active) setEnLoadedTick((n) => n + 1);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isEn]);
+
+  const currentDate = new Date().toLocaleDateString(isEn ? 'en-US' : 'vi-VN', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -22,15 +40,15 @@ export const KanjiPrintSheet: React.FC<KanjiPrintSheetProps> = ({ kanjiList }) =
       <div className="border-b-2 border-slate-900 pb-3 mb-4 flex items-center justify-between">
         <div>
           <h1 className="text-xl font-black tracking-tight text-slate-900 uppercase">
-            Bảng Tra Cứu & Phiếu Luyện Viết Nét Chữ Hán (Kanji Practice Sheet)
+            {t('print.sheetFullTitle')}
           </h1>
           <p className="text-[11px] text-slate-600 mt-0.5">
-            Thứ tự nét viết chuẩn Nhật Bản • Phiên âm Hiragana (Furigana) • Âm Hán-Việt & Ô tập viết tay
+            {showHanViet ? t('print.sheetFullSubtitleHv') : t('print.sheetFullSubtitle')}
           </p>
         </div>
         <div className="text-right text-[11px] text-slate-600">
-          <div>Ngày in: <strong className="text-slate-900">{currentDate}</strong></div>
-          <div>Tổng số: <strong className="text-slate-900">{kanjiList.length}</strong> chữ Kanji</div>
+          <div>{t('print.printDate')} <strong className="text-slate-900">{currentDate}</strong></div>
+          <div>{t('print.totalLabel')} <strong className="text-slate-900">{t('print.totalKanjiUnit', { count: kanjiList.length })}</strong></div>
         </div>
       </div>
 
@@ -38,12 +56,12 @@ export const KanjiPrintSheet: React.FC<KanjiPrintSheetProps> = ({ kanjiList }) =
       <table className="w-full border-collapse border border-slate-400">
         <thead>
           <tr className="bg-slate-100 text-slate-800 text-[11px] font-bold border-b border-slate-400">
-            <th className="p-2 border-r border-slate-300 w-10 text-center">STT</th>
-            <th className="p-2 border-r border-slate-300 w-24 text-center">Chữ Kanji</th>
-            <th className="p-2 border-r border-slate-300 w-28 text-center">Thứ tự nét</th>
-            <th className="p-2 border-r border-slate-300 w-44 text-left">Âm On / Kun (Hiragana)</th>
-            <th className="p-2 border-r border-slate-300 text-left">Ý nghĩa tiếng Việt</th>
-            <th className="p-2 w-48 text-center">Ô luyện viết tay (Genkouyoushi)</th>
+            <th className="p-2 border-r border-slate-300 w-10 text-center">{t('print.thStt')}</th>
+            <th className="p-2 border-r border-slate-300 w-24 text-center">{t('print.thKanjiOnly')}</th>
+            <th className="p-2 border-r border-slate-300 w-28 text-center">{t('print.thStrokeOrder')}</th>
+            <th className="p-2 border-r border-slate-300 w-44 text-left">{t('print.thReadings')}</th>
+            <th className="p-2 border-r border-slate-300 text-left">{t('print.thMeaning')}</th>
+            <th className="p-2 w-48 text-center">{t('print.thPracticeGenkou')}</th>
           </tr>
         </thead>
         <tbody>
@@ -51,8 +69,10 @@ export const KanjiPrintSheet: React.FC<KanjiPrintSheetProps> = ({ kanjiList }) =
             const hiragana = getPrimaryHiragana(item.detail);
             const onReadings = item.detail?.on || [];
             const kunReadings = item.detail?.kun || [];
-            const meanings = item.detail?.meanings || [];
-            const hanViet = item.detail?.hanViet || '';
+            const meanings = isEn
+              ? getEnglishMeaningsSync(item.kanji) || []
+              : item.detail?.meanings || [];
+            const hanViet = showHanViet ? item.detail?.hanViet || '' : '';
             const jlpt = item.detail?.jlpt;
             const strokeCount = item.detail?.strokeCount;
 
@@ -88,7 +108,7 @@ export const KanjiPrintSheet: React.FC<KanjiPrintSheetProps> = ({ kanjiList }) =
                     {/* JLPT & Stroke badge */}
                     <div className="flex items-center gap-1 mt-0.5 text-[9px] text-slate-500">
                       {jlpt && <span className="font-bold border border-slate-300 px-1 rounded">{jlpt}</span>}
-                      {strokeCount && <span>{strokeCount} nét</span>}
+                      {strokeCount && <span>{t('print.strokesUnit', { count: strokeCount })}</span>}
                     </div>
                   </div>
                 </td>
@@ -128,7 +148,7 @@ export const KanjiPrintSheet: React.FC<KanjiPrintSheetProps> = ({ kanjiList }) =
                       </div>
                     )}
                     {onReadings.length === 0 && kunReadings.length === 0 && (
-                      <span className="text-slate-400 italic">Đang cập nhật âm đọc</span>
+                      <span className="text-slate-400 italic">{t('print.updatingReadings')}</span>
                     )}
                   </div>
                 </td>
@@ -140,7 +160,7 @@ export const KanjiPrintSheet: React.FC<KanjiPrintSheetProps> = ({ kanjiList }) =
                       {meanings.join('; ')}
                     </div>
                   ) : (
-                    <span className="text-slate-400 italic">Tra cứu chi tiết nét vẽ</span>
+                    <span className="text-slate-400 italic">{t('print.inspectStrokesHint')}</span>
                   )}
                 </td>
 
@@ -178,8 +198,8 @@ export const KanjiPrintSheet: React.FC<KanjiPrintSheetProps> = ({ kanjiList }) =
 
       {/* Footer in print */}
       <div className="mt-4 pt-2 border-t border-slate-300 flex items-center justify-between text-[10px] text-slate-500">
-        <span>Luyện Kanji Worksheet • Luyện viết chữ đẹp mỗi ngày</span>
-        <span>Dữ liệu nét vẽ bản quyền KanjiVG Project (CC BY-SA 3.0)</span>
+        <span>{t('print.sheetFooterLeft')}</span>
+        <span>{t('print.sheetFooterRight')}</span>
       </div>
     </div>
   );

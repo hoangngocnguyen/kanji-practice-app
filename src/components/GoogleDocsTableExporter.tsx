@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Copy, Check, Download, X, Table, CheckSquare, Square } from 'lucide-react';
+import { Trans, useTranslation } from 'react-i18next';
+import { useLocale } from '../context/LocaleContext';
 import { KanjiItem } from '../types/kanji';
 import { convertSvgToPngBlob, getPrimaryHiragana, katakanaToHiragana } from '../utils/kanji';
 import { KanjiSvgView } from './KanjiSvgView';
@@ -17,6 +19,8 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
   onClose,
   showToast,
 }) => {
+  const { t } = useTranslation(['srs', 'common']);
+  const { showHanViet } = useLocale();
   const [isCopying, setIsCopying] = useState<boolean>(false);
   const [isDownloading, setIsDownloading] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
@@ -39,6 +43,10 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
   }, [isOpen]);
 
   if (!isOpen) return null;
+
+  const kanjiColLabel = showHanViet
+    ? t('srs:docsExporter.colKanjiHv')
+    : t('srs:docsExporter.colKanjiOnly');
 
   const notify = (text: string, type: 'success' | 'error' | 'info' = 'info') => {
     setFeedback({ text, type });
@@ -93,7 +101,7 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
               const pngBlob = await convertSvgToPngBlob(item.svgUrl, false);
               resolvedImages[idx] = await blobToDataUrl(pngBlob);
             } catch (e) {
-              console.warn(`Không thể chuyển đổi SVG sang PNG cho chữ ${item.kanji}:`, e);
+              console.warn(`Cannot convert SVG to PNG for ${item.kanji}:`, e);
               try {
                 resolvedImages[idx] = new URL(item.svgUrl, window.location.origin).href;
               } catch {
@@ -114,7 +122,7 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
       const onReadings = item.detail?.on || [];
       const kunReadings = item.detail?.kun || [];
       const meanings = item.detail?.meanings || [];
-      const hanViet = item.detail?.hanViet || '';
+      const hanViet = showHanViet ? item.detail?.hanViet || '' : '';
       const jlpt = item.detail?.jlpt;
       const strokeCount = item.detail?.strokeCount;
       const imgSrc = resolvedImages[i] || item.svgUrl;
@@ -123,7 +131,9 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
       const kunStr = kunReadings.join(', ');
       const meaningStr = meanings.join('; ');
 
-      plainTextLines += `[${i + 1}] ${item.kanji} (${hanViet}) - ${meaningStr}\n`;
+      plainTextLines += hanViet
+        ? `[${i + 1}] ${item.kanji} (${hanViet}) - ${meaningStr}\n`
+        : `[${i + 1}] ${item.kanji} - ${meaningStr}\n`;
 
       let rowCells = '';
 
@@ -145,7 +155,7 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
             ${hanViet ? `<div style="font-size: 12px; font-weight: bold; color: #0f172a; margin-top: 4px; text-transform: uppercase;">${hanViet}</div>` : ''}
             <div style="margin-top: 4px; font-size: 10px; color: #64748b;">
               ${jlpt ? `<span style="border: 1px solid #cbd5e1; padding: 1px 4px; border-radius: 3px; margin-right: 3px;">${jlpt}</span>` : ''}
-              ${strokeCount ? `<span>${strokeCount} nét</span>` : ''}
+              ${strokeCount ? `<span>${t('common:strokeCount', { count: strokeCount })}</span>` : ''}
             </div>
           </td>
         `;
@@ -156,7 +166,7 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
           <td style="padding: 12px; vertical-align: middle; font-size: 12px; color: #1e293b; width: 220px; border-right: 1px solid #cbd5e1;">
             ${onStr ? `<div><strong>On:</strong> ${onStr}</div>` : ''}
             ${kunStr ? `<div style="margin-top: 2px;"><strong>Kun:</strong> ${kunStr}</div>` : ''}
-            ${meaningStr ? `<div style="margin-top: 4px; color: #0f172a; font-weight: 500;"><strong>Nghĩa:</strong> ${meaningStr}</div>` : ''}
+            ${meaningStr ? `<div style="margin-top: 4px; color: #0f172a; font-weight: 500;"><strong>${t('srs:docsExporter.meaningPrefix')}</strong> ${meaningStr}</div>` : ''}
           </td>
         `;
       }
@@ -179,10 +189,10 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
     }
 
     let headerCells = '';
-    if (includeStt) headerCells += '<th style="padding: 10px; border-right: 1px solid #94a3b8; width: 40px;">STT</th>';
-    if (includeKanji) headerCells += '<th style="padding: 10px; border-right: 1px solid #94a3b8; width: 120px;">Chữ Hán & Hán Việt</th>';
-    if (includeReadings) headerCells += '<th style="padding: 10px; border-right: 1px solid #94a3b8; width: 220px;">Âm đọc & Ý nghĩa</th>';
-    if (includeImage) headerCells += '<th style="padding: 10px;">Ảnh Nét Vẽ Kanji</th>';
+    if (includeStt) headerCells += `<th style="padding: 10px; border-right: 1px solid #94a3b8; width: 40px;">${t('srs:docsExporter.colNo')}</th>`;
+    if (includeKanji) headerCells += `<th style="padding: 10px; border-right: 1px solid #94a3b8; width: 120px;">${kanjiColLabel}</th>`;
+    if (includeReadings) headerCells += `<th style="padding: 10px; border-right: 1px solid #94a3b8; width: 220px;">${t('srs:docsExporter.colReadingsMeaning')}</th>`;
+    if (includeImage) headerCells += `<th style="padding: 10px;">${t('srs:docsExporter.colStrokeImage')}</th>`;
 
     const html = `
       <table border="1" cellpadding="0" cellspacing="0" style="border-collapse: collapse; border: 1px solid #94a3b8; width: 100%; font-family: Arial, sans-serif; font-size: 13px; color: #0f172a;">
@@ -202,18 +212,18 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
 
   const handleCopyTableToClipboard = async () => {
     if (kanjiList.length === 0) {
-      notify('Danh sách Kanji đang trống!', 'error');
+      notify(t('srs:docsExporter.emptyListError'), 'error');
       return;
     }
     if (!includeStt && !includeKanji && !includeReadings && !includeImage) {
-      notify('Vui lòng chọn ít nhất một cột để sao chép!', 'error');
+      notify(t('srs:docsExporter.noColCopyError'), 'error');
       return;
     }
 
     setIsCopying(true);
     setFeedback(null);
     try {
-      notify('Đang tạo bảng và ảnh theo các cột đã chọn...', 'info');
+      notify(t('srs:docsExporter.buildingCopy'), 'info');
       const { html, text } = await generateTableHtmlAndImages();
 
       let copySucceeded = false;
@@ -236,20 +246,14 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
 
       if (copySucceeded) {
         setCopied(true);
-        notify(
-          'Đã sao chép bảng vào Clipboard! Mở Google Docs hoặc Word và nhấn Ctrl + V để dán.',
-          'success'
-        );
+        notify(t('srs:docsExporter.copySuccess'), 'success');
         setTimeout(() => setCopied(false), 3000);
       } else {
-        notify(
-          'Trình duyệt đang chặn ghi Clipboard tự động. Vui lòng dùng nút "Tải File HTML" rồi mở file để sao chép.',
-          'error'
-        );
+        notify(t('srs:docsExporter.copyBlocked'), 'error');
       }
     } catch (e) {
-      console.error('Lỗi sao chép bảng:', e);
-      notify('Không thể sao chép bảng vào clipboard.', 'error');
+      console.error('Copy table error:', e);
+      notify(t('srs:docsExporter.copyError'), 'error');
     } finally {
       setIsCopying(false);
     }
@@ -257,24 +261,24 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
 
   const handleDownloadHtmlFile = async () => {
     if (kanjiList.length === 0) {
-      notify('Danh sách Kanji đang trống!', 'error');
+      notify(t('srs:docsExporter.emptyListError'), 'error');
       return;
     }
     if (!includeStt && !includeKanji && !includeReadings && !includeImage) {
-      notify('Vui lòng chọn ít nhất một cột!', 'error');
+      notify(t('srs:docsExporter.noColError'), 'error');
       return;
     }
     setIsDownloading(true);
     setFeedback(null);
     try {
-      notify('Đang chuẩn bị file HTML xuất bảng...', 'info');
+      notify(t('srs:docsExporter.buildingHtml'), 'info');
       const { html } = await generateTableHtmlAndImages();
 
       const fullDoc = `<!DOCTYPE html>
       <html>
       <head>
         <meta charset="utf-8">
-        <title>Bảng Kanji Luyện Viết - Google Docs Export</title>
+        <title>${t('srs:docsExporter.htmlTitle')}</title>
         <style>
           body { font-family: Arial, sans-serif; padding: 20px; color: #1e293b; }
           h1 { font-size: 20px; margin-bottom: 8px; }
@@ -282,8 +286,8 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
         </style>
       </head>
       <body>
-        <h1>Bảng Tra Cứu & Nét Vẽ Kanji</h1>
-        <p>Sao chép toàn bộ bảng dưới đây và dán vào Google Docs hoặc Microsoft Word.</p>
+        <h1>${t('srs:docsExporter.htmlHeading')}</h1>
+        <p>${t('srs:docsExporter.htmlSubheading')}</p>
         ${html}
       </body>
       </html>`;
@@ -298,10 +302,10 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
       document.body.removeChild(a);
       window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 
-      notify('Đã tải xuống file HTML bảng Kanji thành công!', 'success');
+      notify(t('srs:docsExporter.htmlSuccess'), 'success');
     } catch (e) {
-      console.error('Lỗi tải xuống file HTML:', e);
-      notify('Lỗi tải xuống file HTML.', 'error');
+      console.error('Download HTML file error:', e);
+      notify(t('srs:docsExporter.htmlError'), 'error');
     } finally {
       setIsDownloading(false);
     }
@@ -317,15 +321,16 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
               <Table className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h2 className="text-lg font-bold">Xuất Bảng & Tùy Chọn Cột (Dán Google Docs)</h2>
+              <h2 className="text-lg font-bold">{t('srs:docsExporter.modalTitle')}</h2>
               <p className="text-xs text-emerald-100">
-                Lựa chọn các cột hiển thị theo ý thích • Sao chép 1 lần dán toàn bộ
+                {t('srs:docsExporter.modalSubtitle')}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
+            aria-label={t('common:close')}
             className="p-2 text-white/80 hover:text-white hover:bg-white/10 rounded-xl transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -335,7 +340,7 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
         {/* Column Selection Toggles */}
         <div className="px-6 py-3.5 bg-slate-100/80 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-            <span>Chọn các cột hiển thị:</span>
+            <span>{t('srs:docsExporter.chooseCols')}</span>
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:gap-4">
             <button
@@ -344,7 +349,7 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
               className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white cursor-pointer select-none"
             >
               {includeStt ? <CheckSquare className="w-4 h-4 text-teal-700 dark:text-teal-400" /> : <Square className="w-4 h-4 text-slate-400" />}
-              <span>STT</span>
+              <span>{t('srs:docsExporter.colNo')}</span>
             </button>
             <button
               type="button"
@@ -352,7 +357,7 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
               className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white cursor-pointer select-none"
             >
               {includeKanji ? <CheckSquare className="w-4 h-4 text-teal-700 dark:text-teal-400" /> : <Square className="w-4 h-4 text-slate-400" />}
-              <span>Chữ Hán & Hán-Việt</span>
+              <span>{kanjiColLabel}</span>
             </button>
             <button
               type="button"
@@ -360,7 +365,7 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
               className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white cursor-pointer select-none"
             >
               {includeReadings ? <CheckSquare className="w-4 h-4 text-teal-700 dark:text-teal-400" /> : <Square className="w-4 h-4 text-slate-400" />}
-              <span>Âm đọc & Ý nghĩa</span>
+              <span>{t('srs:docsExporter.colReadingsMeaning')}</span>
             </button>
             <button
               type="button"
@@ -368,7 +373,7 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
               className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white cursor-pointer select-none"
             >
               {includeImage ? <CheckSquare className="w-4 h-4 text-teal-700 dark:text-teal-400" /> : <Square className="w-4 h-4 text-slate-400" />}
-              <span>Ảnh Nét Vẽ Kanji</span>
+              <span>{t('srs:docsExporter.colStrokeImage')}</span>
             </button>
           </div>
         </div>
@@ -377,7 +382,12 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
         <div className="px-6 py-3 bg-white dark:bg-[#131c2e] border-b border-slate-200 dark:border-slate-700/80 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs text-slate-600 dark:text-slate-300">
-              Tổng số: <strong className="text-slate-900 dark:text-slate-100 font-bold">{kanjiList.length}</strong> chữ Kanji
+              <Trans
+                ns="srs"
+                i18nKey="docsExporter.totalKanji"
+                values={{ count: kanjiList.length }}
+                components={{ bold: <strong className="text-slate-900 dark:text-slate-100 font-bold" /> }}
+              />
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -389,12 +399,12 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
                 {isDownloading ? (
                   <>
                     <div className="w-3.5 h-3.5 border-2 border-slate-300 dark:border-slate-600 border-t-slate-600 rounded-full animate-spin" />
-                    <span>Đang tạo file...</span>
+                    <span>{t('srs:docsExporter.creatingFile')}</span>
                   </>
                 ) : (
                   <>
                     <Download className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                    <span>Tải File HTML</span>
+                    <span>{t('srs:docsExporter.downloadHtmlBtn')}</span>
                   </>
                 )}
               </button>
@@ -407,17 +417,17 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
                 {copied ? (
                   <>
                     <Check className="w-4 h-4 text-white" />
-                    <span>Đã Sao Chép Thành Công!</span>
+                    <span>{t('srs:docsExporter.copiedSuccessBtn')}</span>
                   </>
                 ) : isCopying ? (
                   <>
                     <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <span>Đang Xử Lý & Tạo Ảnh...</span>
+                    <span>{t('srs:docsExporter.processingBtn')}</span>
                   </>
                 ) : (
                   <>
                     <Copy className="w-4 h-4" />
-                    <span>Sao Chép Bảng Vào Clipboard</span>
+                    <span>{t('srs:docsExporter.copyClipboardBtn')}</span>
                   </>
                 )}
               </button>
@@ -445,10 +455,10 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
             <table className="w-full border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 font-bold border-b border-slate-200 dark:border-slate-700/80 text-center">
-                  {includeStt && <th className="p-3 border-r border-slate-200 dark:border-slate-700/80 w-12">STT</th>}
-                  {includeKanji && <th className="p-3 border-r border-slate-200 dark:border-slate-700/80 w-28">Chữ Hán & Hán Việt</th>}
-                  {includeReadings && <th className="p-3 border-r border-slate-200 dark:border-slate-700/80 text-left">Âm đọc & Ý nghĩa</th>}
-                  {includeImage && <th className="p-3 w-36">Ảnh Nét Vẽ Kanji</th>}
+                  {includeStt && <th className="p-3 border-r border-slate-200 dark:border-slate-700/80 w-12">{t('srs:docsExporter.colNo')}</th>}
+                  {includeKanji && <th className="p-3 border-r border-slate-200 dark:border-slate-700/80 w-28">{kanjiColLabel}</th>}
+                  {includeReadings && <th className="p-3 border-r border-slate-200 dark:border-slate-700/80 text-left">{t('srs:docsExporter.colReadingsMeaning')}</th>}
+                  {includeImage && <th className="p-3 w-36">{t('srs:docsExporter.colStrokeImage')}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -457,7 +467,7 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
                   const onReadings = item.detail?.on || [];
                   const kunReadings = item.detail?.kun || [];
                   const meanings = item.detail?.meanings || [];
-                  const hanViet = item.detail?.hanViet || '';
+                  const hanViet = showHanViet ? item.detail?.hanViet || '' : '';
                   const jlpt = item.detail?.jlpt;
 
                   return (
@@ -506,7 +516,7 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
                             )}
                             {meanings.length > 0 && (
                               <div className="font-medium text-slate-900 dark:text-slate-100 mt-1">
-                                <strong>Nghĩa: </strong> {meanings.join('; ')}
+                                <strong>{t('srs:docsExporter.meaningPrefix')} </strong> {meanings.join('; ')}
                               </div>
                             )}
                           </div>
@@ -533,16 +543,29 @@ export const GoogleDocsTableExporter: React.FC<GoogleDocsTableExporterProps> = (
 
         {/* Modal Footer */}
         <div className="px-6 py-3 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700/80 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-          <span>Mẹo: Sau khi bấm sao chép, hãy mở Google Docs và nhấn <kbd className="px-1.5 py-0.5 bg-white dark:bg-[#131c2e] border border-slate-300 dark:border-slate-600 rounded text-[11px] font-mono text-slate-700 dark:text-slate-200">Ctrl + V</kbd></span>
+          <span>
+            <Trans
+              ns="srs"
+              i18nKey="docsExporter.tipPaste"
+              components={{
+                kbd: (
+                  <kbd className="px-1.5 py-0.5 bg-white dark:bg-[#131c2e] border border-slate-300 dark:border-slate-600 rounded text-[11px] font-mono text-slate-700 dark:text-slate-200">
+                    Ctrl + V
+                  </kbd>
+                ),
+              }}
+            />
+          </span>
           <button
             type="button"
             onClick={onClose}
             className="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-100 font-semibold rounded-xl transition-colors cursor-pointer"
           >
-            Đóng
+            {t('common:close')}
           </button>
         </div>
       </div>
     </div>
   );
 };
+

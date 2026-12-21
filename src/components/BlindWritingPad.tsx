@@ -14,6 +14,8 @@ import { evaluateUserStroke, Point, StrokeEvaluationResult } from '../utils/stro
 import { adaptStrokeColorForTheme, MAZII_STROKE_COLORS } from './StrokeAnimation';
 import { useTheme } from '../context/ThemeContext';
 import { speakJapanese } from '../utils/speech';
+import { useTranslation } from 'react-i18next';
+import { useLocale } from '../context/LocaleContext';
 
 interface BlindWritingPadProps {
   kanjiChars: string[];
@@ -32,6 +34,8 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
   audioText,
   onCompleteOrReveal,
 }) => {
+  const { t } = useTranslation(['srs', 'common']);
+  const { showHanViet, locale } = useLocale();
   const { isDark } = useTheme();
   const availableChars = kanjiChars.length > 0 ? kanjiChars : [];
   const [selectedCharIdx, setSelectedCharIdx] = useState(0);
@@ -226,6 +230,7 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
     const targetStroke = strokeData.strokes[currentStrokeIdx];
     const result = evaluateUserStroke(userPointsRef.current, targetStroke.d, 260, 260, {
       strictness: 'normal',
+      locale,
     });
     setLastEval(result);
 
@@ -268,15 +273,15 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
       <div className="lg:col-span-6 w-full flex flex-col items-center lg:items-start text-center lg:text-left space-y-3">
         <div className="space-y-1.5 w-full">
           <div className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
-            Viết mù theo trí nhớ
+            {t('srs:blindWrite.eyebrow')}
           </div>
-          {hanViet && (
+          {showHanViet && hanViet && (
             <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
               {hanViet}
             </div>
           )}
           <div className="p-3 rounded-xl bg-teal-50/70 dark:bg-teal-950/60 border border-teal-100 dark:border-teal-800/70 text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-            {meaning || 'Nhớ lại chữ Kanji tương ứng'}
+            {meaning || t('srs:blindWrite.meaningFallback')}
           </div>
           {readingHint && (
             <div className="text-xs font-mono text-slate-600 dark:text-slate-300 flex items-center justify-center lg:justify-start gap-2">
@@ -288,8 +293,8 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
                   speakJapanese(audioText || activeChar);
                 }}
                 className="p-1 rounded-lg hover:bg-teal-50 dark:hover:bg-teal-950/60 text-teal-700 dark:text-teal-400 cursor-pointer"
-                title="Nghe phát âm gợi ý"
-                aria-label="Nghe phát âm gợi ý"
+                title={t('srs:blindWrite.listenHint')}
+                aria-label={t('srs:blindWrite.listenHint')}
               >
                 <Volume2 className="w-3.5 h-3.5" />
               </button>
@@ -300,7 +305,7 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
         {/* If Compound Word has multiple Kanji characters, allow choosing which char to blind-write */}
         {availableChars.length > 1 && (
           <div className="flex items-center flex-wrap gap-1.5 justify-center lg:justify-start">
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">Chọn chữ viết:</span>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">{t('srs:blindWrite.selectChar')}</span>
             {availableChars.map((ch, idx) => (
               <button
                 key={`${ch}-${idx}`}
@@ -315,7 +320,7 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
                     : 'bg-white dark:bg-[#131c2e] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/70'
                 }`}
               >
-                Chữ #{idx + 1}
+                {t('srs:blindWrite.charIndex', { index: idx + 1 })}
               </button>
             ))}
           </div>
@@ -324,7 +329,7 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
         {/* Stroke Progress & Evaluation Feedback */}
         <div className="w-full flex flex-wrap items-center justify-center lg:justify-start gap-2 text-xs tabular-nums">
           <span className="font-semibold text-slate-700 dark:text-slate-200">
-            Tiến độ nét:{' '}
+            {t('srs:blindWrite.strokeProgress')}{' '}
             <strong className="text-teal-800 dark:text-teal-300">
               {completedCount}/{totalStrokes || '?'}
             </strong>
@@ -342,7 +347,7 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               )}
               <span>
-                {lastEval.isPass ? `Chuẩn nét (${lastEval.score}%)` : lastEval.feedback}
+                {lastEval.isPass ? t('srs:blindWrite.strokePass', { score: lastEval.score }) : lastEval.feedback}
               </span>
             </span>
           )}
@@ -364,7 +369,7 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
             }`}
           >
             <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
-            <span>Gợi ý 1 nét</span>
+            <span>{t('srs:blindWrite.hintOneStroke')}</span>
           </button>
 
           <button
@@ -381,7 +386,7 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
             }`}
           >
             <Ghost className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-            <span>Hiện bóng mờ</span>
+            <span>{t('srs:blindWrite.showGhost')}</span>
           </button>
 
           <button
@@ -390,7 +395,7 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
             className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200 flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-            <span>Viết lại</span>
+            <span>{t('srs:blindWrite.redraw')}</span>
           </button>
 
           <button
@@ -402,7 +407,7 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
             className="px-3 py-1.5 text-xs font-bold rounded-xl border border-teal-200 dark:border-teal-800/70 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-teal-800 dark:text-teal-300 flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <Eye className="w-3.5 h-3.5" />
-            <span>Xem đáp án</span>
+            <span>{t('srs:blindWrite.showAnswer')}</span>
           </button>
         </div>
       </div>
@@ -538,7 +543,7 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
           {loadError && !isLoadingStrokes && (
             <div className="absolute inset-0 bg-white/95 dark:bg-[#131c2e] flex flex-col items-center justify-center p-4 text-center gap-2 z-20">
               <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">
-                Không tải được dữ liệu nét viết cho chữ này.
+                {t('srs:blindWrite.loadError')}
               </p>
               <button
                 type="button"
@@ -548,7 +553,7 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
                 }}
                 className="px-3 py-1.5 text-xs font-bold text-white bg-teal-700 rounded-xl cursor-pointer"
               >
-                Mở đáp án
+                {t('srs:blindWrite.openAnswer')}
               </button>
             </div>
           )}
@@ -560,7 +565,7 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
                 {activeChar}
               </div>
               <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
-                Xuất sắc! Đang mở đáp án...
+                {t('srs:blindWrite.successRevealing')}
               </span>
             </div>
           )}

@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { FolderKanjiItem, StudyFolder } from '../types/deck';
 import { buildFolderTreeIndex, doesKanjiItemMatchQuery } from '../utils/folderTree';
+import { Trans, useTranslation } from 'react-i18next';
+import { useLocale } from '../context/LocaleContext';
 
 interface FolderTreeExplorerProps {
   folders: StudyFolder[];
@@ -34,6 +36,8 @@ export const FolderTreeExplorer: React.FC<FolderTreeExplorerProps> = ({
   searchQuery,
   onSearchQueryChange,
 }) => {
+  const { t } = useTranslation(['srs']);
+  const { showHanViet } = useLocale();
   const tree = useMemo(
     () => buildFolderTreeIndex(folders, items, rootFolderId),
     [folders, items, rootFolderId]
@@ -183,7 +187,11 @@ export const FolderTreeExplorer: React.FC<FolderTreeExplorerProps> = ({
                   ? 'text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-700 hover:text-slate-800 dark:hover:text-slate-100 cursor-pointer'
                   : 'text-transparent pointer-events-none'
               }`}
-              aria-label={isExpanded ? `Thu gọn ${folder.name}` : `Mở rộng ${folder.name}`}
+              aria-label={
+                isExpanded
+                  ? t('srs:folderExplorer.collapseFolderAria', { name: folder.name })
+                  : t('srs:folderExplorer.expandFolderAria', { name: folder.name })
+              }
               aria-hidden={!hasChildren}
             >
               {isExpanded ? (
@@ -219,13 +227,13 @@ export const FolderTreeExplorer: React.FC<FolderTreeExplorerProps> = ({
               </div>
 
               <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
-                <span>{stats.kanjiCount} chữ Kanji</span>
+                <span>{t('srs:decks.kanjiCount', { count: stats.kanjiCount })}</span>
                 <span aria-hidden="true">·</span>
-                <span>{stats.flashcardCount} thẻ Flashcard</span>
+                <span>{t('srs:folderExplorer.flashcardCount', { count: stats.flashcardCount })}</span>
                 {hasChildren && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span>{children.length} thư mục con</span>
+                    <span>{t('srs:folderExplorer.subfolderCount', { count: children.length })}</span>
                   </>
                 )}
               </div>
@@ -240,11 +248,11 @@ export const FolderTreeExplorer: React.FC<FolderTreeExplorerProps> = ({
                 onPracticeFolder(folder.id);
               }}
               className="px-3 py-1.5 min-h-[36px] text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 tabular-nums"
-              title={`Ôn Flashcard thư mục ${folder.name}`}
+              title={t('srs:folderExplorer.practiceFolderTitle', { name: folder.name })}
             >
               <Play className="w-3 h-3 fill-current" />
-              <span className="hidden sm:inline">Ôn ({stats.flashcardCount})</span>
-              <span className="sm:hidden">Ôn</span>
+              <span className="hidden sm:inline">{t('srs:decks.studyDue', { count: stats.flashcardCount })}</span>
+              <span className="sm:hidden">{t('srs:folderExplorer.studyShort')}</span>
             </button>
           )}
         </div>
@@ -270,7 +278,11 @@ export const FolderTreeExplorer: React.FC<FolderTreeExplorerProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchQueryChange(e.target.value)}
-            placeholder="Tìm nhanh thư mục, chữ Kanji, Hán-Việt hoặc nghĩa..."
+            placeholder={
+              showHanViet
+                ? t('srs:folderExplorer.searchPlaceholder')
+                : t('srs:folderExplorer.searchPlaceholderEn')
+            }
             className="flex-1 min-w-0 text-xs sm:text-sm bg-transparent focus:outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400"
           />
           {searchQuery && (
@@ -278,8 +290,8 @@ export const FolderTreeExplorer: React.FC<FolderTreeExplorerProps> = ({
               type="button"
               onClick={() => onSearchQueryChange('')}
               className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-md cursor-pointer shrink-0"
-              aria-label="Xóa từ khóa tìm kiếm"
-              title="Xóa tìm kiếm"
+              aria-label={t('srs:folderExplorer.clearSearchAria')}
+              title={t('srs:folderExplorer.clearSearchTitle')}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -295,12 +307,12 @@ export const FolderTreeExplorer: React.FC<FolderTreeExplorerProps> = ({
             {allExpanded ? (
               <>
                 <ChevronsDownUp className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                <span>Thu gọn nhánh</span>
+                <span>{t('srs:folderExplorer.collapseBranches')}</span>
               </>
             ) : (
               <>
                 <ChevronsUpDown className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                <span>Mở rộng tất cả</span>
+                <span>{t('srs:folderExplorer.expandAll')}</span>
               </>
             )}
           </button>
@@ -312,12 +324,19 @@ export const FolderTreeExplorer: React.FC<FolderTreeExplorerProps> = ({
         <div className="divide-y divide-slate-100 dark:divide-slate-800">
           <div className="px-4 py-2.5 bg-slate-50/70 dark:bg-slate-900 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
             <span className="tabular-nums">
-              Tìm thấy <strong className="text-slate-900 dark:text-slate-100">{searchResults.matchingFolders.length}</strong> thư mục
+              <Trans
+                i18nKey="folderExplorer.foundFolders"
+                ns="srs"
+                values={{ count: searchResults.matchingFolders.length }}
+                components={{ bold: <strong className="text-slate-900 dark:text-slate-100" /> }}
+              />
               {searchResults.totalItemMatches > 0 && (
-                <>
-                  {' '}·{' '}
-                  <strong className="text-teal-800 dark:text-teal-300">{searchResults.totalItemMatches}</strong> chữ Kanji khớp
-                </>
+                <Trans
+                  i18nKey="folderExplorer.foundKanjiMatch"
+                  ns="srs"
+                  values={{ count: searchResults.totalItemMatches }}
+                  components={{ teal: <strong className="text-teal-800 dark:text-teal-300" /> }}
+                />
               )}
             </span>
             {mainRootId && selectedFolderId !== mainRootId && (
@@ -326,7 +345,7 @@ export const FolderTreeExplorer: React.FC<FolderTreeExplorerProps> = ({
                 onClick={() => onSelectFolder(mainRootId)}
                 className="font-semibold text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 hover:underline cursor-pointer"
               >
-                Xem tất cả kết quả
+                {t('srs:folderExplorer.viewAllResults')}
               </button>
             )}
           </div>
@@ -376,12 +395,12 @@ export const FolderTreeExplorer: React.FC<FolderTreeExplorerProps> = ({
                           {folder.name}
                         </div>
                         <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
-                          <span>{stats.kanjiCount} chữ Kanji</span>
+                          <span>{t('srs:decks.kanjiCount', { count: stats.kanjiCount })}</span>
                           {matchedItemCount > 0 && (
                             <>
                               <span aria-hidden="true">·</span>
                               <span className="text-teal-700 dark:text-teal-400 font-semibold">
-                                Khớp {matchedItemCount} chữ
+                                {t('srs:folderExplorer.matchedCount', { count: matchedItemCount })}
                               </span>
                             </>
                           )}
@@ -399,7 +418,7 @@ export const FolderTreeExplorer: React.FC<FolderTreeExplorerProps> = ({
                         className="px-3 py-1.5 min-h-[36px] text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 tabular-nums"
                       >
                         <Play className="w-3 h-3 fill-current" />
-                        <span>Ôn ({stats.flashcardCount})</span>
+                        <span>{t('srs:decks.studyDue', { count: stats.flashcardCount })}</span>
                       </button>
                     )}
                   </div>
@@ -409,14 +428,14 @@ export const FolderTreeExplorer: React.FC<FolderTreeExplorerProps> = ({
           ) : (
             <div className="p-8 text-center space-y-2">
               <p className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">
-                Không tìm thấy thư mục hay chữ Kanji nào khớp &ldquo;{searchQuery}&rdquo;
+                {t('srs:folderExplorer.noMatch', { query: searchQuery })}
               </p>
               <button
                 type="button"
                 onClick={() => onSearchQueryChange('')}
                 className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline cursor-pointer"
               >
-                Xóa tìm kiếm
+                {t('srs:folderExplorer.clearSearchBtn')}
               </button>
             </div>
           )}
@@ -430,7 +449,7 @@ export const FolderTreeExplorer: React.FC<FolderTreeExplorerProps> = ({
       {!searchResults && tree.rootFolders.length > 0 && (
         <div className="hidden sm:flex items-center justify-between gap-3 px-4 py-2.5 bg-slate-50/70 dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
           <span>
-            Nhấn vào thư mục để xem danh sách Kanji · Nhấn mũi tên để đóng/mở thư mục con
+            {t('srs:folderExplorer.footerHint')}
           </span>
         </div>
       )}

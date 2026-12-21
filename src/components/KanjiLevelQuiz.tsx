@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import {
   CheckCircle2,
   XCircle,
@@ -23,6 +24,8 @@ import {
   getStaticSentencesForKanji,
   loadKanjiSentencesStatic,
 } from '../services/kanjiLevelService';
+import { getEnglishMeaningsSync, preloadEnglishMeanings } from '../services/kanjiEnService';
+import { useLocale } from '../context/LocaleContext';
 import { speakJapanese } from '../utils/speech';
 import {
   recordKanjiMistake,
@@ -105,7 +108,10 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
   onExportWrongKanji,
   onExitQuiz,
 }) => {
+  const { t } = useTranslation('tools');
+  const { isEn, showHanViet } = useLocale();
   const { gradeKanjiCharSrs } = useDecks();
+  const [, setEnLoadedTick] = useState(0);
   const [selectedModes, setSelectedModes] = useState<ConcreteQuizMode[]>([
     'kanji-to-meaning',
   ]);
@@ -134,7 +140,28 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
   // Ensure static sentence dictionary is loaded in background (no-op if already loaded on /levels)
   useEffect(() => {
     void loadKanjiSentencesStatic();
-  }, []);
+    if (isEn) {
+      let active = true;
+      preloadEnglishMeanings().then(() => {
+        if (active) setEnLoadedTick((n) => n + 1);
+      });
+      return () => {
+        active = false;
+      };
+    }
+  }, [isEn]);
+
+  const getEntryMeanings = useCallback(
+    (entry: KanjiCatalogEntry): string[] => {
+      if (isEn) {
+        const en = getEnglishMeaningsSync(entry.c);
+        if (en && en.length > 0) return en;
+        return [];
+      }
+      return entry.vi;
+    },
+    [isEn]
+  );
 
   // Keep scope valid if selectedPool empties
   useEffect(() => {
@@ -219,7 +246,10 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
         }
 
         // Select 3 distractors that do not collide visually, by primary answer, or by Hán-Việt
-        const targetPrimaryMeaning = (target.vi[0] || target.hv).trim().toLowerCase();
+        const targetMeanings = getEntryMeanings(target);
+        const targetPrimaryMeaning = (targetMeanings[0] || (showHanViet ? target.hv : formatReadingsPair(target)))
+          .trim()
+          .toLowerCase();
         const targetReadingStr = formatReadingsPair(target);
         const targetHv = target.hv ? target.hv.trim().toLowerCase() : '';
 
@@ -234,7 +264,10 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
             if (distractors.length >= 3) break;
             if (seenChars.has(cand.c)) continue;
 
-            const candMeaning = (cand.vi[0] || cand.hv).trim().toLowerCase();
+            const candMeanings = getEntryMeanings(cand);
+            const candMeaning = (candMeanings[0] || (showHanViet ? cand.hv : formatReadingsPair(cand)))
+              .trim()
+              .toLowerCase();
             const candReading = formatReadingsPair(cand);
             const candHv = cand.hv ? cand.hv.trim().toLowerCase() : '';
 
@@ -284,14 +317,19 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
             mode,
             target,
             promptPrimary: target.c,
-            promptSub: `Hán-Việt: ${target.hv}`,
-            options: allChoices.map((ch) => ({
-              id: `opt-${i}-${ch.c}`,
-              label: ch.vi.slice(0, 2).join(', ') || ch.hv,
-              subLabel: ch.hv ? `Hán-Việt: ${ch.hv}` : undefined,
-              kanjiChar: ch.c,
-              isCorrect: ch.c === target.c,
-            })),
+            promptSub: showHanViet
+              ? t('levelQuiz.hvPrefix', { hv: target.hv })
+              : formatReadingsPair(target),
+            options: allChoices.map((ch) => {
+              const mList = getEntryMeanings(ch);
+              return {
+                id: `opt-${i}-${ch.c}`,
+                label: mList.slice(0, 2).join(', ') || (showHanViet ? ch.hv : formatReadingsPair(ch)),
+                subLabel: showHanViet && ch.hv ? t('levelQuiz.hvPrefix', { hv: ch.hv }) : formatReadingsPair(ch),
+                kanjiChar: ch.c,
+                isCorrect: ch.c === target.c,
+              };
+            }),
             correctOptionId: correctOptId,
           });
         } else if (mode === 'meaning-to-kanji') {
@@ -300,12 +338,12 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
             id: `q-${i}-${target.c}`,
             mode,
             target,
-            promptPrimary: target.vi.slice(0, 2).join(' · ') || target.hv,
-            promptSub: `Âm Hán-Việt: ${target.hv}`,
+            promptPrimary: targetMeanings.slice(0, 2).join(' · ') || (showHanViet ? target.hv : formatReadingsPair(target)),
+            promptSub: showHanViet ? t('levelQuiz.hvAltPrefix', { hv: target.hv }) : formatReadingsPair(target),
             options: allChoices.map((ch) => ({
               id: `opt-${i}-${ch.c}`,
               label: ch.c,
-              subLabel: ch.hv || undefined,
+              subLabel: showHanViet ? ch.hv || undefined : getEntryMeanings(ch).slice(0, 1).join('') || undefined,
               kanjiChar: ch.c,
               isCorrect: ch.c === target.c,
             })),
@@ -313,16 +351,19 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
           });
         } else if (mode === 'reading') {
           const correctOptId = `opt-${i}-${target.c}`;
+          const targetMeaningLabel = targetMeanings[0] || (showHanViet ? target.hv : formatReadingsPair(target));
           built.push({
             id: `q-${i}-${target.c}`,
             mode,
             target,
             promptPrimary: target.c,
-            promptSub: `Nghĩa: ${target.vi[0] || target.hv}`,
+            promptSub: t('levelQuiz.meaningPrefix', { meaning: targetMeaningLabel }),
             options: allChoices.map((ch) => ({
               id: `opt-${i}-${ch.c}`,
               label: formatReadingsPair(ch),
-              subLabel: ch.hv ? `Hán-Việt: ${ch.hv}` : undefined,
+              subLabel: showHanViet && ch.hv
+                ? t('levelQuiz.hvPrefix', { hv: ch.hv })
+                : getEntryMeanings(ch).slice(0, 1).join('') || undefined,
               kanjiChar: ch.c,
               isCorrect: ch.c === target.c,
             })),
@@ -337,12 +378,12 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
             mode: 'sentence-cloze',
             target,
             promptPrimary: maskSentenceWithBlank(sent.jp, target.c),
-            promptSub: sent.vi,
+            promptSub: isEn ? undefined : sent.vi,
             sentenceObj: sent,
             options: allChoices.map((ch) => ({
               id: `opt-${i}-${ch.c}`,
               label: ch.c,
-              subLabel: ch.hv,
+              subLabel: showHanViet ? ch.hv : getEntryMeanings(ch).slice(0, 1).join('') || undefined,
               kanjiChar: ch.c,
               isCorrect: ch.c === target.c,
             })),
@@ -353,7 +394,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
 
       return shuffleArray(built);
     },
-    [distractorPool, levelPool]
+    [distractorPool, levelPool, getEntryMeanings, isEn, showHanViet, t]
   );
 
   const startQuiz = useCallback(
@@ -528,23 +569,23 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
   }> = [
     {
       key: 'kanji-to-meaning',
-      title: 'Kanji → Nghĩa Việt',
-      desc: 'Nhìn chữ Hán, chọn đúng nghĩa tiếng Việt.',
+      title: t('levelQuiz.modes.kanjiToMeaning.title'),
+      desc: t('levelQuiz.modes.kanjiToMeaning.desc'),
     },
     {
       key: 'meaning-to-kanji',
-      title: 'Nghĩa / Hán-Việt → Kanji',
-      desc: 'Đọc nghĩa Việt & âm Hán-Việt, chọn mặt chữ Kanji.',
+      title: t('levelQuiz.modes.meaningToKanji.title'),
+      desc: t('levelQuiz.modes.meaningToKanji.desc'),
     },
     {
       key: 'reading',
-      title: 'Âm đọc On / Kun',
-      desc: 'Luyện ghi nhớ cách đọc Onyomi và Kunyomi chuẩn.',
+      title: t('levelQuiz.modes.reading.title'),
+      desc: t('levelQuiz.modes.reading.desc'),
     },
     {
       key: 'sentence-cloze',
-      title: 'Điền Kanji vào câu ví dụ',
-      desc: 'Hoàn thiện câu tiếng Nhật thực tế — mở ngay lập tức (0ms).',
+      title: t('levelQuiz.modes.sentenceCloze.title'),
+      desc: t('levelQuiz.modes.sentenceCloze.desc'),
     },
   ];
 
@@ -555,10 +596,10 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
           <div>
             <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
-              Luyện tập & Kiểm tra nhanh · {levelLabel}
+              {t('levelQuiz.setupTitle', { level: levelLabel })}
             </h3>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5">
-              Chọn 1, nhiều hoặc tất cả dạng câu hỏi, chọn phạm vi từ vựng và bắt đầu kiểm tra. Hỗ trợ phím 1–4 và Enter.
+              {t('levelQuiz.setupSubtitle')}
             </p>
           </div>
           {onExitQuiz && (
@@ -567,7 +608,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
               onClick={onExitQuiz}
               className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer self-start sm:self-auto"
             >
-              Quay lại danh sách
+              {t('levelQuiz.backToList')}
             </button>
           )}
         </div>
@@ -576,9 +617,9 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              1. Chọn dạng bài Quiz{' '}
+              {t('levelQuiz.step1Title')}{' '}
               <span className="normal-case font-semibold text-teal-700 dark:text-teal-400">
-                (Đã chọn {selectedModes.length}/{ALL_CONCRETE_MODES.length})
+                {t('levelQuiz.selectedModesCount', { selected: selectedModes.length, total: ALL_CONCRETE_MODES.length })}
               </span>
             </div>
             <button
@@ -594,7 +635,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
                   : 'bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-teal-800 dark:text-teal-300 border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700'
               }`}
             >
-              {isAllModesSelected ? 'Đã chọn tất cả 4 dạng' : 'Chọn tất cả'}
+              {isAllModesSelected ? t('levelQuiz.all4Selected') : t('levelQuiz.selectAllModes')}
             </button>
           </div>
 
@@ -644,9 +685,9 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
               }`}
             >
               <div className="min-w-0">
-                <div className="font-bold text-sm text-slate-900 dark:text-slate-100">Tổng hợp cả 4 dạng</div>
+                <div className="font-bold text-sm text-slate-900 dark:text-slate-100">{t('levelQuiz.all4CardTitle')}</div>
                 <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                  Chọn nhanh tất cả dạng bài, trộn ngẫu nhiên nghĩa, âm đọc và câu ví dụ.
+                  {t('levelQuiz.all4CardDesc')}
                 </p>
               </div>
               <span
@@ -668,7 +709,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
           <div className="space-y-2">
             <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              2. Phạm vi câu hỏi
+              {t('levelQuiz.step2Title')}
             </div>
             <div className="flex flex-wrap gap-2">
               <button
@@ -680,7 +721,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
                     : 'bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
-                Đang hiển thị ({displayedPool.length})
+                {t('levelQuiz.scopeDisplayed', { count: displayedPool.length })}
               </button>
               <button
                 type="button"
@@ -691,7 +732,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
                     : 'bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
-                Toàn bộ {levelLabel} ({levelPool.length})
+                {t('levelQuiz.scopeLevel', { level: levelLabel, count: levelPool.length })}
               </button>
               {selectedPool.length > 0 && (
                 <button
@@ -703,7 +744,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
                       : 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border-amber-200 dark:border-amber-800/70 hover:bg-amber-100'
                   }`}
                 >
-                  Các chữ đã chọn ({selectedPool.length})
+                  {t('levelQuiz.scopeSelected', { count: selectedPool.length })}
                 </button>
               )}
             </div>
@@ -711,14 +752,14 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
 
           <div className="space-y-2">
             <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              3. Số câu hỏi
+              {t('levelQuiz.step3Title')}
             </div>
             <div className="flex flex-wrap gap-2">
               {[
-                { val: 10, label: '10 câu' },
-                { val: 20, label: '20 câu' },
-                { val: 30, label: '30 câu' },
-                { val: -1, label: `Tất cả (${Math.min(activeSourcePool.length, 200)})` },
+                { val: 10, label: t('levelQuiz.countLabel', { count: 10 }) },
+                { val: 20, label: t('levelQuiz.countLabel', { count: 20 }) },
+                { val: 30, label: t('levelQuiz.countLabel', { count: 30 }) },
+                { val: -1, label: t('levelQuiz.countAllLabel', { count: Math.min(activeSourcePool.length, 200) }) },
               ].map((opt) => (
                 <button
                   key={opt.val}
@@ -740,7 +781,14 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
         {/* Start Button */}
         <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
           <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-            Kho từ vựng khả dụng: <strong className="text-slate-800 dark:text-slate-100">{activeSourcePool.length} chữ</strong>
+            <Trans
+              ns="tools"
+              i18nKey="levelQuiz.availableCount"
+              values={{ count: activeSourcePool.length }}
+              components={{
+                bold: <strong className="text-slate-800 dark:text-slate-100" />,
+              }}
+            />
           </div>
           <button
             type="button"
@@ -749,7 +797,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
             className="px-6 py-2.5 min-h-[42px] bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold text-xs sm:text-[13px] rounded-xl shadow-xs cursor-pointer flex items-center gap-2 transition-all active:scale-95"
           >
             <QuizTileIcon className="w-[18px] h-[18px]" />
-            <span>Bắt đầu Quiz ngay</span>
+            <span>{t('levelQuiz.startBtn')}</span>
           </button>
         </div>
       </div>
@@ -767,13 +815,21 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
           <div className="w-14 h-14 mx-auto rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 flex items-center justify-center text-teal-700 dark:text-teal-400">
             <Award className="w-7 h-7" />
           </div>
-          <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100">Hoàn thành bài kiểm tra!</h3>
+          <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100">{t('levelQuiz.summaryTitle')}</h3>
           <p className="text-sm text-slate-600 dark:text-slate-300 tabular-nums">
-            Kết quả: <strong className="text-teal-700 dark:text-teal-400">{score}/{questions.length}</strong> câu đúng ({accuracy}%) · Chuỗi đúng dài nhất: <strong>{bestStreak}</strong>
+            <Trans
+              ns="tools"
+              i18nKey="levelQuiz.summaryResult"
+              values={{ score, total: questions.length, accuracy, streak: bestStreak }}
+              components={{
+                teal: <strong className="text-teal-700 dark:text-teal-400" />,
+                bold: <strong />,
+              }}
+            />
           </p>
           {srsSessionCounts.good + srsSessionCounts.hard > 0 && (
             <p className="text-xs font-semibold text-teal-800 dark:text-teal-300 tabular-nums">
-              Đã cập nhật SRS cho thẻ trong thư mục: {srsSessionCounts.good} mức Tốt · {srsSessionCounts.hard} mức Khó
+              {t('levelQuiz.summarySrs', { good: srsSessionCounts.good, hard: srsSessionCounts.hard })}
             </p>
           )}
         </div>
@@ -781,15 +837,15 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
         {/* Summary Stats */}
         <div className="grid grid-cols-3 gap-3 text-center">
           <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80">
-            <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Độ chính xác</div>
+            <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{t('levelQuiz.statAccuracy')}</div>
             <div className="text-2xl font-black text-teal-700 dark:text-teal-400 tabular-nums mt-0.5">{accuracy}%</div>
           </div>
           <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80">
-            <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Trả lời đúng</div>
+            <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{t('levelQuiz.statCorrect')}</div>
             <div className="text-2xl font-black text-emerald-700 dark:text-emerald-400 tabular-nums mt-0.5">{score}</div>
           </div>
           <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80">
-            <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Cần ôn lại</div>
+            <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">{t('levelQuiz.statWrong')}</div>
             <div className="text-2xl font-black text-rose-600 dark:text-rose-400 tabular-nums mt-0.5">{wrongEntries.length}</div>
           </div>
         </div>
@@ -799,7 +855,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                Các chữ Kanji cần ôn lại ({wrongEntries.length})
+                {t('levelQuiz.wrongListTitle', { count: wrongEntries.length })}
               </h4>
               <div className="flex flex-wrap items-center gap-2">
                 <button
@@ -808,7 +864,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
                   className="px-3 py-1.5 text-xs font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl cursor-pointer flex items-center gap-1.5"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Ôn lại chữ làm sai</span>
+                  <span>{t('levelQuiz.retryWrongBtn')}</span>
                 </button>
                 <button
                   type="button"
@@ -816,50 +872,56 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
                   className="px-3 py-1.5 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl cursor-pointer flex items-center gap-1.5"
                 >
                   <FolderPlus className="w-3.5 h-3.5" />
-                  <span>Lưu chữ sai vào Bộ thẻ</span>
+                  <span>{t('levelQuiz.exportWrongBtn')}</span>
                 </button>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {wrongEntries.map((entry) => (
-                <div
-                  key={entry.c}
-                  className="p-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 flex items-center justify-between gap-3"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
+              {wrongEntries.map((entry) => {
+                const meanings = getEntryMeanings(entry);
+                return (
+                  <div
+                    key={entry.c}
+                    className="p-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 flex items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => onInspectChar(entry.c)}
+                        className="w-11 h-11 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 hover:border-teal-500 font-kanji text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center justify-center shrink-0 cursor-pointer"
+                        title={t('levelQuiz.inspectWrongTitle')}
+                      >
+                        {entry.c}
+                      </button>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                          {showHanViet ? `${entry.hv} · ` : null}
+                          <span className="text-slate-600 dark:text-slate-300 font-normal">
+                            {meanings.join(', ') || formatReadingsPair(entry)}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono truncate mt-0.5">
+                          {formatReadingsPair(entry)}
+                        </div>
+                      </div>
+                    </div>
                     <button
                       type="button"
                       onClick={() => onInspectChar(entry.c)}
-                      className="w-11 h-11 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 hover:border-teal-500 font-kanji text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center justify-center shrink-0 cursor-pointer"
-                      title="Xem nét viết chữ này"
+                      className="p-2 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-white dark:hover:bg-[#131c2e] rounded-lg cursor-pointer shrink-0"
+                      title={t('levelQuiz.practiceWrongTitle')}
                     >
-                      {entry.c}
+                      <PenTool className="w-4 h-4" />
                     </button>
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                        {entry.hv} · <span className="text-slate-600 dark:text-slate-300 font-normal">{entry.vi.join(', ')}</span>
-                      </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono truncate mt-0.5">
-                        {formatReadingsPair(entry)}
-                      </div>
-                    </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => onInspectChar(entry.c)}
-                    className="p-2 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-white dark:hover:bg-[#131c2e] rounded-lg cursor-pointer shrink-0"
-                    title="Luyện nét viết"
-                  >
-                    <PenTool className="w-4 h-4" />
-                  </button>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         ) : (
           <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-center text-sm font-semibold text-emerald-800 dark:text-emerald-300">
-            Xuất sắc! Bạn không làm sai chữ nào trong phiên ôn tập này.
+            {t('levelQuiz.perfectMessage')}
           </div>
         )}
 
@@ -869,7 +931,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
             onClick={() => setSessionState('setup')}
             className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer"
           >
-            Đổi chế độ Quiz
+            {t('levelQuiz.changeModeBtn')}
           </button>
           <button
             type="button"
@@ -877,7 +939,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
             className="px-5 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl cursor-pointer flex items-center gap-1.5"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>Làm đề mới ngay</span>
+            <span>{t('levelQuiz.newQuizBtn')}</span>
           </button>
         </div>
       </div>
@@ -899,10 +961,17 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
         <div className="flex items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
             <span>
-              Câu <strong className="text-slate-900 dark:text-slate-100">{currentIdx + 1}</strong> / {questions.length}
+              <Trans
+                ns="tools"
+                i18nKey="levelQuiz.questionCounter"
+                values={{ current: currentIdx + 1, total: questions.length }}
+                components={{
+                  bold: <strong className="text-slate-900 dark:text-slate-100" />,
+                }}
+              />
             </span>
             <span>·</span>
-            <span className="text-teal-700 dark:text-teal-400 font-bold">Đúng {score}</span>
+            <span className="text-teal-700 dark:text-teal-400 font-bold">{t('levelQuiz.scoreLabel', { score })}</span>
             {streak >= 2 && (
               <span className="inline-flex items-center gap-1 text-amber-700 font-bold">
                 <span>·</span>
@@ -923,7 +992,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
                   }`}
                 >
                   <MousePointerClick className="w-3 h-3" />
-                  <span>Chọn thẻ</span>
+                  <span>{t('levelQuiz.clozeChoiceBtn')}</span>
                 </button>
                 <button
                   type="button"
@@ -933,7 +1002,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
                   }`}
                 >
                   <Keyboard className="w-3 h-3" />
-                  <span>Tự gõ</span>
+                  <span>{t('levelQuiz.clozeTypeBtn')}</span>
                 </button>
               </div>
             )}
@@ -942,7 +1011,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
               onClick={() => setSessionState('setup')}
               className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 px-2.5 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
             >
-              Thoát Quiz
+              {t('levelQuiz.exitQuizBtn')}
             </button>
           </div>
         </div>
@@ -958,10 +1027,10 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
       {/* Question Prompt Card */}
       <div className="py-5 px-4 sm:px-6 rounded-2xl bg-slate-50/80 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 text-center space-y-2.5">
         <div className="text-[11px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">
-          {currentQuestion.mode === 'kanji-to-meaning' && 'Chọn nghĩa tiếng Việt đúng'}
-          {currentQuestion.mode === 'meaning-to-kanji' && 'Chọn chữ Kanji tương ứng'}
-          {currentQuestion.mode === 'reading' && 'Chọn âm đọc On / Kun đúng'}
-          {currentQuestion.mode === 'sentence-cloze' && 'Điền chữ Kanji còn thiếu vào câu ví dụ'}
+          {currentQuestion.mode === 'kanji-to-meaning' && t('levelQuiz.promptKanjiToMeaning')}
+          {currentQuestion.mode === 'meaning-to-kanji' && t('levelQuiz.promptMeaningToKanji')}
+          {currentQuestion.mode === 'reading' && t('levelQuiz.promptReading')}
+          {currentQuestion.mode === 'sentence-cloze' && t('levelQuiz.promptCloze')}
         </div>
 
         {currentQuestion.mode === 'kanji-to-meaning' || currentQuestion.mode === 'reading' ? (
@@ -975,7 +1044,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
                   type="button"
                   onClick={() => speakJapanese(currentQuestion.target.c)}
                   className="p-2.5 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:border-teal-300 dark:hover:border-teal-700 cursor-pointer"
-                  title="Nghe phát âm tiếng Nhật"
+                  title={t('levelQuiz.listenJpTitle')}
                 >
                   <Volume2 className="w-4 h-4" />
                 </button>
@@ -1000,7 +1069,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-teal-700 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/60 cursor-pointer"
               >
                 <Volume2 className="w-3.5 h-3.5" />
-                <span>Nghe phát âm chữ {currentQuestion.target.c}</span>
+                <span>{t('levelQuiz.listenCharBtn', { char: currentQuestion.target.c })}</span>
               </button>
             )}
           </div>
@@ -1023,9 +1092,11 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
                     ))
                 : currentQuestion.promptPrimary}
             </div>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-              Nghĩa câu: <strong className="text-slate-800 dark:text-slate-100 font-medium">{currentQuestion.promptSub}</strong>
-            </p>
+            {currentQuestion.promptSub && (
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                {t('levelQuiz.sentenceMeaningPrefix')} <strong className="text-slate-800 dark:text-slate-100 font-medium">{currentQuestion.promptSub}</strong>
+              </p>
+            )}
             {isAnswered && currentQuestion.sentenceObj && (
               <button
                 type="button"
@@ -1033,7 +1104,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-teal-700 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/60 cursor-pointer"
               >
                 <Volume2 className="w-3.5 h-3.5" />
-                <span>Nghe cả câu ví dụ</span>
+                <span>{t('levelQuiz.listenSentenceBtn')}</span>
               </button>
             )}
           </div>
@@ -1048,7 +1119,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
             value={typedKanjiAnswer}
             disabled={isAnswered}
             onChange={(e) => setTypedKanjiAnswer(e.target.value)}
-            placeholder="Nhập chữ Kanji còn thiếu (ví dụ: 日)..."
+            placeholder={t('levelQuiz.typeClozePlaceholder')}
             autoFocus
             className="flex-1 px-4 py-3 text-base font-kanji text-center bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 rounded-xl border border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700"
           />
@@ -1057,7 +1128,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
             disabled={isAnswered || !typedKanjiAnswer.trim()}
             className="px-5 py-3 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 rounded-xl cursor-pointer"
           >
-            Kiểm tra
+            {t('levelQuiz.checkBtn')}
           </button>
         </form>
       ) : (
@@ -1144,22 +1215,23 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
               {answeredCorrect ? (
                 <>
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Chính xác!</span>
+                  <span>{t('levelQuiz.correctBadge')}</span>
                 </>
               ) : (
                 <>
                   <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                   <span>
-                    Chưa đúng — Đáp án là{' '}
+                    {t('levelQuiz.wrongPrefix')}{' '}
                     <span className="font-kanji text-base underline">{currentQuestion.target.c}</span>
                   </span>
                 </>
               )}
             </div>
             <p className="text-xs opacity-90">
-              <strong>{currentQuestion.target.c}</strong> ({currentQuestion.target.hv}) ·{' '}
-              {formatReadingsPair(currentQuestion.target)} · Nghĩa:{' '}
-              {currentQuestion.target.vi.join(', ')}
+              <strong>{currentQuestion.target.c}</strong>
+              {showHanViet ? ` (${currentQuestion.target.hv})` : ''} ·{' '}
+              {formatReadingsPair(currentQuestion.target)} · {t('levelQuiz.meaningJoinLabel')}{' '}
+              {getEntryMeanings(currentQuestion.target).join(', ')}
             </p>
             {questionSrsInfo && questionSrsInfo.updatedCount > 0 && (
               <p
@@ -1168,9 +1240,9 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
                 }`}
               >
                 {questionSrsInfo.rating === 'hard'
-                  ? 'Đã tính SRS mức Khó cho thẻ trong thư mục'
-                  : 'Đã tính SRS mức Tốt cho thẻ trong thư mục'}{' '}
-                · Ôn lại sau {questionSrsInfo.nextIntervalLabel}
+                  ? t('levelQuiz.srsHard')
+                  : t('levelQuiz.srsGood')}{' '}
+                · {t('levelQuiz.srsInterval', { label: questionSrsInfo.nextIntervalLabel })}
               </p>
             )}
           </div>
@@ -1182,14 +1254,14 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
               className="px-3 py-2 text-xs font-semibold bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 rounded-xl cursor-pointer flex items-center gap-1"
             >
               <PenTool className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-              <span>Xem nét</span>
+              <span>{t('levelQuiz.viewStrokesBtn')}</span>
             </button>
             <button
               type="button"
               onClick={handleNextQuestion}
               className="px-4 py-2 text-xs font-bold bg-teal-700 hover:bg-teal-800 text-white rounded-xl cursor-pointer flex items-center gap-1.5"
             >
-              <span>{currentIdx + 1 >= questions.length ? 'Xem tổng kết' : 'Câu tiếp'}</span>
+              <span>{currentIdx + 1 >= questions.length ? t('levelQuiz.viewSummaryBtn') : t('levelQuiz.nextQuestionBtn')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>

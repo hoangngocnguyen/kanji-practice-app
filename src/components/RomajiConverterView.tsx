@@ -14,6 +14,8 @@ import { romajiToKana, kanaToRomaji, hasRomaji } from '../utils/romajiConverter'
 import { speakJapanese } from '../utils/speech';
 import { useKanji } from '../context/KanjiContext';
 import { useNavigate } from 'react-router-dom';
+import { Trans, useTranslation } from 'react-i18next';
+import { useLocale } from '../context/LocaleContext';
 
 interface ConversionHistoryEntry {
   input: string;
@@ -24,6 +26,8 @@ interface ConversionHistoryEntry {
 export const RomajiConverterView: React.FC = () => {
   const { setInputText } = useKanji();
   const navigate = useNavigate();
+  const { t } = useTranslation('tools');
+  const { toLocalePath } = useLocale();
 
   const [inputText, setLocalInputText] = useState<string>('konnichiwa, watashi wa gakusei desu. arigatou gozaimasu!');
   const [outputText, setOutputText] = useState<string>(() => romajiToKana('konnichiwa, watashi wa gakusei desu. arigatou gozaimasu!', 'hiragana'));
@@ -35,7 +39,7 @@ export const RomajiConverterView: React.FC = () => {
     {
       input: 'konnichiwa, watashi wa gakusei desu. arigatou gozaimasu!',
       output: romajiToKana('konnichiwa, watashi wa gakusei desu. arigatou gozaimasu!', 'hiragana'),
-      action: 'Khởi tạo',
+      action: t('romajiConverter.initAction'),
     },
   ]);
   const [historyIndex, setHistoryIndex] = useState<number>(0);
@@ -51,21 +55,21 @@ export const RomajiConverterView: React.FC = () => {
     if (!inputText.trim()) return;
     const res = romajiToKana(inputText, 'hiragana');
     setOutputText(res);
-    pushState(inputText, res, 'Đổi sang Hiragana (あ)');
+    pushState(inputText, res, t('romajiConverter.toHiraAction'));
   };
 
   const handleConvertToKatakana = () => {
     if (!inputText.trim()) return;
     const res = romajiToKana(inputText, 'katakana');
     setOutputText(res);
-    pushState(inputText, res, 'Đổi sang Katakana (ア)');
+    pushState(inputText, res, t('romajiConverter.toKataAction'));
   };
 
   const handleConvertToRomaji = () => {
     if (!outputText.trim()) return;
     const res = kanaToRomaji(outputText);
     setLocalInputText(res);
-    pushState(res, outputText, 'Đổi Kana sang Romaji');
+    pushState(res, outputText, t('romajiConverter.toRomajiAction'));
   };
 
   const handleSwap = () => {
@@ -73,7 +77,7 @@ export const RomajiConverterView: React.FC = () => {
     const tempOutput = outputText;
     setLocalInputText(tempOutput);
     setOutputText(tempInput);
-    pushState(tempOutput, tempInput, 'Hoán đổi 2 chiều');
+    pushState(tempOutput, tempInput, t('romajiConverter.swapAction'));
   };
 
   const handleUndo = useCallback(() => {
@@ -97,7 +101,7 @@ export const RomajiConverterView: React.FC = () => {
   const handleClear = () => {
     setLocalInputText('');
     setOutputText('');
-    pushState('', '', 'Xóa trắng');
+    pushState('', '', t('romajiConverter.clearAction'));
   };
 
   const handleCopyOutput = async () => {
@@ -115,7 +119,7 @@ export const RomajiConverterView: React.FC = () => {
     setApplied(true);
     setTimeout(() => {
       setApplied(false);
-      navigate('/input');
+      navigate(toLocalePath('/input'));
     }, 600);
   };
 
@@ -127,10 +131,10 @@ export const RomajiConverterView: React.FC = () => {
           <div>
             <h2 className="text-lg sm:text-xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
               <ArrowRightLeft className="w-5 h-5 text-teal-600" />
-              <span>Chuyển đổi Romaji sang Hiragana &amp; Katakana</span>
+              <span>{t('romajiConverter.title')}</span>
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-              Chuyển đổi chữ Latinh/Romaji sang chữ Nhật mềm (Hiragana) hoặc cứng (Katakana) có hỗ trợ Hoàn tác (Undo/Redo).
+              {t('romajiConverter.subtitle')}
             </p>
           </div>
 
@@ -141,20 +145,20 @@ export const RomajiConverterView: React.FC = () => {
               onClick={handleUndo}
               disabled={historyIndex <= 0}
               className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-[#131c2e] disabled:hover:bg-transparent"
-              title="Hoàn tác thao tác trước (Undo)"
+              title={t('romajiConverter.undoTitle')}
             >
               <Undo2 className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-              <span>Hoàn tác</span>
+              <span>{t('romajiConverter.undoBtn')}</span>
             </button>
             <button
               type="button"
               onClick={handleRedo}
               disabled={historyIndex >= history.length - 1}
               className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-[#131c2e] disabled:hover:bg-transparent"
-              title="Làm lại thao tác vừa hoàn tác (Redo)"
+              title={t('romajiConverter.redoTitle')}
             >
               <Redo2 className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-              <span>Làm lại</span>
+              <span>{t('romajiConverter.redoBtn')}</span>
             </button>
           </div>
         </div>
@@ -167,14 +171,14 @@ export const RomajiConverterView: React.FC = () => {
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2 text-xs">
             <div className="flex items-center gap-2 font-bold text-slate-700 dark:text-slate-200">
               <span className="w-2 h-2 rounded-full bg-teal-600" />
-              <span>Văn bản Romaji / Latinh (Input):</span>
+              <span>{t('romajiConverter.inputLabel')}</span>
             </div>
             <button
               type="button"
               onClick={handleClear}
               disabled={!inputText}
               className="text-slate-400 hover:text-rose-600 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed p-1 rounded-lg"
-              title="Xóa trắng"
+              title={t('romajiConverter.clearTitle')}
             >
               <Trash2 className="w-4 h-4" />
             </button>
@@ -185,16 +189,16 @@ export const RomajiConverterView: React.FC = () => {
             onChange={(e) => {
               setLocalInputText(e.target.value);
             }}
-            placeholder="Gõ hoặc dán chữ Romaji vào đây... Ví dụ: watashi wa nihonjin desu..."
+            placeholder={t('romajiConverter.inputPlaceholder')}
             rows={7}
             className="w-full p-3.5 bg-slate-50/70 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 text-sm font-mono text-slate-800 dark:text-slate-100 resize-y leading-relaxed"
           />
 
           <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
-            <span>{inputText.length} ký tự</span>
+            <span>{t('romajiConverter.charCount', { count: inputText.length })}</span>
             {hasRomaji(inputText) && (
               <span className="text-teal-700 dark:text-teal-400 font-semibold bg-teal-50 dark:bg-teal-950/60 px-2 py-0.5 rounded-full border border-teal-200 dark:border-teal-800/70">
-                Phát hiện Romaji
+                {t('romajiConverter.romajiDetected')}
               </span>
             )}
           </div>
@@ -205,7 +209,7 @@ export const RomajiConverterView: React.FC = () => {
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2 text-xs">
             <div className="flex items-center gap-2 font-bold text-slate-700 dark:text-slate-200">
               <span className="w-2 h-2 rounded-full bg-emerald-600" />
-              <span>Kết quả chuyển đổi Kana (Output):</span>
+              <span>{t('romajiConverter.outputLabel')}</span>
             </div>
 
             <div className="flex items-center gap-1.5">
@@ -214,7 +218,7 @@ export const RomajiConverterView: React.FC = () => {
                   type="button"
                   onClick={() => speakJapanese(outputText)}
                   className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
-                  title="Nghe phát âm"
+                  title={t('romajiConverter.speakTitle')}
                 >
                   <Volume2 className="w-4 h-4" />
                 </button>
@@ -227,7 +231,7 @@ export const RomajiConverterView: React.FC = () => {
                 className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-lg cursor-pointer shadow-2xs disabled:opacity-40"
               >
                 {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copied ? 'Đã sao chép' : 'Sao chép'}</span>
+                <span>{copied ? t('romajiConverter.copied') : t('romajiConverter.copy')}</span>
               </button>
             </div>
           </div>
@@ -235,21 +239,21 @@ export const RomajiConverterView: React.FC = () => {
           <textarea
             value={outputText}
             onChange={(e) => setOutputText(e.target.value)}
-            placeholder="Kết quả Hiragana hoặc Katakana sẽ hiển thị ở đây..."
+            placeholder={t('romajiConverter.outputPlaceholder')}
             rows={7}
             className="w-full p-3.5 bg-emerald-50/20 dark:bg-emerald-950/50 focus:bg-white dark:focus:bg-slate-900 rounded-2xl border border-emerald-200/80 dark:border-emerald-800/70 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 text-sm font-kanji text-slate-900 dark:text-slate-100 resize-y leading-relaxed"
           />
 
           <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
-            <span>{outputText.length} ký tự</span>
+            <span>{t('romajiConverter.charCount', { count: outputText.length })}</span>
             {outputText.trim() && (
               <button
                 type="button"
                 onClick={handleApplyToMain}
                 className="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 dark:text-emerald-300 hover:text-emerald-900 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 px-2.5 py-1 rounded-xl border border-emerald-200 dark:border-emerald-800/70 cursor-pointer shadow-2xs"
-                title="Dán đoạn văn này sang trang Nhập văn bản chính"
+                title={t('romajiConverter.applyTitle')}
               >
-                <span>{applied ? '✓ Đã đưa sang Nhập văn bản' : 'Đưa sang Nhập văn bản'}</span>
+                <span>{applied ? t('romajiConverter.appliedBtn') : t('romajiConverter.applyBtn')}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             )}
@@ -265,7 +269,7 @@ export const RomajiConverterView: React.FC = () => {
           disabled={!inputText.trim()}
           className="px-5 py-2.5 bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs sm:text-[13px] rounded-xl border border-teal-800 shadow-xs transition-all cursor-pointer active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
         >
-          <span>Đổi sang Hiragana (あ)</span>
+          <span>{t('romajiConverter.toHiraganaBtn')}</span>
         </button>
 
         <button
@@ -274,7 +278,7 @@ export const RomajiConverterView: React.FC = () => {
           disabled={!inputText.trim()}
           className="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-[13px] rounded-xl border border-emerald-800 shadow-xs transition-all cursor-pointer active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
         >
-          <span>Đổi sang Katakana (ア)</span>
+          <span>{t('romajiConverter.toKatakanaBtn')}</span>
         </button>
 
         <button
@@ -282,10 +286,10 @@ export const RomajiConverterView: React.FC = () => {
           onClick={handleSwap}
           disabled={!inputText.trim() && !outputText.trim()}
           className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-[13px] rounded-xl border border-slate-200 dark:border-slate-700/80 transition-all cursor-pointer active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5"
-          title="Hoán đổi nội dung giữa 2 ô"
+          title={t('romajiConverter.swapTitle')}
         >
           <ArrowRightLeft className="w-4 h-4 text-slate-600 dark:text-slate-300" />
-          <span>Hoán đổi 2 ô</span>
+          <span>{t('romajiConverter.swapBtn')}</span>
         </button>
 
         <button
@@ -293,9 +297,9 @@ export const RomajiConverterView: React.FC = () => {
           onClick={handleConvertToRomaji}
           disabled={!outputText.trim()}
           className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-[13px] rounded-xl border border-slate-200 dark:border-slate-700/80 transition-all cursor-pointer active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5"
-          title="Đổi chữ Kana ngược lại thành Romaji"
+          title={t('romajiConverter.kanaToRomajiTitle')}
         >
-          <span>Đổi Kana sang Romaji</span>
+          <span>{t('romajiConverter.kanaToRomajiBtn')}</span>
         </button>
       </div>
 
@@ -303,12 +307,42 @@ export const RomajiConverterView: React.FC = () => {
       <div className="bg-slate-50/80 dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
         <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100">
           <BookOpen className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-          <span>Quy tắc gõ Romaji cơ bản:</span>
+          <span>{t('romajiConverter.guideTitle')}</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-slate-600 dark:text-slate-300">
-          <div>• Âm ngắt sokuon (っ): Gõ gấp đôi phụ âm (ví dụ: <code className="bg-white dark:bg-[#131c2e] px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700/80 text-teal-900 dark:text-teal-200 font-mono">gakkou</code>, <code className="bg-white dark:bg-[#131c2e] px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700/80 text-teal-900 dark:text-teal-200 font-mono">matte</code>)</div>
-          <div>• Âm ghép yoon: <code className="bg-white dark:bg-[#131c2e] px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700/80 text-teal-900 dark:text-teal-200 font-mono">kya, kyu, kyo, sha, chu, sho...</code></div>
-          <div>• Chữ "ん" (n): Gõ <code className="bg-white dark:bg-[#131c2e] px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700/80 text-teal-900 dark:text-teal-200 font-mono">nn</code> hoặc <code className="bg-white dark:bg-[#131c2e] px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700/80 text-teal-900 dark:text-teal-200 font-mono">n'</code> khi đứng trước nguyên âm.</div>
+          <div>
+            <Trans
+              ns="tools"
+              i18nKey="romajiConverter.ruleSokuon"
+              components={{
+                code: (
+                  <code className="bg-white dark:bg-[#131c2e] px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700/80 text-teal-900 dark:text-teal-200 font-mono" />
+                ),
+              }}
+            />
+          </div>
+          <div>
+            <Trans
+              ns="tools"
+              i18nKey="romajiConverter.ruleYoon"
+              components={{
+                code: (
+                  <code className="bg-white dark:bg-[#131c2e] px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700/80 text-teal-900 dark:text-teal-200 font-mono" />
+                ),
+              }}
+            />
+          </div>
+          <div>
+            <Trans
+              ns="tools"
+              i18nKey="romajiConverter.ruleN"
+              components={{
+                code: (
+                  <code className="bg-white dark:bg-[#131c2e] px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700/80 text-teal-900 dark:text-teal-200 font-mono" />
+                ),
+              }}
+            />
+          </div>
         </div>
       </div>
     </div>

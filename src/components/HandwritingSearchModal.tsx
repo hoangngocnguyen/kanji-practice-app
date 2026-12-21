@@ -1,5 +1,6 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { X, Undo2, Trash2, PenLine, Loader2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Point } from '../utils/strokeMatcher';
 import {
   HandwritingCandidate,
@@ -7,6 +8,8 @@ import {
   recognizeHandwrittenKanji,
 } from '../services/handwritingService';
 import { useTheme } from '../context/ThemeContext';
+import { useLocale } from '../context/LocaleContext';
+import { getPrimaryEnglishMeaningSync, preloadEnglishMeanings } from '../services/kanjiEnService';
 
 interface HandwritingSearchModalProps {
   isOpen: boolean;
@@ -21,7 +24,9 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
   onClose,
   onSelectKanji,
 }) => {
+  const { t } = useTranslation(['tools', 'common']);
   const { isDark } = useTheme();
+  const { isEn, showHanViet } = useLocale();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const strokesRef = useRef<Point[][]>([]);
   const activeStrokeRef = useRef<Point[]>([]);
@@ -30,10 +35,16 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
   const [candidates, setCandidates] = useState<HandwritingCandidate[]>([]);
   const [isIndexReady, setIsIndexReady] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [, setEnReady] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
     let mounted = true;
+    if (isEn) {
+      preloadEnglishMeanings().then(() => {
+        if (mounted) setEnReady(true);
+      });
+    }
     loadHandwritingIndex()
       .then(() => {
         if (mounted) {
@@ -43,13 +54,13 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
       })
       .catch((err) => {
         if (mounted) {
-          setLoadError(err?.message || 'Không thể tải dữ liệu nét vẽ.');
+          setLoadError(err?.message || t('tools:handwriting.loadErrorFallback'));
         }
       });
     return () => {
       mounted = false;
     };
-  }, [isOpen]);
+  }, [isOpen, isEn, t]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -194,7 +205,7 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
       className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Vẽ tay tìm chữ Kanji"
+      aria-label={t('tools:handwriting.dialogAria')}
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -208,10 +219,12 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
             </div>
             <div className="min-w-0">
               <h2 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 truncate">
-                Vẽ tay tìm Kanji
+                {t('tools:handwriting.title')}
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate tabular-nums">
-                {strokeCount > 0 ? `${strokeCount} nét đã vẽ` : 'Vẽ từng nét vào khung'}
+                {strokeCount > 0
+                  ? t('tools:handwriting.strokesDrawn', { count: strokeCount })
+                  : t('tools:handwriting.drawPrompt')}
               </p>
             </div>
           </div>
@@ -220,7 +233,7 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
             type="button"
             onClick={onClose}
             className="w-8 h-8 rounded-xl border border-slate-200 dark:border-slate-700/80 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/70 flex items-center justify-center cursor-pointer shrink-0"
-            aria-label="Đóng"
+            aria-label={t('common:close')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -245,7 +258,7 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
 
               {strokeCount === 0 && (
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <span className="text-xs font-medium text-slate-400">Vẽ chữ Hán tại đây</span>
+                  <span className="text-xs font-medium text-slate-400">{t('tools:handwriting.canvasHint')}</span>
                 </div>
               )}
 
@@ -269,7 +282,7 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
                 className="flex-1 py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 disabled:opacity-40 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-not-allowed transition-colors"
               >
                 <Undo2 className="w-3.5 h-3.5" />
-                <span>Hoàn tác</span>
+                <span>{t('tools:handwriting.undo')}</span>
               </button>
               <button
                 type="button"
@@ -278,7 +291,7 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
                 className="flex-1 py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:border-rose-200 hover:text-rose-700 disabled:opacity-40 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer disabled:cursor-not-allowed transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Xóa</span>
+                <span>{t('common:delete')}</span>
               </button>
             </div>
           </div>
@@ -286,11 +299,11 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
           {/* Right: Candidates Grid */}
           <div className="space-y-2.5 min-w-0">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-slate-700 dark:text-slate-200">Gợi ý gần nhất</span>
+              <span className="font-bold text-slate-700 dark:text-slate-200">{t('tools:handwriting.suggestionsTitle')}</span>
               {!isIndexReady && !loadError && (
                 <span className="inline-flex items-center gap-1 text-[11px] text-teal-700 dark:text-teal-400 font-medium">
                   <Loader2 className="w-3 h-3 animate-spin" />
-                  Đang nạp...
+                  {t('tools:handwriting.loadingIndex')}
                 </span>
               )}
             </div>
@@ -302,33 +315,43 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
             ) : candidates.length === 0 ? (
               <div className="h-[200px] sm:h-[240px] rounded-2xl border border-dashed border-slate-200 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-900 flex items-center justify-center p-4 text-center">
                 <p className="text-xs text-slate-400">
-                  Kết quả nhận diện chữ Kanji sẽ hiện ngay sau nét đầu tiên.
+                  {t('tools:handwriting.emptyHint')}
                 </p>
               </div>
             ) : (
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-[268px] overflow-y-auto pr-0.5">
-                {candidates.map((cand) => (
-                  <button
-                    key={cand.kanji}
-                    type="button"
-                    onClick={() => {
-                      onSelectKanji(cand.kanji);
-                      onClose();
-                    }}
-                    className="group p-2 rounded-xl border border-slate-200/90 dark:border-slate-700/80 hover:border-teal-600 bg-white dark:bg-[#131c2e] hover:bg-teal-50/60 dark:hover:bg-teal-950/60 flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer active:scale-95"
-                    title={`${cand.kanji}${cand.hanViet ? ` (${cand.hanViet})` : ''}${cand.meaning ? ` — ${cand.meaning}` : ''}`}
-                  >
-                    <span className="font-kanji font-bold text-2xl sm:text-3xl text-slate-900 dark:text-slate-100 group-hover:text-teal-800 leading-none">
-                      {cand.kanji}
-                    </span>
-                    <span className="text-[10px] font-bold text-teal-800 dark:text-teal-300 truncate max-w-full mt-1">
-                      {cand.hanViet || '—'}
-                    </span>
-                    <span className="text-[10px] text-slate-400 tabular-nums">
-                      {cand.strokeCount} nét
-                    </span>
-                  </button>
-                ))}
+                {candidates.map((cand) => {
+                  const enMeaning = isEn ? getPrimaryEnglishMeaningSync(cand.kanji) : '';
+                  const subtitle = showHanViet
+                    ? cand.hanViet || '—'
+                    : enMeaning || '—';
+                  const tooltip = showHanViet
+                    ? `${cand.kanji}${cand.hanViet ? ` (${cand.hanViet})` : ''}${cand.meaning ? ` — ${cand.meaning}` : ''}`
+                    : `${cand.kanji}${enMeaning ? ` — ${enMeaning}` : ''}`;
+
+                  return (
+                    <button
+                      key={cand.kanji}
+                      type="button"
+                      onClick={() => {
+                        onSelectKanji(cand.kanji);
+                        onClose();
+                      }}
+                      className="group p-2 rounded-xl border border-slate-200/90 dark:border-slate-700/80 hover:border-teal-600 bg-white dark:bg-[#131c2e] hover:bg-teal-50/60 dark:hover:bg-teal-950/60 flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer active:scale-95"
+                      title={tooltip}
+                    >
+                      <span className="font-kanji font-bold text-2xl sm:text-3xl text-slate-900 dark:text-slate-100 group-hover:text-teal-800 leading-none">
+                        {cand.kanji}
+                      </span>
+                      <span className="text-[10px] font-bold text-teal-800 dark:text-teal-300 truncate max-w-full mt-1">
+                        {subtitle}
+                      </span>
+                      <span className="text-[10px] text-slate-400 tabular-nums">
+                        {t('common:strokeCount', { count: cand.strokeCount })}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -337,3 +360,4 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
     </div>
   );
 };
+

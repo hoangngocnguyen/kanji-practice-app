@@ -8,6 +8,11 @@ import type srs from './locales/vi/srs.json';
 import type vocab from './locales/vi/vocab.json';
 import type settings from './locales/vi/settings.json';
 import type seo from './locales/vi/seo.json';
+import type auth from './locales/vi/auth.json';
+import type jlpt from './locales/vi/jlpt.json';
+import type tools from './locales/vi/tools.json';
+import type social from './locales/vi/social.json';
+import type guide from './locales/vi/guide.json';
 
 declare module 'i18next' {
   interface CustomTypeOptions {
@@ -22,6 +27,11 @@ declare module 'i18next' {
       vocab: typeof vocab;
       settings: typeof settings;
       seo: typeof seo;
+      auth: typeof auth;
+      jlpt: typeof jlpt;
+      tools: typeof tools;
+      social: typeof social;
+      guide: typeof guide;
     };
   }
 }

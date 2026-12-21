@@ -53,5 +53,76 @@
   "select": "Select",
   "open": "Open",
   "reopen": "Open",
-  "showLess": "Show less"
+  "showLess": "Show less",
+  "footer": {
+    "catalogAria": "Kanji and radical directory",
+    "kanjiDictionary": "Kanji Dictionary:",
+    "radicalsLink": "214 Kangxi Radicals",
+    "legalAria": "Licenses and data sources",
+    "licenseShort": "Licenses",
+    "licenseFull": "Data Sources & Licenses",
+    "mitLicenseFull": "MIT License"
+  },
+  "offline": {
+    "offlineBanner": "Offline · Search, SRS review & writing practice still work",
+    "backOnline": "Back online"
+  },
+  "pwa": {
+    "installApp": "Install app",
+    "guideAria": "App installation guide",
+    "iosTitle": "Install on iPhone / iPad",
+    "androidTitle": "Install on Android",
+    "iosStep1": "Tap the <icon /> <bold>Share</bold> button on Safari's toolbar.",
+    "iosStep2": "Select <icon /> <bold>Add to Home Screen</bold>.",
+    "androidIframeWarning": "You are viewing inside an embedded frame. Open this page directly in <bold>Chrome</bold> to enable Android installation.",
+    "androidStep1": "Open this site in <bold>Chrome</bold> (avoid in-app browsers).",
+    "androidStep2": "Tap <icon /> in the top right → choose <bold>Add to Home screen</bold> (or <bold>Install app</bold>).",
+    "openNewTab": "Open in new tab",
+    "gotIt": "Got it"
+  },
+  "skeleton": {
+    "profile": "Loading profile",
+    "publicProfile": "Loading public profile",
+    "sharedDecks": "Loading shared decks",
+    "kanjiList": "Loading Kanji list",
+    "kanjiSearch": "Loading Kanji search index"
+  },
+  "notificationBanner": {
+    "viewNow": "View now",
+    "closeAria": "Close notification"
+  },
+  "cardStudyMode": {
+    "defaultLabel": "Card mode",
+    "ariaGroup": "Review card direction",
+    "oneWay": "1-way",
+    "twoWay": "2-way",
+    "helpAria": "Explain 1-way and 2-way modes",
+    "helpTitle": "View explanation",
+    "helpDialogAria": "Card mode explanation",
+    "oneWayTitle": "1-way (A → B):",
+    "oneWayDesc": "Review front Word/Kanji → Meaning only.",
+    "twoWayTitle": "2-way (A ↔ B):",
+    "twoWayDesc": "Keep 2 separate SRS schedules per card (Word → Meaning and Meaning → Word)."
+  },
+  "licenseModal": {
+    "title": "Copyright & Data Source Licenses",
+    "subtitle": "Full attribution for API providers, vector stroke data authors, and legal terms",
+    "section1Title": "1. KanjiVG Stroke Order Data (Creative Commons CC BY-SA 3.0)",
+    "section1Work": "<bold>Original work:</bold> <bold2>KanjiVG</bold2> (Kanji Vector Graphics).",
+    "section1Author": "<bold>Original author:</bold> <bold2>Copyright © 2009–2026 Ulrich Apel</bold2> and KanjiVG contributors.",
+    "section1Website": "<bold>Official website:</bold> <link>https://kanjivg.tagaini.net/ <icon /></link>.",
+    "section1License": "<bold>License:</bold> <link>CC Attribution-ShareAlike 3.0 Unported (CC BY-SA 3.0) <icon /></link>.",
+    "section1ShareAlike": "<bold>ShareAlike terms:</bold> Any PNG images exported or copied to the clipboard from this application continue to be distributed under CC BY-SA 3.0.",
+    "section2Title": "2. Open Dictionary API kanjiapi.dev & EDRDG",
+    "section2Api": "<bold>API service:</bold> <link>kanjiapi.dev <icon /></link> provides free open dictionary data.",
+    "section2Source": "<bold>Primary datasets:</bold> The KANJIDIC2 and JMdict dictionary datasets are copyright of the Electronic Dictionary Research and Development Group (EDRDG).",
+    "section2License": "<bold>License:</bold> Distributed in compliance with EDRDG's Creative Commons Attribution-ShareAlike License.",
+    "section3Title": "3. Application Source Code (MIT License)",
+    "section3Para1": "All user interface code, character filtering algorithms, white-background Canvas image conversion, and stroke order animations are licensed under the <bold>MIT License</bold>.",
+    "section3Para2": "Users are free to use, modify, and integrate the code into learning, research, and production projects.",
+    "section4Title": "4. Disclaimer",
+    "section4Body": "Third-party data sources (KanjiVG, kanjiapi.dev) are provided \"As-Is\". Author attribution is included to comply with copyright obligations and does not imply endorsement by the original organizations or authors.",
+    "footerNote": "Unified attribution • Compliant with CC BY-SA 3.0 & MIT",
+    "understandClose": "Got it & Close"
+  }
 }

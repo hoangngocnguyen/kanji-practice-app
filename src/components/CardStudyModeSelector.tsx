@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { HelpCircle } from 'lucide-react';
 import type { CardStudyMode } from '../types/deck';
 
@@ -15,10 +16,12 @@ export const CardStudyModeSelector: React.FC<CardStudyModeSelectorProps> = ({
   value,
   onChange,
   compact = false,
-  label = 'Kiểu thẻ',
+  label,
   helperText,
   className = '',
 }) => {
+  const { t } = useTranslation('common');
+  const resolvedLabel = label ?? t('cardStudyMode.defaultLabel');
   const groupName = useId();
   const popoverId = useId();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -51,10 +54,10 @@ export const CardStudyModeSelector: React.FC<CardStudyModeSelectorProps> = ({
           compact ? 'text-xs' : 'text-[13px]'
         }`}
         role="radiogroup"
-        aria-label={label || 'Kiểu mặt thẻ khi ôn'}
+        aria-label={resolvedLabel || t('cardStudyMode.ariaGroup')}
       >
-        {label && (
-          <span className="font-semibold text-slate-600 dark:text-slate-300 shrink-0">{label}:</span>
+        {resolvedLabel && (
+          <span className="font-semibold text-slate-600 dark:text-slate-300 shrink-0">{resolvedLabel}:</span>
         )}
 
         <label className="inline-flex items-center gap-1.5 cursor-pointer select-none py-0.5">
@@ -73,7 +76,7 @@ export const CardStudyModeSelector: React.FC<CardStudyModeSelectorProps> = ({
                 : 'font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }
           >
-            1 chiều
+            {t('cardStudyMode.oneWay')}
           </span>
         </label>
 
@@ -93,7 +96,7 @@ export const CardStudyModeSelector: React.FC<CardStudyModeSelectorProps> = ({
                 : 'font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }
           >
-            2 chiều
+            {t('cardStudyMode.twoWay')}
           </span>
         </label>
 
@@ -102,8 +105,8 @@ export const CardStudyModeSelector: React.FC<CardStudyModeSelectorProps> = ({
           onClick={() => setIsHelpOpen((prev) => !prev)}
           aria-expanded={isHelpOpen}
           aria-controls={popoverId}
-          aria-label="Giải thích chế độ 1 chiều và 2 chiều"
-          title="Xem giải thích"
+          aria-label={t('cardStudyMode.helpAria')}
+          title={t('cardStudyMode.helpTitle')}
           className={`inline-flex items-center justify-center w-5 h-5 rounded-full transition-colors cursor-pointer shrink-0 ${
             isHelpOpen
               ? 'bg-teal-100 dark:bg-teal-900/50 text-teal-800 dark:text-teal-300'
@@ -118,7 +121,7 @@ export const CardStudyModeSelector: React.FC<CardStudyModeSelectorProps> = ({
         <div
           id={popoverId}
           role="dialog"
-          aria-label="Giải thích kiểu mặt thẻ"
+          aria-label={t('cardStudyMode.helpDialogAria')}
           className="absolute left-0 top-full mt-1.5 z-40 w-[min(19rem,calc(100vw-3rem))] rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 shadow-lg p-3 text-[11.5px] leading-relaxed text-slate-600 dark:text-slate-300 space-y-1.5"
         >
           {helperText ? (
@@ -126,10 +129,12 @@ export const CardStudyModeSelector: React.FC<CardStudyModeSelectorProps> = ({
           ) : (
             <>
               <div>
-                <strong className="text-slate-900 dark:text-slate-100">1 chiều (A → B):</strong> Chỉ ôn mặt trước Từ/Kanji → Nghĩa.
+                <strong className="text-slate-900 dark:text-slate-100">{t('cardStudyMode.oneWayTitle')}</strong>{' '}
+                {t('cardStudyMode.oneWayDesc')}
               </div>
               <div>
-                <strong className="text-teal-800 dark:text-teal-300">2 chiều (A ↔ B):</strong> Tách 2 lịch SRS riêng trên 1 thẻ (Từ → Nghĩa và Nghĩa → Từ).
+                <strong className="text-teal-800 dark:text-teal-300">{t('cardStudyMode.twoWayTitle')}</strong>{' '}
+                {t('cardStudyMode.twoWayDesc')}
               </div>
             </>
           )}

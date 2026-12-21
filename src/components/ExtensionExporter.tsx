@@ -2,11 +2,22 @@ import React, { useState } from 'react';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 import { Download, Chrome, CheckCircle2 } from 'lucide-react';
+import { useTranslation, Trans } from 'react-i18next';
+import { useLocale } from '../context/LocaleContext';
 import { KANJI_DICTIONARY, SINO_VIETNAMESE_MAP } from '../data/kanjiDictionary';
+import { preloadEnglishMeanings } from '../services/kanjiEnService';
 
 export const ExtensionExporter: React.FC = () => {
+  const { t } = useTranslation(['srs']);
+  const { isEn, showHanViet, brandName } = useLocale();
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const [exportDone, setExportDone] = useState<boolean>(false);
+  const zipFolderName = isEn
+    ? 'KanjiFlow-ChromeExtension-v3.1.0'
+    : 'LuyenKanji-ChromeExtension-v3.1.0';
+  const webBaseUrl = isEn
+    ? 'https://luyenkanji.vercel.app/en'
+    : 'https://luyenkanji.vercel.app';
 
   const handleDownloadZip = async () => {
     setIsExporting(true);
@@ -18,10 +29,14 @@ export const ExtensionExporter: React.FC = () => {
       // 1. Add Manifest V3
       zip.file('manifest.json', JSON.stringify({
         manifest_version: 3,
-        name: "Luyện Kanji - Tra Cứu & Dịch Kanji Nhật-Việt",
-        short_name: "Luyện Kanji",
+        name: isEn
+          ? `${brandName} - Japanese Kanji Lookup & Stroke Order`
+          : `${brandName} - Tra Cứu & Dịch Kanji Nhật-Việt`,
+        short_name: brandName,
         version: "3.1.0",
-        description: "Tiện ích tra cứu Kanji v3.1, nét vẽ động SVG, khoanh vùng chụp màn hình OCR (Ctrl+Shift+K) và lưu nhanh Từ vựng + Cloze Anki sang Web App.",
+        description: isEn
+          ? "Kanji lookup extension v3.1 with animated SVG strokes, screen snipping OCR (Ctrl+Shift+K), and quick Vocabulary + Anki Cloze saving to the Web App."
+          : "Tiện ích tra cứu Kanji v3.1, nét vẽ động SVG, khoanh vùng chụp màn hình OCR (Ctrl+Shift+K) và lưu nhanh Từ vựng + Cloze Anki sang Web App.",
         permissions: ["activeTab", "tabs", "storage", "contextMenus", "scripting"],
         host_permissions: ["<all_urls>"],
         action: {
@@ -39,7 +54,9 @@ export const ExtensionExporter: React.FC = () => {
               default: "Ctrl+Shift+K",
               mac: "Command+Shift+K"
             },
-            description: "Khoanh vùng chụp ảnh màn hình để quét Kanji (Snipping OCR)"
+            description: isEn
+              ? "Snip a screen area to scan Kanji (Snipping OCR)"
+              : "Khoanh vùng chụp ảnh màn hình để quét Kanji (Snipping OCR)"
           }
         },
         content_scripts: [
@@ -67,17 +84,17 @@ export const ExtensionExporter: React.FC = () => {
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
     id: "luyen-kanji-analyze",
-    title: "Phân tích Kanji '%s' với Luyện Kanji",
+    title: ${JSON.stringify(isEn ? `Analyze Kanji '%s' with ${brandName}` : `Phân tích Kanji '%s' với ${brandName}`)},
     contexts: ["selection"]
   });
   chrome.contextMenus.create({
     id: "luyen-kanji-save-vocab",
-    title: "💾 Lưu '%s' vào Kho Từ vựng",
+    title: ${JSON.stringify(isEn ? "💾 Save '%s' to Vocabulary" : "💾 Lưu '%s' vào Kho Từ vựng")},
     contexts: ["selection"]
   });
   chrome.contextMenus.create({
     id: "luyen-kanji-snipping",
-    title: "📸 Khoanh vùng quét Kanji (Ctrl+Shift+K)",
+    title: ${JSON.stringify(isEn ? "📸 Snip screen to scan Kanji (Ctrl+Shift+K)" : "📸 Khoanh vùng quét Kanji (Ctrl+Shift+K)")},
     contexts: ["all"]
   });
 });
@@ -97,7 +114,7 @@ function isRestrictedUrl(url) {
 function handleCaptureRequest(tab) {
   if (!tab || !tab.id) return;
   if (isRestrictedUrl(tab.url)) {
-    chrome.tabs.create({ url: "https://luyenkanji.vercel.app" });
+    chrome.tabs.create({ url: ${JSON.stringify(webBaseUrl)} });
     return;
   }
   chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' }, (dataUrl) => {
@@ -126,7 +143,7 @@ function handleCaptureRequest(tab) {
 function handleSearchRequest(tab, text) {
   if (!tab || !tab.id || !text) return;
   if (isRestrictedUrl(tab.url)) {
-    chrome.tabs.create({ url: 'https://luyenkanji.vercel.app/?text=' + encodeURIComponent(text) });
+    chrome.tabs.create({ url: ${JSON.stringify(`${webBaseUrl}/?text=`)} + encodeURIComponent(text) });
     return;
   }
   chrome.tabs.sendMessage(tab.id, { action: "OPEN_KANJI_MODAL", text: text }, () => {
@@ -147,7 +164,7 @@ function handleSaveVocabRequest(tab, text) {
   const cleanText = String(text || '').trim().slice(0, 300);
   if (!tab || !tab.id || isRestrictedUrl(tab.url)) {
     const payload = { word: cleanText.slice(0, 80), reading: '', meaning: '' };
-    chrome.tabs.create({ url: 'https://luyenkanji.vercel.app/vocab?quickAddVocab=' + encodeURIComponent(JSON.stringify(payload)) });
+    chrome.tabs.create({ url: ${JSON.stringify(`${webBaseUrl}/vocab?quickAddVocab=`)} + encodeURIComponent(JSON.stringify(payload)) });
     return;
   }
   chrome.tabs.sendMessage(tab.id, { action: "OPEN_SAVE_VOCAB_MODAL", text: cleanText }, () => {
@@ -210,37 +227,206 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       `);
 
       // Bundle complete dictionary with examples (compounds)
+      const enMeaningsMap = isEn ? await preloadEnglishMeanings() : null;
       const bundledDictObj = Object.fromEntries(
         Object.entries(KANJI_DICTIONARY).map(([k, v]) => [
           k,
           {
-            hanviet: v.hanViet || (SINO_VIETNAMESE_MAP[k] || 'HÁN VIỆT'),
+            hanviet: showHanViet ? (v.hanViet || (SINO_VIETNAMESE_MAP[k] || 'HÁN VIỆT')) : '',
             onyomi: v.on || [],
             kunyomi: v.kun || [],
             jlpt: v.jlpt || 'N3',
             strokeCount: v.strokeCount || 5,
-            meaning: Array.isArray(v.meanings) ? v.meanings.join(', ') : (v.meanings || `Chữ Kanji ${k}`),
-            radical: v.radical || 'Bộ thủ',
+            meaning: isEn
+              ? (enMeaningsMap?.[k] && enMeaningsMap[k].length > 0
+                  ? enMeaningsMap[k].join(', ')
+                  : Array.isArray(v.meanings) ? v.meanings.join(', ') : (v.meanings || `Kanji ${k}`))
+              : (Array.isArray(v.meanings) ? v.meanings.join(', ') : (v.meanings || `Chữ Kanji ${k}`)),
+            radical: v.radical || (isEn ? 'Radical' : 'Bộ thủ'),
             examples: v.examples || []
           }
         ])
       );
       const bundledDictJson = JSON.stringify(bundledDictObj);
-      const bundledSinoVietJson = JSON.stringify(SINO_VIETNAMESE_MAP);
+      const bundledSinoVietJson = JSON.stringify(showHanViet ? SINO_VIETNAMESE_MAP : {});
+      const extStrings = isEn
+        ? {
+            brand: brandName,
+            showHanViet,
+            hvFallback: '',
+            radicalFallback: 'Radical',
+            kanjiLabel: 'Kanji ',
+            hvHintPrefix: '',
+            hvHintSuffix: '',
+            hoverStrokes: '▶ Strokes',
+            tooltipLookup: '⛩️ Kanji',
+            tooltipSaveTitle: 'Save to Vocabulary',
+            tooltipSave: '💾 Save Word',
+            tooltipWebTitle: `Open in ${brandName} Web App`,
+            snipPrompt: '📸 <strong>Drag to snip a Kanji area</strong>',
+            snipScanAll: '⚡ Quick scan page',
+            snipCancel: '✕ Cancel (Esc)',
+            cropWarn: 'Canvas crop error:',
+            dragTitle: 'Drag to move modal window',
+            modalTitlePrefix: `⛩️ ${brandName} - Text Analysis (`,
+            modalTitleSuffix: ' Kanji)',
+            saveVocabBtnTitle: 'Save Vocabulary & Cloze to Web App',
+            saveVocabBtn: '💾 Save Word',
+            openWebBtnTitle: `Open full text on ${brandName} Web`,
+            openWebBtn: '🌐 Open Web',
+            closeBtn: '✕ Close',
+            ocrAlt: 'Snipped area',
+            ocrPrefix: '<strong>Screenshot:</strong> Extracted <strong>',
+            ocrSuffix: '</strong> Kanji from selected area.',
+            noKanjiTitle: 'No Kanji found in the selected area',
+            noKanjiDesc: 'Select Japanese text containing Kanji or snip another area.',
+            strokeUnit: 'strokes',
+            radicalPrefix: 'Radical: ',
+            meaningPrefix: 'Meaning:',
+            speakBtn: '🔊 Listen',
+            practiceBtn: '✍️ Strokes',
+            backToList: '← Back to list (',
+            backToListSuffix: ' Kanji)',
+            charPrefix: 'Kanji ',
+            tabAnim: '🎬 Stroke Animation',
+            tabDict: '📖 Meaning & Compounds',
+            tabRadicals: '🗂️ Radicals & Tips',
+            tabPractice: '✍️ Handwriting',
+            loadingSvg: 'Loading SVG animation...',
+            pauseBtn: '⏸️ Pause',
+            resumeBtn: '▶️ Resume',
+            doneStatusPrefix: 'Completed (',
+            doneStatusSuffix: ' strokes)',
+            strokeStepPrefix: 'Stroke ',
+            playingAnim: 'Playing animation...',
+            replayBtn: '🔄 Replay',
+            speedPrefix: '⚡ Speed: ',
+            continuousChk: 'Loop animation',
+            colorChk: 'Multi-color strokes',
+            numbersChk: 'Show stroke numbers',
+            compoundsHeading: 'Common Compound Words:',
+            hvLabel: 'Sino-Viet:',
+            levelLabel: 'Level:',
+            onLabel: 'On:',
+            kunLabel: 'Kun:',
+            mainRadicalLabel: 'Main radical:',
+            radicalsHeading: 'Component Radicals & Tips:',
+            radicalsDesc1: 'The Kanji ',
+            radicalsDesc2: ' is built around the radical ',
+            radicalsDesc3: '. Follow standard top-to-bottom, left-to-right stroke order across ',
+            radicalsDesc4: ' total strokes.',
+            traceHint: 'Trace over the faded guide frame below:',
+            clearCanvasBtn: '🔄 Clear',
+            vocabTitle: '💾 Save Vocabulary &amp; Cloze to Web App',
+            vocabBackBtn: '← Back to Kanji list',
+            vocabWordLabel: 'Word (Kanji / Kana) *',
+            vocabWordPh: 'e.g. 図書館, 食べる...',
+            vocabReadingLabel: 'Reading (Kana / Furigana)',
+            vocabReadingPh: 'e.g. としょかん, たべる...',
+            vocabMeaningLabel: 'Meaning',
+            vocabMeaningPh: 'e.g. Library...',
+            vocabExampleLabel: 'Japanese example sentence (optional)',
+            vocabExamplePh: 'e.g. 毎日図書館で勉強します。',
+            vocabClozeChk: 'Auto-wrap Anki Cloze <code>{{c1::word}}</code> if example contains the word',
+            vocabSubmitBtn: '🌐 Save &amp; Open Vocabulary ↗',
+            vocabWordRequired: 'Please enter a word before saving.',
+            vocabDefaultFolder: 'Extension Vocabulary',
+          }
+        : {
+            brand: brandName,
+            showHanViet,
+            hvFallback: 'HÁN VIỆT',
+            radicalFallback: 'Bộ thủ',
+            kanjiLabel: 'Chữ Kanji ',
+            hvHintPrefix: 'Âm Hán Việt: ',
+            hvHintSuffix: '. Bấm "Luyện nét" để xem chi tiết.',
+            hoverStrokes: '▶ Xem nét',
+            tooltipLookup: '⛩️ Tra Kanji',
+            tooltipSaveTitle: 'Lưu vào Kho Từ vựng',
+            tooltipSave: '💾 Lưu Từ',
+            tooltipWebTitle: `Mở trên trang Web ${brandName}`,
+            snipPrompt: '📸 <strong>Kéo chuột để khoanh vùng Kanji</strong>',
+            snipScanAll: '⚡ Quét nhanh trang',
+            snipCancel: '✕ Hủy (Esc)',
+            cropWarn: 'Lỗi crop canvas:',
+            dragTitle: 'Kéo thả để di chuyển cửa sổ modal',
+            modalTitlePrefix: `⛩️ ${brandName} - Phân Tích Văn Bản (`,
+            modalTitleSuffix: ' chữ Hán)',
+            saveVocabBtnTitle: 'Lưu Từ vựng & Cloze sang Web App',
+            saveVocabBtn: '💾 Lưu Từ vựng',
+            openWebBtnTitle: `Mở toàn bộ đoạn văn trên Web ${brandName}`,
+            openWebBtn: '🌐 Mở trên Web',
+            closeBtn: '✕ Đóng',
+            ocrAlt: 'Vùng ảnh vừa chụp',
+            ocrPrefix: '<strong>Ảnh chụp màn hình:</strong> Đã trích xuất <strong>',
+            ocrSuffix: '</strong> chữ Hán trong vùng khoanh.',
+            noKanjiTitle: 'Không tìm thấy chữ Kanji nào trong vùng đã chọn',
+            noKanjiDesc: 'Hãy chọn đoạn văn tiếng Nhật có chứa chữ Hán (Kanji) hoặc khoanh vùng khác.',
+            strokeUnit: 'nét',
+            radicalPrefix: 'Bộ: ',
+            meaningPrefix: 'Nghĩa:',
+            speakBtn: '🔊 Phát âm',
+            practiceBtn: '✍️ Luyện nét',
+            backToList: '← Quay lại danh sách (',
+            backToListSuffix: ' Kanji)',
+            charPrefix: 'Chữ ',
+            tabAnim: '🎬 Hoạt ảnh nét vẽ',
+            tabDict: '📖 Nghĩa & Từ ghép',
+            tabRadicals: '🗂️ Bộ thủ & Mẹo nhớ',
+            tabPractice: '✍️ Tập viết tay',
+            loadingSvg: 'Đang tải hoạt ảnh SVG...',
+            pauseBtn: '⏸️ Tạm dừng',
+            resumeBtn: '▶️ Tiếp tục',
+            doneStatusPrefix: 'Hoàn tất (',
+            doneStatusSuffix: ' nét)',
+            strokeStepPrefix: 'Nét thứ ',
+            playingAnim: 'Đang phát hoạt ảnh...',
+            replayBtn: '🔄 Vẽ lại',
+            speedPrefix: '⚡ Tốc độ: ',
+            continuousChk: 'Vẽ liên tục',
+            colorChk: 'Đa màu nét',
+            numbersChk: 'Hiển thị số nét',
+            compoundsHeading: 'Từ ghép thường gặp (Compound Words):',
+            hvLabel: 'Hán-Việt:',
+            levelLabel: 'Trình độ:',
+            onLabel: 'Âm On:',
+            kunLabel: 'Âm Kun:',
+            mainRadicalLabel: 'Bộ thủ chính:',
+            radicalsHeading: 'Phân bóc bộ thủ cấu thành & Mẹo nhớ:',
+            radicalsDesc1: 'Chữ Kanji ',
+            radicalsDesc2: ' được cấu thành từ bộ ',
+            radicalsDesc3: '. Viết đúng quy tắc từ trên xuống dưới, từ trái sang phải với tổng cộng ',
+            radicalsDesc4: ' nét chuẩn.',
+            traceHint: 'Vẽ đè lên khung hướng dẫn nét mờ màu xám đơn sắc bên dưới:',
+            clearCanvasBtn: '🔄 Xóa nét vẽ',
+            vocabTitle: '💾 Lưu Từ vựng &amp; Cloze vào Kho Web App',
+            vocabBackBtn: '← Quay lại danh sách Kanji',
+            vocabWordLabel: 'Từ vựng (Kanji / Kana) *',
+            vocabWordPh: 'Ví dụ: 図書館, 食べる...',
+            vocabReadingLabel: 'Âm đọc (Kana / Furigana)',
+            vocabReadingPh: 'Ví dụ: としょかん, たべる...',
+            vocabMeaningLabel: 'Nghĩa tiếng Việt',
+            vocabMeaningPh: 'Ví dụ: Thư viện...',
+            vocabExampleLabel: 'Câu ví dụ tiếng Nhật (tùy chọn)',
+            vocabExamplePh: 'Ví dụ: 毎日図書館で勉強します。',
+            vocabClozeChk: 'Tự động bọc Cloze Anki <code>{{c1::từ}}</code> nếu câu ví dụ có chứa từ vựng',
+            vocabSubmitBtn: '🌐 Lưu &amp; Mở Kho Từ vựng ↗',
+            vocabWordRequired: 'Vui lòng nhập từ vựng trước khi lưu.',
+            vocabDefaultFolder: 'Từ vựng từ Extension',
+          };
 
       // 3. Add Content Script
       const contentJsCode = `/**
- * Luyện Kanji - Content Script với Shadow DOM Isolation, Screen Snipping Overlay & Real SVG Stroke Order Animation
+ * ${brandName} - Content Script with Shadow DOM Isolation, Screen Snipping Overlay & Real SVG Stroke Order Animation
  */
 (function () {
-  // Luôn chạy bản mới: dọn bản cũ (nếu có) thay vì thoát im lặng, tránh trường hợp
-  // flag cũ còn sót trong tab (sau khi reload extension) khiến listener không được đăng ký.
   if (typeof window.__LUYEN_KANJI_CLEANUP__ === 'function') {
     try { window.__LUYEN_KANJI_CLEANUP__(); } catch (e) { /* ignore */ }
   }
   window.__LUYEN_KANJI_CONTENT_LOADED__ = true;
 
-  const TARGET_WEB_APP_URL = "https://luyenkanji.vercel.app";
+  const TARGET_WEB_APP_URL = ${JSON.stringify(webBaseUrl)};
+  const L = ${JSON.stringify(extStrings)};
   const KANJI_DICTIONARY = ${bundledDictJson};
   const SINO_VIETNAMESE_MAP = ${bundledSinoVietJson};
 
@@ -248,17 +434,17 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     if (KANJI_DICTIONARY && KANJI_DICTIONARY[k]) {
       const d = KANJI_DICTIONARY[k];
       return {
-        hanviet: d.hanviet || d.hanViet || (SINO_VIETNAMESE_MAP && SINO_VIETNAMESE_MAP[k]) || 'HÁN VIỆT',
+        hanviet: L.showHanViet ? (d.hanviet || d.hanViet || (SINO_VIETNAMESE_MAP && SINO_VIETNAMESE_MAP[k]) || L.hvFallback) : '',
         onyomi: d.onyomi || d.on || ['-'],
         kunyomi: d.kunyomi || d.kun || ['-'],
         jlpt: d.jlpt || 'N3',
         strokeCount: d.strokeCount || 8,
-        meaning: d.meaning || (Array.isArray(d.meanings) ? d.meanings.join(', ') : '') || (SINO_VIETNAMESE_MAP && SINO_VIETNAMESE_MAP[k] ? ('Âm Hán Việt: ' + SINO_VIETNAMESE_MAP[k] + '. Bấm "Luyện nét" để xem chi tiết.') : ('Chữ Kanji ' + k)),
-        radical: d.radical || 'Bộ thủ',
+        meaning: d.meaning || (Array.isArray(d.meanings) ? d.meanings.join(', ') : '') || (L.showHanViet && SINO_VIETNAMESE_MAP && SINO_VIETNAMESE_MAP[k] ? (L.hvHintPrefix + SINO_VIETNAMESE_MAP[k] + L.hvHintSuffix) : (L.kanjiLabel + k)),
+        radical: d.radical || L.radicalFallback,
         examples: d.examples || []
       };
     }
-    const hv = (typeof SINO_VIETNAMESE_MAP !== 'undefined' && SINO_VIETNAMESE_MAP[k]) ? SINO_VIETNAMESE_MAP[k] : null;
+    const hv = (L.showHanViet && typeof SINO_VIETNAMESE_MAP !== 'undefined' && SINO_VIETNAMESE_MAP[k]) ? SINO_VIETNAMESE_MAP[k] : null;
     if (hv) {
       return {
         hanviet: hv,
@@ -266,19 +452,19 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         kunyomi: ['-'],
         jlpt: 'N3',
         strokeCount: 8,
-        meaning: 'Âm Hán Việt: ' + hv + '. Bấm "Luyện nét" để xem chi tiết.',
-        radical: 'Bộ thủ',
+        meaning: L.hvHintPrefix + hv + L.hvHintSuffix,
+        radical: L.radicalFallback,
         examples: []
       };
     }
     return {
-      hanviet: 'HÁN VIỆT',
+      hanviet: L.hvFallback,
       onyomi: ['-'],
       kunyomi: ['-'],
       jlpt: 'N3',
       strokeCount: 5,
-      meaning: 'Chữ Kanji ' + k,
-      radical: 'Bộ thủ',
+      meaning: L.kanjiLabel + k,
+      radical: L.radicalFallback,
       examples: []
     };
   }
@@ -373,7 +559,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     ".lk-hanviet-badge { font-size: 12px; font-weight: 700; background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; padding: 2px 8px; border-radius: 6px; margin-bottom: 4px; } " +
     ".lk-kanji-col2 { width: 88px; height: 88px; background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 16px; padding: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; position: relative; overflow: hidden; } " +
     ".lk-kanji-col2:hover { border-color: #0d9488; } " +
-    ".lk-kanji-col2::after { content: '▶ Xem nét'; position: absolute; inset: 0; background: rgba(15, 23, 42, 0.75); color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.15s ease; } " +
+    ".lk-kanji-col2::after { content: '${isEn ? '▶ Strokes' : '▶ Xem nét'}'; position: absolute; inset: 0; background: rgba(15, 23, 42, 0.75); color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.15s ease; } " +
     ".lk-kanji-col2:hover::after { opacity: 1; } " +
     ".lk-kanji-col3 { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; } " +
     ".lk-badge-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } " +
@@ -466,11 +652,11 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         btn.className = 'lk-tooltip-btn';
         btn.innerHTML =
           (kanjis.length > 0
-            ? '<span id="lk-btn-modal" style="display:inline-flex; align-items:center; gap:4px;">⛩️ Tra Kanji (' + kanjis.length + ')</span><span style="opacity:0.3; margin:0 2px;">|</span>'
+            ? '<span id="lk-btn-modal" style="display:inline-flex; align-items:center; gap:4px;">' + L.tooltipLookup + ' (' + kanjis.length + ')</span><span style="opacity:0.3; margin:0 2px;">|</span>'
             : '') +
-          '<span id="lk-btn-save-vocab" style="display:inline-flex; align-items:center; gap:4px;" title="Lưu vào Kho Từ vựng">💾 Lưu Từ</span>' +
+          '<span id="lk-btn-save-vocab" style="display:inline-flex; align-items:center; gap:4px;" title="' + escapeHtml(L.tooltipSaveTitle) + '">' + L.tooltipSave + '</span>' +
           '<span style="opacity:0.3; margin:0 2px;">|</span>' +
-          '<span id="lk-btn-web" style="display:inline-flex; align-items:center; gap:4px;" title="Mở trên trang Web Luyện Kanji">🌐 Web</span>';
+          '<span id="lk-btn-web" style="display:inline-flex; align-items:center; gap:4px;" title="' + escapeHtml(L.tooltipWebTitle) + '">🌐 Web</span>';
         btn.style.left = Math.max(8, window.scrollX + rect.left + (rect.width / 2) - 120) + 'px';
         btn.style.top = Math.max(8, window.scrollY + rect.top - 42) + 'px';
 
@@ -530,10 +716,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
     const hud = document.createElement('div');
     hud.className = 'lk-snipping-hud';
-    hud.innerHTML = '<span>📸 <strong>Kéo chuột để khoanh vùng Kanji</strong></span>' +
+    hud.innerHTML = '<span>' + L.snipPrompt + '</span>' +
       '<span style="opacity: 0.5;">|</span>' +
-      '<button class="lk-hud-btn" id="lk-hud-scan-all">⚡ Quét nhanh trang</button>' +
-      '<button class="lk-hud-btn lk-hud-btn-cancel" id="lk-hud-cancel">✕ Hủy (Esc)</button>';
+      '<button class="lk-hud-btn" id="lk-hud-scan-all">' + L.snipScanAll + '</button>' +
+      '<button class="lk-hud-btn lk-hud-btn-cancel" id="lk-hud-cancel">' + L.snipCancel + '</button>';
     container.appendChild(hud);
 
     shadowRoot.appendChild(container);
@@ -682,7 +868,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         cropCtx.drawImage(img, x * scaleX, y * scaleY, w * scaleX, h * scaleY, 0, 0, w, h);
         croppedDataUrl = cropCanvas.toDataURL('image/png');
       } catch (err) {
-        console.warn('Lỗi crop canvas:', err);
+        console.warn(L.cropWarn, err);
       }
     }
 
@@ -722,12 +908,12 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     overlay.className = 'lk-overlay';
 
     overlay.innerHTML = '<div class="lk-card" id="lk-card-element">' +
-      '<div class="lk-header" id="lk-header-drag" title="Kéo thả để di chuyển cửa sổ modal">' +
-        '<h3><span style="opacity: 0.6; font-size: 16px;">⠿</span><span>⛩️ Luyện Kanji - Phân Tích Văn Bản (' + kanjis.length + ' chữ Hán)</span></h3>' +
+      '<div class="lk-header" id="lk-header-drag" title="' + escapeHtml(L.dragTitle) + '">' +
+        '<h3><span style="opacity: 0.6; font-size: 16px;">⠿</span><span>' + escapeHtml(L.modalTitlePrefix) + kanjis.length + escapeHtml(L.modalTitleSuffix) + '</span></h3>' +
         '<div style="display:flex; gap:8px; align-items:center;">' +
-          '<button class="lk-btn" id="lk-modal-save-vocab" title="Lưu Từ vựng & Cloze sang Web App">💾 Lưu Từ vựng</button>' +
-          '<button class="lk-btn lk-btn-primary" id="lk-open-web-app" title="Mở toàn bộ đoạn văn trên Web Luyện Kanji">🌐 Mở trên Web</button>' +
-          '<button class="lk-btn" id="lk-close-modal">✕ Đóng</button>' +
+          '<button class="lk-btn" id="lk-modal-save-vocab" title="' + escapeHtml(L.saveVocabBtnTitle) + '">' + L.saveVocabBtn + '</button>' +
+          '<button class="lk-btn lk-btn-primary" id="lk-open-web-app" title="' + escapeHtml(L.openWebBtnTitle) + '">' + L.openWebBtn + '</button>' +
+          '<button class="lk-btn" id="lk-close-modal">' + L.closeBtn + '</button>' +
         '</div>' +
       '</div>' +
       '<div class="lk-body" id="lk-modal-content"></div>' +
@@ -817,16 +1003,16 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     let bannerHtml = '';
     if (croppedImgUrl) {
       bannerHtml = '<div class="lk-ocr-banner">' +
-        '<img src="' + croppedImgUrl + '" class="lk-ocr-thumb" alt="Vùng ảnh vừa chụp" />' +
-        '<div style="flex: 1; font-size: 12px; color: #166534;"><strong>Ảnh chụp màn hình:</strong> Đã trích xuất <strong>' + kanjis.length + '</strong> chữ Hán trong vùng khoanh.</div>' +
+        '<img src="' + croppedImgUrl + '" class="lk-ocr-thumb" alt="' + escapeHtml(L.ocrAlt) + '" />' +
+        '<div style="flex: 1; font-size: 12px; color: #166534;">' + L.ocrPrefix + kanjis.length + L.ocrSuffix + '</div>' +
       '</div>';
     }
 
     if (kanjis.length === 0) {
       container.innerHTML = bannerHtml + '<div style="text-align:center; padding: 40px 20px; color: #64748b;">' +
         '<div style="font-size: 32px; margin-bottom: 8px;">🔍</div>' +
-        '<div style="font-size: 14px; font-weight: 700; color: #0f172a;">Không tìm thấy chữ Kanji nào trong vùng đã chọn</div>' +
-        '<div style="font-size: 12px; margin-top: 4px;">Hãy chọn đoạn văn tiếng Nhật có chứa chữ Hán (Kanji) hoặc khoanh vùng khác.</div>' +
+        '<div style="font-size: 14px; font-weight: 700; color: #0f172a;">' + L.noKanjiTitle + '</div>' +
+        '<div style="font-size: 12px; margin-top: 4px;">' + L.noKanjiDesc + '</div>' +
       '</div>';
       return;
     }
@@ -841,14 +1027,14 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         '<div class="lk-kanji-col1">' +
           '<div style="display:flex; gap:4px; align-items:center; margin-bottom:2px;"><span class="lk-stt-badge">#' + (idx + 1) + '</span><span class="lk-jlpt-badge">' + info.jlpt + '</span></div>' +
           '<div class="lk-kanji-big">' + k + '</div>' +
-          '<div class="lk-hanviet-badge">' + info.hanviet + '</div>' +
+          (L.showHanViet && info.hanviet ? '<div class="lk-hanviet-badge">' + info.hanviet + '</div>' : '') +
         '</div>' +
         '<div class="lk-kanji-col2 lk-btn-open-practice" data-char="' + k + '" id="lk-col2-svg-' + idx + '"></div>' +
         '<div class="lk-kanji-col3">' +
-          '<div class="lk-badge-row"><span class="lk-pill">' + info.strokeCount + ' nét</span><span class="lk-pill">Bộ: ' + info.radical + '</span></div>' +
+          '<div class="lk-badge-row"><span class="lk-pill">' + info.strokeCount + ' ' + L.strokeUnit + '</span><span class="lk-pill">' + L.radicalPrefix + info.radical + '</span></div>' +
           '<div class="lk-badge-row"><span class="lk-pill lk-pill-on">On: ' + onyomiStr + '</span><span class="lk-pill lk-pill-kun">Kun: ' + kunyomiStr + '</span></div>' +
-          '<div class="lk-meaning"><strong>Nghĩa:</strong> ' + info.meaning + '</div>' +
-          '<div class="lk-btn-row"><button class="lk-btn lk-btn-speak" data-text="' + k + '">🔊 Phát âm</button><button class="lk-btn lk-btn-primary lk-btn-open-practice" data-char="' + k + '">✍️ Luyện nét</button></div>' +
+          '<div class="lk-meaning"><strong>' + L.meaningPrefix + '</strong> ' + info.meaning + '</div>' +
+          '<div class="lk-btn-row"><button class="lk-btn lk-btn-speak" data-text="' + k + '">' + L.speakBtn + '</button><button class="lk-btn lk-btn-primary lk-btn-open-practice" data-char="' + k + '">' + L.practiceBtn + '</button></div>' +
         '</div>' +
       '</div>';
     }).join('');
@@ -887,7 +1073,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     const isRad = activePracticeTab === 'radicals';
     const isPrac = activePracticeTab === 'practice';
 
-    container.innerHTML = '<div style="margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;"><button class="lk-btn" id="lk-back-to-list">← Quay lại danh sách (' + kanjis.length + ' Kanji)</button><div style="font-size: 14px; font-weight: 800; color: #0f172a;">Chữ <span style="font-size: 20px; color: #0d9488;">' + char + '</span> (' + info.hanviet + ')</div></div><div class="lk-practice-subtabs"><button class="lk-subtab ' + (isAnim ? 'active' : '') + '" data-subtab="animation">🎬 Hoạt ảnh nét vẽ</button><button class="lk-subtab ' + (isDict ? 'active' : '') + '" data-subtab="dictionary">📖 Nghĩa & Từ ghép</button><button class="lk-subtab ' + (isRad ? 'active' : '') + '" data-subtab="radicals">🗂️ Bộ thủ & Mẹo nhớ</button><button class="lk-subtab ' + (isPrac ? 'active' : '') + '" data-subtab="practice">✍️ Tập viết tay</button></div><div id="lk-subtab-body"></div>';
+    container.innerHTML = '<div style="margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;"><button class="lk-btn" id="lk-back-to-list">' + L.backToList + kanjis.length + L.backToListSuffix + '</button><div style="font-size: 14px; font-weight: 800; color: #0f172a;">' + L.charPrefix + '<span style="font-size: 20px; color: #0d9488;">' + char + '</span>' + (L.showHanViet && info.hanviet ? ' (' + info.hanviet + ')' : '') + '</div></div><div class="lk-practice-subtabs"><button class="lk-subtab ' + (isAnim ? 'active' : '') + '" data-subtab="animation">' + L.tabAnim + '</button><button class="lk-subtab ' + (isDict ? 'active' : '') + '" data-subtab="dictionary">' + L.tabDict + '</button><button class="lk-subtab ' + (isRad ? 'active' : '') + '" data-subtab="radicals">' + L.tabRadicals + '</button><button class="lk-subtab ' + (isPrac ? 'active' : '') + '" data-subtab="practice">' + L.tabPractice + '</button></div><div id="lk-subtab-body"></div>';
 
     container.querySelector('#lk-back-to-list').onclick = () => {
       if (animTimerId) { clearTimeout(animTimerId); animTimerId = null; }
@@ -918,7 +1104,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
   async function startStrokeAnimation(char, boxEl, statusPillEl, togglePlayBtn) {
     if (animTimerId) { clearTimeout(animTimerId); animTimerId = null; }
-    boxEl.innerHTML = '<div style="font-size: 12px; color: #94a3b8;">Đang tải hoạt ảnh SVG...</div>';
+    boxEl.innerHTML = '<div style="font-size: 12px; color: #94a3b8;">' + L.loadingSvg + '</div>';
 
     try {
       const doc = await fetchKanjiSvgDoc(char);
@@ -976,13 +1162,13 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
       let currentIdx = 0;
       strokeAnimConfig.playing = true;
-      if (togglePlayBtn) togglePlayBtn.innerHTML = '⏸️ Tạm dừng';
+      if (togglePlayBtn) togglePlayBtn.innerHTML = L.pauseBtn;
 
       function playStep() {
         if (!strokeAnimConfig.playing) return;
 
         if (currentIdx >= domPaths.length) {
-          statusPillEl.textContent = 'Hoàn tất (' + domPaths.length + '/' + domPaths.length + ' nét)';
+          statusPillEl.textContent = L.doneStatusPrefix + domPaths.length + '/' + domPaths.length + ' ' + L.strokeUnit + L.doneStatusSuffix.replace(/^\s*nét/, '').replace(/^\s*strokes/, '');
           if (strokeAnimConfig.continuous) {
             animTimerId = setTimeout(() => {
               // Reset all paths
@@ -995,13 +1181,13 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             }, 1000);
           } else {
             strokeAnimConfig.playing = false;
-            if (togglePlayBtn) togglePlayBtn.innerHTML = '▶️ Tiếp tục';
+            if (togglePlayBtn) togglePlayBtn.innerHTML = L.resumeBtn;
           }
           return;
         }
 
         const strokeNum = currentIdx + 1;
-        statusPillEl.textContent = 'Nét thứ ' + strokeNum + ' / ' + domPaths.length;
+        statusPillEl.textContent = L.strokeStepPrefix + strokeNum + ' / ' + domPaths.length;
 
         const curPath = domPaths[currentIdx];
         const len = pathLengths[currentIdx];
@@ -1027,19 +1213,19 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     if (activePracticeTab === 'animation') {
       body.innerHTML = '<div style="text-align: center; padding: 10px 0;">' +
         '<div style="display:inline-flex; align-items:center; gap:8px; background:#f0fdf4; border:1px solid #bbf7d0; color:#166534; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:700; margin-bottom:12px;" id="lk-stroke-status-pill">' +
-          'Đang phát hoạt ảnh...' +
+          L.playingAnim +
         '</div>' +
         '<div style="width: 250px; height: 250px; margin: 0 auto; background: #ffffff; border: 2px solid #e2e8f0; border-radius: 16px; padding: 12px; display: flex; align-items: center; justify-content: center; position: relative; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);" id="lk-anim-svg-box"></div>' +
         '<div style="margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center;">' +
-          '<button class="lk-btn lk-btn-primary" id="lk-anim-toggle-play">⏸️ Tạm dừng</button>' +
-          '<button class="lk-btn" id="lk-anim-replay">🔄 Vẽ lại</button>' +
-          '<button class="lk-btn" id="lk-anim-speed-btn">⚡ Tốc độ: 1.0x</button>' +
-          '<button class="lk-btn" id="lk-anim-speak-btn">🔊 Phát âm</button>' +
+          '<button class="lk-btn lk-btn-primary" id="lk-anim-toggle-play">' + L.pauseBtn + '</button>' +
+          '<button class="lk-btn" id="lk-anim-replay">' + L.replayBtn + '</button>' +
+          '<button class="lk-btn" id="lk-anim-speed-btn">' + L.speedPrefix + '1.0x</button>' +
+          '<button class="lk-btn" id="lk-anim-speak-btn">' + L.speakBtn + '</button>' +
         '</div>' +
         '<div style="margin-top: 10px; display: flex; gap: 10px; justify-content: center; font-size: 11px; color: #475569;">' +
-          '<label style="cursor:pointer; display:flex; align-items:center; gap:4px;"><input type="checkbox" id="lk-anim-chk-continuous" /> Vẽ liên tục</label>' +
-          '<label style="cursor:pointer; display:flex; align-items:center; gap:4px;"><input type="checkbox" id="lk-anim-chk-color" checked /> Đa màu nét</label>' +
-          '<label style="cursor:pointer; display:flex; align-items:center; gap:4px;"><input type="checkbox" id="lk-anim-chk-numbers" checked /> Hiển thị số nét</label>' +
+          '<label style="cursor:pointer; display:flex; align-items:center; gap:4px;"><input type="checkbox" id="lk-anim-chk-continuous" /> ' + L.continuousChk + '</label>' +
+          '<label style="cursor:pointer; display:flex; align-items:center; gap:4px;"><input type="checkbox" id="lk-anim-chk-color" checked /> ' + L.colorChk + '</label>' +
+          '<label style="cursor:pointer; display:flex; align-items:center; gap:4px;"><input type="checkbox" id="lk-anim-chk-numbers" checked /> ' + L.numbersChk + '</label>' +
         '</div>' +
       '</div>';
 
@@ -1051,7 +1237,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
       togglePlayBtn.onclick = () => {
         strokeAnimConfig.playing = !strokeAnimConfig.playing;
-        togglePlayBtn.innerHTML = strokeAnimConfig.playing ? '⏸️ Tạm dừng' : '▶️ Tiếp tục';
+        togglePlayBtn.innerHTML = strokeAnimConfig.playing ? L.pauseBtn : L.resumeBtn;
         if (strokeAnimConfig.playing) {
           startStrokeAnimation(char, animBox, statusPill, togglePlayBtn);
         } else if (animTimerId) {
@@ -1069,7 +1255,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         if (strokeAnimConfig.speed === 1.0) strokeAnimConfig.speed = 1.5;
         else if (strokeAnimConfig.speed === 1.5) strokeAnimConfig.speed = 2.0;
         else strokeAnimConfig.speed = 1.0;
-        speedBtn.textContent = '⚡ Tốc độ: ' + strokeAnimConfig.speed.toFixed(1) + 'x';
+        speedBtn.textContent = L.speedPrefix + strokeAnimConfig.speed.toFixed(1) + 'x';
         startStrokeAnimation(char, animBox, statusPill, togglePlayBtn);
       };
 
@@ -1096,7 +1282,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
       let compoundsHtml = '';
       if (info.examples && info.examples.length > 0) {
-        compoundsHtml = '<div style="margin-top: 14px;"><div style="font-size: 13px; font-weight: 800; color: #0f172a; margin-bottom: 8px;">Từ ghép thường gặp (Compound Words):</div>' +
+        compoundsHtml = '<div style="margin-top: 14px;"><div style="font-size: 13px; font-weight: 800; color: #0f172a; margin-bottom: 8px;">' + L.compoundsHeading + '</div>' +
           '<div style="display: flex; flex-direction: column; gap: 6px;">' +
           info.examples.map(ex => (
             '<div style="background: #ffffff; padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 12px; display: flex; justify-content: space-between; align-items: center;">' +
@@ -1108,28 +1294,28 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       }
 
       body.innerHTML = '<div style="background: #f8fafc; padding: 16px; border-radius: 14px; border: 1px solid #e2e8f0;">' +
-        '<div style="font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 8px;">Hán-Việt: <span style="color: #0d9488;">' + info.hanviet + '</span> • Trình độ: <span style="color: #0f766e;">' + info.jlpt + '</span></div>' +
-        '<div style="font-size: 13px; color: #334155; margin-bottom: 6px;"><strong>Âm On:</strong> ' + onyomiStr + ' | <strong>Âm Kun:</strong> ' + kunyomiStr + '</div>' +
-        '<div style="font-size: 13px; color: #334155; margin-bottom: 8px;"><strong>Ý nghĩa:</strong> ' + info.meaning + '</div>' +
-        '<div style="font-size: 12px; color: #64748b;">Bộ thủ chính: <strong>' + info.radical + '</strong> (' + info.strokeCount + ' nét)</div>' +
+        '<div style="font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 8px;">' + (L.showHanViet && info.hanviet ? (L.hvLabel + ' <span style="color: #0d9488;">' + info.hanviet + '</span> • ') : '') + L.levelLabel + ' <span style="color: #0f766e;">' + info.jlpt + '</span></div>' +
+        '<div style="font-size: 13px; color: #334155; margin-bottom: 6px;"><strong>' + L.onLabel + '</strong> ' + onyomiStr + ' | <strong>' + L.kunLabel + '</strong> ' + kunyomiStr + '</div>' +
+        '<div style="font-size: 13px; color: #334155; margin-bottom: 8px;"><strong>' + L.meaningPrefix + '</strong> ' + info.meaning + '</div>' +
+        '<div style="font-size: 12px; color: #64748b;">' + L.mainRadicalLabel + ' <strong>' + info.radical + '</strong> (' + info.strokeCount + ' ' + L.strokeUnit + ')</div>' +
         compoundsHtml +
       '</div>';
 
     } else if (activePracticeTab === 'radicals') {
       body.innerHTML = '<div style="background: #f8fafc; padding: 16px; border-radius: 14px; border: 1px solid #e2e8f0;">' +
-        '<div style="font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 6px;">Phân bóc bộ thủ cấu thành & Mẹo nhớ:</div>' +
-        '<div style="font-size: 15px; font-weight: 700; color: #0d9488; margin-bottom: 10px;">Bộ thủ chính: ' + info.radical + ' (' + info.strokeCount + ' nét)</div>' +
-        '<div style="font-size: 12px; color: #475569; line-height: 1.6;">Chữ Kanji <strong>' + char + '</strong> (' + info.hanviet + ') được cấu thành từ bộ <strong>' + info.radical + '</strong>. Viết đúng quy tắc từ trên xuống dưới, từ trái sang phải với tổng cộng <strong>' + info.strokeCount + '</strong> nét chuẩn.</div>' +
+        '<div style="font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 6px;">' + L.radicalsHeading + '</div>' +
+        '<div style="font-size: 15px; font-weight: 700; color: #0d9488; margin-bottom: 10px;">' + L.mainRadicalLabel + ' ' + info.radical + ' (' + info.strokeCount + ' ' + L.strokeUnit + ')</div>' +
+        '<div style="font-size: 12px; color: #475569; line-height: 1.6;">' + L.radicalsDesc1 + '<strong>' + char + '</strong>' + (L.showHanViet && info.hanviet ? ' (' + info.hanviet + ')' : '') + L.radicalsDesc2 + '<strong>' + info.radical + '</strong>' + L.radicalsDesc3 + '<strong>' + info.strokeCount + '</strong>' + L.radicalsDesc4 + '</div>' +
       '</div>';
 
     } else if (activePracticeTab === 'practice') {
       body.innerHTML = '<div style="text-align: center;">' +
-        '<p style="font-size: 12px; color: #64748b; margin-bottom: 12px;">Vẽ đè lên khung hướng dẫn nét mờ màu xám đơn sắc bên dưới:</p>' +
+        '<p style="font-size: 12px; color: #64748b; margin-bottom: 12px;">' + L.traceHint + '</p>' +
         '<div class="lk-canvas-wrap">' +
           '<canvas id="lk-practice-canvas" width="260" height="260"></canvas>' +
           '<div style="display: flex; gap: 10px;">' +
-            '<button class="lk-btn" id="lk-clear-practice">🔄 Xóa nét vẽ</button>' +
-            '<button class="lk-btn lk-btn-primary" id="lk-speak-practice">🔊 Phát âm</button>' +
+            '<button class="lk-btn" id="lk-clear-practice">' + L.clearCanvasBtn + '</button>' +
+            '<button class="lk-btn lk-btn-primary" id="lk-speak-practice">' + L.speakBtn + '</button>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -1215,33 +1401,33 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
     container.innerHTML =
       '<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">' +
-        '<div style="font-size:14px; font-weight:800; color:#0f172a;">💾 Lưu Từ vựng &amp; Cloze vào Kho Web App</div>' +
-        (typeof onBackToKanjiList === 'function' ? '<button class="lk-btn" id="lk-vocab-back-btn">← Quay lại danh sách Kanji</button>' : '') +
+        '<div style="font-size:14px; font-weight:800; color:#0f172a;">' + L.vocabTitle + '</div>' +
+        (typeof onBackToKanjiList === 'function' ? '<button class="lk-btn" id="lk-vocab-back-btn">' + L.vocabBackBtn + '</button>' : '') +
       '</div>' +
       '<div class="lk-vocab-form">' +
         '<div class="lk-vocab-error" id="lk-vocab-error"></div>' +
         '<div class="lk-vocab-field">' +
-          '<label class="lk-vocab-label" for="lk-vocab-word">Từ vựng (Kanji / Kana) *</label>' +
-          '<input type="text" id="lk-vocab-word" class="lk-vocab-input" placeholder="Ví dụ: 図書館, 食べる..." value="' + escapeHtml(defaultWord) + '" />' +
+          '<label class="lk-vocab-label" for="lk-vocab-word">' + L.vocabWordLabel + '</label>' +
+          '<input type="text" id="lk-vocab-word" class="lk-vocab-input" placeholder="' + escapeHtml(L.vocabWordPh) + '" value="' + escapeHtml(defaultWord) + '" />' +
         '</div>' +
         '<div class="lk-vocab-field">' +
-          '<label class="lk-vocab-label" for="lk-vocab-reading">Âm đọc (Kana / Furigana)</label>' +
-          '<input type="text" id="lk-vocab-reading" class="lk-vocab-input" placeholder="Ví dụ: としょかん, たべる..." />' +
+          '<label class="lk-vocab-label" for="lk-vocab-reading">' + L.vocabReadingLabel + '</label>' +
+          '<input type="text" id="lk-vocab-reading" class="lk-vocab-input" placeholder="' + escapeHtml(L.vocabReadingPh) + '" />' +
         '</div>' +
         '<div class="lk-vocab-field">' +
-          '<label class="lk-vocab-label" for="lk-vocab-meaning">Nghĩa tiếng Việt</label>' +
-          '<input type="text" id="lk-vocab-meaning" class="lk-vocab-input" placeholder="Ví dụ: Thư viện..." />' +
+          '<label class="lk-vocab-label" for="lk-vocab-meaning">' + L.vocabMeaningLabel + '</label>' +
+          '<input type="text" id="lk-vocab-meaning" class="lk-vocab-input" placeholder="' + escapeHtml(L.vocabMeaningPh) + '" />' +
         '</div>' +
         '<div class="lk-vocab-field">' +
-          '<label class="lk-vocab-label" for="lk-vocab-example">Câu ví dụ tiếng Nhật (tùy chọn)</label>' +
-          '<textarea id="lk-vocab-example" class="lk-vocab-textarea" rows="3" placeholder="Ví dụ: 毎日図書館で勉強します。">' + escapeHtml(defaultExample) + '</textarea>' +
+          '<label class="lk-vocab-label" for="lk-vocab-example">' + L.vocabExampleLabel + '</label>' +
+          '<textarea id="lk-vocab-example" class="lk-vocab-textarea" rows="3" placeholder="' + escapeHtml(L.vocabExamplePh) + '">' + escapeHtml(defaultExample) + '</textarea>' +
         '</div>' +
         '<label style="display:flex; align-items:center; gap:8px; font-size:12px; color:#334155; cursor:pointer;">' +
           '<input type="checkbox" id="lk-vocab-cloze-chk" checked />' +
-          '<span>Tự động bọc Cloze Anki <code>{{c1::từ}}</code> nếu câu ví dụ có chứa từ vựng</span>' +
+          '<span>' + L.vocabClozeChk + '</span>' +
         '</label>' +
         '<div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">' +
-          '<button type="button" class="lk-btn lk-btn-primary" id="lk-vocab-submit-btn">🌐 Lưu &amp; Mở Kho Từ vựng ↗</button>' +
+          '<button type="button" class="lk-btn lk-btn-primary" id="lk-vocab-submit-btn">' + L.vocabSubmitBtn + '</button>' +
         '</div>' +
       '</div>';
 
@@ -1262,7 +1448,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
         if (!word) {
           if (errBox) {
-            errBox.textContent = 'Vui lòng nhập từ vựng trước khi lưu.';
+            errBox.textContent = L.vocabWordRequired;
             errBox.style.display = 'block';
           }
           return;
@@ -1278,7 +1464,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           reading: reading,
           meaning: meaning,
           exampleJp: exampleJp,
-          folderName: 'Từ vựng từ Extension',
+          folderName: L.vocabDefaultFolder,
         };
         const targetUrl = TARGET_WEB_APP_URL + '/vocab?quickAddVocab=' + encodeURIComponent(JSON.stringify(payload));
         window.open(targetUrl, '_blank');
@@ -1332,10 +1518,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
       // 4. Add Popup HTML & JS
       zip.file('popup.html', `<!DOCTYPE html>
-<html lang="vi">
+<html lang="${isEn ? 'en' : 'vi'}">
 <head>
   <meta charset="UTF-8">
-  <title>Luyện Kanji Popup</title>
+  <title>${brandName} Popup</title>
   <style>
     body { width: 340px; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #ffffff; color: #0f172a; }
     .header { background: #0f172a; color: #ffffff; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
@@ -1356,28 +1542,28 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 </head>
 <body>
   <div class="header">
-    <h2>⛩️ Luyện Kanji <span class="badge">v3.1</span></h2>
+    <h2>⛩️ ${brandName} <span class="badge">v3.1</span></h2>
   </div>
   <div class="content">
     <button class="btn-snip" id="btn-snip-capture">
-      <span>📸 Khoanh vùng quét Kanji (Ctrl+Shift+K)</span>
+      <span>${isEn ? '📸 Snip Screen to Scan Kanji (Ctrl+Shift+K)' : '📸 Khoanh vùng quét Kanji (Ctrl+Shift+K)'}</span>
     </button>
     <button class="btn-snip btn-upload" id="btn-save-vocab-popup" style="margin-bottom: 8px;">
-      <span>💾 Lưu Từ vựng &amp; Cloze vào Kho</span>
+      <span>${isEn ? '💾 Save Word &amp; Cloze to Vocabulary' : '💾 Lưu Từ vựng &amp; Cloze vào Kho'}</span>
     </button>
     <input type="file" id="popup-file-input" accept="image/*" style="display:none;" />
     <button class="btn-snip btn-upload" id="btn-upload-image">
-      <span>🖼️ Chọn tệp ảnh / Dán ảnh (Ctrl+V)</span>
+      <span>${isEn ? '🖼️ Choose Image / Paste Image (Ctrl+V)' : '🖼️ Chọn tệp ảnh / Dán ảnh (Ctrl+V)'}</span>
     </button>
-    <div style="font-size: 11px; font-weight: 700; color: #64748b; margin-bottom: 6px;">TRA CỨU NHANH KANJI</div>
+    <div style="font-size: 11px; font-weight: 700; color: #64748b; margin-bottom: 6px;">${isEn ? 'QUICK KANJI LOOKUP' : 'TRA CỨU NHANH KANJI'}</div>
     <div class="search-box">
-      <input type="text" id="quick-search-input" placeholder="Ví dụ: 日本語, 勉強, 駅...">
-      <button class="btn-search" id="quick-search-btn">Tra</button>
+      <input type="text" id="quick-search-input" placeholder="${isEn ? 'e.g. 日本語, 勉強, 駅...' : 'Ví dụ: 日本語, 勉強, 駅...'}">
+      <button class="btn-search" id="quick-search-btn">${isEn ? 'Go' : 'Tra'}</button>
     </div>
   </div>
   <div class="footer">
-    <span>Luyện Kanji Extension</span>
-    <a href="https://luyenkanji.vercel.app" target="_blank" rel="noopener noreferrer" id="open-web-app">🌐 Web App ↗</a>
+    <span>${brandName} Extension</span>
+    <a href="${webBaseUrl}" target="_blank" rel="noopener noreferrer" id="open-web-app">🌐 Web App ↗</a>
   </div>
   <script src="popup.js"></script>
 </body>
@@ -1447,7 +1633,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
   function processImageFileInPopup(fileOrBlob) {
     if (!fileOrBlob) return;
-    if (uploadBtn) uploadBtn.innerText = '⌛ Đang đọc ảnh...';
+    if (uploadBtn) uploadBtn.innerText = ${JSON.stringify(isEn ? '⌛ Reading image...' : '⌛ Đang đọc ảnh...')};
 
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -1498,7 +1684,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (openWebLink) {
     openWebLink.addEventListener('click', (e) => {
       e.preventDefault();
-      chrome.tabs.create({ url: "https://luyenkanji.vercel.app" });
+      chrome.tabs.create({ url: ${JSON.stringify(webBaseUrl)} });
     });
   }
 });`);
@@ -1544,11 +1730,11 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
       // Generate ZIP blob
       const content = await zip.generateAsync({ type: 'blob' });
-      saveAs(content, `LuyenKanji-ChromeExtension-v3.1.0.zip`);
+      saveAs(content, `${zipFolderName}.zip`);
 
       setExportDone(true);
     } catch (err) {
-      console.error('Lỗi khi đóng gói tệp ZIP:', err);
+      console.error('Error packaging ZIP file:', err);
     } finally {
       setIsExporting(false);
     }
@@ -1563,15 +1749,22 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
               <Chrome className="w-5 h-5" />
             </span>
             <span className="text-xs font-bold uppercase tracking-wider text-teal-400 bg-teal-950/80 px-2.5 py-1 rounded-full border border-teal-700/50">
-              Manifest V3 Standard • Snipping OCR &amp; Vocab Cloze (v3.1.0)
+              {t('srs:extensionCard.badge')}
             </span>
           </div>
           <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-            Tải Tiện Ích Chrome Extension &quot;Luyện Kanji&quot; (v3.1.0)
+            {t('srs:extensionCard.title', { brandName })}
           </h3>
           <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl leading-relaxed">
-            Bôi đen văn bản hoặc <strong>khoanh vùng chụp màn hình (Ctrl+Shift+K)</strong> để quét ảnh OCR chữ Hán trên mọi trang web, xem nét vẽ SVG hoạt ảnh động và bấm 
-            <strong> 💾 Lưu Từ vựng</strong> để tạo thẻ từ vựng kèm Cloze Anki <code>{'{{c1::từ}}'}</code> gửi thẳng về Kho Từ vựng trên Web App.
+            <Trans
+              ns="srs"
+              i18nKey="extensionCard.description"
+              components={{
+                bold1: <strong />,
+                bold2: <strong />,
+                code: <code>{isEn ? '{{c1::word}}' : '{{c1::từ}}'}</code>,
+              }}
+            />
           </p>
         </div>
 
@@ -1584,17 +1777,17 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           {isExporting ? (
             <>
               <div className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
-              <span>Đang đóng gói ZIP...</span>
+              <span>{t('srs:extensionCard.zippingBtn')}</span>
             </>
           ) : exportDone ? (
             <>
               <CheckCircle2 className="w-5 h-5 text-slate-950" />
-              <span>Đã tải ZIP thành công!</span>
+              <span>{t('srs:extensionCard.downloadedBtn')}</span>
             </>
           ) : (
             <>
               <Download className="w-5 h-5 text-slate-950" />
-              <span>Tải gói ZIP Extension (.zip)</span>
+              <span>{t('srs:extensionCard.downloadBtn')}</span>
             </>
           )}
         </button>
@@ -1603,16 +1796,37 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       {/* Installation steps guide */}
       <div className="mt-6 pt-6 border-t border-slate-800/80 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-300">
         <div className="bg-slate-800/50 p-3.5 rounded-xl border border-slate-700/50">
-          <div className="font-bold text-white mb-1">1. Giải nén tệp ZIP</div>
-          <div>Sau khi tải về, giải nén thư mục <code>LuyenKanji-ChromeExtension-v3.1.0</code> ra máy tính.</div>
+          <div className="font-bold text-white mb-1">{t('srs:extensionCard.step1Title')}</div>
+          <div>
+            <Trans
+              ns="srs"
+              i18nKey="extensionCard.step1Desc"
+              components={{ code: <code>{zipFolderName}</code> }}
+            />
+          </div>
         </div>
         <div className="bg-slate-800/50 p-3.5 rounded-xl border border-slate-700/50">
-          <div className="font-bold text-white mb-1">2. Mở Chrome Extensions</div>
-          <div>Truy cập <code>chrome://extensions</code> trên thanh địa chỉ, bật toggle <strong>Developer mode</strong> ở góc phải.</div>
+          <div className="font-bold text-white mb-1">{t('srs:extensionCard.step2Title')}</div>
+          <div>
+            <Trans
+              ns="srs"
+              i18nKey="extensionCard.step2Desc"
+              components={{
+                code: <code>chrome://extensions</code>,
+                bold: <strong />,
+              }}
+            />
+          </div>
         </div>
         <div className="bg-slate-800/50 p-3.5 rounded-xl border border-slate-700/50">
-          <div className="font-bold text-white mb-1">3. Tải tiện ích đã giải nén</div>
-          <div>Bấm nút <strong>Load unpacked</strong> và chọn thư mục vừa giải nén để hoàn tất cài đặt!</div>
+          <div className="font-bold text-white mb-1">{t('srs:extensionCard.step3Title')}</div>
+          <div>
+            <Trans
+              ns="srs"
+              i18nKey="extensionCard.step3Desc"
+              components={{ bold: <strong /> }}
+            />
+          </div>
         </div>
       </div>
     </div>

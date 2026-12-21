@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { BookMarked, Check, Folder, Plus, X } from 'lucide-react';
 import { useVocab } from '../../context/VocabContext';
+import { useLocale } from '../../context/LocaleContext';
 import { DictionaryWordEntry } from '../../services/dictionaryService';
 
 interface QuickSaveVocabModalProps {
@@ -16,11 +18,15 @@ export const QuickSaveVocabModal: React.FC<QuickSaveVocabModalProps> = ({
   onClose,
   onSaved,
 }) => {
+  const { t } = useTranslation(['vocab', 'common']);
+  const { isEn } = useLocale();
   const { folders, addCard, createFolder } = useVocab();
 
   const [mode, setMode] = useState<'existing' | 'new'>('existing');
   const [selectedFolderId, setSelectedFolderId] = useState<string>('');
-  const [newFolderName, setNewFolderName] = useState<string>('Từ vựng tra cứu');
+  const [newFolderName, setNewFolderName] = useState<string>(() =>
+    t('quickSave.defaultFolderName')
+  );
   const [meaningInput, setMeaningInput] = useState<string>('');
   const [hanVietInput, setHanVietInput] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -44,9 +50,9 @@ export const QuickSaveVocabModal: React.FC<QuickSaveVocabModalProps> = ({
       );
     } else {
       setMode('new');
-      setNewFolderName('Từ vựng tra cứu');
+      setNewFolderName(t('quickSave.defaultFolderName'));
     }
-  }, [isOpen, entry, folders]);
+  }, [isOpen, entry, folders, t]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -63,7 +69,7 @@ export const QuickSaveVocabModal: React.FC<QuickSaveVocabModalProps> = ({
     e.preventDefault();
     const cleanMeaning = meaningInput.trim();
     if (!cleanMeaning) {
-      setErrorMsg('Vui lòng nhập nghĩa cho thẻ từ vựng.');
+      setErrorMsg(t('quickSave.meaningRequired'));
       return;
     }
 
@@ -73,12 +79,16 @@ export const QuickSaveVocabModal: React.FC<QuickSaveVocabModalProps> = ({
     if (mode === 'new' || !targetFolderId) {
       const cleanName = newFolderName.trim();
       if (!cleanName) {
-        setErrorMsg('Vui lòng nhập tên thư mục từ vựng mới.');
+        setErrorMsg(t('quickSave.folderNameRequired'));
         return;
       }
-      const createdFolder = createFolder(cleanName, null, 'Lưu nhanh từ trang tra cứu từ điển');
+      const createdFolder = createFolder(
+        cleanName,
+        null,
+        t('quickSave.defaultFolderDesc')
+      );
       if (!createdFolder) {
-        setErrorMsg('Không thể tạo thư mục mới. Vui lòng thử lại.');
+        setErrorMsg(t('quickSave.createFolderError'));
         return;
       }
       targetFolderId = createdFolder.id;
@@ -104,7 +114,7 @@ export const QuickSaveVocabModal: React.FC<QuickSaveVocabModalProps> = ({
     });
 
     if (!result.card) {
-      setErrorMsg('Không thể lưu thẻ vào thư mục đã chọn.');
+      setErrorMsg(t('quickSave.saveCardError'));
       return;
     }
 
@@ -118,7 +128,7 @@ export const QuickSaveVocabModal: React.FC<QuickSaveVocabModalProps> = ({
       className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Lưu từ vựng vào bộ thẻ SRS"
+      aria-label={t('quickSave.dialogAria')}
     >
       <form
         onSubmit={handleSave}
@@ -132,7 +142,7 @@ export const QuickSaveVocabModal: React.FC<QuickSaveVocabModalProps> = ({
             </div>
             <div className="min-w-0">
               <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 truncate">
-                Lưu vào Từ vựng SRS
+                {t('quickSave.title')}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                 <span className="font-kanji font-bold text-slate-800 dark:text-slate-100">{entry.word}</span>
@@ -145,7 +155,7 @@ export const QuickSaveVocabModal: React.FC<QuickSaveVocabModalProps> = ({
             type="button"
             onClick={onClose}
             className="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center cursor-pointer"
-            aria-label="Đóng"
+            aria-label={t('common:close')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -160,31 +170,37 @@ export const QuickSaveVocabModal: React.FC<QuickSaveVocabModalProps> = ({
 
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
-              Nghĩa thẻ (có thể chỉnh sang tiếng Việt)
+              {t('quickSave.meaningLabel')}
             </label>
             <input
               type="text"
               value={meaningInput}
               onChange={(e) => setMeaningInput(e.target.value)}
-              placeholder="Ví dụ: Giáo viên, thầy cô"
+              placeholder={t('quickSave.meaningPlaceholder')}
               className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 text-sm text-slate-900 dark:text-slate-100"
             />
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-200">Âm Hán-Việt</label>
-            <input
-              type="text"
-              value={hanVietInput}
-              onChange={(e) => setHanVietInput(e.target.value)}
-              placeholder="Ví dụ: TIÊN SINH"
-              className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 text-sm text-slate-900 dark:text-slate-100 uppercase"
-            />
-          </div>
+          {!isEn && (
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                {t('quickSave.hanVietLabel')}
+              </label>
+              <input
+                type="text"
+                value={hanVietInput}
+                onChange={(e) => setHanVietInput(e.target.value)}
+                placeholder={t('quickSave.hanVietPlaceholder')}
+                className="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 text-sm text-slate-900 dark:text-slate-100 uppercase"
+              />
+            </div>
+          )}
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-700 dark:text-slate-200">Chọn thư mục</span>
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                {t('quickSave.chooseFolder')}
+              </span>
               <div className="inline-flex p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold">
                 <button
                   type="button"
@@ -194,7 +210,7 @@ export const QuickSaveVocabModal: React.FC<QuickSaveVocabModalProps> = ({
                     mode === 'existing' ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs' : 'text-slate-600 dark:text-slate-300'
                   }`}
                 >
-                  Có sẵn
+                  {t('quickSave.existingTab')}
                 </button>
                 <button
                   type="button"
@@ -203,7 +219,7 @@ export const QuickSaveVocabModal: React.FC<QuickSaveVocabModalProps> = ({
                     mode === 'new' ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs' : 'text-slate-600 dark:text-slate-300'
                   }`}
                 >
-                  Tạo mới
+                  {t('quickSave.newTab')}
                 </button>
               </div>
             </div>
@@ -237,7 +253,7 @@ export const QuickSaveVocabModal: React.FC<QuickSaveVocabModalProps> = ({
                   type="text"
                   value={newFolderName}
                   onChange={(e) => setNewFolderName(e.target.value)}
-                  placeholder="Tên thư mục mới..."
+                  placeholder={t('quickSave.newFolderPlaceholder')}
                   className="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 text-sm text-slate-900 dark:text-slate-100"
                 />
               </div>
@@ -251,14 +267,14 @@ export const QuickSaveVocabModal: React.FC<QuickSaveVocabModalProps> = ({
             onClick={onClose}
             className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
           >
-            Hủy
+            {t('common:cancel')}
           </button>
           <button
             type="submit"
             className="min-h-[38px] px-4 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <BookMarked className="w-3.5 h-3.5" />
-            <span>Lưu từ vựng</span>
+            <span>{t('quickSave.saveBtn')}</span>
           </button>
         </div>
       </form>

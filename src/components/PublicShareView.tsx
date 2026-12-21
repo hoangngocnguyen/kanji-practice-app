@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   Globe,
   Download,
@@ -28,6 +29,7 @@ import {
 import { useDecks } from '../context/DeckContext';
 import { useVocab, doesVocabCardMatchQuery } from '../context/VocabContext';
 import { useAuth } from '../context/AuthContext';
+import { useLocale } from '../context/LocaleContext';
 import { usePageLoadingIndicator } from '../context/LoadingContext';
 import { PublicShareViewSkeleton } from './PageSkeletons';
 import { speakJapanese } from '../utils/speech';
@@ -112,6 +114,8 @@ function buildGuestCardsFromVocabCards(cards: VocabCard[]): GuestCard[] {
 }
 
 export const PublicShareView: React.FC = () => {
+  const { t } = useTranslation(['srs', 'common']);
+  const { showHanViet, toLocalePath } = useLocale();
   const { slug } = useParams<{ slug: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -144,14 +148,12 @@ export const PublicShareView: React.FC = () => {
     let active = true;
     async function load() {
       if (!slug) {
-        setError('Liên kết chia sẻ không hợp lệ.');
+        setError(t('srs:publicShare.invalidSlug'));
         setLoading(false);
         return;
       }
       if (!isSupabaseConfigured()) {
-        setError(
-          'Ứng dụng chưa cấu hình biến môi trường Supabase (VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY) để tải bộ bài công khai.'
-        );
+        setError(t('srs:publicShare.supabaseMissing'));
         setLoading(false);
         return;
       }
@@ -166,7 +168,7 @@ export const PublicShareView: React.FC = () => {
         ]);
         if (!active) return;
         if (!data) {
-          setError('Không tìm thấy bộ ôn tập này hoặc tác giả đã tắt chia sẻ.');
+          setError(t('srs:publicShare.notFound'));
         } else {
           setRecord(data);
           if (metaData) {
@@ -175,7 +177,7 @@ export const PublicShareView: React.FC = () => {
         }
       } catch (err: any) {
         if (!active) return;
-        setError(err?.message || 'Không thể tải bộ ôn tập từ máy chủ.');
+        setError(err?.message || t('srs:publicShare.loadError'));
       } finally {
         if (active) setLoading(false);
       }
@@ -184,7 +186,7 @@ export const PublicShareView: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [slug, user?.id]);
+  }, [slug, user?.id, t]);
 
   const isVocabBundle = useMemo(() => {
     if (!record) return false;
@@ -210,13 +212,13 @@ export const PublicShareView: React.FC = () => {
       {
         id: kanjiBundle.rootFolderId || 'shared-root',
         parentId: null,
-        name: record?.title || 'Bộ ôn tập Kanji',
+        name: record?.title || t('srs:publicShare.defaultKanjiTitle'),
         sortOrder: 0,
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
     ];
-  }, [kanjiBundle, record?.title]);
+  }, [kanjiBundle, record?.title, t]);
 
   const normalizedItems: FolderKanjiItem[] = useMemo(() => {
     if (!kanjiBundle) return [];
@@ -247,13 +249,13 @@ export const PublicShareView: React.FC = () => {
       {
         id: vocabBundle.rootFolderId || 'shared-vocab-root',
         parentId: null,
-        name: record?.title || 'Bộ từ vựng chia sẻ',
+        name: record?.title || t('srs:publicShare.defaultVocabTitle'),
         sortOrder: 0,
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
     ];
-  }, [vocabBundle, record?.title]);
+  }, [vocabBundle, record?.title, t]);
 
   const normalizedVocabCards: VocabCard[] = useMemo(() => {
     if (!vocabBundle) return [];
@@ -374,7 +376,7 @@ export const PublicShareView: React.FC = () => {
       setPracticeScope({
         kind: 'folder',
         folderId,
-        title: folder?.name || record?.title || 'Thư mục từ vựng',
+        title: folder?.name || record?.title || t('srs:publicShare.defaultVocabFolder'),
         includeSubfolders,
       });
       setCardIndex(0);
@@ -391,7 +393,7 @@ export const PublicShareView: React.FC = () => {
     setPracticeScope({
       kind: 'folder',
       folderId,
-      title: folder?.name || record?.title || 'Thư mục',
+      title: folder?.name || record?.title || t('srs:publicShare.defaultFolder'),
       includeSubfolders,
     });
     setCardIndex(0);
@@ -451,14 +453,14 @@ export const PublicShareView: React.FC = () => {
     }
 
     setTimeout(() => {
-      navigate(isVocabBundle ? '/vocab' : '/decks');
+      navigate(toLocalePath(isVocabBundle ? '/vocab' : '/decks'));
     }, 800);
   };
 
   const handleToggleLike = () => {
     if (!slug || !record) return;
     if (!user) {
-      openAuthGuard('Thích bộ thẻ chia sẻ');
+      openAuthGuard(t('srs:publicShare.authLikeReason'));
       return;
     }
 
@@ -470,7 +472,7 @@ export const PublicShareView: React.FC = () => {
       likedBy: [],
       author: {
         id: record.owner_id,
-        displayName: record.author_name || 'Thành viên',
+        displayName: record.author_name || t('srs:publicShare.memberFallback'),
         avatarUrl: null,
         followersCount: 0,
         isFollowing: false,
@@ -485,7 +487,7 @@ export const PublicShareView: React.FC = () => {
       ? [
           {
             id: user.id,
-            displayName: displayName || 'Thành viên',
+            displayName: displayName || t('srs:publicShare.memberFallback'),
             avatarUrl: avatarUrl || null,
             likedAt: new Date().toISOString(),
           },
@@ -521,7 +523,7 @@ export const PublicShareView: React.FC = () => {
       .catch((err: any) => {
         if (likeSeqRef.current !== reqSeq) return;
         setMeta(prevMetaSnapshot);
-        setActionError(err?.message || 'Không thể lưu lượt thích. Vui lòng thử lại.');
+        setActionError(err?.message || t('srs:publicShare.likeError'));
       });
   };
 
@@ -530,7 +532,7 @@ export const PublicShareView: React.FC = () => {
     const authorId = meta?.author.id || record.owner_id;
     if (!authorId) return;
     if (!user) {
-      openAuthGuard('Theo dõi tác giả');
+      openAuthGuard(t('srs:publicShare.authFollowReason'));
       return;
     }
     if (user.id === authorId) return;
@@ -543,7 +545,7 @@ export const PublicShareView: React.FC = () => {
       likedBy: [],
       author: {
         id: authorId,
-        displayName: record.author_name || 'Thành viên',
+        displayName: record.author_name || t('srs:publicShare.memberFallback'),
         avatarUrl: null,
         followersCount: 0,
         isFollowing: false,
@@ -589,7 +591,7 @@ export const PublicShareView: React.FC = () => {
       .catch((err: any) => {
         if (followSeqRef.current !== reqSeq) return;
         setMeta(prevMetaSnapshot);
-        setActionError(err?.message || 'Không thể cập nhật theo dõi. Vui lòng thử lại.');
+        setActionError(err?.message || t('srs:publicShare.followError'));
       });
   };
 
@@ -605,14 +607,14 @@ export const PublicShareView: React.FC = () => {
         <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
           <AlertCircle className="w-6 h-6" />
         </div>
-        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Không thể mở bộ bài chia sẻ</h2>
+        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">{t('srs:publicShare.errorHeading')}</h2>
         <p className="text-xs text-slate-600 dark:text-slate-300">{error}</p>
         <Link
-          to="/decks"
+          to={toLocalePath('/decks')}
           className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Về thư mục của tôi</span>
+          <span>{t('srs:publicShare.backToMyDecks')}</span>
         </Link>
       </div>
     );
@@ -630,7 +632,7 @@ export const PublicShareView: React.FC = () => {
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 cursor-pointer min-h-[36px] shrink-0"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Quay lại bộ thẻ</span>
+            <span>{t('srs:publicShare.backToDeck')}</span>
           </button>
           <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate text-center">
             {practiceScope?.title || record.title}
@@ -652,10 +654,10 @@ export const PublicShareView: React.FC = () => {
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span className="font-semibold text-teal-800 dark:text-teal-300">
               {current.type === 'vocab'
-                ? 'Thẻ Từ Vựng'
+                ? t('srs:publicShare.cardTypeVocab')
                 : current.type === 'kanji'
-                ? 'Thẻ Chữ Kanji'
-                : 'Thẻ Từ Ghép'}
+                ? t('srs:publicShare.cardTypeKanji')
+                : t('srs:publicShare.cardTypeCompound')}
             </span>
             <button
               type="button"
@@ -664,8 +666,8 @@ export const PublicShareView: React.FC = () => {
                 speakJapanese(current.reading || current.front);
               }}
               className="p-2 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 rounded-lg cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center"
-              title="Nghe phát âm"
-              aria-label="Nghe phát âm"
+              title={t('common:listen')}
+              aria-label={t('common:listen')}
             >
               <Volume2 className="w-4 h-4" />
             </button>
@@ -677,13 +679,13 @@ export const PublicShareView: React.FC = () => {
                 {current.front}
               </div>
               <p className="text-xs text-slate-400 select-none">
-                Nhấn vào thẻ hoặc phím Space để xem đáp án
+                {t('srs:publicShare.flipHint')}
               </p>
             </div>
           ) : (
             <div className="py-6 text-center space-y-3">
               <div className="font-kanji font-black text-4xl text-teal-900 dark:text-teal-200">{current.front}</div>
-              {current.hanViet && (
+              {showHanViet && current.hanViet && (
                 <div className="text-sm font-bold text-teal-700 dark:text-teal-400">{current.hanViet}</div>
               )}
               {current.reading && (
@@ -705,7 +707,7 @@ export const PublicShareView: React.FC = () => {
 
           <div className="text-center text-[11px] text-slate-400 flex items-center justify-center gap-1 select-none">
             <RotateCw className="w-3 h-3" />
-            <span>Lật thẻ</span>
+            <span>{t('srs:publicShare.flipBtn')}</span>
           </div>
         </div>
 
@@ -720,7 +722,7 @@ export const PublicShareView: React.FC = () => {
             className="flex-1 py-2.5 min-h-[44px] bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/70 disabled:opacity-40 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
-            <span>Thẻ trước</span>
+            <span>{t('srs:publicShare.prevCardBtn')}</span>
           </button>
           <button
             type="button"
@@ -731,7 +733,7 @@ export const PublicShareView: React.FC = () => {
             }}
             className="flex-1 py-2.5 min-h-[44px] bg-teal-700 hover:bg-teal-800 disabled:opacity-40 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
           >
-            <span>Thẻ tiếp theo</span>
+            <span>{t('srs:publicShare.nextCardBtn')}</span>
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
@@ -762,7 +764,7 @@ export const PublicShareView: React.FC = () => {
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 transition-colors cursor-pointer min-h-[36px]"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Quay lại danh sách chủ đề</span>
+              <span>{t('srs:publicShare.backToTopicList')}</span>
             </button>
 
             <div className="flex items-center gap-2">
@@ -773,7 +775,7 @@ export const PublicShareView: React.FC = () => {
                 className="px-3.5 py-2 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[36px]"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
-                <span>Ôn Flashcard</span>
+                <span>{t('srs:publicShare.studyFlashcard')}</span>
               </button>
               <button
                 type="button"
@@ -781,7 +783,7 @@ export const PublicShareView: React.FC = () => {
                 className="px-3.5 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[36px]"
               >
                 {savedSuccess ? <Check className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
-                <span>{savedSuccess ? 'Đã lưu!' : 'Lưu vào Kho Từ vựng của tôi'}</span>
+                <span>{savedSuccess ? t('srs:publicShare.savedBtn') : t('srs:publicShare.saveToMyVocab')}</span>
               </button>
             </div>
           </div>
@@ -793,21 +795,21 @@ export const PublicShareView: React.FC = () => {
                   {activeVocabFolder?.name || record.title}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
-                  {scopedVocab.length} từ vựng trong chủ đề này
+                  {t('srs:publicShare.vocabCountInTopic', { count: scopedVocab.length })}
                 </p>
               </div>
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Lọc từ vựng, Kana, nghĩa..."
+                placeholder={t('srs:publicShare.filterVocabPlaceholder')}
                 className="px-3 py-2 text-xs border border-slate-200 dark:border-slate-700/80 rounded-xl w-full sm:w-64 focus:outline-none focus:border-teal-600"
               />
             </div>
 
             {scopedVocab.length === 0 ? (
               <div className="p-10 text-center text-xs text-slate-500 dark:text-slate-400">
-                Không có từ vựng nào khớp.
+                {t('srs:publicShare.noMatchingVocab')}
               </div>
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -832,7 +834,7 @@ export const PublicShareView: React.FC = () => {
                               {c.reading}
                             </span>
                           )}
-                          {c.hanViet && (
+                          {showHanViet && c.hanViet && (
                             <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">
                               {c.hanViet}
                             </span>
@@ -858,7 +860,7 @@ export const PublicShareView: React.FC = () => {
                         type="button"
                         onClick={() => speakJapanese(c.reading || c.word)}
                         className="p-2 rounded-lg text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
-                        title="Nghe phát âm"
+                        title={t('common:listen')}
                       >
                         <Volume2 className="w-4 h-4" />
                       </button>
@@ -881,12 +883,13 @@ export const PublicShareView: React.FC = () => {
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 transition-colors cursor-pointer min-h-[36px]"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Quay lại danh sách thư mục</span>
+            <span>{t('srs:publicShare.backToFolderList')}</span>
           </button>
 
           <div className="flex items-center gap-2">
             <span className="hidden sm:inline text-xs text-slate-500 dark:text-slate-400 truncate max-w-[260px]">
-              Bộ thẻ: <strong className="text-slate-800 dark:text-slate-100">{record.title}</strong>
+              {t('srs:publicShare.deckLabel')}{' '}
+              <strong className="text-slate-800 dark:text-slate-100">{record.title}</strong>
             </span>
             <button
               type="button"
@@ -894,7 +897,7 @@ export const PublicShareView: React.FC = () => {
               className="px-3.5 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[36px] active:scale-95"
             >
               {savedSuccess ? <Check className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
-              <span>{savedSuccess ? 'Đã lưu!' : 'Lưu về thư mục của tôi'}</span>
+              <span>{savedSuccess ? t('srs:publicShare.savedBtn') : t('srs:publicShare.saveToMyFolders')}</span>
             </button>
           </div>
         </div>
@@ -930,16 +933,20 @@ export const PublicShareView: React.FC = () => {
                   <Globe className="w-4 h-4 shrink-0" />
                 )}
                 <span>
-                  {isVocabBundle ? 'Bộ từ vựng cộng đồng' : 'Bộ ôn tập cộng đồng'}
+                  {isVocabBundle
+                    ? t('srs:publicShare.communityVocabBadge')
+                    : t('srs:publicShare.communityKanjiBadge')}
                 </span>
               </span>
               {authorId && (
                 <>
                   <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
                   <div className="inline-flex items-center flex-wrap gap-1.5">
-                    <span className="text-slate-500 dark:text-slate-400 font-normal">Tác giả:</span>
+                    <span className="text-slate-500 dark:text-slate-400 font-normal">
+                      {t('srs:publicShare.authorLabel')}
+                    </span>
                     <Link
-                      to={`/u/${authorId}`}
+                      to={toLocalePath(`/u/${authorId}`)}
                       className="inline-flex items-center gap-1.5 font-bold text-slate-900 dark:text-slate-100 hover:text-teal-700 dark:hover:text-teal-300 transition-colors"
                     >
                       <UserAvatar
@@ -952,10 +959,10 @@ export const PublicShareView: React.FC = () => {
                     </Link>
                     {meta && (
                       <Link
-                        to={`/u/${authorId}`}
+                        to={toLocalePath(`/u/${authorId}`)}
                         className="text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 font-normal tabular-nums"
                       >
-                        ({meta.author.followersCount} người theo dõi)
+                        {t('srs:publicShare.followersCount', { count: meta.author.followersCount })}
                       </Link>
                     )}
                     {!isSelfAuthor && (
@@ -971,12 +978,12 @@ export const PublicShareView: React.FC = () => {
                         {meta?.author.isFollowing ? (
                           <>
                             <UserCheck className="w-3 h-3" />
-                            <span>Đang theo dõi</span>
+                            <span>{t('srs:publicShare.followingBtn')}</span>
                           </>
                         ) : (
                           <>
                             <UserPlus className="w-3 h-3" />
-                            <span>Theo dõi</span>
+                            <span>{t('srs:publicShare.followBtn')}</span>
                           </>
                         )}
                       </button>
@@ -993,29 +1000,29 @@ export const PublicShareView: React.FC = () => {
             <div className="flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
               {isVocabBundle ? (
                 <>
-                  <span>{normalizedVocabFolders.length} thư mục</span>
+                  <span>{t('srs:publicShare.foldersCount', { count: normalizedVocabFolders.length })}</span>
                   <span aria-hidden="true">·</span>
-                  <span>{normalizedVocabCards.length} từ vựng</span>
+                  <span>{t('srs:publicShare.vocabCount', { count: normalizedVocabCards.length })}</span>
                 </>
               ) : (
                 <>
-                  <span>{normalizedFolders.length} thư mục</span>
+                  <span>{t('srs:publicShare.foldersCount', { count: normalizedFolders.length })}</span>
                   <span aria-hidden="true">·</span>
-                  <span>{normalizedItems.length} chữ Kanji</span>
+                  <span>{t('srs:publicShare.kanjiCount', { count: normalizedItems.length })}</span>
                   <span aria-hidden="true">·</span>
-                  <span>{allGuestCards.length} thẻ Flashcard</span>
+                  <span>{t('srs:publicShare.flashcardsCount', { count: allGuestCards.length })}</span>
                 </>
               )}
               <span aria-hidden="true">·</span>
-              <span>{downloadsCount} lượt tải</span>
+              <span>{t('srs:publicShare.downloadsCount', { count: downloadsCount })}</span>
               <span aria-hidden="true">·</span>
               <button
                 type="button"
                 onClick={() => setShowLikers((v) => !v)}
                 className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 hover:text-rose-600 font-medium cursor-pointer"
-                title="Xem danh sách người đã thích"
+                title={t('srs:publicShare.viewLikersTitle')}
               >
-                <span>{likesCount} lượt thích</span>
+                <span>{t('srs:publicShare.likesCount', { count: likesCount })}</span>
               </button>
             </div>
           </div>
@@ -1035,7 +1042,7 @@ export const PublicShareView: React.FC = () => {
                   viewerLiked ? 'fill-rose-500 text-rose-500' : 'text-slate-500 dark:text-slate-400'
                 }`}
               />
-              <span>{viewerLiked ? 'Đã thích' : 'Thích'}</span>
+              <span>{viewerLiked ? t('srs:publicShare.likedBtn') : t('srs:publicShare.likeBtn')}</span>
               <span>({likesCount})</span>
             </button>
 
@@ -1046,7 +1053,7 @@ export const PublicShareView: React.FC = () => {
               className="px-3.5 sm:px-4 py-2 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl flex items-center gap-1.5 cursor-pointer whitespace-nowrap min-h-[40px] active:scale-95"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
-              <span>Ôn toàn bộ</span>
+              <span>{t('srs:publicShare.studyAllBtn')}</span>
             </button>
 
             <button
@@ -1057,10 +1064,10 @@ export const PublicShareView: React.FC = () => {
               {savedSuccess ? <Check className="w-4 h-4" /> : <Download className="w-4 h-4" />}
               <span>
                 {savedSuccess
-                  ? 'Đã lưu!'
+                  ? t('srs:publicShare.savedBtn')
                   : isVocabBundle
-                  ? 'Lưu vào Kho Từ vựng của tôi'
-                  : 'Lưu về thư mục của tôi'}
+                  ? t('srs:publicShare.saveToMyVocab')
+                  : t('srs:publicShare.saveToMyFolders')}
               </span>
             </button>
           </div>
@@ -1093,8 +1100,8 @@ export const PublicShareView: React.FC = () => {
               <Users className="w-3.5 h-3.5 text-rose-500" />
               <span className="tabular-nums">
                 {likedBy.length > 0
-                  ? `${likedBy.length} người đã thích bộ thẻ này`
-                  : 'Chưa có ai thích bộ thẻ này'}
+                  ? t('srs:publicShare.likedBySummary', { count: likedBy.length })
+                  : t('srs:publicShare.noLikesSummary')}
               </span>
             </button>
 
@@ -1103,7 +1110,7 @@ export const PublicShareView: React.FC = () => {
                 {likedBy.map((liker) => (
                   <Link
                     key={liker.id}
-                    to={`/u/${liker.id}`}
+                    to={toLocalePath(`/u/${liker.id}`)}
                     className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-200 text-xs transition-colors"
                   >
                     <UserAvatar
@@ -1126,13 +1133,13 @@ export const PublicShareView: React.FC = () => {
         <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 overflow-hidden">
           <div className="p-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 flex-wrap">
             <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
-              Cấu trúc thư mục &amp; Xem nhanh từ vựng
+              {t('srs:publicShare.vocabTreeHeading')}
             </span>
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm từ vựng, Kana, nghĩa..."
+              placeholder={t('srs:publicShare.searchVocabPlaceholder')}
               className="px-3 py-1.5 text-xs border border-slate-200 dark:border-slate-700/80 rounded-xl w-full sm:w-64 focus:outline-none focus:border-teal-600"
             />
           </div>
@@ -1155,7 +1162,7 @@ export const PublicShareView: React.FC = () => {
                         {vf.name}
                       </div>
                       <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                        {count} từ vựng
+                        {t('srs:publicShare.vocabCount', { count })}
                       </div>
                     </div>
                   </div>
@@ -1166,14 +1173,14 @@ export const PublicShareView: React.FC = () => {
                         onClick={() => startPracticeFolder(vf.id, true)}
                         className="px-2.5 py-1.5 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-lg cursor-pointer"
                       >
-                        Ôn thử
+                        {t('srs:publicShare.studyTryBtn')}
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={() => openFolderDetail(vf.id)}
                       className="p-1.5 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 cursor-pointer"
-                      aria-label={`Mở ${vf.name}`}
+                      aria-label={t('srs:publicShare.openFolderAria', { name: vf.name })}
                     >
                       <ChevronRightIcon className="w-4 h-4" />
                     </button>
@@ -1186,7 +1193,11 @@ export const PublicShareView: React.FC = () => {
           {normalizedVocabCards.length > 0 && (
             <div className="border-t border-slate-200 dark:border-slate-700/80">
               <div className="px-4 py-2.5 bg-slate-50/80 dark:bg-slate-900 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Danh sách từ vựng ({searchQuery.trim() ? normalizedVocabCards.filter((c) => doesVocabCardMatchQuery(c, searchQuery)).length : normalizedVocabCards.length})
+                {t('srs:publicShare.vocabListHeader', {
+                  count: searchQuery.trim()
+                    ? normalizedVocabCards.filter((c) => doesVocabCardMatchQuery(c, searchQuery)).length
+                    : normalizedVocabCards.length,
+                })}
               </div>
               <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-[540px] overflow-y-auto">
                 {normalizedVocabCards
@@ -1213,7 +1224,7 @@ export const PublicShareView: React.FC = () => {
                                 {c.reading}
                               </span>
                             )}
-                            {c.hanViet && (
+                            {showHanViet && c.hanViet && (
                               <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">
                                 {c.hanViet}
                               </span>
@@ -1237,7 +1248,7 @@ export const PublicShareView: React.FC = () => {
                           type="button"
                           onClick={() => speakJapanese(c.reading || c.word)}
                           className="p-1.5 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 rounded-lg cursor-pointer shrink-0"
-                          title="Nghe phát âm"
+                          title={t('common:listen')}
                         >
                           <Volume2 className="w-4 h-4" />
                         </button>

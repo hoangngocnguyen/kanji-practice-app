@@ -10,6 +10,11 @@ export const NAMESPACES = [
   'vocab',
   'settings',
   'seo',
+  'auth',
+  'jlpt',
+  'tools',
+  'social',
+  'guide',
 ] as const;
 
 export type AppNamespace = (typeof NAMESPACES)[number];

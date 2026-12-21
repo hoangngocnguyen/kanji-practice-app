@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import {
   Check,
   Headphones,
@@ -38,34 +39,34 @@ interface StoredSetupPrefs {
 
 const SETUP_PREFS_KEY = 'luyenkanji_vocab_setup_modal_v1';
 
-const MODE_OPTIONS: Array<{
+const MODE_META: Array<{
   id: VocabPracticeMode;
-  label: string;
-  desc: string;
+  labelKey: string;
+  descKey: string;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
   {
     id: 'flashcard',
-    label: 'Flashcard',
-    desc: 'Lật thẻ 2 mặt, tự chấm mức nhớ SRS',
+    labelKey: 'setupModal.flashcardLabel',
+    descKey: 'setupModal.flashcardDesc',
     icon: Layers,
   },
   {
     id: 'quiz',
-    label: 'Quiz trắc nghiệm',
-    desc: 'Chọn nhanh 1 trong 4 đáp án đúng',
+    labelKey: 'setupModal.quizLabel',
+    descKey: 'setupModal.quizDesc',
     icon: HelpCircle,
   },
   {
     id: 'cloze',
-    label: 'Điền từ / Cloze',
-    desc: 'Đoán chữ Kanji thiếu & điền vào câu',
+    labelKey: 'setupModal.clozeLabel',
+    descKey: 'setupModal.clozeDesc',
     icon: PenLine,
   },
   {
     id: 'dictation',
-    label: 'Nghe chép',
-    desc: 'Nghe phát âm tiếng Nhật và gõ lại',
+    labelKey: 'setupModal.dictationLabel',
+    descKey: 'setupModal.dictationDesc',
     icon: Headphones,
   },
 ];
@@ -115,6 +116,7 @@ export const VocabPracticeSetupModal: React.FC<VocabPracticeSetupModalProps> = (
   onClose,
   onStart,
 }) => {
+  const { t } = useTranslation(['vocab', 'common']);
   const initialPrefs = useMemo(() => loadSetupPrefs(), []);
   const [isMixMode, setIsMixMode] = useState(initialPrefs.isMixMode);
   const [singleMode, setSingleMode] = useState<VocabPracticeMode>(initialPrefs.singleMode);
@@ -191,12 +193,15 @@ export const VocabPracticeSetupModal: React.FC<VocabPracticeSetupModalProps> = (
     });
   };
 
+  const activeModeOpt = MODE_META.find((m) => m.id === activeModes[0]);
   const summaryModeText =
     activeModes.length === 1
-      ? MODE_OPTIONS.find((m) => m.id === activeModes[0])?.label || 'Flashcard'
+      ? activeModeOpt
+        ? t(activeModeOpt.labelKey as any)
+        : t('setupModal.flashcardLabel')
       : shuffleModes
-      ? `Xáo trộn ${activeModes.length} hình thức`
-      : `Xoay vòng ${activeModes.length} hình thức`;
+      ? t('setupModal.summaryShuffle', { count: activeModes.length })
+      : t('setupModal.summaryCycle', { count: activeModes.length });
 
   return (
     <div
@@ -214,17 +219,18 @@ export const VocabPracticeSetupModal: React.FC<VocabPracticeSetupModalProps> = (
         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <h3 id="vocab-setup-title" className="text-base font-extrabold text-slate-900 dark:text-slate-100">
-              Chọn hình thức ôn tập
+              {t('setupModal.title')}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate tabular-nums">
-              {title} · {dueCount > 0 ? `${dueCount} đến hạn / ` : ''}
-              {cards.length} từ
+              {dueCount > 0
+                ? t('setupModal.subtitleWithDue', { title, due: dueCount, total: cards.length })
+                : t('setupModal.subtitleNoDue', { title, total: cards.length })}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng"
+            aria-label={t('common:close')}
             className="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-500 dark:text-slate-400 flex items-center justify-center cursor-pointer shrink-0 transition-colors"
           >
             <X className="w-4 h-4" />
@@ -246,7 +252,7 @@ export const VocabPracticeSetupModal: React.FC<VocabPracticeSetupModalProps> = (
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
-                  1 hình thức
+                  {t('setupModal.singleMode')}
                 </button>
                 <button
                   type="button"
@@ -258,7 +264,7 @@ export const VocabPracticeSetupModal: React.FC<VocabPracticeSetupModalProps> = (
                   }`}
                 >
                   <Shuffle className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                  <span>Xáo trộn nhiều hình thức</span>
+                  <span>{t('setupModal.mixMode')}</span>
                 </button>
               </div>
 
@@ -268,14 +274,14 @@ export const VocabPracticeSetupModal: React.FC<VocabPracticeSetupModalProps> = (
                   onClick={handleSelectAllMix}
                   className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 cursor-pointer whitespace-nowrap"
                 >
-                  Chọn cả 4 hình thức
+                  {t('setupModal.selectAll4')}
                 </button>
               )}
             </div>
 
             {/* 4 Mode Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {MODE_OPTIONS.map((opt) => {
+              {MODE_META.map((opt) => {
                 const Icon = opt.icon;
                 const isSelected = isMixMode
                   ? mixModes.includes(opt.id)
@@ -306,10 +312,10 @@ export const VocabPracticeSetupModal: React.FC<VocabPracticeSetupModalProps> = (
 
                     <div className="min-w-0 flex-1">
                       <div className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-slate-100">
-                        {opt.label}
+                        {t(opt.labelKey as any)}
                       </div>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
-                        {opt.desc}
+                        {t(opt.descKey as any)}
                       </p>
                     </div>
 
@@ -334,7 +340,9 @@ export const VocabPracticeSetupModal: React.FC<VocabPracticeSetupModalProps> = (
           <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
             {dueCount > 0 && dueCount < cards.length && (
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">Phạm vi thẻ</span>
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  {t('setupModal.cardScope')}
+                </span>
                 <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-xl gap-1">
                   <button
                     type="button"
@@ -345,7 +353,7 @@ export const VocabPracticeSetupModal: React.FC<VocabPracticeSetupModalProps> = (
                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    Đến hạn ({dueCount})
+                    {t('setupModal.dueCount', { count: dueCount })}
                   </button>
                   <button
                     type="button"
@@ -356,7 +364,7 @@ export const VocabPracticeSetupModal: React.FC<VocabPracticeSetupModalProps> = (
                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
-                    Toàn bộ ({cards.length})
+                    {t('setupModal.allCount', { count: cards.length })}
                   </button>
                 </div>
               </div>
@@ -370,7 +378,7 @@ export const VocabPracticeSetupModal: React.FC<VocabPracticeSetupModalProps> = (
                   onChange={(e) => setShuffleCards(e.target.checked)}
                   className="rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400"
                 />
-                <span>Xáo trộn thứ tự các từ vựng</span>
+                <span>{t('setupModal.shuffleCards')}</span>
               </label>
 
               {isMixMode && mixModes.length > 1 && (
@@ -381,7 +389,7 @@ export const VocabPracticeSetupModal: React.FC<VocabPracticeSetupModalProps> = (
                     onChange={(e) => setShuffleModes(e.target.checked)}
                     className="rounded border-slate-300 dark:border-slate-600 text-teal-700 dark:text-teal-400"
                   />
-                  <span>Xáo trộn ngẫu nhiên hình thức giữa các thẻ (thay vì xoay vòng đều)</span>
+                  <span>{t('setupModal.shuffleModes')}</span>
                 </label>
               )}
             </div>
@@ -391,7 +399,12 @@ export const VocabPracticeSetupModal: React.FC<VocabPracticeSetupModalProps> = (
         {/* Footer */}
         <div className="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="text-xs text-slate-600 dark:text-slate-300 tabular-nums">
-            <strong className="text-slate-900 dark:text-slate-100">{targetCount}</strong> từ · {summaryModeText}
+            <Trans
+              i18nKey="setupModal.footerSummary"
+              ns="vocab"
+              values={{ count: targetCount, mode: summaryModeText }}
+              components={{ bold: <strong className="text-slate-900 dark:text-slate-100" /> }}
+            />
           </div>
 
           <div className="flex items-center gap-2 ml-auto">
@@ -400,7 +413,7 @@ export const VocabPracticeSetupModal: React.FC<VocabPracticeSetupModalProps> = (
               onClick={onClose}
               className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer min-h-[40px] whitespace-nowrap"
             >
-              Hủy
+              {t('common:cancel')}
             </button>
             <button
               type="button"
@@ -409,7 +422,7 @@ export const VocabPracticeSetupModal: React.FC<VocabPracticeSetupModalProps> = (
               className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-45 rounded-xl inline-flex items-center gap-1.5 cursor-pointer min-h-[40px] whitespace-nowrap shadow-2xs"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
-              <span>Bắt đầu ôn tập</span>
+              <span>{t('setupModal.startReview')}</span>
             </button>
           </div>
         </div>

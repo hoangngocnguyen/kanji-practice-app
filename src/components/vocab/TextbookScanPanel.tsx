@@ -12,6 +12,7 @@ import {
   Trash2,
   Volume2,
 } from 'lucide-react';
+import { Trans, useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import { useVocab } from '../../context/VocabContext';
 import { CardStudyMode } from '../../types/deck';
@@ -34,6 +35,7 @@ export const TextbookScanPanel: React.FC<TextbookScanPanelProps> = ({
   targetFolderName,
   onImportSuccess,
 }) => {
+  const { t } = useTranslation(['vocab', 'common']);
   const { user, openAuthModal } = useAuth();
   const { folders, getFolderPath, batchImportVocabToFolder } = useVocab();
 
@@ -78,11 +80,11 @@ export const TextbookScanPanel: React.FC<TextbookScanPanelProps> = ({
       const compressed = await compressImageForAiScan(fileOrBlob);
       setPreparedImage(compressed);
     } catch (err: unknown) {
-      setError(formatUserError(err, 'Không thể xử lý tệp hình ảnh này.'));
+      setError(formatUserError(err, t('textbookScan.imageError')));
     } finally {
       setIsPreparing(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (!isActive || !user) return;
@@ -109,7 +111,7 @@ export const TextbookScanPanel: React.FC<TextbookScanPanelProps> = ({
       return;
     }
     if (!preparedImage) {
-      setError('Vui lòng chọn hoặc dán ảnh trang sách trước khi quét.');
+      setError(t('textbookScan.noImageError'));
       return;
     }
 
@@ -133,10 +135,10 @@ export const TextbookScanPanel: React.FC<TextbookScanPanelProps> = ({
       setSelectedMap(initialSelected);
 
       if (res.items.length === 0) {
-        setError('AI không tìm thấy từ vựng rõ ràng trong ảnh. Hãy thử chụp gần và rõ nét hơn.');
+        setError(t('textbookScan.noWordsFound'));
       }
     } catch (err: unknown) {
-      setError(formatUserError(err, 'Không thể quét trang sách bằng AI lúc này.'));
+      setError(formatUserError(err, t('textbookScan.scanError')));
     } finally {
       setIsScanning(false);
     }
@@ -187,11 +189,11 @@ export const TextbookScanPanel: React.FC<TextbookScanPanelProps> = ({
     setSuccessMsg(null);
     const destId = targetFolderId || selectedFolderId;
     if (!destId) {
-      setError('Vui lòng chọn thư mục từ vựng đích trước khi nhập.');
+      setError(t('textbookScan.destError'));
       return;
     }
     if (selectedItems.length === 0) {
-      setError('Vui lòng chọn ít nhất 1 từ vựng hợp lệ để nhập.');
+      setError(t('textbookScan.minSelectError'));
       return;
     }
 
@@ -199,9 +201,14 @@ export const TextbookScanPanel: React.FC<TextbookScanPanelProps> = ({
     const destLabel =
       targetFolderName ||
       folderOptions.find((f) => f.id === destId)?.label ||
-      'thư mục đã chọn';
+      t('textbookScan.selectedFolderFallback');
 
-    const msg = `Đã nhập ${res.addedWords} từ mới, gộp ${res.mergedWords} từ trùng và ${res.addedExamples} câu ví dụ vào "${destLabel}".`;
+    const msg = t('textbookScan.importSuccess', {
+      added: res.addedWords,
+      merged: res.mergedWords,
+      examples: res.addedExamples,
+      dest: destLabel,
+    });
     setSuccessMsg(msg);
     onImportSuccess?.(msg);
   };
@@ -213,7 +220,7 @@ export const TextbookScanPanel: React.FC<TextbookScanPanelProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'bo-the-tu-sach-ai.json';
+    a.download = 'ai-textbook-cards.json';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -228,11 +235,10 @@ export const TextbookScanPanel: React.FC<TextbookScanPanelProps> = ({
         </div>
         <div className="space-y-1.5 max-w-md mx-auto">
           <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-            Tính năng AI Quét trang sách dành cho thành viên
+            {t('textbookScan.memberTitle')}
           </h4>
           <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            Chụp hoặc dán ảnh trang giáo trình, bảng từ vựng để Gemini AI tự trích xuất Kanji,
-            Kana, nghĩa tiếng Việt và câu ví dụ thành bộ thẻ học SRS trong vài giây.
+            {t('textbookScan.memberDesc')}
           </p>
         </div>
         <button
@@ -241,7 +247,7 @@ export const TextbookScanPanel: React.FC<TextbookScanPanelProps> = ({
           className="px-5 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 shadow-2xs"
         >
           <LogIn className="w-3.5 h-3.5" />
-          <span>Đăng nhập để mở khóa AI Quét sách</span>
+          <span>{t('textbookScan.unlockBtn')}</span>
         </button>
       </div>
     );
@@ -281,23 +287,23 @@ export const TextbookScanPanel: React.FC<TextbookScanPanelProps> = ({
         {isPreparing ? (
           <div className="py-4 flex items-center justify-center gap-2 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
             <RefreshCw className="w-4 h-4 animate-spin" />
-            <span>Đang nén và tối ưu hóa kích thước ảnh...</span>
+            <span>{t('textbookScan.compressing')}</span>
           </div>
         ) : preparedImage ? (
           <div className="flex flex-col sm:flex-row items-center gap-4 text-left">
             <div className="w-28 h-28 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] shrink-0 flex items-center justify-center">
               <img
                 src={preparedImage.previewDataUrl}
-                alt="Trang sách xem trước"
+                alt={t('textbookScan.previewAlt')}
                 className="max-w-full max-h-full object-contain"
               />
             </div>
             <div className="min-w-0 flex-1 space-y-1">
               <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                Ảnh đã sẵn sàng quét AI ({preparedImage.width} × {preparedImage.height}px)
+                {t('textbookScan.imageReady', { width: preparedImage.width, height: preparedImage.height })}
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Đã tự động nén nhẹ để gửi nhanh. Bấm vào vùng này để đổi ảnh khác hoặc dán Ctrl+V.
+                {t('textbookScan.imageReadyHint')}
               </p>
             </div>
           </div>
@@ -307,13 +313,18 @@ export const TextbookScanPanel: React.FC<TextbookScanPanelProps> = ({
               <Camera className="w-5 h-5" />
             </div>
             <div className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">
-              Chọn ảnh trang sách, kéo thả hoặc bấm{' '}
-              <kbd className="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded text-[11px] font-mono">
-                Ctrl+V
-              </kbd>
+              <Trans
+                i18nKey="textbookScan.dropPrompt"
+                ns="vocab"
+                components={{
+                  kbd: (
+                    <kbd className="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded text-[11px] font-mono" />
+                  ),
+                }}
+              />
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Hỗ trợ bảng từ vựng Minna, Shin Kanzen, trang truyện/bài đọc tiếng Nhật
+              {t('textbookScan.dropSub')}
             </p>
           </div>
         )}
@@ -326,7 +337,7 @@ export const TextbookScanPanel: React.FC<TextbookScanPanelProps> = ({
           value={hint}
           onChange={(e) => setHint(e.target.value)}
           maxLength={120}
-          placeholder="Gợi ý ngữ cảnh tùy chọn (vd: Minna Bài 14, Từ vựng công sở...)"
+          placeholder={t('textbookScan.hintPlaceholder')}
           className="flex-1 h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:border-indigo-600"
         />
         <button
@@ -340,7 +351,7 @@ export const TextbookScanPanel: React.FC<TextbookScanPanelProps> = ({
           ) : (
             <ScanText className="w-3.5 h-3.5" />
           )}
-          <span>{isScanning ? 'AI đang đọc trang sách...' : 'Quét trang sách thành Bộ thẻ'}</span>
+          <span>{isScanning ? t('textbookScan.scanningBtn') : t('textbookScan.scanBtn')}</span>
         </button>
       </div>
 
@@ -364,8 +375,12 @@ export const TextbookScanPanel: React.FC<TextbookScanPanelProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="space-y-0.5">
               <div className="text-xs font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-                AI trích xuất {items.length} từ · Đang chọn{' '}
-                <span className="text-teal-700 dark:text-teal-400">{selectedItems.length}</span> thẻ
+                <Trans
+                  i18nKey="textbookScan.extractedSummary"
+                  ns="vocab"
+                  values={{ total: items.length, selected: selectedItems.length }}
+                  components={{ accent: <span className="text-teal-700 dark:text-teal-400" /> }}
+                />
               </div>
               {pageSummary && (
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">{pageSummary}</p>
@@ -378,8 +393,8 @@ export const TextbookScanPanel: React.FC<TextbookScanPanelProps> = ({
               className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 cursor-pointer"
             >
               {items.every((_, idx) => Boolean(selectedMap[idx]))
-                ? 'Bỏ chọn tất cả'
-                : 'Chọn tất cả'}
+                ? t('textbookScan.deselectAll')
+                : t('textbookScan.selectAll')}
             </button>
           </div>
 
@@ -388,13 +403,13 @@ export const TextbookScanPanel: React.FC<TextbookScanPanelProps> = ({
             <CardStudyModeSelector
               value={cardMode}
               onChange={setCardMode}
-              label="Kiểu thẻ nhập"
+              label={t('textbookScan.cardModeLabel')}
             />
 
             {!targetFolderId && folderOptions.length > 0 && (
               <div className="flex items-center gap-2">
                 <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                  Lưu vào:
+                  {t('textbookScan.saveToLabel')}
                 </label>
                 <select
                   value={selectedFolderId}
@@ -437,28 +452,28 @@ export const TextbookScanPanel: React.FC<TextbookScanPanelProps> = ({
                       type="text"
                       value={item.word}
                       onChange={(e) => handleUpdateField(idx, 'word', e.target.value)}
-                      placeholder="Từ vựng"
+                      placeholder={t('textbookScan.wordPlaceholder')}
                       className="w-28 sm:w-32 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700/80 text-xs font-kanji font-bold text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-teal-600"
                     />
                     <input
                       type="text"
                       value={item.reading}
                       onChange={(e) => handleUpdateField(idx, 'reading', e.target.value)}
-                      placeholder="Âm đọc"
+                      placeholder={t('textbookScan.readingPlaceholder')}
                       className="w-28 sm:w-32 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700/80 text-xs font-kanji text-teal-800 dark:text-teal-300 bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-teal-600"
                     />
                     <input
                       type="text"
                       value={item.meaning}
                       onChange={(e) => handleUpdateField(idx, 'meaning', e.target.value)}
-                      placeholder="Nghĩa tiếng Việt"
+                      placeholder={t('textbookScan.meaningPlaceholder')}
                       className="flex-1 min-w-0 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700/80 text-xs text-slate-800 dark:text-slate-100 bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-teal-600"
                     />
                     <button
                       type="button"
                       onClick={() => speakJapanese(item.reading || item.word)}
                       className="p-1 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 rounded cursor-pointer shrink-0"
-                      title="Nghe phát âm"
+                      title={t('common:listen')}
                     >
                       <Volume2 className="w-3.5 h-3.5" />
                     </button>
@@ -466,7 +481,7 @@ export const TextbookScanPanel: React.FC<TextbookScanPanelProps> = ({
                       type="button"
                       onClick={() => handleRemoveItem(idx)}
                       className="p-1 text-slate-400 hover:text-rose-600 rounded cursor-pointer shrink-0"
-                      title="Xóa dòng này"
+                      title={t('textbookScan.removeRowTitle')}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -493,7 +508,7 @@ export const TextbookScanPanel: React.FC<TextbookScanPanelProps> = ({
               className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-45 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-              <span>Tải JSON</span>
+              <span>{t('textbookScan.downloadJson')}</span>
             </button>
 
             <button
@@ -503,7 +518,7 @@ export const TextbookScanPanel: React.FC<TextbookScanPanelProps> = ({
               className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <ListPlus className="w-3.5 h-3.5" />
-              <span>Nhập {selectedItems.length} thẻ vào kho</span>
+              <span>{t('textbookScan.importBtn', { count: selectedItems.length })}</span>
             </button>
           </div>
         </div>

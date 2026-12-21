@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useKanji } from '../../context/KanjiContext';
 import { stripAnkiClozeTags } from '../../utils/vocabParser';
 import { extractUniqueHanChars, isHanKanjiChar } from '../../utils/vocabKanjiUtils';
@@ -55,6 +56,7 @@ export const InteractiveKanjiText: React.FC<InteractiveKanjiTextProps> = ({
   kanjiClassName = 'hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded px-0.5 transition-colors cursor-pointer underline decoration-teal-300/70 decoration-2 underline-offset-4',
   highlightClassName = 'text-teal-700 dark:text-teal-400 font-black underline decoration-teal-300 underline-offset-2',
 }) => {
+  const { t } = useTranslation('vocab');
   const { openKanjiPracticeModal } = useKanji();
   const selectionPointer = useSelectionSafePointer();
 
@@ -118,8 +120,8 @@ export const InteractiveKanjiText: React.FC<InteractiveKanjiTextProps> = ({
                 }
               }}
               className={`inline select-text font-kanji text-[length:inherit] leading-[inherit] [font-weight:inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${kanjiClassName}`}
-              title={`Tra cứu chữ ${ch}`}
-              aria-label={`Tra cứu chữ Kanji ${ch}`}
+              title={t('interactiveKanji.lookupTitle', { char: ch })}
+              aria-label={t('interactiveKanji.lookupAria', { char: ch })}
             >
               {ch}
             </span>

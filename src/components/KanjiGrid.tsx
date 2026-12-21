@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Copy,
   CheckCheck,
@@ -15,6 +16,8 @@ import { KanjiItem, CopyStatus } from '../types/kanji';
 import { speakJapanese } from '../utils/speech';
 import { getJlptBadgeClass } from '../utils/colorUtils';
 import { getPrimaryHiragana } from '../utils/kanji';
+import { useLocale } from '../context/LocaleContext';
+import { getEnglishMeaningsSync, preloadEnglishMeanings } from '../services/kanjiEnService';
 import { KanjiGridOverlay } from './KanjiGridOverlay';
 import { KanjiSvgView } from './KanjiSvgView';
 
@@ -45,9 +48,23 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
   selectedCompareKanji = [],
   onToggleCompareKanji,
 }) => {
+  const { t } = useTranslation('tools');
+  const { isEn, showHanViet } = useLocale();
+  const [, setEnLoadedTick] = useState(0);
   const [animStateMap, setAnimStateMap] = useState<
     Record<string, { animKey: number; mode: 'off' | 'once' | 'infinite' }>
   >({});
+
+  useEffect(() => {
+    if (!isEn) return;
+    let active = true;
+    preloadEnglishMeanings().then(() => {
+      if (active) setEnLoadedTick((n) => n + 1);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isEn]);
 
   const handleTogglePlayMode = (hex: string) => {
     setAnimStateMap((prev) => {
@@ -70,16 +87,16 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
   const renderReloadButton = (hex: string, mode: 'off' | 'once' | 'infinite') => {
     let icon = <RotateCcw className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />;
     let btnStyle = "bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 border-slate-200 dark:border-slate-700/80 shadow-md hover:shadow-lg";
-    let title = "Phát nét vẽ (1 lần)";
+    let title = t('gridTable.playOnceTitle');
 
     if (mode === 'once') {
       icon = <Repeat1 className="w-3.5 h-3.5 text-white" />;
       btnStyle = "bg-teal-600 hover:bg-teal-700 text-white border-teal-700 shadow-md ring-2 ring-teal-300/60";
-      title = "Lặp lại liên tục (Đang phát 1 lần)";
+      title = t('gridTable.playLoopTitle');
     } else if (mode === 'infinite') {
       icon = <Repeat className="w-3.5 h-3.5 text-white animate-pulse" />;
       btnStyle = "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700 shadow-md ring-2 ring-emerald-300/60";
-      title = "Tắt nét vẽ (Đang lặp liên tục)";
+      title = t('gridTable.playOffTitle');
     }
 
     return (
@@ -107,7 +124,10 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
 
         const hasOn = detail?.on && detail.on.length > 0;
         const hasKun = detail?.kun && detail.kun.length > 0;
-        const hasMeanings = detail?.meanings && detail.meanings.length > 0;
+        const displayMeanings = isEn
+          ? getEnglishMeaningsSync(item.kanji) || []
+          : detail?.meanings || [];
+        const hasMeanings = displayMeanings.length > 0;
         const animState = animStateMap[item.hex] || { animKey: 0, mode: 'off' };
 
         return (
@@ -140,7 +160,7 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
                 )}
                 {detail?.strokeCount && (
                   <span className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded text-[11px] font-medium">
-                    {detail.strokeCount} nét
+                    {t('gridTable.strokesCount', { count: detail.strokeCount })}
                   </span>
                 )}
                 {onRemoveKanji && (
@@ -151,7 +171,7 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
                       onRemoveKanji(item.kanji);
                     }}
                     className="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer ml-0.5"
-                    title={`Loại chữ "${item.kanji}" khỏi danh sách`}
+                    title={t('gridTable.removeTitle', { kanji: item.kanji })}
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -176,13 +196,13 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
                     speakJapanese(item.kanji);
                   }}
                   className="opacity-0 group-hover:opacity-100 absolute -right-6 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 transition-opacity"
-                  title="Nghe phát âm"
+                  title={t('gridTable.listenTitle')}
                 >
                   <Volume2 className="w-4 h-4" />
                 </button>
               </div>
 
-              {detail?.hanViet && (
+              {showHanViet && detail?.hanViet && (
                 <div>
                   <span className="text-xs font-bold text-teal-900 dark:text-teal-200 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 px-2.5 py-0.5 rounded-lg shadow-2xs">
                     {detail.hanViet}
@@ -207,7 +227,7 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
               {/* Meanings */}
               {hasMeanings && (
                 <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-1 font-medium px-2 pt-0.5">
-                  {detail.meanings.join(', ')}
+                  {displayMeanings.join(', ')}
                 </p>
               )}
             </div>
@@ -217,7 +237,7 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
               <div
                 onClick={() => onInspect(item)}
                 className="relative w-full h-full bg-white dark:bg-[#131c2e] rounded-xl border-2 border-slate-100 dark:border-slate-800 p-2 shadow-inner flex items-center justify-center cursor-pointer hover:border-teal-300 dark:hover:border-teal-700 transition-colors overflow-hidden group/box"
-                title={`Click để xem chi tiết nét vẽ chữ ${item.kanji}`}
+                title={t('gridTable.inspectCharTitle', { kanji: item.kanji })}
               >
                 {/* Lưới ô nét đứt mảnh */}
                 {showGrid && <KanjiGridOverlay dashed={true} type="mi" />}
@@ -232,7 +252,7 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
 
                 <div className="absolute inset-0 bg-slate-900/10 opacity-0 group-hover/box:opacity-100 flex items-center justify-center transition-opacity rounded-2xl backdrop-blur-2xs">
                   <span className="bg-white/95 dark:bg-[#131c2e] text-slate-800 dark:text-slate-100 font-bold text-xs px-2.5 py-1 rounded-lg shadow-sm flex items-center gap-1 border border-slate-200 dark:border-slate-700/80">
-                    <Info className="w-3.5 h-3.5 text-teal-600" /> Chi tiết
+                    <Info className="w-3.5 h-3.5 text-teal-600" /> {t('gridTable.detailLabel')}
                   </span>
                 </div>
               </div>
@@ -249,7 +269,7 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
                 className="w-full h-9 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-900 dark:hover:text-teal-200 flex items-center justify-center gap-1.5 transition-all cursor-pointer border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 shadow-2xs hover:shadow-xs active:scale-95 whitespace-nowrap"
               >
                 <Info className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-                <span>Chi tiết</span>
+                <span>{t('gridTable.detailLabel')}</span>
               </button>
 
               <div className="w-full flex items-center gap-1.5">
@@ -268,17 +288,17 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
                   {isCopied ? (
                     <>
                       <CheckCheck className="w-3.5 h-3.5 text-emerald-200 shrink-0" />
-                      <span>Đã chép!</span>
+                      <span>{t('gridTable.copied')}</span>
                     </>
                   ) : isCopying ? (
                     <>
                       <RefreshCw className="w-3.5 h-3.5 animate-spin text-teal-200 shrink-0" />
-                      <span>Đang tạo...</span>
+                      <span>{t('gridTable.copying')}</span>
                     </>
                   ) : (
                     <>
                       <Copy className="w-3.5 h-3.5 shrink-0" />
-                      <span>Sao chép ảnh</span>
+                      <span>{t('gridTable.copyImage')}</span>
                     </>
                   )}
                 </button>
@@ -287,7 +307,7 @@ export const KanjiGrid: React.FC<KanjiGridProps> = ({
                   type="button"
                   onClick={() => onDownloadPng(item)}
                   className="h-9 w-9 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700/80 cursor-pointer transition-all flex items-center justify-center shadow-2xs hover:shadow-xs active:scale-95 shrink-0"
-                  title="Tải ảnh PNG về máy"
+                  title={t('gridTable.downloadTitle')}
                 >
                   <Download className="w-3.5 h-3.5" />
                 </button>

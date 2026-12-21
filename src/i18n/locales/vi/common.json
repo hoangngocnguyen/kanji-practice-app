@@ -53,5 +53,76 @@
   "select": "Chọn",
   "open": "Xem chi tiết",
   "reopen": "Mở lại",
-  "showLess": "Thu gọn"
+  "showLess": "Thu gọn",
+  "footer": {
+    "catalogAria": "Danh mục chữ Kanji và bộ thủ",
+    "kanjiDictionary": "Từ điển Kanji:",
+    "radicalsLink": "214 Bộ thủ Khang Hy",
+    "legalAria": "Liên kết bản quyền và nguồn dữ liệu",
+    "licenseShort": "Bản quyền",
+    "licenseFull": "Nguồn dữ liệu & Bản quyền",
+    "mitLicenseFull": "Giấy phép MIT"
+  },
+  "offline": {
+    "offlineBanner": "Đang ngoại tuyến · Tra cứu, ôn thẻ SRS & luyện viết vẫn hoạt động",
+    "backOnline": "Đã kết nối mạng trở lại"
+  },
+  "pwa": {
+    "installApp": "Cài ứng dụng",
+    "guideAria": "Hướng dẫn cài đặt ứng dụng",
+    "iosTitle": "Cài đặt trên iPhone / iPad",
+    "androidTitle": "Cài đặt trên Android",
+    "iosStep1": "Nhấn nút <icon /> <bold>Chia sẻ</bold> trên thanh công cụ Safari.",
+    "iosStep2": "Chọn <icon /> <bold>Thêm vào Màn hình chính</bold>.",
+    "androidIframeWarning": "Bạn đang xem trong khung nhúng. Hãy mở trực tiếp địa chỉ web bằng <bold>Chrome</bold> để Android cho phép cài đặt.",
+    "androidStep1": "Mở trang web bằng trình duyệt <bold>Chrome</bold> (tránh trình duyệt mở nhanh trong Zalo/Facebook).",
+    "androidStep2": "Nhấn biểu tượng <icon /> ở góc trên bên phải → chọn <bold>Thêm vào Màn hình chính</bold> (hoặc <bold>Cài đặt ứng dụng</bold>).",
+    "openNewTab": "Mở tab mới",
+    "gotIt": "Đã hiểu"
+  },
+  "skeleton": {
+    "profile": "Đang tải hồ sơ cá nhân",
+    "publicProfile": "Đang tải hồ sơ cộng đồng",
+    "sharedDecks": "Đang tải bộ thẻ chia sẻ",
+    "kanjiList": "Đang tải danh sách chữ Kanji",
+    "kanjiSearch": "Đang tải chỉ mục tìm kiếm Kanji"
+  },
+  "notificationBanner": {
+    "viewNow": "Xem ngay",
+    "closeAria": "Đóng thông báo"
+  },
+  "cardStudyMode": {
+    "defaultLabel": "Kiểu thẻ",
+    "ariaGroup": "Kiểu mặt thẻ khi ôn",
+    "oneWay": "1 chiều",
+    "twoWay": "2 chiều",
+    "helpAria": "Giải thích chế độ 1 chiều và 2 chiều",
+    "helpTitle": "Xem giải thích",
+    "helpDialogAria": "Giải thích kiểu mặt thẻ",
+    "oneWayTitle": "1 chiều (A → B):",
+    "oneWayDesc": "Chỉ ôn mặt trước Từ/Kanji → Nghĩa.",
+    "twoWayTitle": "2 chiều (A ↔ B):",
+    "twoWayDesc": "Tách 2 lịch SRS riêng trên 1 thẻ (Từ → Nghĩa và Nghĩa → Từ)."
+  },
+  "licenseModal": {
+    "title": "Tuân thủ Bản quyền & Giấy phép Nguồn Dữ liệu",
+    "subtitle": "Công bố đầy đủ nguồn cấp API, tác giả dữ liệu vector và điều khoản pháp lý",
+    "section1Title": "1. Dữ liệu nét vẽ KanjiVG (Creative Commons CC BY-SA 3.0)",
+    "section1Work": "<bold>Tác phẩm dữ liệu gốc:</bold> <bold2>KanjiVG</bold2> (Kanji Vector Graphics).",
+    "section1Author": "<bold>Tác giả gốc:</bold> Bản quyền tác giả <bold2>Copyright © 2009–2026 Ulrich Apel</bold2> và các cộng tác viên KanjiVG.",
+    "section1Website": "<bold>Website chính thức:</bold> <link>https://kanjivg.tagaini.net/ <icon /></link>.",
+    "section1License": "<bold>Giấy phép áp dụng:</bold> <link>CC Attribution-ShareAlike 3.0 Unported (CC BY-SA 3.0) <icon /></link>.",
+    "section1ShareAlike": "<bold>Điều khoản ShareAlike:</bold> Mọi hình ảnh xuất PNG hoặc sao chép vào bộ nhớ tạm từ ứng dụng này đều tiếp tục được phân phối theo giấy phép CC BY-SA 3.0.",
+    "section2Title": "2. API Từ điển Mở kanjiapi.dev & EDRDG",
+    "section2Api": "<bold>Dịch vụ API:</bold> <link>kanjiapi.dev <icon /></link> cung cấp dữ liệu từ điển mở không thu phí.",
+    "section2Source": "<bold>Nguồn dữ liệu gốc:</bold> Tập dữ liệu từ điển KANJIDIC2 và JMdict thuộc sở hữu của Electronic Dictionary Research and Development Group (EDRDG).",
+    "section2License": "<bold>Giấy phép:</bold> Phân phối tuân thủ theo giấy phép Creative Commons Attribution-ShareAlike License của EDRDG.",
+    "section3Title": "3. Mã nguồn Ứng dụng (MIT License)",
+    "section3Para1": "Toàn bộ giao diện người dùng, mã nguồn xử lý thuật toán lọc ký tự, chuyển đổi ảnh Canvas nền trắng và tương tác hoạt ảnh nét vẽ được cấp phép dưới <bold>Giấy phép MIT (MIT License)</bold>.",
+    "section3Para2": "Người dùng có toàn quyền sử dụng, sửa đổi và tích hợp vào các dự án học tập, nghiên cứu và sản xuất.",
+    "section4Title": "4. Tuyên bố Miễn trừ trách nhiệm (Disclaimer)",
+    "section4Body": "Các nguồn dữ liệu từ bên thứ ba (KanjiVG, kanjiapi.dev) được cung cấp theo nguyên tắc \"nguyên trạng\" (As-Is). Việc trích dẫn tác giả nhằm tuân thủ nghĩa vụ bản quyền và không bao hàm rằng các tổ chức hoặc tác giả gốc bảo trợ ứng dụng này.",
+    "footerNote": "Tổng hợp tập trung • Tuân thủ CC BY-SA 3.0 & MIT",
+    "understandClose": "Đã hiểu & Đóng"
+  }
 }

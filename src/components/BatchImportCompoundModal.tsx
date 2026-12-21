@@ -11,7 +11,9 @@ import {
   CheckCircle2,
   ListPlus,
 } from 'lucide-react';
+import { Trans, useTranslation } from 'react-i18next';
 import { useDecks } from '../context/DeckContext';
+import { useLocale } from '../context/LocaleContext';
 import { CardStudyMode, FolderKanjiItem } from '../types/deck';
 import {
   SAMPLE_COMPOUND_WORDS_JSON,
@@ -33,6 +35,8 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
   item,
   onClose,
 }) => {
+  const { t } = useTranslation(['srs', 'common']);
+  const { showHanViet } = useLocale();
   const { batchAddCompoundWords } = useDecks();
 
   const [activeTab, setActiveTab] = useState<ImportTab>('text');
@@ -88,7 +92,7 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `tu-ghep-${item.kanji}.json`;
+    a.download = `compounds-${item.kanji}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -99,7 +103,7 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
       setCopiedPrompt(true);
       setTimeout(() => setCopiedPrompt(false), 2000);
     } catch {
-      setSubmitError('Không thể sao chép tự động. Vui lòng thử lại.');
+      setSubmitError(t('batchCompoundModal.copyError'));
     }
   };
 
@@ -123,12 +127,12 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
     const added = batchAddCompoundWords(item.id, parsed.words, defaultCardMode);
     if (added > 0 && previewStats.updateExamplesCount > 0) {
       setSuccessMsg(
-        `Đã thêm ${added} từ ghép mới và cập nhật ví dụ cho chữ ${item.kanji}!`
+        t('batchCompoundModal.addedWithExamples', { added, kanji: item.kanji })
       );
     } else if (added > 0) {
-      setSuccessMsg(`Đã thêm ${added} từ ghép mới cho chữ ${item.kanji}!`);
+      setSuccessMsg(t('batchCompoundModal.addedOnly', { added, kanji: item.kanji }));
     } else {
-      setSuccessMsg(`Đã bổ sung câu ví dụ cho các từ ghép có sẵn của chữ ${item.kanji}!`);
+      setSuccessMsg(t('batchCompoundModal.updatedExamplesOnly', { kanji: item.kanji }));
     }
     setTimeout(() => {
       setTextInput('');
@@ -153,19 +157,26 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
             <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <ListPlus className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
               <span className="truncate">
-                Nhập từ ghép cho chữ <span className="font-kanji text-teal-800 dark:text-teal-300">{item.kanji}</span>
-                {item.hanViet ? ` (${item.hanViet})` : ''}
+                <Trans
+                  i18nKey="batchCompoundModal.title"
+                  ns="srs"
+                  values={{
+                    kanji: item.kanji,
+                    hv: showHanViet && item.hanViet ? ` (${item.hanViet})` : '',
+                  }}
+                  components={{ char: <span className="font-kanji text-teal-800 dark:text-teal-300" /> }}
+                />
               </span>
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Các từ ghép đã tồn tại sẽ tự động được bỏ qua để tránh trùng lặp.
+              {t('batchCompoundModal.subtitle')}
             </p>
           </div>
           <button
             type="button"
             onClick={handleClose}
             className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer shrink-0"
-            aria-label="Đóng"
+            aria-label={t('common:close')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -187,7 +198,7 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
               }`}
             >
               <FileText className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-              <span>Cú pháp Text nhanh</span>
+              <span>{t('batchCompoundModal.tabText')}</span>
             </button>
             <button
               type="button"
@@ -202,7 +213,7 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
               }`}
             >
               <FileJson className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-              <span>JSON (AI)</span>
+              <span>{t('batchCompoundModal.tabJson')}</span>
             </button>
           </div>
         </div>
@@ -213,7 +224,7 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
             <CardStudyModeSelector
               value={defaultCardMode}
               onChange={setDefaultCardMode}
-              label="Kiểu thẻ từ ghép mới"
+              label={t('batchCompoundModal.cardModeLabel')}
             />
           </div>
 
@@ -222,13 +233,17 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 rounded-xl px-3.5 py-2.5">
                 <div className="text-xs text-slate-600 dark:text-slate-300 space-y-0.5">
                   <div>
-                    Cú pháp:{' '}
+                    {t('batchCompoundModal.syntaxLabel')}{' '}
                     <code className="font-mono font-semibold text-teal-800 dark:text-teal-300">
-                      TừGhép:CáchĐọc:HánViệt:Nghĩa
+                      {t('batchCompoundModal.syntaxPattern')}
                     </code>
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Mỗi dòng một từ (hoặc phân cách bằng dấu <code className="font-mono">;</code>). Hỗ trợ rút gọn <code className="font-mono">TừGhép:Nghĩa</code>.
+                    <Trans
+                      i18nKey="batchCompoundModal.syntaxHelp"
+                      ns="srs"
+                      components={{ mono: <code className="font-mono" /> }}
+                    />
                   </div>
                 </div>
                 <button
@@ -236,7 +251,7 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
                   onClick={() => setTextInput(SAMPLE_COMPOUND_WORDS_TEXT)}
                   className="px-2.5 py-1.5 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-center"
                 >
-                  Chèn ví dụ mẫu
+                  {t('batchCompoundModal.insertSample')}
                 </button>
               </div>
 
@@ -261,7 +276,7 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
                   className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                  <span>Tải file JSON mẫu</span>
+                  <span>{t('batchCompoundModal.downloadSampleJson')}</span>
                 </button>
 
                 <button
@@ -272,12 +287,12 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
                   {copiedPrompt ? (
                     <>
                       <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-                      <span>Đã sao chép Prompt</span>
+                      <span>{t('batchCompoundModal.copiedPrompt')}</span>
                     </>
                   ) : (
                     <>
                       <Copy className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                      <span>Sao chép Prompt cho AI</span>
+                      <span>{t('batchCompoundModal.copyPrompt')}</span>
                     </>
                   )}
                 </button>
@@ -288,7 +303,7 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
                   className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer ml-auto"
                 >
                   <Upload className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                  <span>Chọn file .json</span>
+                  <span>{t('batchCompoundModal.chooseJsonFile')}</span>
                 </button>
                 <input
                   ref={fileInputRef}
@@ -317,7 +332,7 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
             <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded-xl text-xs text-amber-900 dark:text-amber-200 space-y-1">
               <div className="font-semibold flex items-center gap-1.5">
                 <AlertCircle className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-                <span>Lưu ý cú pháp ({parsed.errors.length}):</span>
+                <span>{t('batchCompoundModal.syntaxNoticeCount', { count: parsed.errors.length })}</span>
               </div>
               <ul className="list-disc pl-5 space-y-0.5 text-[11px]">
                 {parsed.errors.slice(0, 4).map((err, i) => (
@@ -330,19 +345,24 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
           {parsed.words.length > 0 && (
             <div className="border border-slate-200 dark:border-slate-700/80 rounded-xl overflow-hidden">
               <div className="px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between flex-wrap gap-2 text-xs">
-                <span className="font-semibold text-slate-700 dark:text-slate-200">Xem trước từ ghép</span>
+                <span className="font-semibold text-slate-700 dark:text-slate-200">{t('batchCompoundModal.previewTitle')}</span>
                 <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300 tabular-nums">
                   <span>
-                    <strong className="text-teal-700 dark:text-teal-400">+{previewStats.newCount}</strong> từ mới
+                    <Trans
+                      i18nKey="batchCompoundModal.previewNew"
+                      ns="srs"
+                      values={{ count: previewStats.newCount }}
+                      components={{ bold: <strong className="text-teal-700 dark:text-teal-400" /> }}
+                    />
                   </span>
                   {previewStats.duplicateCount > 0 && (
                     <>
                       <span aria-hidden="true">·</span>
                       <span className="text-slate-500 dark:text-slate-400">
-                        {previewStats.duplicateCount} từ đã có
+                        {t('batchCompoundModal.previewDuplicate', { count: previewStats.duplicateCount })}
                         {previewStats.updateExamplesCount > 0
-                          ? ` (${previewStats.updateExamplesCount} từ bổ sung ví dụ)`
-                          : ' (bỏ qua)'}
+                          ? t('batchCompoundModal.previewWithExamples', { count: previewStats.updateExamplesCount })
+                          : t('batchCompoundModal.previewSkipped')}
                       </span>
                     </>
                   )}
@@ -368,18 +388,18 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
                         {cw.reading && (
                           <span className="font-mono text-slate-600 dark:text-slate-300">{cw.reading}</span>
                         )}
-                        {cw.hanViet && (
+                        {showHanViet && cw.hanViet && (
                           <span className="font-semibold text-slate-800 dark:text-slate-100">{cw.hanViet}</span>
                         )}
                         <span className="text-slate-600 dark:text-slate-300">{cw.meaning}</span>
                         {effectiveMode === 'both' && !isDup && (
                           <span className="text-[11px] font-semibold text-teal-700 dark:text-teal-400">
-                            · 2 chiều
+                            {t('batchCompoundModal.twoWayTag')}
                           </span>
                         )}
                         {hasEx && (
                           <span className="text-[11px] font-medium text-teal-700 dark:text-teal-400">
-                            · {cw.examples!.length} ví dụ
+                            {t('batchCompoundModal.exampleCountTag', { count: cw.examples!.length })}
                           </span>
                         )}
                       </div>
@@ -392,7 +412,7 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
                             : 'text-teal-700 dark:text-teal-400'
                         }`}
                       >
-                        {isDup ? (hasEx ? 'Cập nhật ví dụ' : 'Đã có') : 'Mới'}
+                        {isDup ? (hasEx ? t('batchCompoundModal.statusUpdateEx') : t('batchCompoundModal.statusExists')) : t('batchCompoundModal.statusNew')}
                       </span>
                     </div>
                   );
@@ -423,7 +443,7 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
             onClick={handleClose}
             className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors cursor-pointer"
           >
-            Hủy
+            {t('common:cancel')}
           </button>
           <button
             type="button"
@@ -437,10 +457,10 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
             <ListPlus className="w-4 h-4" />
             <span>
               {previewStats.newCount > 0
-                ? `Thêm ${previewStats.newCount} từ ghép`
+                ? t('batchCompoundModal.submitNew', { count: previewStats.newCount })
                 : previewStats.updateExamplesCount > 0
-                ? `Cập nhật ví dụ (${previewStats.updateExamplesCount} từ)`
-                : 'Thêm từ ghép'}
+                ? t('batchCompoundModal.submitUpdateEx', { count: previewStats.updateExamplesCount })
+                : t('batchCompoundModal.submitDefault')}
             </span>
           </button>
         </div>

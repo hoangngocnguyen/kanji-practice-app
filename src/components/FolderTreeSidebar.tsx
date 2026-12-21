@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useDecks } from '../context/DeckContext';
 import { StudyFolder } from '../types/deck';
+import { useTranslation } from 'react-i18next';
 
 interface FolderTreeSidebarProps {
   isCollapsed: boolean;
@@ -35,6 +36,7 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
   onOpenCloudModal,
   onExportFolder,
 }) => {
+  const { t } = useTranslation(['srs', 'common']);
   const {
     folders,
     selectedFolderId,
@@ -126,7 +128,7 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
             className={`p-0.5 rounded hover:bg-slate-200/70 transition-colors shrink-0 ${
               hasChildren ? 'text-slate-500 dark:text-slate-400 cursor-pointer' : 'text-transparent pointer-events-none'
             }`}
-            aria-label={isExpanded ? 'Thu gọn' : 'Mở rộng'}
+            aria-label={isExpanded ? t('srs:decks.collapse') : t('srs:decks.expand')}
           >
             {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
           </button>
@@ -166,7 +168,7 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
               <span className="flex-1 truncate">{folder.name}</span>
 
               {folder.isPublic && (
-                <span title="Đang chia sẻ công khai">
+                <span title={t('srs:folderSidebar.publicSharingTitle')}>
                   <Globe className="w-3 h-3 text-teal-600 shrink-0" />
                 </span>
               )}
@@ -189,7 +191,7 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
                   type="button"
                   onClick={() => handleStartCreate(folder.id)}
                   className="p-1 text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-white dark:hover:bg-[#131c2e] rounded cursor-pointer"
-                  title="Tạo thư mục con"
+                  title={t('srs:folderSidebar.createSubfolder')}
                 >
                   <FolderPlus className="w-3.5 h-3.5" />
                 </button>
@@ -197,7 +199,7 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
                   type="button"
                   onClick={() => handleStartRename(folder)}
                   className="p-1 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-white dark:hover:bg-[#131c2e] rounded cursor-pointer"
-                  title="Đổi tên"
+                  title={t('srs:decks.renameFolder')}
                 >
                   <Pencil className="w-3.5 h-3.5" />
                 </button>
@@ -205,7 +207,7 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
                   type="button"
                   onClick={() => onExportFolder(folder.id)}
                   className="p-1 text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-white dark:hover:bg-[#131c2e] rounded cursor-pointer"
-                  title="Xuất file JSON"
+                  title={t('srs:decks.exportJson')}
                 >
                   <Download className="w-3.5 h-3.5" />
                 </button>
@@ -213,7 +215,7 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
                   type="button"
                   onClick={() => setConfirmDeleteId(folder.id)}
                   className="p-1 text-slate-400 hover:text-rose-600 hover:bg-white dark:hover:bg-[#131c2e] rounded cursor-pointer"
-                  title="Xóa thư mục"
+                  title={t('srs:decks.deleteFolder')}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -228,7 +230,7 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
             className="mt-1 mb-1.5 mx-2 p-2 rounded-lg bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-[11px] text-rose-900 flex items-center justify-between gap-2"
             onClick={(e) => e.stopPropagation()}
           >
-            <span className="truncate">Xóa "{folder.name}" và các bài con?</span>
+            <span className="truncate">{t('srs:folderSidebar.confirmDelete', { name: folder.name })}</span>
             <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
@@ -238,14 +240,14 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
                 }}
                 className="px-2 py-0.5 bg-rose-600 text-white rounded font-semibold cursor-pointer hover:bg-rose-700"
               >
-                Xóa
+                {t('common:delete')}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmDeleteId(null)}
                 className="px-2 py-0.5 bg-white dark:bg-[#131c2e] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/80 rounded cursor-pointer"
               >
-                Hủy
+                {t('common:cancel')}
               </button>
             </div>
           </div>
@@ -262,7 +264,7 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
               type="text"
               value={newFolderName}
               onChange={(e) => setNewFolderName(e.target.value)}
-              placeholder="Tên bài / thư mục con..."
+              placeholder={t('srs:folderSidebar.subfolderPlaceholder')}
               autoFocus
               className="flex-1 min-w-0 px-2 py-1 text-xs bg-white dark:bg-[#131c2e] border border-teal-400 rounded-lg focus:outline-none"
             />
@@ -270,7 +272,7 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
               type="submit"
               className="px-2 py-1 bg-teal-700 text-white text-xs font-semibold rounded-lg cursor-pointer hover:bg-teal-800"
             >
-              Tạo
+              {t('srs:folderSidebar.createBtn')}
             </button>
             <button
               type="button"
@@ -316,15 +318,17 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                {selectedFolder?.name || 'Thư mục bài học'}
+                {selectedFolder?.name || t('srs:folderSidebar.studyFoldersTitle')}
               </div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 tabular-nums">
                 {selectedFolderDueCount > 0 ? (
-                  <span className="text-teal-700 dark:text-teal-400 font-bold">{selectedFolderDueCount} thẻ đến hạn</span>
+                  <span className="text-teal-700 dark:text-teal-400 font-bold">
+                    {t('srs:decks.dueCards', { count: selectedFolderDueCount })}
+                  </span>
                 ) : (
-                  <span>{selectedFolderTotalKanji} chữ Kanji</span>
+                  <span>{t('srs:decks.kanjiCount', { count: selectedFolderTotalKanji })}</span>
                 )}
-                <span>• Bấm để mở bài</span>
+                <span>{t('srs:folderSidebar.tapToOpen')}</span>
               </div>
             </div>
           </div>
@@ -333,10 +337,10 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
             type="button"
             onClick={onToggleCollapse}
             className="px-3 py-1.5 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-all cursor-pointer flex items-center gap-1 shrink-0"
-            title="Mở rộng danh mục thư mục"
+            title={t('srs:folderSidebar.expandSidebarTitle')}
           >
             <ChevronDown className="w-4 h-4" />
-            <span>Đổi bài</span>
+            <span>{t('srs:folderSidebar.switchDeck')}</span>
           </button>
         </div>
 
@@ -347,7 +351,7 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
               type="button"
               onClick={onToggleCollapse}
               className="w-9 h-9 text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200/80 dark:border-teal-800/70 rounded-xl transition-all cursor-pointer flex items-center justify-center shrink-0"
-              title="Mở rộng danh mục thư mục"
+              title={t('srs:folderSidebar.expandSidebarTitle')}
             >
               <PanelLeftOpen className="w-4 h-4 text-teal-700 dark:text-teal-400" />
             </button>
@@ -359,7 +363,7 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
                 handleStartCreate(null);
               }}
               className="w-9 h-9 text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all cursor-pointer flex items-center justify-center shrink-0"
-              title="Tạo thư mục mới"
+              title={t('srs:decks.newFolder')}
             >
               <FolderPlus className="w-4 h-4" />
             </button>
@@ -378,7 +382,11 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
                         ? 'bg-teal-700 text-white shadow-xs'
                         : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                     }`}
-                    title={`${folder.name}${dueCount > 0 ? ` (${dueCount} thẻ đến hạn)` : ''}`}
+                    title={
+                      dueCount > 0
+                        ? t('srs:folderSidebar.collapsedDueTitle', { name: folder.name, count: dueCount })
+                        : folder.name
+                    }
                   >
                     <Folder className="w-4 h-4" />
                     {dueCount > 0 && (
@@ -397,7 +405,7 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
               type="button"
               onClick={onOpenImportModal}
               className="w-9 h-9 text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all cursor-pointer flex items-center justify-center shrink-0"
-              title="Nhập thư mục từ file (.json)"
+              title={t('srs:folderSidebar.importFromFile')}
             >
               <Upload className="w-4 h-4 text-teal-700 dark:text-teal-400" />
             </button>
@@ -407,7 +415,7 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
                 type="button"
                 onClick={onOpenCloudModal}
                 className="w-9 h-9 text-slate-600 dark:text-slate-300 hover:text-teal-800 dark:hover:text-teal-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all cursor-pointer flex items-center justify-center shrink-0"
-                title="Đồng bộ Supabase Cloud"
+                title={t('srs:folderSidebar.cloudSyncTitle')}
               >
                 <Cloud className={`w-4 h-4 ${cloudUser ? 'text-emerald-600' : 'text-slate-400'}`} />
               </button>
@@ -424,24 +432,26 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
         {/* Compact Header */}
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
           <div className="flex items-center gap-1.5">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">Thư mục bài học</h2>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+              {t('srs:folderSidebar.studyFoldersTitle')}
+            </h2>
           </div>
           <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
               onClick={() => handleStartCreate(null)}
               className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200/90 dark:border-teal-800/70 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
-              title="Tạo thư mục mới"
+              title={t('srs:decks.newFolder')}
             >
               <FolderPlus className="w-3.5 h-3.5" />
-              <span>Thư mục mới</span>
+              <span>{t('srs:decks.newFolder')}</span>
             </button>
 
             <button
               type="button"
               onClick={onToggleCollapse}
               className="p-1 text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-              title="Thu gọn khung thư mục"
+              title={t('srs:folderSidebar.collapseSidebarTitle')}
             >
               <ChevronUp className="w-4 h-4 lg:hidden" />
               <PanelLeftClose className="w-4 h-4 hidden lg:block" />
@@ -456,7 +466,7 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
               type="text"
               value={newFolderName}
               onChange={(e) => setNewFolderName(e.target.value)}
-              placeholder="Tên thư mục gốc (vd: N3)..."
+              placeholder={t('srs:folderSidebar.rootPlaceholder')}
               autoFocus
               className="flex-1 min-w-0 px-2.5 py-1 text-xs bg-slate-50 dark:bg-slate-900 border border-teal-400 rounded-lg focus:outline-none focus:bg-white dark:focus:bg-slate-900"
             />
@@ -464,7 +474,7 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
               type="submit"
               className="px-2 py-1 bg-teal-700 text-white text-xs font-semibold rounded-lg cursor-pointer hover:bg-teal-800 shrink-0"
             >
-              Lưu
+              {t('common:save')}
             </button>
             <button
               type="button"
@@ -482,7 +492,7 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
             rootFolders.map((folder) => renderFolderNode(folder, 0))
           ) : (
             <div className="py-6 text-center text-xs text-slate-400">
-              Chưa có thư mục nào. Hãy bấm "Thư mục mới" để bắt đầu.
+              {t('srs:folderSidebar.emptySidebar')}
             </div>
           )}
         </div>
@@ -496,7 +506,7 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
           className="w-full py-2 px-3 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
         >
           <Upload className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-          <span>Nhập thư mục từ file (.json)</span>
+          <span>{t('srs:folderSidebar.importFromFile')}</span>
         </button>
 
         {supabaseEnabled && (
@@ -510,11 +520,11 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
               <span className="truncate">
                 {cloudUser
                   ? cloudUser.email?.split('@')[0]
-                  : 'Đăng nhập & Đồng bộ'}
+                  : t('srs:folderSidebar.signInAndSync')}
               </span>
             </span>
             <span className="text-[11px] font-medium text-teal-700 dark:text-teal-400 shrink-0">
-              {cloudUser ? 'Đã kết nối' : 'Cài đặt'}
+              {cloudUser ? t('srs:folderSidebar.connected') : t('srs:folderSidebar.setup')}
             </span>
           </button>
         )}
