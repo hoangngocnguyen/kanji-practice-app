@@ -526,22 +526,22 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
               )}
             </button>
 
-            {/* Quick Language Switcher (VI / EN) */}
+            {/* Quick Language Switcher (VI / EN) - Desktop only; mobile uses Settings */}
             <button
               type="button"
               onClick={toggleLocale}
-              className="inline-flex h-[38px] sm:h-[36px] px-2.5 items-center justify-center rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-100/90 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-extrabold tracking-wide transition-all cursor-pointer active:scale-95 shrink-0"
+              className="hidden md:inline-flex h-[36px] px-2.5 items-center justify-center rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-100/90 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-extrabold tracking-wide transition-all cursor-pointer active:scale-95 shrink-0"
               title={t('common:switchLangTitle')}
               aria-label={t('common:switchLangTitle')}
             >
               {locale.toUpperCase()}
             </button>
 
-            {/* Quick Theme Switcher (Light -> Dark -> System) */}
+            {/* Quick Theme Switcher (Light -> Dark -> System) - Desktop only; mobile uses Settings */}
             <button
               type="button"
               onClick={cycleThemeMode}
-              className="inline-flex p-2 min-h-[38px] min-w-[38px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-100/90 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-200 transition-all cursor-pointer active:scale-95 shrink-0"
+              className="hidden md:inline-flex p-2 min-h-[36px] min-w-[36px] items-center justify-center rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-100/90 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-200 transition-all cursor-pointer active:scale-95 shrink-0"
               title={
                 themeMode === 'light'
                   ? t('common:themeStatusLight')
