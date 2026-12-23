@@ -66,6 +66,12 @@ import { GoogleDocsTableExporter } from './components/GoogleDocsTableExporter';
 import { LicenseModal } from './components/LicenseModal';
 import { Footer } from './components/Footer';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { FontLabPage } from './pages/FontLabPage';
+import {
+  readSavedFontLabConfig,
+  applyGlobalFontLabConfig,
+  isDefaultFontConfig,
+} from './utils/fontLab';
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -183,6 +189,14 @@ function AppLayout() {
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  // Apply saved Font Lab preview configuration if user selected a test font
+  useEffect(() => {
+    const saved = readSavedFontLabConfig();
+    if (!isDefaultFontConfig(saved)) {
+      applyGlobalFontLabConfig(saved, false);
+    }
   }, []);
 
   return (
@@ -364,6 +378,7 @@ function renderAppRoutes(prefix: '' | '/en') {
       <Route path={`${prefix}/print`} element={<KanjiPrintView />} />
       <Route path={`${prefix}/extension`} element={<ExtensionDownloadView />} />
       <Route path={`${prefix}/history`} element={<RecentlyViewedKanji />} />
+      <Route path={`${prefix}/fonts`} element={<FontLabPage />} />
       <Route
         path={`${prefix}/guide`}
         element={<UserGuideRoute />}

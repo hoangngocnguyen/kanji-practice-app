@@ -5,6 +5,8 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --lk-font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --lk-font-kanji: 'Zen Kaku Gothic New', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
 
   /* Primary Brand: Refined Emerald / Teal */
   --color-primary-val: #0f766e;
@@ -130,7 +132,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-sans: var(--lk-font-sans);
 
   /* Primary & Accent */
   --color-primary: var(--color-primary-val);
@@ -214,7 +216,7 @@
 }
 
 .font-kanji {
-  font-family: 'Zen Kaku Gothic New', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+  font-family: var(--lk-font-kanji);
 }
 
 /* Custom smooth scrollbar */

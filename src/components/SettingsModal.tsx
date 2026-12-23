@@ -20,7 +20,11 @@ import {
   Moon,
   Monitor,
   Languages,
+  Type,
+  ArrowUpRight,
+  ChevronDown,
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import {
   DEFAULT_STROKE_SPEED_KEY,
   MAZII_STROKE_COLORS,
@@ -36,6 +40,21 @@ import {
   setStreakReminderSettings,
   STUDY_STATS_UPDATED_EVENT,
 } from '../services/studyStatsService';
+import {
+  UI_FONT_OPTIONS,
+  JP_FONT_OPTIONS,
+  DEFAULT_UI_FONT_ID,
+  DEFAULT_JP_FONT_ID,
+  SavedFontLabConfig,
+  readSavedFontLabConfig,
+  applyGlobalFontLabConfig,
+  resetGlobalFontLabConfig,
+  ensureFontLabFontsLoaded,
+  getUiFontById,
+  getJpFontById,
+  isDefaultFontConfig,
+  FONT_CONFIG_UPDATED_EVENT,
+} from '../utils/fontLab';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -65,8 +84,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   showToast,
 }) => {
   const { mode: themeMode, resolvedTheme, setMode: setThemeMode } = useTheme();
-  const { locale, isEn, setLocale } = useLocale();
+  const { locale, isEn, setLocale, toLocalePath } = useLocale();
+  const navigate = useNavigate();
   const { t } = useTranslation(['settings', 'common']);
+  const [fontConfig, setFontConfig] = useState<SavedFontLabConfig>(() =>
+    readSavedFontLabConfig()
+  );
+  const [openFontDropdown, setOpenFontDropdown] = useState<'ui' | 'jp' | null>(null);
+  const fontPickerRef = React.useRef<HTMLDivElement>(null);
   // 1. Color mode ('multi' | 'single')
   const [colorMode, setColorMode] = useState<'multi' | 'single'>(() => {
     try {
@@ -139,6 +164,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
+      ensureFontLabFontsLoaded(true);
+      setFontConfig(readSavedFontLabConfig());
+      setOpenFontDropdown(null);
       setDefaultStrokeSpeed(getSavedDefaultStrokeSpeed());
       setCustomLimitInput(historyLimit === null ? '' : String(historyLimit));
       setPendingLimit(null);
@@ -151,6 +179,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setReminderHourVn(st.reminderHourVn);
     }
   }, [isOpen, historyLimit]);
+
+  useEffect(() => {
+    if (!openFontDropdown) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (fontPickerRef.current && !fontPickerRef.current.contains(e.target as Node)) {
+        setOpenFontDropdown(null);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    return () => document.removeEventListener('mousedown', handlePointerDown);
+  }, [openFontDropdown]);
+
+  useEffect(() => {
+    const handleFontSync = (e: Event) => {
+      const custom = e as CustomEvent<SavedFontLabConfig>;
+      if (custom.detail) setFontConfig(custom.detail);
+    };
+    window.addEventListener(FONT_CONFIG_UPDATED_EVENT, handleFontSync);
+    return () => window.removeEventListener(FONT_CONFIG_UPDATED_EVENT, handleFontSync);
+  }, []);
 
   useEffect(() => {
     const syncReminderState = () => {
@@ -241,6 +289,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         );
       }
     } catch {}
+  };
+
+  const handleUpdateFontConfig = (next: SavedFontLabConfig, notify = true) => {
+    setFontConfig(next);
+    applyGlobalFontLabConfig(next, true);
+    if (notify && showToast) {
+      showToast(t('toastFontUpdated'), 'info');
+    }
   };
 
   const handleSelectFontSize = (size: string) => {
@@ -361,6 +417,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setDefaultStrokeSpeed(1.0);
       setShowListFurigana(false);
       setFontSize('md');
+      setFontConfig(resetGlobalFontLabConfig());
       onChangeHistoryLimit?.(50);
       setCustomLimitInput('50');
       setPendingLimit(null);
@@ -507,6 +564,332 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </button>
                 );
               })}
+            </div>
+          </div>
+
+          {/* TYPOGRAPHY: USER-SELECTABLE UI & KANJI FONTS */}
+          <div className="space-y-3 pb-4 border-b border-slate-100 dark:border-slate-700/70">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100">
+                <Type className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                <span>{t('fontTitle')}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  navigate(toLocalePath('/fonts'));
+                }}
+                className="text-[11px] font-bold text-teal-700 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 inline-flex items-center gap-0.5 cursor-pointer"
+              >
+                <span>{t('fontCompareBtn')}</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+              {t('fontDesc')}
+            </p>
+
+            {/* Quick Curated Preset Chips */}
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  {
+                    id: 'default',
+                    label: t('fontPresetDefault'),
+                    uiId: DEFAULT_UI_FONT_ID,
+                    jpId: DEFAULT_JP_FONT_ID,
+                    syncFallback: false,
+                  },
+                  {
+                    id: 'sharp',
+                    label: t('fontPresetSharp'),
+                    uiId: 'be-vietnam-pro',
+                    jpId: 'ibm-plex-jp',
+                    syncFallback: true,
+                  },
+                  {
+                    id: 'klee',
+                    label: t('fontPresetHandwriting'),
+                    uiId: 'be-vietnam-pro',
+                    jpId: 'klee-one',
+                    syncFallback: true,
+                  },
+                  {
+                    id: 'relaxed',
+                    label: t('fontPresetRelaxed'),
+                    uiId: 'lexend',
+                    jpId: 'm-plus-1p',
+                    syncFallback: true,
+                  },
+                  {
+                    id: 'classic',
+                    label: t('fontPresetClassic'),
+                    uiId: 'inter',
+                    jpId: 'shippori-mincho',
+                    syncFallback: true,
+                  },
+                ] as const
+              ).map((preset) => {
+                const active =
+                  fontConfig.uiId === preset.uiId &&
+                  fontConfig.jpId === preset.jpId &&
+                  fontConfig.syncFallback === preset.syncFallback;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() =>
+                      handleUpdateFontConfig({
+                        uiId: preset.uiId,
+                        jpId: preset.jpId,
+                        syncFallback: preset.syncFallback,
+                      })
+                    }
+                    className={`lk-preview-pair-${preset.uiId}--${preset.jpId} px-2.5 py-1.5 min-h-[34px] rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                      active
+                        ? 'bg-teal-700 border-teal-700 text-white shadow-2xs'
+                        : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200/90 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:border-teal-400'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Visual Specimen Selectors (Demo rendered directly inside each dropdown option) */}
+            <div ref={fontPickerRef} className="space-y-2.5">
+              {/* UI Font Custom Select */}
+              <div className="space-y-1">
+                <span className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                  {t('fontUiLabel')}
+                </span>
+                <button
+                  type="button"
+                  aria-expanded={openFontDropdown === 'ui'}
+                  aria-haspopup="listbox"
+                  onClick={() =>
+                    setOpenFontDropdown((prev) => (prev === 'ui' ? null : 'ui'))
+                  }
+                  className={`w-full px-3 py-2 rounded-xl border text-left flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                    openFontDropdown === 'ui'
+                      ? 'border-teal-600 dark:border-teal-500 ring-2 ring-teal-700/15 bg-white dark:bg-slate-900'
+                      : 'border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-600'
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div
+                      className={`lk-preview-ui-${fontConfig.uiId} text-xs sm:text-[13px] font-bold text-slate-900 dark:text-slate-100 truncate`}
+                    >
+                      {t('fontDemoUi')}
+                    </div>
+                    <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                      {isEn
+                        ? getUiFontById(fontConfig.uiId).tagEn
+                        : getUiFontById(fontConfig.uiId).tag}
+                    </div>
+                  </div>
+                  <ChevronDown
+                    className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-150 ${
+                      openFontDropdown === 'ui' ? 'rotate-180 text-teal-600' : ''
+                    }`}
+                  />
+                </button>
+
+                {openFontDropdown === 'ui' && (
+                  <div
+                    role="listbox"
+                    aria-label={t('fontUiLabel')}
+                    className="mt-1.5 max-h-56 overflow-y-auto overscroll-contain rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#0f172a] p-1 space-y-1 shadow-lg animate-in fade-in duration-100"
+                  >
+                    {UI_FONT_OPTIONS.map((opt) => {
+                      const selected = fontConfig.uiId === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          role="option"
+                          aria-selected={selected}
+                          onClick={() => {
+                            handleUpdateFontConfig({
+                              ...fontConfig,
+                              uiId: opt.id,
+                              syncFallback:
+                                opt.id !== DEFAULT_UI_FONT_ID ||
+                                fontConfig.jpId !== DEFAULT_JP_FONT_ID
+                                  ? true
+                                  : fontConfig.syncFallback,
+                            });
+                            setOpenFontDropdown(null);
+                          }}
+                          className={`lk-preview-ui-${opt.id} w-full px-3 py-2 rounded-lg text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                            selected
+                              ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-900 dark:text-teal-100 ring-1 ring-teal-500/40'
+                              : 'hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-800 dark:text-slate-100'
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="text-xs sm:text-[13px] font-bold truncate">
+                              {t('fontDemoUi')}
+                            </div>
+                            <div className="text-[10px] font-sans font-medium text-slate-500 dark:text-slate-400 truncate">
+                              {isEn ? opt.tagEn : opt.tag}
+                            </div>
+                          </div>
+                          {selected && (
+                            <Check className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Japanese & Kanji Font Custom Select */}
+              <div className="space-y-1">
+                <span className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                  {t('fontJpLabel')}
+                </span>
+                <button
+                  type="button"
+                  aria-expanded={openFontDropdown === 'jp'}
+                  aria-haspopup="listbox"
+                  onClick={() =>
+                    setOpenFontDropdown((prev) => (prev === 'jp' ? null : 'jp'))
+                  }
+                  className={`w-full px-3 py-2 rounded-xl border text-left flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                    openFontDropdown === 'jp'
+                      ? 'border-teal-600 dark:border-teal-500 ring-2 ring-teal-700/15 bg-white dark:bg-slate-900'
+                      : 'border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-600'
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div
+                      className={`lk-preview-jp-${fontConfig.jpId} text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 truncate leading-snug`}
+                    >
+                      {t('fontDemoJp')}
+                    </div>
+                    <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                      {isEn
+                        ? getJpFontById(fontConfig.jpId).tagEn
+                        : getJpFontById(fontConfig.jpId).tag}
+                    </div>
+                  </div>
+                  <ChevronDown
+                    className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-150 ${
+                      openFontDropdown === 'jp' ? 'rotate-180 text-teal-600' : ''
+                    }`}
+                  />
+                </button>
+
+                {openFontDropdown === 'jp' && (
+                  <div
+                    role="listbox"
+                    aria-label={t('fontJpLabel')}
+                    className="mt-1.5 max-h-56 overflow-y-auto overscroll-contain rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#0f172a] p-1 space-y-1 shadow-lg animate-in fade-in duration-100"
+                  >
+                    {JP_FONT_OPTIONS.map((opt) => {
+                      const selected = fontConfig.jpId === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          role="option"
+                          aria-selected={selected}
+                          onClick={() => {
+                            handleUpdateFontConfig({
+                              ...fontConfig,
+                              jpId: opt.id,
+                              syncFallback:
+                                opt.id !== DEFAULT_JP_FONT_ID ||
+                                fontConfig.uiId !== DEFAULT_UI_FONT_ID
+                                  ? true
+                                  : fontConfig.syncFallback,
+                            });
+                            setOpenFontDropdown(null);
+                          }}
+                          className={`w-full px-3 py-2 rounded-lg text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                            selected
+                              ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-900 dark:text-teal-100 ring-1 ring-teal-500/40'
+                              : 'hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-800 dark:text-slate-100'
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div
+                              className={`lk-preview-jp-${opt.id} text-base font-bold truncate leading-snug`}
+                            >
+                              {t('fontDemoJp')}
+                            </div>
+                            <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                              {isEn ? opt.tagEn : opt.tag}
+                            </div>
+                          </div>
+                          {selected && (
+                            <Check className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Sync Examples Toggle */}
+            <label className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-slate-50/80 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700/70 cursor-pointer">
+              <span className="text-[11px] font-medium text-slate-700 dark:text-slate-200">
+                {t('fontSyncExamples')}
+              </span>
+              <input
+                type="checkbox"
+                checked={fontConfig.syncFallback}
+                onChange={(e) =>
+                  handleUpdateFontConfig(
+                    { ...fontConfig, syncFallback: e.target.checked },
+                    false
+                  )
+                }
+                className="w-4 h-4 accent-teal-700 rounded cursor-pointer shrink-0"
+              />
+            </label>
+
+            {/* Compact Live Mini Preview */}
+            <div
+              className={`${
+                fontConfig.syncFallback
+                  ? `lk-preview-pair-${fontConfig.uiId}--${fontConfig.jpId}`
+                  : `lk-preview-ui-${fontConfig.uiId}`
+              } p-3 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-900/50 space-y-1.5`}
+            >
+              <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                <span>{t('fontPreviewLabel')}</span>
+                {!isDefaultFontConfig(fontConfig) && (
+                  <button
+                    type="button"
+                    onClick={() => handleUpdateFontConfig(resetGlobalFontLabConfig())}
+                    className="normal-case tracking-normal text-teal-700 dark:text-teal-400 hover:underline cursor-pointer"
+                  >
+                    {t('fontPresetDefault')}
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-2.5">
+                <span
+                  className={`lk-preview-jp-${fontConfig.jpId} text-2xl font-bold text-slate-900 dark:text-slate-100 leading-none shrink-0`}
+                >
+                  修理
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                    {t('fontPreviewSampleVi')}
+                  </div>
+                  <div className="text-xs font-semibold text-teal-700 dark:text-teal-300 truncate">
+                    {t('fontPreviewSampleJp')}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
