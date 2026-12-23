@@ -16,6 +16,7 @@ import {
   FolderInput,
   FolderOpen,
   FolderPlus,
+  GripVertical,
   Layers,
   Link2,
   MoreVertical,
@@ -37,6 +38,7 @@ import {
   VocabPracticeSetupModal,
 } from '../components/vocab/VocabPracticeSetupModal';
 import { VocabShareModal } from '../components/vocab/VocabShareModal';
+import { FolderTreePickerModal } from '../components/FolderTreePickerModal';
 import { stripAnkiClozeTags } from '../utils/vocabParser';
 import {
   getActiveVocabMistakes,
@@ -139,6 +141,20 @@ export const VocabDecksPage: React.FC = () => {
   // Drag & Drop state
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dropTargetId, setDropTargetId] = useState<string | '__ROOT__' | null>(null);
+  const [autoExpandingId, setAutoExpandingId] = useState<string | null>(null);
+  const hoverExpandTimerRef = useRef<{ folderId: string; timerId: number } | null>(null);
+  const dragGhostRef = useRef<HTMLDivElement | null>(null);
+  const dragGhostLabelRef = useRef<HTMLSpanElement | null>(null);
+
+  const clearHoverExpand = useCallback(() => {
+    if (hoverExpandTimerRef.current) {
+      window.clearTimeout(hoverExpandTimerRef.current.timerId);
+      hoverExpandTimerRef.current = null;
+    }
+    setAutoExpandingId(null);
+  }, []);
+
+  useEffect(() => () => clearHoverExpand(), [clearHoverExpand]);
 
   const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -217,7 +233,7 @@ export const VocabDecksPage: React.FC = () => {
   const [folderFormError, setFolderFormError] = useState<string | null>(null);
 
   const [moveTarget, setMoveTarget] = useState<VocabFolder | null>(null);
-  const [moveDestParentId, setMoveDestParentId] = useState<string>('__ROOT__');
+  const [moveError, setMoveError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<VocabFolder | null>(null);
   const [shareFolderId, setShareFolderId] = useState<string | null>(null);
 
@@ -538,22 +554,22 @@ export const VocabDecksPage: React.FC = () => {
 
   const handleOpenMoveModal = (folder: VocabFolder) => {
     setMoveTarget(folder);
-    setMoveDestParentId(folder.parentId || '__ROOT__');
+    setMoveError(null);
     setOpenMenuId(null);
   };
 
-  const handleConfirmMove = () => {
+  const handleConfirmMove = (dest: string | null) => {
     if (!moveTarget) return;
-    const dest = moveDestParentId === '__ROOT__' ? null : moveDestParentId;
     const ok = moveFolder(moveTarget.id, dest);
     if (!ok) {
-      showToast('error', t('decks.moveSelfError'));
+      setMoveError(t('decks.moveSelfError'));
       return;
     }
     if (dest) {
       setExpandedIds((prev) => ({ ...prev, [dest]: true }));
     }
     showToast('success', t('decks.folderMoved', { name: moveTarget.name }));
+    setMoveError(null);
     setMoveTarget(null);
   };
 
@@ -737,6 +753,7 @@ export const VocabDecksPage: React.FC = () => {
   };
 
   const handleDropOnTarget = (targetParentId: string | null) => {
+    clearHoverExpand();
     if (!draggingId) return;
     const sourceFolder = folders.find((f) => f.id === draggingId);
     if (!sourceFolder) return;
@@ -924,29 +941,51 @@ export const VocabDecksPage: React.FC = () => {
             if (isRenaming) return;
             e.dataTransfer.effectAllowed = 'move';
             e.dataTransfer.setData('text/plain', folder.id);
+            if (dragGhostLabelRef.current && dragGhostRef.current) {
+              dragGhostLabelRef.current.textContent = folder.name;
+              e.dataTransfer.setDragImage(dragGhostRef.current, 20, 18);
+            }
             setDraggingId(folder.id);
             setSelectedId(folder.id);
             setContextMenu(null);
             setOpenMenuId(null);
           }}
           onDragEnd={() => {
+            clearHoverExpand();
             setDraggingId(null);
             setDropTargetId(null);
           }}
           onDragOver={(e) => {
             if (!draggingId || draggingId === folder.id) return;
             e.preventDefault();
-            e.dataTransfer.dropEffect = isDescendantOrSelf(draggingId, folder.id)
-              ? 'none'
-              : 'move';
+            const invalid = isDescendantOrSelf(draggingId, folder.id);
+            e.dataTransfer.dropEffect = invalid ? 'none' : 'move';
             if (dropTargetId !== folder.id) {
               setDropTargetId(folder.id);
+            }
+            if (!invalid && hasChildren && !isExpanded && !matchingFolders) {
+              if (hoverExpandTimerRef.current?.folderId !== folder.id) {
+                clearHoverExpand();
+                setAutoExpandingId(folder.id);
+                const targetId = folder.id;
+                const timerId = window.setTimeout(() => {
+                  setExpandedIds((prev) => ({ ...prev, [targetId]: true }));
+                  hoverExpandTimerRef.current = null;
+                  setAutoExpandingId(null);
+                }, 500);
+                hoverExpandTimerRef.current = { folderId: folder.id, timerId };
+              }
+            } else if (hoverExpandTimerRef.current?.folderId === folder.id) {
+              clearHoverExpand();
             }
           }}
           onDragLeave={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget as Node)) {
               if (dropTargetId === folder.id) {
                 setDropTargetId(null);
+              }
+              if (hoverExpandTimerRef.current?.folderId === folder.id) {
+                clearHoverExpand();
               }
             }
           }}
@@ -982,7 +1021,15 @@ export const VocabDecksPage: React.FC = () => {
           }`}
           style={{ paddingLeft: `${depth * 24 + 14}px` }}
         >
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <span
+              className="hidden sm:inline-flex items-center justify-center text-slate-300 dark:text-slate-600 group-hover:text-slate-500 dark:group-hover:text-slate-300 transition-colors shrink-0 cursor-grab active:cursor-grabbing"
+              title={t('decks.dragHandleTitle')}
+              aria-hidden="true"
+            >
+              <GripVertical className="w-4 h-4" />
+            </span>
+
             <button
               type="button"
               onClick={(e) => {
@@ -1081,7 +1128,9 @@ export const VocabDecksPage: React.FC = () => {
                   )}
                   {isDropOver && !isInvalidDrop && (
                     <span className="text-[11px] font-semibold text-teal-700 dark:text-teal-400 shrink-0">
-                      {t('decks.dropHere')}
+                      {autoExpandingId === folder.id
+                        ? t('decks.holdToExpand')
+                        : t('decks.dropHere')}
                     </span>
                   )}
                 </div>
@@ -1573,12 +1622,23 @@ export const VocabDecksPage: React.FC = () => {
           )}
         </div>
 
-        {/* Dynamic Root Drop Zone when dragging a nested folder */}
+        {/* Compact Offscreen Drag Ghost Preview */}
+        <div
+          ref={dragGhostRef}
+          aria-hidden="true"
+          className="fixed -top-96 -left-96 pointer-events-none z-50 inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white dark:bg-[#131c2e] border border-teal-500 shadow-lg text-xs font-semibold text-slate-900 dark:text-slate-100 max-w-[240px]"
+        >
+          <Folder className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
+          <span ref={dragGhostLabelRef} className="truncate" />
+        </div>
+
+        {/* Dynamic Sticky Root Drop Zone when dragging a nested folder */}
         {showRootDropZone && (
           <div
             onDragOver={(e) => {
               e.preventDefault();
               e.dataTransfer.dropEffect = 'move';
+              clearHoverExpand();
               if (dropTargetId !== '__ROOT__') setDropTargetId('__ROOT__');
             }}
             onDragLeave={(e) => {
@@ -1591,10 +1651,10 @@ export const VocabDecksPage: React.FC = () => {
               e.stopPropagation();
               handleDropOnTarget(null);
             }}
-            className={`mx-4 my-2.5 px-4 py-2.5 rounded-xl border-2 border-dashed text-xs font-semibold flex items-center justify-center gap-2 transition-colors ${
+            className={`sticky top-16 sm:top-[72px] z-30 mx-3 sm:mx-4 my-2.5 px-4 py-3 rounded-xl border-2 border-dashed text-xs font-semibold flex items-center justify-center gap-2 transition-colors shadow-md backdrop-blur-sm ${
               dropTargetId === '__ROOT__'
-                ? 'border-teal-600 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300'
-                : 'border-slate-300 dark:border-slate-600 bg-slate-50/80 dark:bg-slate-900 text-slate-600 dark:text-slate-300'
+                ? 'border-teal-600 bg-teal-50/95 dark:bg-teal-950/90 text-teal-800 dark:text-teal-200'
+                : 'border-slate-300 dark:border-slate-600 bg-slate-50/95 dark:bg-slate-900/95 text-slate-600 dark:text-slate-300'
             }`}
           >
             <ArrowUpToLine className="w-4 h-4 text-teal-700 dark:text-teal-400" />
@@ -1945,63 +2005,32 @@ export const VocabDecksPage: React.FC = () => {
 
       {/* Move Folder Modal */}
       {moveTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl w-full max-w-md overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                {t('decks.moveModalTitle', { name: moveTarget.name })}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setMoveTarget(null)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-5 space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
-                  {t('decks.chooseDestFolder')}
-                </label>
-                <select
-                  value={moveDestParentId}
-                  onChange={(e) => setMoveDestParentId(e.target.value)}
-                  className="w-full px-3 py-2 text-xs text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700/80 rounded-xl bg-white dark:bg-[#131c2e] focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-600"
-                >
-                  <option value="__ROOT__">
-                    {t('decks.rootOption')}
-                  </option>
-                  {folders
-                    .filter((f) => !moveDescendantSet.has(f.id))
-                    .map((f) => (
-                      <option key={f.id} value={f.id}>
-                        {getFolderPath(f.id)
-                          .map((p) => p.name)
-                          .join(' › ')}
-                      </option>
-                    ))}
-                </select>
-              </div>
-              <div className="flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setMoveTarget(null)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer"
-                >
-                  {t('common:cancel')}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleConfirmMove}
-                  className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl cursor-pointer"
-                >
-                  {t('decks.moveBtn')}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <FolderTreePickerModal
+          isOpen={Boolean(moveTarget)}
+          title={t('decks.moveModalTitle', { name: moveTarget.name })}
+          description={t('decks.chooseDestFolder')}
+          folders={folders
+            .filter((f) => !moveDescendantSet.has(f.id))
+            .map((f) => ({
+              id: f.id,
+              name: f.name,
+              parentId: f.parentId,
+              sortOrder: f.sortOrder,
+              createdAt: f.createdAt,
+              itemCount: getCardsForFolderRecursive(f.id).length,
+            }))}
+          allowRoot
+          rootLabel={t('decks.rootOption')}
+          initialSelectedId=""
+          confirmLabel={t('decks.moveBtn')}
+          error={moveError}
+          onClearError={() => setMoveError(null)}
+          onConfirm={handleConfirmMove}
+          onClose={() => {
+            setMoveError(null);
+            setMoveTarget(null);
+          }}
+        />
       )}
 
       {/* Delete Confirm Modal */}

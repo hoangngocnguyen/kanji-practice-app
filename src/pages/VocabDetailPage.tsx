@@ -44,6 +44,7 @@ import {
 } from '../components/vocab/VocabPracticeSetupModal';
 import { VocabShareModal } from '../components/vocab/VocabShareModal';
 import { CardStudyModeSelector } from '../components/CardStudyModeSelector';
+import { FolderTreePickerModal } from '../components/FolderTreePickerModal';
 import { useLocale } from '../context/LocaleContext';
 import { Trans, useTranslation } from 'react-i18next';
 
@@ -127,7 +128,6 @@ export const VocabDetailPage: React.FC = () => {
   const [isCreateSubOpen, setIsCreateSubOpen] = useState(false);
   const [subNameInput, setSubNameInput] = useState('');
   const [isMoveCardsOpen, setIsMoveCardsOpen] = useState(false);
-  const [moveTargetFolderId, setMoveTargetFolderId] = useState('');
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [openRowMenuId, setOpenRowMenuId] = useState<string | null>(null);
 
@@ -1112,11 +1112,7 @@ export const VocabDetailPage: React.FC = () => {
               {folders.length > 1 && (
                 <button
                   type="button"
-                  onClick={() => {
-                    const firstOther = folders.find((f) => f.id !== folder.id);
-                    setMoveTargetFolderId(firstOther?.id || folder.id);
-                    setIsMoveCardsOpen(true);
-                  }}
+                  onClick={() => setIsMoveCardsOpen(true)}
                   className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl flex items-center gap-1.5 cursor-pointer"
                 >
                   <FolderInput className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
@@ -1742,68 +1738,70 @@ export const VocabDetailPage: React.FC = () => {
       )}
 
       {/* Move Selected Cards Modal */}
-      {isMoveCardsOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl w-full max-w-md p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                {t('detail.moveCardsTitle', { count: selectedIds.size })}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsMoveCardsOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
+      {isMoveCardsOpen && (() => {
+        const sourceFolderIds = new Set(selectedCardList.map((c) => c.folderId));
+        const disabledIds: Record<string, string> = {};
+        if (sourceFolderIds.size === 1) {
+          const [onlySourceId] = Array.from(sourceFolderIds);
+          disabledIds[onlySourceId] = t('detail.alreadyHere');
+        }
+        const treeFolders = folders.map((f) => ({
+          id: f.id,
+          name: f.name,
+          parentId: f.parentId,
+          sortOrder: f.sortOrder,
+          createdAt: f.createdAt,
+          itemCount: getCardsForFolderRecursive(f.id).length,
+        }));
+        const previewStrip =
+          selectedCardList.length > 0 ? (
+            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 flex flex-wrap gap-1.5">
+              {selectedCardList.slice(0, 8).map((c) => (
+                <span
+                  key={c.id}
+                  className="px-2 py-1 rounded-lg bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 font-kanji text-xs font-bold text-slate-900 dark:text-slate-100 max-w-[140px] truncate"
+                >
+                  {c.word}
+                </span>
+              ))}
+              {selectedCardList.length > 8 && (
+                <span className="px-2 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+                  +{selectedCardList.length - 8}
+                </span>
+              )}
             </div>
-            <select
-              value={moveTargetFolderId}
-              onChange={(e) => setMoveTargetFolderId(e.target.value)}
-              className="w-full px-3 py-2 text-xs border border-slate-200 dark:border-slate-700/80 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-600"
-            >
-              {folders
-                .filter((f) => f.id !== folder.id)
-                .map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {getFolderPath(f.id)
-                      .map((p) => p.name)
-                      .join(' › ')}
-                  </option>
-                ))}
-            </select>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setIsMoveCardsOpen(false)}
-                className="px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer"
-              >
-                {t('common:cancel')}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const res = moveCards(Array.from(selectedIds), moveTargetFolderId);
-                  setSelectedIds(new Set());
-                  setIsMoveCardsOpen(false);
-                  notify(
-                    t('detail.movedWords', {
-                      count: res.movedCount,
-                      merged:
-                        res.mergedCount > 0
-                          ? t('detail.mergedSuffix', { count: res.mergedCount })
-                          : '',
-                    })
-                  );
-                }}
-                className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl cursor-pointer"
-              >
-                {t('detail.moveNow')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          ) : null;
+
+        return (
+          <FolderTreePickerModal
+            isOpen={isMoveCardsOpen}
+            title={t('detail.moveCardsTitle', { count: selectedIds.size })}
+            description={t('detail.moveCardsDesc')}
+            folders={treeFolders}
+            allowRoot={false}
+            initialSelectedId=""
+            disabledIds={disabledIds}
+            headerPreview={previewStrip}
+            confirmLabel={t('detail.moveNow')}
+            onConfirm={(targetId) => {
+              if (!targetId) return;
+              const res = moveCards(Array.from(selectedIds), targetId);
+              setSelectedIds(new Set());
+              setIsMoveCardsOpen(false);
+              notify(
+                t('detail.movedWords', {
+                  count: res.movedCount,
+                  merged:
+                    res.mergedCount > 0
+                      ? t('detail.mergedSuffix', { count: res.mergedCount })
+                      : '',
+                })
+              );
+            }}
+            onClose={() => setIsMoveCardsOpen(false)}
+          />
+        );
+      })()}
 
       {/* Batch Import Modal */}
       <VocabBatchImportModal

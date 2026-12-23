@@ -22,6 +22,7 @@ import { FolderTreeNodeInput, useDecks } from '../context/DeckContext';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { KanjiDeckExportBundle, StudyFolder } from '../types/deck';
+import { FolderTreePickerModal } from './FolderTreePickerModal';
 
 interface JsonImportModalProps {
   isOpen: boolean;
@@ -866,42 +867,30 @@ export const MoveFolderModal: React.FC<MoveFolderModalProps> = ({
   onClose,
 }) => {
   const { t } = useTranslation(['srs', 'common']);
-  const { folders, getDescendantFolderIds, moveFolder } = useDecks();
-  const [selectedTarget, setSelectedTarget] = useState<string>('');
+  const { folders, getDescendantFolderIds, getItemsForFolderRecursive, moveFolder } = useDecks();
   const [error, setError] = useState<string | null>(null);
 
   React.useEffect(() => {
-    if (isOpen && folder) {
-      setSelectedTarget(folder.parentId ?? '');
+    if (isOpen) {
       setError(null);
     }
-  }, [isOpen, folder]);
+  }, [isOpen, folder?.id]);
 
   if (!isOpen || !folder) return null;
 
   const excludedIds = new Set(getDescendantFolderIds(folder.id));
+  const validFolders = folders
+    .filter((f) => !excludedIds.has(f.id))
+    .map((f) => ({
+      id: f.id,
+      name: f.name,
+      parentId: f.parentId,
+      sortOrder: f.sortOrder,
+      createdAt: f.createdAt,
+      itemCount: getItemsForFolderRecursive(f.id).length,
+    }));
 
-  // Build flat indented list of valid destination folders
-  const buildTargetOptions = (
-    parentId: string | null = null,
-    depth = 0
-  ): { id: string; label: string; depth: number }[] => {
-    const children = folders
-      .filter((f) => f.parentId === parentId && !excludedIds.has(f.id))
-      .sort((a, b) => a.sortOrder - b.sortOrder);
-
-    const out: { id: string; label: string; depth: number }[] = [];
-    for (const c of children) {
-      out.push({ id: c.id, label: c.name, depth });
-      out.push(...buildTargetOptions(c.id, depth + 1));
-    }
-    return out;
-  };
-
-  const options = buildTargetOptions(null, 0);
-
-  const handleConfirmMove = () => {
-    const targetParentId = selectedTarget === '' ? null : selectedTarget;
+  const handleConfirmMove = (targetParentId: string | null) => {
     const res = moveFolder(folder.id, targetParentId);
     if (!res.ok) {
       setError(res.error || t('srs:deckModals.moveFolder.moveError'));
@@ -911,89 +900,20 @@ export const MoveFolderModal: React.FC<MoveFolderModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-[#131c2e] rounded-2xl max-w-md w-full p-5 sm:p-6 border border-slate-200 dark:border-slate-700/80 shadow-xl space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            <FolderInput className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-            <span className="truncate">{t('srs:deckModals.moveFolder.title', { name: folder.name })}</span>
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t('common:close')}
-            className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="space-y-2 text-xs">
-          <p className="text-slate-500 dark:text-slate-400">{t('srs:deckModals.moveFolder.selectTarget')}</p>
-          <div className="max-h-64 overflow-y-auto border border-slate-200 dark:border-slate-700/80 rounded-xl divide-y divide-slate-100 dark:divide-slate-800">
-            <label className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer">
-              <input
-                type="radio"
-                name="move-target"
-                checked={selectedTarget === ''}
-                onChange={() => {
-                  setSelectedTarget('');
-                  setError(null);
-                }}
-                className="text-teal-700 dark:text-teal-400"
-              />
-              <span className="font-semibold text-slate-800 dark:text-slate-100">
-                {t('srs:deckModals.moveFolder.rootOption')}
-              </span>
-            </label>
-
-            {options.map((opt) => (
-              <label
-                key={opt.id}
-                className="flex items-center gap-2.5 px-3 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer"
-                style={{ paddingLeft: `${opt.depth * 16 + 12}px` }}
-              >
-                <input
-                  type="radio"
-                  name="move-target"
-                  checked={selectedTarget === opt.id}
-                  onChange={() => {
-                    setSelectedTarget(opt.id);
-                    setError(null);
-                  }}
-                  className="text-teal-700 dark:text-teal-400"
-                />
-                <span className="text-slate-700 dark:text-slate-200 truncate">{opt.label}</span>
-              </label>
-            ))}
-          </div>
-
-          {error && (
-            <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-400 flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-        </div>
-
-        <div className="flex justify-end gap-2 pt-1">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer"
-          >
-            {t('common:cancel')}
-          </button>
-          <button
-            type="button"
-            onClick={handleConfirmMove}
-            className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl cursor-pointer"
-          >
-            {t('srs:deckModals.moveFolder.confirmBtn')}
-          </button>
-        </div>
-      </div>
-    </div>
+    <FolderTreePickerModal
+      isOpen={isOpen}
+      title={t('srs:deckModals.moveFolder.title', { name: folder.name })}
+      description={t('srs:deckModals.moveFolder.selectTarget')}
+      folders={validFolders}
+      allowRoot
+      rootLabel={t('srs:deckModals.moveFolder.rootOption')}
+      initialSelectedId=""
+      confirmLabel={t('srs:deckModals.moveFolder.confirmBtn')}
+      error={error}
+      onClearError={() => setError(null)}
+      onConfirm={handleConfirmMove}
+      onClose={onClose}
+    />
   );
 };
 

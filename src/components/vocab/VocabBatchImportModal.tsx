@@ -356,20 +356,12 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
                     <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                     <span>{t('batchImport.downloadSample')}</span>
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setJsonInput(JSON.stringify(SAMPLE_VOCAB_JSON, null, 2))}
-                    className="px-3 py-1.5 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl cursor-pointer"
-                  >
-                    {t('batchImport.fillSample')}
-                  </button>
                 </div>
 
                 <button
                   type="button"
                   onClick={handleCopyPrompt}
-                  className="px-3 py-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 border border-amber-200 dark:border-amber-800/70 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   {copiedPrompt ? (
                     <>
@@ -378,7 +370,7 @@ export const VocabBatchImportModal: React.FC<VocabBatchImportModalProps> = ({
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3.5 h-3.5 text-amber-600" />
+                      <Copy className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                       <span>{t('batchImport.copyPrompt')}</span>
                     </>
                   )}
