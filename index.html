@@ -41,9 +41,337 @@
             root.classList.remove('dark');
             root.style.colorScheme = 'light';
           }
+          var isReload = false;
+          var navEntry =
+            window.performance &&
+            window.performance.getEntriesByType &&
+            window.performance.getEntriesByType('navigation')[0];
+          if (navEntry && navEntry.type === 'reload') {
+            isReload = true;
+          } else if (
+            window.performance &&
+            window.performance.navigation &&
+            window.performance.navigation.type === 1
+          ) {
+            isReload = true;
+          }
+          if (isReload) {
+            root.classList.add('lk-sp-mode-compact');
+          }
+          window.__lkSplashStart = Date.now();
+          window.__lkSplashCompact = isReload;
         } catch (e) {}
       })();
     </script>
+    <style>
+      #lk-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        user-select: none;
+        background: #f8fafc;
+        color: #0f172a;
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1), transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .dark #lk-splash {
+        background: #0b1120;
+        color: #f1f5f9;
+      }
+      #lk-splash.lk-sp-hide {
+        opacity: 0;
+        transform: scale(1.028);
+        pointer-events: none;
+      }
+      #lk-splash .lk-sp-full {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+      #lk-splash .lk-sp-compact-wrap {
+        display: none;
+        align-items: center;
+        gap: 14px;
+        opacity: 0;
+        animation: lk-sp-compact-pop 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      .lk-sp-mode-compact #lk-splash .lk-sp-full {
+        display: none;
+      }
+      .lk-sp-mode-compact #lk-splash .lk-sp-compact-wrap {
+        display: flex;
+      }
+      .lk-sp-wash {
+        position: absolute;
+        width: 340px;
+        height: 340px;
+        border-radius: 9999px;
+        background: radial-gradient(circle, rgba(45, 212, 191, 0.16) 0%, rgba(16, 185, 129, 0.06) 45%, transparent 72%);
+        pointer-events: none;
+        opacity: 0;
+        animation: lk-sp-wash-breathe 1050ms cubic-bezier(0.22, 1, 0.36, 1) 420ms forwards;
+      }
+      .dark .lk-sp-wash {
+        background: radial-gradient(circle, rgba(20, 184, 166, 0.18) 0%, rgba(16, 185, 129, 0.06) 48%, transparent 74%);
+      }
+      .lk-sp-lift {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        transform: translateY(16px);
+        animation: lk-sp-logo-lift 520ms cubic-bezier(0.22, 1, 0.36, 1) 760ms forwards;
+      }
+      .lk-sp-tile-box {
+        position: relative;
+        width: 104px;
+        height: 104px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .lk-sp-grid {
+        position: absolute;
+        inset: 0;
+        border-radius: 26px;
+        border: 1px dashed #cbd5e1;
+        opacity: 0;
+        animation: lk-sp-grid-fade 980ms cubic-bezier(0.25, 0.8, 0.35, 1) forwards;
+      }
+      .dark .lk-sp-grid {
+        border-color: #334155;
+      }
+      .lk-sp-grid::before,
+      .lk-sp-grid::after {
+        content: '';
+        position: absolute;
+        pointer-events: none;
+      }
+      .lk-sp-grid::before {
+        left: 50%;
+        top: 0;
+        bottom: 0;
+        border-left: 1px dashed rgba(203, 213, 225, 0.8);
+      }
+      .lk-sp-grid::after {
+        top: 50%;
+        left: 0;
+        right: 0;
+        border-top: 1px dashed rgba(203, 213, 225, 0.8);
+      }
+      .dark .lk-sp-grid::before,
+      .dark .lk-sp-grid::after {
+        border-color: rgba(51, 65, 85, 0.78);
+      }
+      .lk-sp-tile {
+        position: absolute;
+        inset: 0;
+        border-radius: 26px;
+        background: linear-gradient(135deg, #059669 0%, #0d9488 52%, #115e59 100%);
+        box-shadow: 0 20px 38px -12px rgba(19, 78, 74, 0.28), inset 0 0 0 1px rgba(110, 231, 183, 0.4);
+        opacity: 0;
+        animation: lk-sp-tile-bloom 460ms cubic-bezier(0.22, 1, 0.36, 1) 660ms forwards;
+      }
+      .dark .lk-sp-tile {
+        box-shadow: 0 24px 48px -12px rgba(4, 47, 46, 0.85), inset 0 0 0 1px rgba(110, 231, 183, 0.35);
+      }
+      .lk-sp-svg {
+        position: relative;
+        z-index: 2;
+        width: 70%;
+        height: 70%;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .lk-sp-ghost {
+        opacity: 0;
+        animation: lk-sp-ghost-fade 820ms ease-out forwards;
+      }
+      .lk-sp-ghost path {
+        stroke: rgba(15, 23, 42, 0.08);
+        stroke-width: 7.2;
+      }
+      .dark .lk-sp-ghost path {
+        stroke: rgba(148, 163, 184, 0.16);
+      }
+      .dark #lk-sp-grad stop:first-child {
+        stop-color: #5eead4;
+      }
+      .dark #lk-sp-grad stop:last-child {
+        stop-color: #34d399;
+      }
+      .lk-sp-stroke {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+        opacity: 0;
+        animation-name: lk-sp-draw;
+        animation-timing-function: cubic-bezier(0.32, 0.72, 0.2, 1);
+        animation-fill-mode: forwards;
+      }
+      .lk-sp-text-block {
+        margin-top: 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        text-align: center;
+      }
+      .lk-sp-brand-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        opacity: 0;
+        animation: lk-sp-blur-up 430ms cubic-bezier(0.22, 1, 0.36, 1) 820ms forwards;
+      }
+      .lk-sp-title {
+        font-size: 28px;
+        line-height: 1.15;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+      }
+      @media (min-width: 640px) {
+        .lk-sp-title {
+          font-size: 32px;
+        }
+      }
+      .lk-sp-pro {
+        font-size: 11px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 6px;
+        background: #f0fdfa;
+        color: #0f766e;
+        border: 1px solid #99f6e4;
+      }
+      .dark .lk-sp-pro {
+        background: rgba(4, 47, 46, 0.7);
+        color: #5eead4;
+        border-color: rgba(17, 94, 89, 0.85);
+      }
+      .lk-sp-tagline {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 500;
+        color: #64748b;
+        opacity: 0;
+        animation: lk-sp-tracking-in 480ms cubic-bezier(0.22, 1, 0.36, 1) 940ms forwards;
+      }
+      .dark .lk-sp-tagline {
+        color: #94a3b8;
+      }
+      /* 1F Compact F5 layout */
+      .lk-sp-compact-tile {
+        width: 52px;
+        height: 52px;
+        border-radius: 15px;
+        background: linear-gradient(135deg, #059669 0%, #0d9488 52%, #115e59 100%);
+        box-shadow: 0 12px 24px -8px rgba(19, 78, 74, 0.32), inset 0 0 0 1px rgba(110, 231, 183, 0.35);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .lk-sp-compact-tile svg {
+        width: 70%;
+        height: 70%;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .lk-sp-compact-text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        opacity: 0;
+        animation: lk-sp-slide-left 320ms cubic-bezier(0.22, 1, 0.36, 1) 120ms forwards;
+      }
+      .lk-sp-compact-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .lk-sp-compact-title {
+        font-size: 20px;
+        line-height: 1.2;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      .lk-sp-compact-tag {
+        font-size: 11px;
+        font-weight: 500;
+        color: #64748b;
+      }
+      .dark .lk-sp-compact-tag {
+        color: #94a3b8;
+      }
+      @keyframes lk-sp-draw {
+        0% { stroke-dashoffset: 1; opacity: 0; }
+        12% { opacity: 1; }
+        100% { stroke-dashoffset: 0; opacity: 1; }
+      }
+      @keyframes lk-sp-grid-fade {
+        0% { opacity: 0; transform: scale(0.93); }
+        28% { opacity: 1; transform: scale(1); }
+        68% { opacity: 0.85; transform: scale(1); }
+        100% { opacity: 0; transform: scale(1.04); }
+      }
+      @keyframes lk-sp-ghost-fade {
+        0% { opacity: 0; }
+        18% { opacity: 1; }
+        72% { opacity: 1; }
+        100% { opacity: 0; }
+      }
+      @keyframes lk-sp-tile-bloom {
+        0% { opacity: 0; transform: scale(0.82); }
+        58% { opacity: 1; transform: scale(1.04); }
+        100% { opacity: 1; transform: scale(1); }
+      }
+      @keyframes lk-sp-logo-lift {
+        0% { transform: translateY(16px); }
+        100% { transform: translateY(0); }
+      }
+      @keyframes lk-sp-blur-up {
+        0% { opacity: 0; transform: translateY(12px) scale(0.985); filter: blur(4px); }
+        100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+      }
+      @keyframes lk-sp-tracking-in {
+        0% { opacity: 0; letter-spacing: 0.14em; transform: translateY(6px); }
+        100% { opacity: 1; letter-spacing: 0.025em; transform: translateY(0); }
+      }
+      @keyframes lk-sp-wash-breathe {
+        0% { opacity: 0; transform: scale(0.7); }
+        58% { opacity: 0.92; transform: scale(1.06); }
+        100% { opacity: 0.68; transform: scale(1); }
+      }
+      @keyframes lk-sp-compact-pop {
+        0% { opacity: 0; transform: scale(0.92); }
+        100% { opacity: 1; transform: scale(1); }
+      }
+      @keyframes lk-sp-slide-left {
+        0% { opacity: 0; transform: translateX(-10px); }
+        100% { opacity: 1; transform: translateX(0); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #lk-splash, #lk-splash * {
+          animation-duration: 0.01ms !important;
+          animation-delay: 0ms !important;
+          transition-duration: 0.15s !important;
+        }
+        .lk-sp-stroke, .lk-sp-tile, .lk-sp-lift, .lk-sp-brand-row, .lk-sp-tagline, .lk-sp-compact-wrap, .lk-sp-compact-text {
+          opacity: 1 !important;
+          stroke-dashoffset: 0 !important;
+          transform: none !important;
+          filter: none !important;
+        }
+        .lk-sp-grid, .lk-sp-ghost { opacity: 0 !important; }
+      }
+    </style>
 
     <!-- Canonical được tiêm riêng cho từng trang pre-render & RouteMetaManager -->
 
@@ -186,6 +514,117 @@
     </script>
   </head>
   <body class="bg-slate-50 dark:bg-[#0b1120] text-slate-800 dark:text-slate-100 antialiased font-sans min-h-screen">
+    <div id="lk-splash" aria-hidden="true">
+      <div class="lk-sp-wash"></div>
+      <!-- 1A: Full animated stroke reveal on first visit -->
+      <div class="lk-sp-full">
+        <div class="lk-sp-lift">
+          <div class="lk-sp-tile-box">
+            <div class="lk-sp-grid"></div>
+            <div class="lk-sp-tile"></div>
+            <svg class="lk-sp-svg" viewBox="0 0 109 109">
+              <defs>
+                <linearGradient id="lk-sp-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#0d9488" />
+                  <stop offset="100%" stop-color="#0f766e" />
+                </linearGradient>
+              </defs>
+              <g class="lk-sp-ghost">
+                <path d="M20,19.5c3.62,1.47,8.62,5.38,10.25,8.34" />
+                <path d="M15.25,44.12c4.24,1.43,10.94,5.9,12,8.12" />
+                <path d="M15.41,89.2c1.46,0.43,2.88-0.03,3.59-1.24c2.75-4.7,5.5-10.45,8-16.45" />
+                <path d="M36.07,23.3c2,0.54,5.08,0.53,7.07,0.27C55,21.98,71.25,20.32,83.19,19.6c3.32-0.2,5.57,0.23,7.24,0.5" />
+                <path d="M49.35,13.24c1.28,0.76,1.96,1.77,2.17,2.86c1.24,6.52,1.74,10.35,2.13,12.65" />
+                <path d="M71.38,9.75c0.62,1.12,1,2.52,0.63,4.18c-1.13,5.19-1.38,6.69-2.62,12.91" />
+                <path d="M42,33.71c0.77,0.77,1.54,1.65,1.73,2.54c0.82,3.88,1.52,7.8,2.23,11.75c0.18,1.01,0.36,2.02,0.54,3.02" />
+                <path d="M44.63,35.3c9.5-1.3,26.87-3.37,33.86-4.12c2.88-0.31,4.83-0.11,3.87,3.11c-0.97,3.28-1.83,6.85-3.21,11.14" />
+                <path d="M47.7,49.58c5.06-0.4,19.5-1.97,29.31-3.03c1.43-0.15,2.77-0.3,3.96-0.43" />
+                <path d="M43.84,59.47c1.39,0.45,3.94,0.58,5.33,0.45c6.04-0.55,21.02-2.17,27.94-2.69c2.31-0.17,3.71,0.21,4.87,0.44" />
+                <path d="M37.34,72.25c1.62,0.37,4.58,0.45,6.2,0.37c8.01-0.38,27.71-2.99,41.25-3.49c2.69-0.1,4.31,0.18,5.66,0.36" />
+                <path d="M61.6,34.8c0.48,0.95,0.91,2.34,0.91,4.18c0,44.02-7.39,48.27-27.77,57.52" />
+                <path d="M61,72c8,5.75,18.25,15.12,25.74,19.39c2.42,1.38,4.26,2.24,5.89,2.74" />
+              </g>
+              <g stroke="url(#lk-sp-grad)" stroke-width="7.5">
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:140ms;animation-delay:0ms" d="M20,19.5c3.62,1.47,8.62,5.38,10.25,8.34" />
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:145ms;animation-delay:46ms" d="M15.25,44.12c4.24,1.43,10.94,5.9,12,8.12" />
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:165ms;animation-delay:95ms" d="M15.41,89.2c1.46,0.43,2.88-0.03,3.59-1.24c2.75-4.7,5.5-10.45,8-16.45" />
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:225ms;animation-delay:145ms" d="M36.07,23.3c2,0.54,5.08,0.53,7.07,0.27C55,21.98,71.25,20.32,83.19,19.6c3.32-0.2,5.57,0.23,7.24,0.5" />
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:145ms;animation-delay:204ms" d="M49.35,13.24c1.28,0.76,1.96,1.77,2.17,2.86c1.24,6.52,1.74,10.35,2.13,12.65" />
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:145ms;animation-delay:243ms" d="M71.38,9.75c0.62,1.12,1,2.52,0.63,4.18c-1.13,5.19-1.38,6.69-2.62,12.91" />
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:175ms;animation-delay:287ms" d="M42,33.71c0.77,0.77,1.54,1.65,1.73,2.54c0.82,3.88,1.52,7.8,2.23,11.75c0.18,1.01,0.36,2.02,0.54,3.02" />
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:255ms;animation-delay:333ms" d="M44.63,35.3c9.5-1.3,26.87-3.37,33.86-4.12c2.88-0.31,4.83-0.11,3.87,3.11c-0.97,3.28-1.83,6.85-3.21,11.14" />
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:175ms;animation-delay:401ms" d="M47.7,49.58c5.06-0.4,19.5-1.97,29.31-3.03c1.43-0.15,2.77-0.3,3.96-0.43" />
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:185ms;animation-delay:447ms" d="M43.84,59.47c1.39,0.45,3.94,0.58,5.33,0.45c6.04-0.55,21.02-2.17,27.94-2.69c2.31-0.17,3.71,0.21,4.87,0.44" />
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:220ms;animation-delay:493ms" d="M37.34,72.25c1.62,0.37,4.58,0.45,6.2,0.37c8.01-0.38,27.71-2.99,41.25-3.49c2.69-0.1,4.31,0.18,5.66,0.36" />
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:265ms;animation-delay:542ms" d="M61.6,34.8c0.48,0.95,0.91,2.34,0.91,4.18c0,44.02-7.39,48.27-27.77,57.52" />
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:195ms;animation-delay:604ms" d="M61,72c8,5.75,18.25,15.12,25.74,19.39c2.42,1.38,4.26,2.24,5.89,2.74" />
+              </g>
+              <g stroke="#ffffff" stroke-width="7.7">
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:220ms;animation-delay:700ms" d="M20,19.5c3.62,1.47,8.62,5.38,10.25,8.34" />
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:220ms;animation-delay:716ms" d="M15.25,44.12c4.24,1.43,10.94,5.9,12,8.12" />
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:220ms;animation-delay:732ms" d="M15.41,89.2c1.46,0.43,2.88-0.03,3.59-1.24c2.75-4.7,5.5-10.45,8-16.45" />
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:220ms;animation-delay:748ms" d="M36.07,23.3c2,0.54,5.08,0.53,7.07,0.27C55,21.98,71.25,20.32,83.19,19.6c3.32-0.2,5.57,0.23,7.24,0.5" />
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:220ms;animation-delay:764ms" d="M49.35,13.24c1.28,0.76,1.96,1.77,2.17,2.86c1.24,6.52,1.74,10.35,2.13,12.65" />
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:220ms;animation-delay:780ms" d="M71.38,9.75c0.62,1.12,1,2.52,0.63,4.18c-1.13,5.19-1.38,6.69-2.62,12.91" />
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:220ms;animation-delay:796ms" d="M42,33.71c0.77,0.77,1.54,1.65,1.73,2.54c0.82,3.88,1.52,7.8,2.23,11.75c0.18,1.01,0.36,2.02,0.54,3.02" />
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:220ms;animation-delay:812ms" d="M44.63,35.3c9.5-1.3,26.87-3.37,33.86-4.12c2.88-0.31,4.83-0.11,3.87,3.11c-0.97,3.28-1.83,6.85-3.21,11.14" />
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:220ms;animation-delay:828ms" d="M47.7,49.58c5.06-0.4,19.5-1.97,29.31-3.03c1.43-0.15,2.77-0.3,3.96-0.43" />
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:220ms;animation-delay:844ms" d="M43.84,59.47c1.39,0.45,3.94,0.58,5.33,0.45c6.04-0.55,21.02-2.17,27.94-2.69c2.31-0.17,3.71,0.21,4.87,0.44" />
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:220ms;animation-delay:860ms" d="M37.34,72.25c1.62,0.37,4.58,0.45,6.2,0.37c8.01-0.38,27.71-2.99,41.25-3.49c2.69-0.1,4.31,0.18,5.66,0.36" />
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:220ms;animation-delay:876ms" d="M61.6,34.8c0.48,0.95,0.91,2.34,0.91,4.18c0,44.02-7.39,48.27-27.77,57.52" />
+                <path class="lk-sp-stroke" pathLength="1" style="animation-duration:220ms;animation-delay:892ms" d="M61,72c8,5.75,18.25,15.12,25.74,19.39c2.42,1.38,4.26,2.24,5.89,2.74" />
+              </g>
+            </svg>
+          </div>
+          <div class="lk-sp-text-block">
+            <div class="lk-sp-brand-row">
+              <span class="lk-sp-title">Luyện Kanji</span>
+              <span class="lk-sp-pro">Pro</span>
+            </div>
+            <p class="lk-sp-tagline">Mỗi nét viết, một câu chuyện</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1F: Compact horizontal splash on F5 reload -->
+      <div class="lk-sp-compact-wrap">
+        <div class="lk-sp-compact-tile">
+          <svg viewBox="0 0 109 109" stroke="#ffffff" stroke-width="7.8">
+            <path class="lk-sp-stroke" pathLength="1" style="animation-duration:240ms;animation-delay:30ms" d="M20,19.5c3.62,1.47,8.62,5.38,10.25,8.34" />
+            <path class="lk-sp-stroke" pathLength="1" style="animation-duration:240ms;animation-delay:46ms" d="M15.25,44.12c4.24,1.43,10.94,5.9,12,8.12" />
+            <path class="lk-sp-stroke" pathLength="1" style="animation-duration:240ms;animation-delay:62ms" d="M15.41,89.2c1.46,0.43,2.88-0.03,3.59-1.24c2.75-4.7,5.5-10.45,8-16.45" />
+            <path class="lk-sp-stroke" pathLength="1" style="animation-duration:240ms;animation-delay:78ms" d="M36.07,23.3c2,0.54,5.08,0.53,7.07,0.27C55,21.98,71.25,20.32,83.19,19.6c3.32-0.2,5.57,0.23,7.24,0.5" />
+            <path class="lk-sp-stroke" pathLength="1" style="animation-duration:240ms;animation-delay:94ms" d="M49.35,13.24c1.28,0.76,1.96,1.77,2.17,2.86c1.24,6.52,1.74,10.35,2.13,12.65" />
+            <path class="lk-sp-stroke" pathLength="1" style="animation-duration:240ms;animation-delay:110ms" d="M71.38,9.75c0.62,1.12,1,2.52,0.63,4.18c-1.13,5.19-1.38,6.69-2.62,12.91" />
+            <path class="lk-sp-stroke" pathLength="1" style="animation-duration:240ms;animation-delay:126ms" d="M42,33.71c0.77,0.77,1.54,1.65,1.73,2.54c0.82,3.88,1.52,7.8,2.23,11.75c0.18,1.01,0.36,2.02,0.54,3.02" />
+            <path class="lk-sp-stroke" pathLength="1" style="animation-duration:240ms;animation-delay:142ms" d="M44.63,35.3c9.5-1.3,26.87-3.37,33.86-4.12c2.88-0.31,4.83-0.11,3.87,3.11c-0.97,3.28-1.83,6.85-3.21,11.14" />
+            <path class="lk-sp-stroke" pathLength="1" style="animation-duration:240ms;animation-delay:158ms" d="M47.7,49.58c5.06-0.4,19.5-1.97,29.31-3.03c1.43-0.15,2.77-0.3,3.96-0.43" />
+            <path class="lk-sp-stroke" pathLength="1" style="animation-duration:240ms;animation-delay:174ms" d="M43.84,59.47c1.39,0.45,3.94,0.58,5.33,0.45c6.04-0.55,21.02-2.17,27.94-2.69c2.31-0.17,3.71,0.21,4.87,0.44" />
+            <path class="lk-sp-stroke" pathLength="1" style="animation-duration:240ms;animation-delay:190ms" d="M37.34,72.25c1.62,0.37,4.58,0.45,6.2,0.37c8.01-0.38,27.71-2.99,41.25-3.49c2.69-0.1,4.31,0.18,5.66,0.36" />
+            <path class="lk-sp-stroke" pathLength="1" style="animation-duration:240ms;animation-delay:206ms" d="M61.6,34.8c0.48,0.95,0.91,2.34,0.91,4.18c0,44.02-7.39,48.27-27.77,57.52" />
+            <path class="lk-sp-stroke" pathLength="1" style="animation-duration:240ms;animation-delay:222ms" d="M61,72c8,5.75,18.25,15.12,25.74,19.39c2.42,1.38,4.26,2.24,5.89,2.74" />
+          </svg>
+        </div>
+        <div class="lk-sp-compact-text">
+          <div class="lk-sp-compact-row">
+            <span class="lk-sp-compact-title">Luyện Kanji</span>
+            <span class="lk-sp-pro">Pro</span>
+          </div>
+          <span class="lk-sp-compact-tag">Mỗi nét viết, một câu chuyện</span>
+        </div>
+      </div>
+    </div>
+    <script>
+      window.setTimeout(function () {
+        var el = document.getElementById('lk-splash');
+        if (el) {
+          el.classList.add('lk-sp-hide');
+          window.setTimeout(function () {
+            if (el.parentNode) el.parentNode.removeChild(el);
+          }, 400);
+        }
+      }, 4200);
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
