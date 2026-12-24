@@ -207,14 +207,14 @@ export const NotificationListView: React.FC<NotificationListViewProps> = ({
             </div>
           )}
           {pushMessage && (
-            <p className="text-[11px] font-medium text-amber-700">{pushMessage}</p>
+            <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300">{pushMessage}</p>
           )}
         </div>
       )}
 
       {/* List Body */}
       <div
-        className={`overflow-y-auto divide-y divide-slate-100 ${
+        className={`overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 ${
           compact ? 'max-h-[320px]' : 'max-h-[380px]'
         }`}
       >

@@ -150,7 +150,7 @@ export const LicenseModal: React.FC<LicenseModalProps> = ({ isOpen, onClose }) =
           {/* Section 2: kanjiapi.dev & EDRDG */}
           <div className="border border-amber-200 dark:border-amber-800/70 bg-amber-50/40 dark:bg-amber-950/40 rounded-2xl p-4.5 space-y-2.5">
             <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200 font-bold text-sm">
-              <Database className="w-4 h-4 text-amber-700" />
+              <Database className="w-4 h-4 text-amber-700 dark:text-amber-400" />
               <span>{t('common:licenseModal.section2Title')}</span>
             </div>
             <ul className="list-disc list-inside space-y-1.5 pl-1 text-slate-700 dark:text-slate-200">

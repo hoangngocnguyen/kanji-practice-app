@@ -334,7 +334,7 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
                 <div className="text-[11px] text-teal-800 dark:text-teal-300 flex items-center gap-1.5 tabular-nums">
                   <span>{me?.correctCount || 0} đúng</span>
                   {(me?.streak || 0) >= 2 && (
-                    <span className="inline-flex items-center gap-0.5 font-bold text-amber-700">
+                    <span className="inline-flex items-center gap-0.5 font-bold text-amber-700 dark:text-amber-300">
                       <Flame className="w-3 h-3" />
                       {me?.streak}
                     </span>
@@ -356,7 +356,7 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
                     {opponent?.answeredCurrent ? 'Đã chốt đáp án' : 'Đang suy nghĩ...'}
                   </span>
                   {(opponent?.streak || 0) >= 2 && (
-                    <span className="inline-flex items-center gap-0.5 font-bold text-amber-700">
+                    <span className="inline-flex items-center gap-0.5 font-bold text-amber-700 dark:text-amber-300">
                       <Flame className="w-3 h-3" />
                       {opponent?.streak}
                     </span>
@@ -381,7 +381,7 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
               {(me?.streak || 0) >= 2 && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center gap-1 font-bold text-amber-700">
+                  <span className="inline-flex items-center gap-1 font-bold text-amber-700 dark:text-amber-300">
                     <Flame className="w-3.5 h-3.5" />
                     Chuỗi {me?.streak}
                   </span>
@@ -433,7 +433,7 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
                   <div className="text-center space-y-2.5">
                     <div className="flex items-center justify-center gap-2">
                       <div
-                        className={`font-kanji font-black text-slate-900 leading-tight ${
+                        className={`font-kanji font-black text-slate-900 dark:text-slate-100 leading-tight ${
                           question.promptPrimary.length <= 2
                             ? 'text-6xl sm:text-7xl'
                             : question.promptPrimary.length <= 16
@@ -496,9 +496,9 @@ export const ArenaMatchView: React.FC<ArenaMatchViewProps> = ({
                     'bg-slate-50 dark:bg-slate-900 hover:bg-teal-50/60 dark:hover:bg-teal-950/60 border-slate-200 dark:border-slate-700/80 hover:border-teal-600 text-slate-900 dark:text-slate-100';
                   if (activeResult) {
                     if (isCorrectOpt) {
-                      cardClass = 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-950';
+                      cardClass = 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-950 dark:text-emerald-100';
                     } else if (isWrongSelected) {
-                      cardClass = 'bg-rose-50 dark:bg-rose-950/45 border-rose-500 text-rose-950';
+                      cardClass = 'bg-rose-50 dark:bg-rose-950/45 border-rose-500 text-rose-950 dark:text-rose-100';
                     } else {
                       cardClass = 'bg-slate-50/50 dark:bg-slate-900 border-slate-200/70 dark:border-slate-700/80 text-slate-400';
                     }

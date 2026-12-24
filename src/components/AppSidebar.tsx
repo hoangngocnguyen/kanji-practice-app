@@ -327,7 +327,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           <button
             type="button"
             onClick={onToggleCollapse}
-            className={`hidden md:flex items-center gap-2 rounded-xl text-slate-700 hover:text-teal-800 hover:bg-teal-50/80 transition-all cursor-pointer group ${
+            className={`hidden md:flex items-center gap-2 rounded-xl text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 hover:bg-teal-50/80 dark:hover:bg-teal-950/60 transition-all cursor-pointer group ${
               isCollapsed ? 'justify-center p-2.5 w-full' : 'justify-between w-full px-3 py-2'
             }`}
             title={isCollapsed ? t('expand') : t('collapse')}

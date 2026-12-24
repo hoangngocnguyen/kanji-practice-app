@@ -118,7 +118,7 @@ export const ImeCandidatePopover: React.FC<ImeCandidatePopoverProps> = ({
               onClick={() => onSelectCandidate(cand)}
               className={`w-full text-left px-3 py-2 rounded-xl flex items-center justify-between gap-2.5 transition-all cursor-pointer group ${
                 isSelected
-                  ? 'bg-gradient-to-r from-teal-50 via-emerald-50/50 to-white border-l-4 border-l-teal-700 border-y border-teal-200 dark:border-teal-800/70 shadow-2xs'
+                  ? 'bg-gradient-to-r from-teal-50 via-emerald-50/50 to-white dark:from-teal-950/70 dark:via-emerald-950/40 dark:to-[#131c2e] border-l-4 border-l-teal-700 dark:border-l-teal-400 border-y border-teal-200 dark:border-teal-800/70 shadow-2xs'
                   : 'hover:bg-slate-50 dark:hover:bg-slate-800/70 border-l-4 border-l-transparent'
               }`}
             >
@@ -129,7 +129,7 @@ export const ImeCandidatePopover: React.FC<ImeCandidatePopoverProps> = ({
                     className={`w-5 h-5 flex items-center justify-center rounded-md text-[11px] font-mono font-bold shrink-0 transition-colors ${
                       isSelected
                         ? 'bg-teal-700 text-white shadow-2xs'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 group-hover:bg-teal-100 group-hover:text-teal-800'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 group-hover:bg-teal-100 dark:group-hover:bg-teal-900/60 group-hover:text-teal-800 dark:group-hover:text-teal-200'
                     }`}
                   >
                     {shortcutKey}
@@ -142,7 +142,7 @@ export const ImeCandidatePopover: React.FC<ImeCandidatePopoverProps> = ({
                       className={`text-base font-bold font-kanji tracking-wide ${
                         isSelected
                           ? 'text-teal-950 dark:text-teal-100 font-extrabold'
-                          : 'text-slate-900 dark:text-slate-100 group-hover:text-teal-900'
+                          : 'text-slate-900 dark:text-slate-100 group-hover:text-teal-900 dark:group-hover:text-teal-200'
                       }`}
                     >
                       {cand.word}

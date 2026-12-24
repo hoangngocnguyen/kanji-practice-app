@@ -492,7 +492,7 @@ export const KanjiTable: React.FC<KanjiTableProps> = ({
                           {hasOn ? (
                             <div className="inline-flex items-center gap-1 bg-blue-50/70 dark:bg-blue-950/45 border border-blue-200 dark:border-blue-800/70 px-2 py-0.5 rounded-lg">
                               <span className="font-bold text-[10px] text-blue-800 dark:text-blue-300">On:</span>
-                              <span className="text-blue-900 font-mono font-medium">
+                              <span className="text-blue-900 dark:text-blue-100 font-mono font-medium">
                                 {cleanOn.join(', ')}
                               </span>
                             </div>

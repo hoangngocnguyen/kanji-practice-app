@@ -531,17 +531,17 @@ export async function apiGetStreakLeaderboard(
 export function getFlameStyle(streak: number, isActiveToday: boolean) {
   if (streak <= 0) {
     return {
-      bg: 'bg-slate-100 border-slate-200',
+      bg: 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700/80',
       icon: 'text-slate-400',
-      text: 'text-slate-500',
+      text: 'text-slate-500 dark:text-slate-400',
       label: 'Chưa có chuỗi',
     };
   }
   if (!isActiveToday) {
     return {
-      bg: 'bg-amber-50 border-amber-200/80',
-      icon: 'text-amber-500',
-      text: 'text-amber-800',
+      bg: 'bg-amber-50 dark:bg-amber-950/50 border-amber-200/80 dark:border-amber-800/70',
+      icon: 'text-amber-500 dark:text-amber-400',
+      text: 'text-amber-800 dark:text-amber-300',
       label: 'Chờ giữ lửa hôm nay',
     };
   }
@@ -549,7 +549,7 @@ export function getFlameStyle(streak: number, isActiveToday: boolean) {
     return {
       bg: 'bg-gradient-to-br from-orange-500 to-rose-500 border-orange-400 shadow-xs',
       icon: 'text-white fill-amber-200',
-      text: 'text-rose-700',
+      text: 'text-rose-700 dark:text-rose-400',
       label: 'Siêu bền bỉ',
     };
   }
@@ -557,14 +557,14 @@ export function getFlameStyle(streak: number, isActiveToday: boolean) {
     return {
       bg: 'bg-gradient-to-br from-amber-400 to-orange-500 border-orange-400 shadow-xs',
       icon: 'text-white fill-amber-100',
-      text: 'text-orange-700',
+      text: 'text-orange-700 dark:text-orange-400',
       label: 'Đang rực cháy',
     };
   }
   return {
-    bg: 'bg-orange-50 border-orange-200',
+    bg: 'bg-orange-50 dark:bg-orange-950/50 border-orange-200 dark:border-orange-800/70',
     icon: 'text-orange-500 fill-orange-400',
-    text: 'text-orange-700',
+    text: 'text-orange-700 dark:text-orange-400',
     label: 'Đang giữ lửa',
   };
 }

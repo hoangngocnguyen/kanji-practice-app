@@ -495,7 +495,7 @@ export const KanjiItemDetailModal: React.FC<KanjiItemDetailModalProps> = ({
                           </>
                         ) : (
                           <>
-                            <span className="text-xs font-semibold text-rose-900 mr-1">
+                            <span className="text-xs font-semibold text-rose-900 dark:text-rose-200 mr-1">
                               {t('srs:itemDetail.confirmDeleteQuestion', { count: selectedWordIds.length })}
                             </span>
                             <button

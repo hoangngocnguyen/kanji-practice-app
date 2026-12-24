@@ -103,7 +103,7 @@ export const StreakReminderBanner: React.FC = () => {
       className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-amber-950 dark:text-amber-100"
     >
       <div className="flex items-start sm:items-center gap-3 min-w-0">
-        <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/45 border border-amber-200 dark:border-amber-800/70 text-amber-700 flex items-center justify-center shrink-0">
+        <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/45 border border-amber-200 dark:border-amber-800/70 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
           <Flame className="w-4 h-4" />
         </div>
         <div className="min-w-0 space-y-0.5">
@@ -136,7 +136,7 @@ export const StreakReminderBanner: React.FC = () => {
           type="button"
           onClick={handleDismiss}
           aria-label={t('streakReminder.dismissAria')}
-          className="p-1.5 rounded-lg text-amber-700 hover:text-amber-950 hover:bg-amber-100 transition-colors cursor-pointer"
+          className="p-1.5 rounded-lg text-amber-700 dark:text-amber-300 hover:text-amber-950 dark:hover:text-amber-100 hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-colors cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>

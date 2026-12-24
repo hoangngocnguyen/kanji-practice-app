@@ -1198,7 +1198,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             {pendingLimit !== null && excessCount > 0 && (
               <div className="p-3.5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80 space-y-3 animate-in fade-in duration-150">
                 <div className="flex items-start gap-2.5">
-                  <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                  <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
                   <div className="space-y-1 text-xs">
                     <p className="font-bold text-amber-950 dark:text-amber-100">
                       {t('pendingTitle', {
@@ -1312,7 +1312,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 {isEn ? `#${idx + 1}` : hItem.detail?.hanViet || `#${idx + 1}`}
                               </div>
                               {isOverLimit && (
-                                <div className="text-[9px] text-amber-700 font-semibold">
+                                <div className="text-[9px] text-amber-700 dark:text-amber-300 font-semibold">
                                   {t('oldTag')}
                                 </div>
                               )}
@@ -1334,7 +1334,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         type="button"
                         disabled={selectedCharsToDelete.length < excessCount}
                         onClick={handleConfirmSelectedDeletes}
-                        className="px-3.5 py-1.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-xl transition-colors cursor-pointer"
+                        className="px-3.5 py-1.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 disabled:cursor-not-allowed rounded-xl transition-colors cursor-pointer"
                       >
                         {t('deleteAndSave', { count: selectedCharsToDelete.length })}
                       </button>
@@ -1470,7 +1470,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
               {needsIosHomeScreenInstall && (
                 <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-[11px] text-amber-900 dark:text-amber-200 flex items-start gap-2">
-                  <Smartphone className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                  <Smartphone className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
                   <span>
                     <Trans
                       i18nKey="iosInstallHint"

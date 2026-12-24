@@ -224,7 +224,7 @@ export const SharedDecksManager: React.FC = () => {
           onClick={() => void loadShares()}
           className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto min-h-[38px]"
         >
-          <RefreshCw className={`w-3.5 h-3.5 text-teal-700 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 text-teal-700 dark:text-teal-400 ${loading ? 'animate-spin' : ''}`} />
           <span>{t('srs:sharedManager.refreshBtn')}</span>
         </button>
       </div>
@@ -401,7 +401,7 @@ export const SharedDecksManager: React.FC = () => {
                         className="px-2.5 py-1.5 min-h-[36px] text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#131c2e] hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 border border-slate-200 dark:border-slate-700/80 rounded-lg inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                         title={t('srs:sharedManager.updateTitle')}
                       >
-                        <RefreshCw className={`w-3.5 h-3.5 text-teal-700 ${isBusy ? 'animate-spin' : ''}`} />
+                        <RefreshCw className={`w-3.5 h-3.5 text-teal-700 dark:text-teal-400 ${isBusy ? 'animate-spin' : ''}`} />
                         <span>{t('srs:sharedManager.updateBtn')}</span>
                       </button>
                     )}

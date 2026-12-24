@@ -234,7 +234,7 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
 
         {completedInfo ? (
           <div className="py-4 space-y-4">
-            <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-emerald-950 space-y-1.5">
+            <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-emerald-950 dark:text-emerald-100 space-y-1.5">
               <div className="flex items-center gap-2 font-bold text-sm text-emerald-800 dark:text-emerald-300">
                 <Check className="w-4 h-4 shrink-0" />
                 <span>{t('addKanjiModal.savedTitle', { name: completedInfo.folderName })}</span>
@@ -359,7 +359,7 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
                         <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
                           {t('addKanjiModal.cardCount', { count: opt.totalCount })}
                           {opt.alreadyHasCount > 0 && (
-                            <span className="text-amber-700 font-medium">
+                            <span className="text-amber-700 dark:text-amber-300 font-medium">
                               {t('addKanjiModal.alreadyHasCount', { count: opt.alreadyHasCount })}
                             </span>
                           )}
@@ -441,7 +441,7 @@ export const AddKanjiToDeckModal: React.FC<AddKanjiToDeckModalProps> = ({
                 type="button"
                 onClick={handleConfirm}
                 disabled={mode === 'existing' && !selectedFolderId}
-                className="px-4 py-2 min-h-[38px] text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 rounded-xl flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                className="px-4 py-2 min-h-[38px] text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 rounded-xl flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
               >
                 <Check className="w-3.5 h-3.5" />
                 <span>

@@ -235,7 +235,7 @@ export const JsonImportModal: React.FC<JsonImportModalProps> = ({ isOpen, onClos
             type="button"
             disabled={!bundle}
             onClick={handleImport}
-            className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 rounded-xl cursor-pointer disabled:cursor-not-allowed"
+            className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 rounded-xl cursor-pointer disabled:cursor-not-allowed"
           >
             {t('srs:deckModals.import.confirmImport')}
           </button>
@@ -839,7 +839,7 @@ export const FolderFormModal: React.FC<FolderFormModalProps> = ({
                 ? totalTreeNodes === 0
                 : !name.trim() || isLiveDuplicate
             }
-            className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 rounded-xl cursor-pointer disabled:cursor-not-allowed"
+            className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 rounded-xl cursor-pointer disabled:cursor-not-allowed"
           >
             {mode === 'create'
               ? createTab === 'tree'

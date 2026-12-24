@@ -316,7 +316,7 @@ export const TranslationView: React.FC = () => {
                 type="button"
                 onClick={handleAnalyzeGrammar}
                 disabled={!inputText.trim() || isAnalyzingGrammar}
-                className="px-3.5 py-2 bg-indigo-700 hover:bg-indigo-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed inline-flex items-center gap-1.5 shadow-2xs whitespace-nowrap shrink-0"
+                className="px-3.5 py-2 bg-indigo-700 hover:bg-indigo-800 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 text-white font-bold rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed inline-flex items-center gap-1.5 shadow-2xs whitespace-nowrap shrink-0"
                 title={
                   user
                     ? 'Mổ xẻ ngữ pháp, thể chia động từ và lưu từ mới'
@@ -339,7 +339,7 @@ export const TranslationView: React.FC = () => {
                 type="button"
                 onClick={() => handleTranslate()}
                 disabled={!inputText.trim() || isTranslating}
-                className="px-4 py-2 bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed flex items-center gap-1.5 shadow-2xs active:scale-95 whitespace-nowrap shrink-0"
+                className="px-4 py-2 bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 text-white font-bold rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed flex items-center gap-1.5 shadow-2xs active:scale-95 whitespace-nowrap shrink-0"
               >
                 {isTranslating ? (
                   <RefreshCw className="w-3.5 h-3.5 animate-spin" />

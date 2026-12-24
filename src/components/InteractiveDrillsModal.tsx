@@ -1132,7 +1132,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                           isMatched
                             ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 text-emerald-900 dark:text-emerald-200 opacity-75'
                             : isWrong
-                            ? 'bg-rose-50 dark:bg-rose-950/45 border-rose-400 text-rose-900'
+                            ? 'bg-rose-50 dark:bg-rose-950/45 border-rose-400 text-rose-900 dark:text-rose-200'
                             : isSelected
                             ? 'bg-teal-700 border-teal-800 text-white shadow-xs cursor-pointer'
                             : 'bg-slate-50 dark:bg-slate-900 hover:bg-teal-50/70 dark:hover:bg-teal-950/60 border-slate-200 dark:border-slate-700/80 hover:border-teal-400 text-slate-900 dark:text-slate-100 cursor-pointer'
@@ -1171,7 +1171,7 @@ export const InteractiveDrillsModal: React.FC<InteractiveDrillsModalProps> = ({
                           isMatched
                             ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 text-emerald-900 dark:text-emerald-200 opacity-75'
                             : isWrong
-                            ? 'bg-rose-50 dark:bg-rose-950/45 border-rose-400 text-rose-900'
+                            ? 'bg-rose-50 dark:bg-rose-950/45 border-rose-400 text-rose-900 dark:text-rose-200'
                             : selectedLeftId
                             ? 'bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border-slate-200 dark:border-slate-700/80 hover:border-teal-500 text-slate-900 dark:text-slate-100 cursor-pointer'
                             : 'bg-white dark:bg-[#131c2e] border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 cursor-pointer'

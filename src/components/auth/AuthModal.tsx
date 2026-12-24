@@ -296,7 +296,7 @@ export const AuthModal: React.FC = () => {
             type="button"
             onClick={() => void handleGoogleSignIn()}
             disabled={loading || googleLoading}
-            className="w-full min-h-[44px] py-2.5 px-4 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 disabled:bg-slate-100 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600 text-xs sm:text-[13px] font-semibold rounded-xl transition-colors flex items-center justify-center gap-2.5 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shadow-2xs"
+            className="w-full min-h-[44px] py-2.5 px-4 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 disabled:bg-slate-100 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600 text-xs sm:text-[13px] font-semibold rounded-xl transition-colors flex items-center justify-center gap-2.5 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shadow-2xs"
           >
             {googleLoading ? (
               <Loader2 className="w-4 h-4 animate-spin text-teal-700 dark:text-teal-400 shrink-0" />
@@ -422,7 +422,7 @@ export const AuthModal: React.FC = () => {
             <button
               type="submit"
               disabled={loading || googleLoading}
-              className="w-full py-2.5 px-4 bg-teal-700 hover:bg-teal-800 disabled:bg-slate-300 text-white text-xs sm:text-[13px] font-bold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+              className="w-full py-2.5 px-4 bg-teal-700 hover:bg-teal-800 disabled:bg-slate-300 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 text-white text-xs sm:text-[13px] font-bold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>

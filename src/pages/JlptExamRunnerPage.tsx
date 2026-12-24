@@ -1114,7 +1114,7 @@ export const JlptExamRunnerPage: React.FC = () => {
                         if (isCorrectOpt) {
                           btnStyle = 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200 font-bold';
                         } else if (isSelected && !isCorrectOpt) {
-                          btnStyle = 'border-rose-400 bg-rose-50 dark:bg-rose-950/45 text-rose-900';
+                          btnStyle = 'border-rose-400 bg-rose-50 dark:bg-rose-950/45 text-rose-900 dark:text-rose-200';
                         }
                       } else if (isSelected) {
                         btnStyle =
@@ -1160,7 +1160,7 @@ export const JlptExamRunnerPage: React.FC = () => {
                       className={`shrink-0 rounded-xl border px-3 py-2 flex items-center justify-between gap-2 text-xs ${
                         isCorrectInstant
                           ? 'border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200'
-                          : 'border-rose-200 dark:border-rose-800/70 bg-rose-50 dark:bg-rose-950/45 text-rose-900'
+                          : 'border-rose-200 dark:border-rose-800/70 bg-rose-50 dark:bg-rose-950/45 text-rose-900 dark:text-rose-200'
                       }`}
                     >
                       <span className="font-bold truncate">

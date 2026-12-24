@@ -37,7 +37,7 @@ export const OfflineIndicator: React.FC = () => {
     >
       {!isOnline ? (
         <>
-          <WifiOff className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+          <WifiOff className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400 shrink-0" />
           <span>{t('offline.offlineBanner')}</span>
         </>
       ) : (

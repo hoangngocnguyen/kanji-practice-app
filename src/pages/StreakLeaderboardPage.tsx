@@ -113,7 +113,7 @@ export const StreakLeaderboardPage: React.FC = () => {
   const renderRankBadge = (rank: number) => {
     if (rank === 1) {
       return (
-        <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/45 border border-amber-300 dark:border-amber-700/80 text-amber-700 flex items-center justify-center shrink-0">
+        <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/45 border border-amber-300 dark:border-amber-700/80 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
           <Crown className="w-4 h-4 fill-amber-400 text-amber-600" />
         </div>
       );
@@ -127,8 +127,8 @@ export const StreakLeaderboardPage: React.FC = () => {
     }
     if (rank === 3) {
       return (
-        <div className="w-9 h-9 rounded-xl bg-orange-100 border border-orange-200 text-orange-700 flex items-center justify-center shrink-0">
-          <Medal className="w-4 h-4 text-orange-600" />
+        <div className="w-9 h-9 rounded-xl bg-orange-100 dark:bg-orange-950/50 border border-orange-200 dark:border-orange-800/70 text-orange-700 dark:text-orange-300 flex items-center justify-center shrink-0">
+          <Medal className="w-4 h-4 text-orange-600 dark:text-orange-400" />
         </div>
       );
     }

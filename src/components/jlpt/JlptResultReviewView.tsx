@@ -389,7 +389,7 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
                       {isFlagged && (
                         <>
                           <span>·</span>
-                          <span className="inline-flex items-center gap-1 text-amber-700 font-semibold">
+                          <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300 font-semibold">
                             <Flag className="w-3.5 h-3.5" />
                             <span>{t('review.flaggedBadge')}</span>
                           </span>
@@ -469,7 +469,7 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
                       if (isTargetCorrect) {
                         stateStyle = 'border-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-200 font-semibold';
                       } else if (isUserChoice && !isTargetCorrect) {
-                        stateStyle = 'border-rose-300 dark:border-rose-700/80 bg-rose-50 dark:bg-rose-950/45 text-rose-900';
+                        stateStyle = 'border-rose-300 dark:border-rose-700/80 bg-rose-50 dark:bg-rose-950/45 text-rose-900 dark:text-rose-200';
                       }
 
                       return (
@@ -510,7 +510,7 @@ export const JlptResultReviewView: React.FC<JlptResultReviewViewProps> = ({
                       {!isEn && q.trapNote && (
                         <div className="rounded-xl border border-amber-200 dark:border-amber-800/70 bg-amber-50/80 dark:bg-amber-950/40 p-3.5 space-y-1">
                           <div className="text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
-                            <AlertTriangle className="w-3.5 h-3.5 text-amber-700" />
+                            <AlertTriangle className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
                             <span>{t('review.trapNote')}</span>
                           </div>
                           <p className="text-xs sm:text-sm text-amber-950 dark:text-amber-100 leading-relaxed">

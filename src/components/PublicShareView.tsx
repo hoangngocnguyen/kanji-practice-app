@@ -649,7 +649,7 @@ export const PublicShareView: React.FC = () => {
             if (cardPointer.shouldSuppressClick(e)) return;
             setIsFlipped((f) => !f);
           }}
-          className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-sm min-h-[300px] p-6 sm:p-8 flex flex-col justify-between cursor-pointer select-text selection:bg-teal-100 selection:text-teal-950"
+          className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-sm min-h-[300px] p-6 sm:p-8 flex flex-col justify-between cursor-pointer select-text selection:bg-teal-100 dark:selection:bg-teal-900/60 selection:text-teal-950 dark:selection:text-teal-100"
         >
           <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span className="font-semibold text-teal-800 dark:text-teal-300">

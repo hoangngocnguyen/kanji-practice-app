@@ -98,10 +98,10 @@ export const HeaderStreakControl: React.FC = () => {
     metrics.currentStreak <= 0
       ? 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 border-slate-200/90 dark:border-slate-700/80 text-slate-600 dark:text-slate-300'
       : !metrics.isStreakActiveToday
-      ? 'bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100/80 border-amber-200 dark:border-amber-800/70 text-amber-800 dark:text-amber-300'
+      ? 'bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100/80 dark:hover:bg-amber-950/70 border-amber-200 dark:border-amber-800/70 text-amber-800 dark:text-amber-300'
       : metrics.currentStreak >= 30
-      ? 'bg-rose-50 dark:bg-rose-950/45 hover:bg-rose-100 border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-400'
-      : 'bg-orange-50 dark:bg-orange-950/45 hover:bg-orange-100 border-orange-200 text-orange-700';
+      ? 'bg-rose-50 dark:bg-rose-950/45 hover:bg-rose-100 dark:hover:bg-rose-950/70 border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-400'
+      : 'bg-orange-50 dark:bg-orange-950/45 hover:bg-orange-100 dark:hover:bg-orange-950/70 border-orange-200 dark:border-orange-800/70 text-orange-700 dark:text-orange-300';
 
   const triggerIconTone =
     metrics.currentStreak <= 0

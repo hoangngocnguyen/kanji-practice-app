@@ -1791,7 +1791,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                   if (cardPointer.shouldSuppressClick(e)) return;
                   setIsFlipped((f) => !f);
                 }}
-                className="flex-1 min-w-0 h-full bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-sm p-3.5 sm:p-5 lg:p-6 flex flex-col justify-between select-text selection:bg-teal-100 selection:text-teal-950 cursor-pointer transition-transform duration-150 overflow-hidden"
+                className="flex-1 min-w-0 h-full bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-sm p-3.5 sm:p-5 lg:p-6 flex flex-col justify-between select-text selection:bg-teal-100 dark:selection:bg-teal-900/60 selection:text-teal-950 dark:selection:text-teal-100 cursor-pointer transition-transform duration-150 overflow-hidden"
               >
                 {/* Card Metadata Header */}
                 <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 shrink-0 pb-2 border-b border-slate-100 dark:border-slate-800">

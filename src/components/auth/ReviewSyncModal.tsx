@@ -76,7 +76,7 @@ export const ReviewSyncModal: React.FC = () => {
             <div
               className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
                 isError
-                  ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/70 text-amber-700'
+                  ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/70 text-amber-700 dark:text-amber-400'
                   : isDone
                   ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-400'
                   : 'bg-teal-50 dark:bg-teal-950/60 border-teal-200 dark:border-teal-800/70 text-teal-700 dark:text-teal-400'
@@ -137,7 +137,7 @@ export const ReviewSyncModal: React.FC = () => {
                     ) : step.active ? (
                       <Loader2 className="w-4 h-4 text-teal-700 dark:text-teal-400 animate-spin" />
                     ) : (
-                      <span className="w-2 h-2 rounded-full bg-slate-300" />
+                      <span className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600" />
                     )}
                   </span>
                   <span className="leading-snug">{step.label}</span>
@@ -146,7 +146,7 @@ export const ReviewSyncModal: React.FC = () => {
             </div>
           ) : (
             <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5 leading-relaxed">
-              <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+              <AlertCircle className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
               <div>
                 <div className="font-bold">{t('reviewSync.errorTitle')}</div>
                 <p className="text-amber-800 dark:text-amber-300 mt-0.5">{errorText}</p>

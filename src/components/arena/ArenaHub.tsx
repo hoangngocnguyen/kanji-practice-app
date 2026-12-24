@@ -261,7 +261,7 @@ export const ArenaHub: React.FC<ArenaHubProps> = ({
                 joinCode.trim().length !== 6 ||
                 !displayName.trim()
               }
-              className="w-full h-11 px-4 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-bold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full h-11 px-4 bg-slate-900 dark:bg-teal-700 hover:bg-slate-800 dark:hover:bg-teal-600 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 text-white text-xs font-bold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
             >
               <span>Tham gia phòng đấu</span>
               <ArrowRight className="w-4 h-4" />
@@ -487,7 +487,7 @@ export const ArenaHub: React.FC<ArenaHubProps> = ({
             <button
               type="submit"
               disabled={!isOnline || isBusy || !displayName.trim()}
-              className="w-full h-11 px-4 bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-bold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full h-11 px-4 bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 text-white text-xs font-bold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
             >
               <Play className="w-4 h-4" />
               <span>
@@ -640,7 +640,7 @@ export const ArenaHub: React.FC<ArenaHubProps> = ({
                           displayName.trim() || 'Chủ phòng'
                         )
                       }
-                      className="px-3.5 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-300 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      className="px-3.5 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-300 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
                       <Play className="w-3.5 h-3.5" />
                       <span>Mở phòng thi</span>

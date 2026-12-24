@@ -363,7 +363,7 @@ export const ConfusableTrainerPanel: React.FC<ConfusableTrainerPanelProps> = ({
               if (isRight) {
                 tileClass = 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-900 dark:text-emerald-200 ring-2 ring-emerald-500/20';
               } else if (isPicked) {
-                tileClass = 'bg-rose-50 dark:bg-rose-950/45 border-rose-500 text-rose-900';
+                tileClass = 'bg-rose-50 dark:bg-rose-950/45 border-rose-500 text-rose-900 dark:text-rose-200';
               } else {
                 tileClass = 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-400 opacity-60';
               }

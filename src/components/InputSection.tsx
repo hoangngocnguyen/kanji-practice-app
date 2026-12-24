@@ -464,7 +464,7 @@ export const InputSection: React.FC = () => {
               type="button"
               onClick={() => navigate(toLocalePath('/kanji'))}
               disabled={extractedKanjiList.length === 0}
-              className="px-4 py-2 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed shadow-2xs hover:shadow-xs active:scale-95 flex items-center gap-1.5"
+              className="px-4 py-2 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed shadow-2xs hover:shadow-xs active:scale-95 flex items-center gap-1.5"
             >
               <span>{t('tools:input.strokeDetailBtn')}</span>
               <ArrowRight className="w-4 h-4" />

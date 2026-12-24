@@ -293,7 +293,7 @@ export const ProfilePage: React.FC = () => {
                     <button
                       type="submit"
                       disabled={savingName}
-                      className="inline-flex items-center justify-center gap-1 px-3 py-1.5 min-h-[36px] text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-300 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center justify-center gap-1 px-3 py-1.5 min-h-[36px] text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-300 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
                     >
                       {savingName ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -551,7 +551,7 @@ export const ProfilePage: React.FC = () => {
             </div>
 
             {hasUnsyncedChanges && (
-              <p className="text-xs text-amber-700 font-medium">
+              <p className="text-xs text-amber-700 dark:text-amber-300 font-medium">
                 {t('profile.unsyncedNotice')}
               </p>
             )}
@@ -583,7 +583,7 @@ export const ProfilePage: React.FC = () => {
                 type="button"
                 disabled={isSyncing}
                 onClick={() => triggerAnkiSync()}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-300 rounded-xl transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap min-h-[40px]"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-300 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 rounded-xl transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap min-h-[40px]"
               >
                 <RefreshCw
                   className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`}

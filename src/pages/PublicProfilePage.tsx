@@ -264,7 +264,7 @@ export const PublicProfilePage: React.FC = () => {
                   type="button"
                   disabled={streakInviteBusy || Boolean(streakInviteStatus)}
                   onClick={() => void handleInviteFriendStreak()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl border border-orange-200 bg-orange-50 dark:bg-orange-950/45 hover:bg-orange-100 text-orange-800 transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap min-h-[40px]"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl border border-orange-200 dark:border-orange-800/70 bg-orange-50 dark:bg-orange-950/45 hover:bg-orange-100 dark:hover:bg-orange-900/60 text-orange-800 dark:text-orange-200 transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap min-h-[40px]"
                 >
                   <Flame className="w-4 h-4 text-orange-500" />
                   <span>{streakInviteStatus || t('publicProfile.inviteStreakBtn')}</span>

@@ -178,7 +178,7 @@ export const ArenaResultSummary: React.FC<ArenaResultSummaryProps> = ({
                           {p.correctCount}/{room.questions.length} đúng ({acc}%)
                         </span>
                         {p.maxStreak >= 2 && (
-                          <span className="inline-flex items-center gap-0.5 text-amber-700 font-semibold">
+                          <span className="inline-flex items-center gap-0.5 text-amber-700 dark:text-amber-300 font-semibold">
                             <Flame className="w-3 h-3" />
                             {p.maxStreak}
                           </span>

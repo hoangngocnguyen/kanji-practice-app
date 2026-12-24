@@ -331,7 +331,7 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
           {parsed.errors.length > 0 && (
             <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded-xl text-xs text-amber-900 dark:text-amber-200 space-y-1">
               <div className="font-semibold flex items-center gap-1.5">
-                <AlertCircle className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+                <AlertCircle className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400 shrink-0" />
                 <span>{t('batchCompoundModal.syntaxNoticeCount', { count: parsed.errors.length })}</span>
               </div>
               <ul className="list-disc pl-5 space-y-0.5 text-[11px]">
@@ -407,7 +407,7 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
                         className={`text-[11px] font-semibold shrink-0 ${
                           isDup
                             ? hasEx
-                              ? 'text-amber-700'
+                              ? 'text-amber-700 dark:text-amber-300'
                               : 'text-slate-400'
                             : 'text-teal-700 dark:text-teal-400'
                         }`}
@@ -452,7 +452,7 @@ export const BatchImportCompoundModal: React.FC<BatchImportCompoundModalProps> =
               (previewStats.newCount === 0 && previewStats.updateExamplesCount === 0) ||
               !!successMsg
             }
-            className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 rounded-xl transition-colors cursor-pointer disabled:cursor-not-allowed flex items-center gap-1.5"
+            className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 rounded-xl transition-colors cursor-pointer disabled:cursor-not-allowed flex items-center gap-1.5"
           >
             <ListPlus className="w-4 h-4" />
             <span>

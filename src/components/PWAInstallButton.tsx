@@ -62,7 +62,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         onMouseLeave={onMouseLeave}
         className={`w-full group relative flex items-center ${
           collapsed ? 'justify-center px-2' : 'gap-3 px-3'
-        } py-2 rounded-xl text-xs font-semibold text-teal-800 bg-teal-50/90 hover:bg-teal-100/90 border border-teal-200/80 transition-all cursor-pointer`}
+        } py-2 rounded-xl text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50/90 dark:bg-teal-950/60 hover:bg-teal-100/90 dark:hover:bg-teal-900/50 border border-teal-200/80 dark:border-teal-800/70 transition-all cursor-pointer`}
         aria-label={t('pwa.installApp')}
       >
         {canInstallNative ? (

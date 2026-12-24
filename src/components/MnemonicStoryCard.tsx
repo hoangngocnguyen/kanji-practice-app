@@ -468,7 +468,7 @@ export const MnemonicStoryCard: React.FC<MnemonicStoryCardProps> = ({
                 type="button"
                 onClick={handleSaveEdit}
                 disabled={isSaving}
-                className="px-2.5 py-1.5 text-xs font-bold text-emerald-950 bg-emerald-100 dark:bg-emerald-900/45 hover:bg-emerald-200 border border-emerald-300 rounded-xl transition-colors flex items-center gap-1 cursor-pointer shadow-2xs disabled:opacity-60"
+                className="px-2.5 py-1.5 text-xs font-bold text-emerald-950 dark:text-emerald-100 bg-emerald-100 dark:bg-emerald-900/45 hover:bg-emerald-200 dark:hover:bg-emerald-900/70 border border-emerald-300 dark:border-emerald-700/80 rounded-xl transition-colors flex items-center gap-1 cursor-pointer shadow-2xs disabled:opacity-60"
               >
                 {isSaving ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-700 dark:text-emerald-400" />

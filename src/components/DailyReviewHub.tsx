@@ -208,7 +208,7 @@ export const DailyReviewHub: React.FC<DailyReviewHubProps> = ({
               onClick={() =>
                 onStartUnifiedReview('__ALL__', 'all', dueBreakdown.total > 0)
               }
-              className="justify-center px-3 sm:px-4 py-2.5 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shadow-2xs min-h-[42px] sm:min-h-[40px]"
+              className="justify-center px-3 sm:px-4 py-2.5 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap shadow-2xs min-h-[42px] sm:min-h-[40px]"
             >
               <Play className="w-3.5 h-3.5 fill-current shrink-0" />
               <span className="tabular-nums">

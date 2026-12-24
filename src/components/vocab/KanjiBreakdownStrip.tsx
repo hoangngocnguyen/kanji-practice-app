@@ -57,7 +57,7 @@ export const KanjiBreakdownStrip: React.FC<KanjiBreakdownStripProps> = ({
               e.stopPropagation();
               openKanjiPracticeModal(item.char, contextChars);
             }}
-            className={`inline-flex items-center gap-1.5 rounded-lg bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 font-semibold text-slate-800 hover:text-teal-900 transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-lg bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 font-semibold text-slate-800 dark:text-slate-100 hover:text-teal-900 dark:hover:text-teal-200 transition-colors cursor-pointer ${
               compact ? 'px-2 py-1 text-[11px] min-h-[30px]' : 'px-2.5 py-1.5 text-xs min-h-[34px]'
             }`}
             title={t('kanjiBreakdown.inspectTitle', { char: item.char })}
@@ -68,7 +68,7 @@ export const KanjiBreakdownStrip: React.FC<KanjiBreakdownStripProps> = ({
             }
           >
             <span
-              className={`font-kanji font-black text-teal-800 ${
+              className={`font-kanji font-black text-teal-800 dark:text-teal-300 ${
                 compact ? 'text-[13px]' : 'text-sm'
               }`}
             >

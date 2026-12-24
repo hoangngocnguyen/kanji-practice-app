@@ -1197,18 +1197,18 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                   </option>
                 </select>
                 {targetFolder && dupChars.length > 0 && newChars.length === 0 && (
-                  <p className="text-[11px] text-amber-700 font-medium">
+                  <p className="text-[11px] text-amber-700 dark:text-amber-300 font-medium">
                     {t('decoder.allDupWarning', { folder: targetFolder.name })}
                   </p>
                 )}
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setPendingSave(null)}
                   disabled={isSavingSrs}
-                  className="min-h-[38px] px-4 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                  className="min-h-[38px] px-4 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer"
                 >
                   {t('decoder.cancelBtn')}
                 </button>

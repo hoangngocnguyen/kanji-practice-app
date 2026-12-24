@@ -63,11 +63,11 @@ function collectTreeStats(
 function getPositionTextClass(type?: string): string {
   switch (type) {
     case 'hen':
-      return 'text-cyan-700';
+      return 'text-cyan-700 dark:text-cyan-400';
     case 'tsukuri':
       return 'text-indigo-700 dark:text-indigo-300';
     case 'kanmuri':
-      return 'text-amber-700';
+      return 'text-amber-700 dark:text-amber-300';
     case 'ashi':
       return 'text-emerald-700 dark:text-emerald-400';
     case 'kamae':

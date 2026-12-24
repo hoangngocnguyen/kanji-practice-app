@@ -635,7 +635,7 @@ export const PronunciationPage: React.FC<PronunciationPageProps> = ({
                               ? 'text-emerald-700 dark:text-emerald-400'
                               : bestMatch.confidence === 'historical_shift'
                               ? 'text-sky-700 dark:text-sky-300'
-                              : 'text-amber-700'
+                              : 'text-amber-700 dark:text-amber-300'
                           }`}
                         >
                           {bestMatch.confidenceLabel}

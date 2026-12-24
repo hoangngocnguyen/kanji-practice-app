@@ -80,8 +80,8 @@ export const CloudInspectorModal: React.FC = () => {
       modified: {
         label: t('inspector.statusModified'),
         shortLabel: t('inspector.statusModifiedShort'),
-        rowClass: 'bg-violet-50/35',
-        badgeClass: 'bg-violet-50 text-violet-800 border-violet-200',
+        rowClass: 'bg-violet-50/35 dark:bg-violet-950/35',
+        badgeClass: 'bg-violet-50 dark:bg-violet-950/45 text-violet-800 dark:text-violet-300 border-violet-200 dark:border-violet-800/70',
         icon: GitCompare,
       },
       matched: {
@@ -351,7 +351,7 @@ export const CloudInspectorModal: React.FC = () => {
                 {fd.pathLabel}
               </div>
               {fd.nameConflictHint && (
-                <div className="text-[11px] text-amber-700 mt-0.5">
+                <div className="text-[11px] text-amber-700 dark:text-amber-300 mt-0.5">
                   {t('inspector.notePrefix', { hint: fd.nameConflictHint })}
                 </div>
               )}
@@ -474,7 +474,7 @@ export const CloudInspectorModal: React.FC = () => {
                 {fd.pathLabel}
               </div>
               {fd.nameConflictHint && (
-                <div className="text-[11px] text-amber-700 mt-0.5">
+                <div className="text-[11px] text-amber-700 dark:text-amber-300 mt-0.5">
                   {t('inspector.notePrefix', { hint: fd.nameConflictHint })}
                 </div>
               )}
@@ -892,7 +892,7 @@ export const CloudInspectorModal: React.FC = () => {
               ) : (
                 <div className="p-3.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-950 dark:text-amber-100 space-y-1.5">
                   <div className="font-bold flex items-center gap-2">
-                    <GitCompare className="w-4 h-4 text-amber-700 shrink-0" />
+                    <GitCompare className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0" />
                     <span>{t('inspector.diffDetectedTitle')}</span>
                   </div>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-700 dark:text-slate-200 tabular-nums">
@@ -920,7 +920,7 @@ export const CloudInspectorModal: React.FC = () => {
                     </span>
                     <span>
                       {t('inspector.modifiedContentSrs')}{' '}
-                      <strong className="text-violet-800">
+                      <strong className="text-violet-800 dark:text-violet-300">
                         {t('inspector.modifiedDiffStats', {
                           kanji: diffReport.cardStats.modified,
                           vocab: diffReport.vocabCardStats.modified,

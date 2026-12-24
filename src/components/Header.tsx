@@ -824,7 +824,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                             >
                               <span className="flex items-center gap-2.5">
                                 <RefreshCw
-                                  className={`w-4 h-4 text-teal-700 shrink-0 ${
+                                  className={`w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0 ${
                                     isSyncing ? 'animate-spin' : ''
                                   }`}
                                 />
@@ -833,7 +833,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                                 </span>
                               </span>
                               {hasUnsyncedChanges && !isSyncing && (
-                                <span className="text-[10px] font-semibold text-amber-700">
+                                <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-300">
                                   {t('header.pendingSync')}
                                 </span>
                               )}

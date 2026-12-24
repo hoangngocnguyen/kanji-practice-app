@@ -794,7 +794,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
             type="button"
             disabled={activeSourcePool.length === 0}
             onClick={() => startQuiz()}
-            className="px-6 py-2.5 min-h-[42px] bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold text-xs sm:text-[13px] rounded-xl shadow-xs cursor-pointer flex items-center gap-2 transition-all active:scale-95"
+            className="px-6 py-2.5 min-h-[42px] bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 text-white font-bold text-xs sm:text-[13px] rounded-xl shadow-xs cursor-pointer flex items-center gap-2 transition-all active:scale-95"
           >
             <QuizTileIcon className="w-[18px] h-[18px]" />
             <span>{t('levelQuiz.startBtn')}</span>
@@ -973,7 +973,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
             <span>·</span>
             <span className="text-teal-700 dark:text-teal-400 font-bold">{t('levelQuiz.scoreLabel', { score })}</span>
             {streak >= 2 && (
-              <span className="inline-flex items-center gap-1 text-amber-700 font-bold">
+              <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300 font-bold">
                 <span>·</span>
                 <Flame className="w-3.5 h-3.5" />
                 <span>{streak}</span>
@@ -1126,7 +1126,7 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
           <button
             type="submit"
             disabled={isAnswered || !typedKanjiAnswer.trim()}
-            className="px-5 py-3 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 rounded-xl cursor-pointer"
+            className="px-5 py-3 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 rounded-xl cursor-pointer"
           >
             {t('levelQuiz.checkBtn')}
           </button>
@@ -1145,9 +1145,9 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
             if (isAnswered) {
               if (opt.isCorrect) {
                 cardClass =
-                  'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-950 ring-1 ring-emerald-400';
+                  'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-950 dark:text-emerald-100 ring-1 ring-emerald-400';
               } else if (isSelected && !opt.isCorrect) {
-                cardClass = 'bg-rose-50 dark:bg-rose-950/45 border-rose-500 text-rose-950 ring-1 ring-rose-400';
+                cardClass = 'bg-rose-50 dark:bg-rose-950/45 border-rose-500 text-rose-950 dark:text-rose-100 ring-1 ring-rose-400';
               } else {
                 cardClass = 'bg-slate-50/70 dark:bg-slate-900 border-slate-200/70 dark:border-slate-700/80 text-slate-400 opacity-75';
               }
@@ -1206,8 +1206,8 @@ export const KanjiLevelQuiz: React.FC<KanjiLevelQuizProps> = ({
         <div
           className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in duration-150 ${
             answeredCorrect
-              ? 'bg-emerald-50/80 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/70 text-emerald-950'
-              : 'bg-rose-50/80 dark:bg-rose-950/45 border-rose-200 dark:border-rose-800/70 text-rose-950'
+              ? 'bg-emerald-50/80 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/70 text-emerald-950 dark:text-emerald-100'
+              : 'bg-rose-50/80 dark:bg-rose-950/45 border-rose-200 dark:border-rose-800/70 text-rose-950 dark:text-rose-100'
           }`}
         >
           <div className="space-y-0.5 min-w-0">

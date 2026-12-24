@@ -762,7 +762,7 @@ export const JlptAdminPage: React.FC = () => {
           className={`px-4 py-3 rounded-2xl border text-xs font-semibold flex items-center gap-2 ${
             statusBanner.type === 'success'
               ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-200'
-              : 'bg-rose-50 dark:bg-rose-950/45 border-rose-200 dark:border-rose-800/70 text-rose-900'
+              : 'bg-rose-50 dark:bg-rose-950/45 border-rose-200 dark:border-rose-800/70 text-rose-900 dark:text-rose-200'
           }`}
         >
           {statusBanner.type === 'success' ? (
@@ -1169,7 +1169,7 @@ export const JlptAdminPage: React.FC = () => {
                                           key={idx}
                                           className={`px-3 py-2 rounded-xl border text-sm flex items-center justify-between gap-2 ${
                                             isCorrect
-                                              ? 'border-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-950 font-semibold'
+                                              ? 'border-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-950 dark:text-emerald-100 font-semibold'
                                               : 'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] text-slate-700 dark:text-slate-200'
                                           }`}
                                         >

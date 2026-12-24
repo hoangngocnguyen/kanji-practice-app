@@ -154,7 +154,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
           {/* TAB 1: LOOKUP & STROKE ANIMATION */}
           {activeTab === 'lookup' && (
             <div className="space-y-4 animate-in fade-in duration-150">
-              <div className="bg-gradient-to-br from-teal-50 to-emerald-50/50 p-4 rounded-xl border border-teal-100 dark:border-teal-800/70">
+              <div className="bg-gradient-to-br from-teal-50 to-emerald-50/50 dark:from-teal-950/50 dark:to-emerald-950/35 p-4 rounded-xl border border-teal-100 dark:border-teal-800/70">
                 <h3 className="font-bold text-teal-900 dark:text-teal-200 text-sm sm:text-base flex items-center gap-2 mb-1">
                   <Search className="w-4 h-4 text-teal-600" />
                   {t('modal.lookup.sectionTitle')}
@@ -191,7 +191,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                   </p>
                 </div>
 
-                <div className="p-3.5 bg-gradient-to-r from-teal-50 to-indigo-50/50 rounded-xl border border-teal-200 dark:border-teal-800/70 shadow-2xs space-y-2 md:col-span-2">
+                <div className="p-3.5 bg-gradient-to-r from-teal-50 to-indigo-50/50 dark:from-teal-950/45 dark:to-indigo-950/40 rounded-xl border border-teal-200 dark:border-teal-800/70 shadow-2xs space-y-2 md:col-span-2">
                   <div className="flex items-center gap-2 text-teal-800 dark:text-teal-300 font-bold text-xs sm:text-sm">
                     <Languages className="w-4 h-4 text-teal-600" />
                     {t('modal.lookup.imeTitle')}
@@ -215,7 +215,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                   </p>
                 </div>
 
-                <div className="p-3.5 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-xl border border-emerald-200 dark:border-emerald-800/70 shadow-2xs space-y-2 md:col-span-2">
+                <div className="p-3.5 bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/45 dark:to-teal-950/45 rounded-xl border border-emerald-200 dark:border-emerald-800/70 shadow-2xs space-y-2 md:col-span-2">
                   <div className="flex items-center gap-2 text-emerald-900 dark:text-emerald-200 font-bold text-xs sm:text-sm">
                     <Languages className="w-4 h-4 text-emerald-600" />
                     {t('modal.lookup.romajiTitle')}
@@ -256,7 +256,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                   <Chrome className="w-5 h-5 text-teal-400" />
                   <span>{t('modal.extension.sectionTitle')}</span>
                 </div>
-                <p className="text-slate-300 dark:text-slate-600 text-xs leading-relaxed">
+                <p className="text-slate-300 text-xs leading-relaxed">
                   {t('modal.extension.sectionDesc')}
                 </p>
               </div>
@@ -314,8 +314,8 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
           {/* TAB 3: SCANNER & AI TRANSLATION */}
           {activeTab === 'scanner' && (
             <div className="space-y-4 animate-in fade-in duration-150">
-              <div className="bg-gradient-to-br from-purple-50 to-teal-50/50 p-4 rounded-xl border border-purple-100">
-                <h3 className="font-bold text-purple-900 text-sm sm:text-base flex items-center gap-2 mb-1">
+              <div className="bg-gradient-to-br from-purple-50 to-teal-50/50 dark:from-purple-950/45 dark:to-teal-950/35 p-4 rounded-xl border border-purple-100 dark:border-purple-800/70">
+                <h3 className="font-bold text-purple-900 dark:text-purple-200 text-sm sm:text-base flex items-center gap-2 mb-1">
                   <Camera className="w-4 h-4 text-purple-600" />
                   {t('modal.scanner.sectionTitle')}
                 </h3>
@@ -364,7 +364,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
           {/* TAB 4: 214 KANGXI RADICALS */}
           {activeTab === 'radicals' && (
             <div className="space-y-4 animate-in fade-in duration-150">
-              <div className="bg-gradient-to-br from-amber-50 to-teal-50/50 p-4 rounded-xl border border-amber-100">
+              <div className="bg-gradient-to-br from-amber-50 to-teal-50/50 dark:from-amber-950/40 dark:to-teal-950/35 p-4 rounded-xl border border-amber-100 dark:border-amber-800/70">
                 <h3 className="font-bold text-amber-900 dark:text-amber-200 text-sm sm:text-base flex items-center gap-2 mb-1">
                   <Bookmark className="w-4 h-4 text-amber-600" />
                   {t('modal.radicals.sectionTitle')}
@@ -401,7 +401,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
           {/* TAB 5: ANKI & COPYING */}
           {activeTab === 'anki' && (
             <div className="space-y-4 animate-in fade-in duration-150">
-              <div className="bg-gradient-to-br from-indigo-50 to-teal-50/50 p-4 rounded-xl border border-indigo-100">
+              <div className="bg-gradient-to-br from-indigo-50 to-teal-50/50 dark:from-indigo-950/45 dark:to-teal-950/35 p-4 rounded-xl border border-indigo-100 dark:border-indigo-800/70">
                 <h3 className="font-bold text-indigo-900 dark:text-indigo-200 text-sm sm:text-base flex items-center gap-2 mb-1">
                   <Copy className="w-4 h-4 text-indigo-600" />
                   {t('modal.anki.sectionTitle')}
@@ -435,7 +435,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                 </div>
 
                 <div className="flex items-start gap-3 p-3 bg-white dark:bg-[#131c2e] rounded-xl border border-slate-200 dark:border-slate-700/80">
-                  <div className="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-800 dark:text-indigo-300 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
+                  <div className="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-300 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
                     2
                   </div>
                   <div>
@@ -472,7 +472,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
           {/* TAB 6: CSV EXPORT & PRINT */}
           {activeTab === 'export' && (
             <div className="space-y-4 animate-in fade-in duration-150">
-              <div className="bg-gradient-to-br from-emerald-50 to-teal-50/50 p-4 rounded-xl border border-emerald-100">
+              <div className="bg-gradient-to-br from-emerald-50 to-teal-50/50 dark:from-emerald-950/50 dark:to-teal-950/35 p-4 rounded-xl border border-emerald-100 dark:border-emerald-800/70">
                 <h3 className="font-bold text-emerald-900 dark:text-emerald-200 text-sm sm:text-base flex items-center gap-2 mb-1">
                   <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
                   {t('modal.export.sectionTitle')}

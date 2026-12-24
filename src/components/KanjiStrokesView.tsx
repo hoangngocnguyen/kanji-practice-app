@@ -471,7 +471,7 @@ export const KanjiStrokesView: React.FC = () => {
               <Columns3 className="w-3.5 h-3.5" />
               <span>{isCompareSelectionMode ? t('strokesView.selectingCompare') : t('strokesView.compare')}</span>
               {selectedCompareKanji.length > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-white dark:bg-[#131c2e] text-amber-700 shadow-2xs">
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-white dark:bg-[#131c2e] text-amber-700 dark:text-amber-300 shadow-2xs">
                   {selectedCompareKanji.length}
                 </span>
               )}

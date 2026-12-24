@@ -441,7 +441,7 @@ export const SyncConflictModal: React.FC = () => {
                       components={{
                         sky: <strong className="text-sky-800 dark:text-sky-300" />,
                         amber: <strong className="text-amber-800 dark:text-amber-300" />,
-                        violet: <strong className="text-violet-800" />,
+                        violet: <strong className="text-violet-800 dark:text-violet-300" />,
                       }}
                     />
                   ) : (
@@ -483,7 +483,7 @@ export const SyncConflictModal: React.FC = () => {
                 type="button"
                 disabled={isSyncing}
                 onClick={handleApplySelective}
-                className="px-4 py-2 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-300 rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="px-4 py-2 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-300 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 rounded-xl transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 {pendingAction === 'selective' ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -499,7 +499,7 @@ export const SyncConflictModal: React.FC = () => {
                 type="button"
                 disabled={isSyncing}
                 onClick={handleUnionMerge}
-                className="w-full p-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:bg-slate-300 text-white text-left transition-colors cursor-pointer flex items-start gap-3"
+                className="w-full p-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 disabled:bg-slate-300 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 text-white text-left transition-colors cursor-pointer flex items-start gap-3"
               >
                 {pendingAction === 'merge' ? (
                   <Loader2 className="w-5 h-5 shrink-0 animate-spin mt-0.5" />

@@ -213,7 +213,7 @@ export const ArenaLobby: React.FC<ArenaLobbyProps> = ({
                 type="button"
                 disabled={!canStart || isBusy}
                 onClick={() => void onStartMatch()}
-                className="w-full h-12 px-4 bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 text-white text-sm font-bold rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                className="w-full h-12 px-4 bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 text-white text-sm font-bold rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:cursor-not-allowed"
               >
                 <Play className="w-4 h-4" />
                 <span>

@@ -75,7 +75,7 @@ export const PracticeDecoderPanel: React.FC<PracticeDecoderPanelProps> = ({
                     ? 'text-emerald-700 dark:text-emerald-400'
                     : match.confidence === 'historical_shift'
                     ? 'text-sky-700 dark:text-sky-300'
-                    : 'text-amber-700'
+                    : 'text-amber-700 dark:text-amber-300'
                 }`}
               >
                 · {match.confidenceLabel}

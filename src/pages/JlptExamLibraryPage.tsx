@@ -331,7 +331,7 @@ export const JlptExamLibraryPage: React.FC = () => {
       {isOfflineMode && (
         <div className="px-4 py-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 text-xs flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <WifiOff className="w-4 h-4 text-amber-700 shrink-0" />
+            <WifiOff className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0" />
             <span>{isEn ? t('library.offlineFallbackNotice') : notice || t('library.offlineFallbackNotice')}</span>
           </div>
           <button

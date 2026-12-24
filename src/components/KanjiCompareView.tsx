@@ -416,7 +416,7 @@ export const KanjiCompareView: React.FC = () => {
             type="button"
             onClick={() => handleAddKanji(inputChar)}
             disabled={!inputChar.trim() || compareChars.length >= 6}
-            className="h-10 px-4 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-100 disabled:text-slate-400 border border-teal-800 rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed shadow-2xs flex items-center justify-center gap-1.5 shrink-0"
+            className="h-10 px-4 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-100 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 border border-teal-800 disabled:border-slate-200 dark:disabled:border-slate-700 rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed shadow-2xs flex items-center justify-center gap-1.5 shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>{t('compare.addCharBtn')}</span>
@@ -484,9 +484,9 @@ export const KanjiCompareView: React.FC = () => {
         <div className="space-y-4">
           {/* Box phân tích tổng quan: Bộ thủ chung & Điểm phân biệt */}
           {comparisonAnalysis && comparisonAnalysis.sharedComponents.length > 0 && (
-            <div className="bg-gradient-to-r from-amber-50/90 via-teal-50/50 to-blue-50/70 border border-amber-200/90 dark:border-amber-800/70 rounded-2xl p-4 shadow-2xs space-y-2">
+            <div className="bg-gradient-to-r from-amber-50/90 via-teal-50/50 to-blue-50/70 dark:from-amber-950/45 dark:via-teal-950/40 dark:to-blue-950/45 border border-amber-200/90 dark:border-amber-800/70 rounded-2xl p-4 shadow-2xs space-y-2">
               <div className="flex items-center gap-2 text-xs font-bold text-amber-950 dark:text-amber-100">
-                <Lightbulb className="w-4 h-4 text-amber-600 shrink-0" />
+                <Lightbulb className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
                 <span>{t('compare.analysisTitle')}</span>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-700 dark:text-slate-200">
@@ -639,7 +639,7 @@ export const KanjiCompareView: React.FC = () => {
                       </div>
 
                       {/* Hàng 4: TÁCH BỘ THỦ NGẮN GỌN (Cố định h-[112px] ngang hàng, mở modal để bóc tách đa cấp) */}
-                      <div className="h-[112px] bg-gradient-to-br from-teal-50/70 via-slate-50 to-teal-50/30 rounded-xl p-2.5 border border-teal-200/90 dark:border-teal-800/70 shadow-2xs flex flex-col justify-between shrink-0">
+                      <div className="h-[112px] bg-gradient-to-br from-teal-50/70 via-slate-50 to-teal-50/30 dark:from-teal-950/45 dark:via-slate-900 dark:to-teal-950/25 rounded-xl p-2.5 border border-teal-200/90 dark:border-teal-800/70 shadow-2xs flex flex-col justify-between shrink-0">
                         <div className="flex items-center justify-between">
                           <span className="text-[10px] font-extrabold uppercase tracking-wider text-teal-900 dark:text-teal-200 flex items-center gap-1">
                             <Layers3 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
@@ -707,7 +707,7 @@ export const KanjiCompareView: React.FC = () => {
                         <span className="text-[10px] font-bold text-blue-800 dark:text-blue-300 block mb-0.5">
                           {t('compare.onLabel')}
                         </span>
-                        <span className="font-mono font-bold text-blue-950 truncate text-xs">
+                        <span className="font-mono font-bold text-blue-950 dark:text-blue-100 truncate text-xs">
                           {hasValidOn ? detail.on.join(', ') : '—'}
                         </span>
                       </div>
@@ -717,7 +717,7 @@ export const KanjiCompareView: React.FC = () => {
                         <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300 block mb-0.5">
                           {t('compare.kunLabel')}
                         </span>
-                        <span className="font-mono font-bold text-emerald-950 truncate text-xs">
+                        <span className="font-mono font-bold text-emerald-950 dark:text-emerald-100 truncate text-xs">
                           {hasValidKun ? detail.kun.join(', ') : '—'}
                         </span>
                       </div>

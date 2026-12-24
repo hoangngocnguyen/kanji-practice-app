@@ -227,7 +227,7 @@ export const FolderTreeSidebar: React.FC<FolderTreeSidebarProps> = ({
         {/* Confirm delete inline bar */}
         {confirmDeleteId === folder.id && (
           <div
-            className="mt-1 mb-1.5 mx-2 p-2 rounded-lg bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-[11px] text-rose-900 flex items-center justify-between gap-2"
+            className="mt-1 mb-1.5 mx-2 p-2 rounded-lg bg-rose-50 dark:bg-rose-950/45 border border-rose-200 dark:border-rose-800/70 text-[11px] text-rose-900 dark:text-rose-200 flex items-center justify-between gap-2"
             onClick={(e) => e.stopPropagation()}
           >
             <span className="truncate">{t('srs:folderSidebar.confirmDelete', { name: folder.name })}</span>

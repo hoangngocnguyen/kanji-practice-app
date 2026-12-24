@@ -266,9 +266,9 @@ export const DecoderQuizPanel: React.FC<DecoderQuizPanelProps> = ({
                 'bg-white dark:bg-[#131c2e] hover:bg-teal-50/40 dark:hover:bg-teal-950/60 border-slate-200 dark:border-slate-700/80 text-slate-900 dark:text-slate-100 hover:border-teal-400';
               if (isAnswered) {
                 if (isRightOpt) {
-                  cardClass = 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-950';
+                  cardClass = 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-950 dark:text-emerald-100';
                 } else if (isChosen) {
-                  cardClass = 'bg-rose-50 dark:bg-rose-950/45 border-rose-400 text-rose-950';
+                  cardClass = 'bg-rose-50 dark:bg-rose-950/45 border-rose-400 text-rose-950 dark:text-rose-100';
                 } else {
                   cardClass = 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700/80 text-slate-400 opacity-70';
                 }

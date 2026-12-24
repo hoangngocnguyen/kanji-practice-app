@@ -444,7 +444,7 @@ export const RomajiReaderView: React.FC = () => {
                     <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
                       ·
                     </span>
-                    <span className="inline-flex items-center gap-1 font-medium text-amber-700">
+                    <span className="inline-flex items-center gap-1 font-medium text-amber-700 dark:text-amber-300">
                       <span className="border-b-2 border-dashed border-amber-500 px-0.5">{t('romajiReader.legendLearning')}</span>
                     </span>
                     <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
@@ -721,7 +721,7 @@ export const RomajiReaderView: React.FC = () => {
                           ns="tools"
                           i18nKey="romajiReader.countLearning"
                           values={{ count: readerStats.learningCount }}
-                          components={{ strongEl: <strong className="text-amber-700" /> }}
+                          components={{ strongEl: <strong className="text-amber-700 dark:text-amber-300" /> }}
                         />
                       </span>
                       <span aria-hidden="true">·</span>
@@ -823,7 +823,7 @@ export const RomajiReaderView: React.FC = () => {
                             syncedSelectedToken.status === 'mastered'
                               ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
                               : syncedSelectedToken.status === 'learning'
-                              ? 'text-amber-700 font-semibold'
+                              ? 'text-amber-700 dark:text-amber-300 font-semibold'
                               : 'text-teal-800 dark:text-teal-300 font-semibold'
                           }
                         >
@@ -912,10 +912,10 @@ export const RomajiReaderView: React.FC = () => {
                 {romajiPairs.map((pair, idx) => (
                   <div
                     key={idx}
-                    className="p-3.5 sm:p-4 bg-gradient-to-r from-indigo-50/40 via-white to-teal-50/30 rounded-2xl border border-indigo-100/90 space-y-1.5 hover:border-indigo-300 transition-colors"
+                    className="p-3.5 sm:p-4 bg-gradient-to-r from-indigo-50/40 via-white to-teal-50/30 dark:from-indigo-950/40 dark:via-[#131c2e] dark:to-teal-950/30 rounded-2xl border border-indigo-100/90 dark:border-indigo-800/60 space-y-1.5 hover:border-indigo-300 dark:hover:border-indigo-700 transition-colors"
                   >
                     <div
-                      className={`font-kanji font-bold text-slate-900 flex items-start gap-2.5 ${
+                      className={`font-kanji font-bold text-slate-900 dark:text-slate-100 flex items-start gap-2.5 ${
                         fontSize === 'sm'
                           ? 'text-sm'
                           : fontSize === 'lg'
@@ -936,7 +936,7 @@ export const RomajiReaderView: React.FC = () => {
                     </div>
 
                     <div
-                      className={`font-mono font-medium text-indigo-900 flex items-start gap-2.5 pl-0.5 ${
+                      className={`font-mono font-medium text-indigo-900 dark:text-indigo-200 flex items-start gap-2.5 pl-0.5 ${
                         fontSize === 'sm'
                           ? 'text-xs'
                           : fontSize === 'lg'
@@ -944,7 +944,7 @@ export const RomajiReaderView: React.FC = () => {
                           : 'text-sm'
                       }`}
                     >
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-900 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800/70 font-sans shrink-0 mt-0.5">
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 dark:bg-indigo-900/50 text-indigo-900 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800/70 font-sans shrink-0 mt-0.5">
                         ROMAJI
                       </span>
                       <span className="select-text leading-relaxed">{pair.romaji}</span>

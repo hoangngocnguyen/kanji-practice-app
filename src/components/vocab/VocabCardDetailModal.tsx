@@ -512,7 +512,7 @@ export const VocabCardDetailModal: React.FC<VocabCardDetailModalProps> = ({
                 <button
                   type="submit"
                   disabled={!newJp.trim() || !newVi.trim()}
-                  className="px-3.5 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 disabled:text-slate-400 rounded-xl inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
+                  className="px-3.5 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 rounded-xl inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{t('cardModal.addExampleBtn')}</span>

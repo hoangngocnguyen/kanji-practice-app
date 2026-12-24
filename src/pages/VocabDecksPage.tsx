@@ -1525,7 +1525,7 @@ export const VocabDecksPage: React.FC = () => {
         <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-amber-200/90 dark:border-amber-800/70 p-4 sm:p-5 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-700 flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-4 h-4" />
               </div>
               <div className="min-w-0">
@@ -1576,7 +1576,7 @@ export const VocabDecksPage: React.FC = () => {
                       {rec.meaning}
                     </span>
                   )}
-                  <span className="text-[10px] font-bold text-amber-700 tabular-nums">
+                  <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 tabular-nums">
                     ×{rec.mistakeCount}
                   </span>
                 </button>
