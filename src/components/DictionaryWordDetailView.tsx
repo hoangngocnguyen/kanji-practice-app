@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   BookMarked,
   ChevronDown,
@@ -18,9 +18,14 @@ import {
 import { KanjiSearchDocument } from '../services/kanjiReverseSearchService';
 import { KanjiSvgView } from './KanjiSvgView';
 import { KanjiGridOverlay } from './KanjiGridOverlay';
+import { WordKanjiWritingBox } from './WordKanjiWritingBox';
 import { InteractiveKanjiText } from './vocab/InteractiveKanjiText';
 import { speakJapanese } from '../utils/speech';
 import { japaneseToFullRomaji } from '../utils/romajiConverter';
+import {
+  ConjugationGroupOverride,
+  generateConjugationTable,
+} from '../utils/japaneseConjugation';
 import { useTranslation } from 'react-i18next';
 import { useLocale } from '../context/LocaleContext';
 import { getEnglishMeaningsSync } from '../services/kanjiEnService';
@@ -50,14 +55,53 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
   onSaveKanji,
   onInspectKanji,
 }) => {
-  const { showHanViet } = useLocale();
+  const { showHanViet, isEn } = useLocale();
   const { t } = useTranslation(['search', 'common']);
   const [showFurigana, setShowFurigana] = useState(true);
   const [showRomaji, setShowRomaji] = useState(false);
   const [expandEnSenses, setExpandEnSenses] = useState(false);
+  const [conjDisplay, setConjDisplay] = useState<'kanji' | 'kana' | 'romaji'>('kanji');
+  const [conjGroupOverride, setConjGroupOverride] = useState<ConjugationGroupOverride>('auto');
+  const [isConjExpanded, setIsConjExpanded] = useState(false);
   const [animStateMap, setAnimStateMap] = useState<
     Record<string, { animKey: number; mode: StrokeAnimMode }>
   >({});
+
+  useEffect(() => {
+    setConjGroupOverride('auto');
+    setIsConjExpanded(false);
+  }, [activeWord.id]);
+
+  const rawAllPosTags = useMemo(() => {
+    const tags = [...(activeWord.partsOfSpeech || [])];
+    for (const sense of activeWord.sensesEn || []) {
+      for (const p of sense.partsOfSpeech || []) {
+        tags.push(p);
+      }
+    }
+    return tags;
+  }, [activeWord.partsOfSpeech, activeWord.sensesEn]);
+
+  const conjugationTable = useMemo(
+    () =>
+      generateConjugationTable(
+        activeWord.word,
+        activeWord.reading,
+        rawAllPosTags,
+        conjGroupOverride
+      ),
+    [activeWord.word, activeWord.reading, rawAllPosTags, conjGroupOverride]
+  );
+
+  // Auto-expand conjugation table if matched inflected query falls into an extended row
+  useEffect(() => {
+    const matchedId = activeWord.matchedConjugation?.formId;
+    if (!matchedId || !conjugationTable) return;
+    const matchedRow = conjugationTable.rows.find((r) => r.id === matchedId);
+    if (matchedRow?.tier === 'extended') {
+      setIsConjExpanded(true);
+    }
+  }, [activeWord.matchedConjugation?.formId, conjugationTable]);
 
   const constituentKanjiDocs = useMemo<KanjiSearchDocument[]>(() => {
     return activeWord.kanjiChars
@@ -295,6 +339,19 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
         <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 sm:p-6 shadow-xs space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3.5">
             <div className="space-y-1.5 min-w-0 flex-1">
+              {activeWord.matchedConjugation && (
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/60 text-[11px] font-semibold text-amber-800 dark:text-amber-300 mb-1">
+                  <span>
+                    {t('matchedFormLabel', {
+                      query: activeWord.matchedConjugation.query,
+                      form: isEn
+                        ? activeWord.matchedConjugation.labelEn
+                        : activeWord.matchedConjugation.labelVi,
+                    })}
+                  </span>
+                </div>
+              )}
+
               {hasKanjiInWord && showFurigana && (
                 <div className="text-sm sm:text-base font-semibold text-teal-700 dark:text-teal-400 leading-none select-none pl-0.5">
                   {activeWord.reading}
@@ -373,7 +430,18 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
             </div>
           </div>
 
-          {/* Mobile horizontal Kanji stroke strip directly below Hero */}
+          {/* Mobile Inline Sequential Kanji Writing Box directly below the word */}
+          {activeWord.kanjiChars.length > 0 && (
+            <div className="lg:hidden pt-4 border-t border-slate-100 dark:border-slate-800">
+              <WordKanjiWritingBox
+                word={activeWord.word}
+                kanjiChars={activeWord.kanjiChars}
+                compact
+              />
+            </div>
+          )}
+
+          {/* Mobile horizontal Kanji stroke strip */}
           {constituentKanjiDocs.length > 0 && (
             <div className="lg:hidden pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
               <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
@@ -507,6 +575,152 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
           </div>
         </section>
 
+        {/* Expandable Conjugation Table for Verbs & Adjectives */}
+        {conjugationTable && (
+          <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 sm:p-6 shadow-xs space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2 flex-wrap min-w-0">
+                <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 tracking-wide">
+                  {t('conjugation.title')}
+                </h3>
+                <span className="text-[11px] font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 border border-teal-200/70 dark:border-teal-800/70 px-2 py-0.5 rounded-md">
+                  {isEn ? conjugationTable.classLabelEn : conjugationTable.classLabelVi}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={conjGroupOverride}
+                  onChange={(e) => setConjGroupOverride(e.target.value as ConjugationGroupOverride)}
+                  aria-label={t('conjugation.groupAuto')}
+                  className="h-7 px-2 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 text-[11px] font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-700/20 cursor-pointer"
+                >
+                  <option value="auto">{t('conjugation.groupAuto')}</option>
+                  <option value="v5">{t('conjugation.groupV5')}</option>
+                  <option value="v1">{t('conjugation.groupV1')}</option>
+                  <option value="vs">{t('conjugation.groupVs')}</option>
+                  <option value="adj-i">{t('conjugation.groupAdjI')}</option>
+                  <option value="adj-na">{t('conjugation.groupAdjNa')}</option>
+                </select>
+
+                <div className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg text-[11px] font-semibold">
+                  {(['kanji', 'kana', 'romaji'] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setConjDisplay(mode)}
+                      className={`px-2 py-1 rounded-md cursor-pointer transition-colors capitalize ${
+                        conjDisplay === mode
+                          ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs'
+                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
+                      }`}
+                    >
+                      {mode === 'kanji' ? 'Kanji' : mode === 'kana' ? 'Kana' : 'Romaji'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200/80 dark:border-slate-700/80 overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
+              {(isConjExpanded
+                ? conjugationTable.rows
+                : conjugationTable.rows.filter((r) => r.tier === 'core')
+              ).map((row) => {
+                const matchedId = activeWord.matchedConjugation?.formId;
+                const isMatchedRow =
+                  matchedId === row.id ||
+                  (matchedId?.startsWith('masu_') && row.id === 'masu');
+                const primaryFormText =
+                  conjDisplay === 'kanji'
+                    ? row.surface
+                    : conjDisplay === 'kana'
+                      ? row.kana
+                      : row.romaji;
+                const secondarySubText =
+                  conjDisplay === 'kanji' && row.kana !== row.surface
+                    ? row.kana
+                    : conjDisplay === 'kana'
+                      ? row.romaji
+                      : '';
+
+                return (
+                  <div
+                    key={row.id}
+                    className={`px-3.5 py-2.5 flex items-center justify-between gap-3 transition-colors ${
+                      isMatchedRow
+                        ? 'bg-amber-50/70 dark:bg-amber-950/35'
+                        : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40'
+                    }`}
+                  >
+                    <div className="min-w-0 w-[44%] sm:w-[38%]">
+                      <div className="text-xs sm:text-[13px] font-bold text-slate-800 dark:text-slate-100 truncate">
+                        {isEn ? row.labelEn : row.labelVi}
+                      </div>
+                      <div className="text-[11px] font-medium text-slate-400 tabular-nums">
+                        {row.patternHint}
+                      </div>
+                    </div>
+
+                    <div className="min-w-0 flex-1 text-right sm:text-left">
+                      <div
+                        className={`text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100 break-words ${
+                          conjDisplay !== 'romaji' ? 'font-kanji' : 'font-mono text-sm'
+                        }`}
+                      >
+                        {primaryFormText}
+                      </div>
+                      {secondarySubText && (
+                        <div className="text-[11px] text-teal-700 dark:text-teal-400 font-medium">
+                          {secondarySubText}
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => speakJapanese(row.kana || row.surface)}
+                      className="w-8 h-8 rounded-full hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                      title={t('conjugation.speakRow')}
+                      aria-label={t('conjugation.speakRow')}
+                    >
+                      <Volume2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {conjugationTable.rows.some((r) => r.tier === 'extended') && (
+              <div className="pt-0.5 text-center">
+                <button
+                  type="button"
+                  onClick={() => setIsConjExpanded((v) => !v)}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 cursor-pointer py-1 px-2 rounded-lg hover:bg-teal-50/70 dark:hover:bg-teal-950/40 transition-colors"
+                >
+                  {isConjExpanded ? (
+                    <>
+                      <ChevronUp className="w-3.5 h-3.5" />
+                      <span>
+                        {t('conjugation.collapse', {
+                          count: conjugationTable.rows.filter((r) => r.tier === 'core').length,
+                        })}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="w-3.5 h-3.5" />
+                      <span>
+                        {t('conjugation.expand', { total: conjugationTable.rows.length })}
+                      </span>
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+
         {/* Clean Example Sentences Section */}
         {activeWord.examples.length > 0 && (
           <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 sm:p-6 shadow-xs space-y-3">
@@ -632,6 +846,13 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
 
       {/* RIGHT SECONDARY COLUMN (Sticky on Desktop) */}
       <aside className="hidden lg:block space-y-4 lg:sticky lg:top-[76px]">
+        {activeWord.kanjiChars.length > 0 && (
+          <WordKanjiWritingBox
+            word={activeWord.word}
+            kanjiChars={activeWord.kanjiChars}
+          />
+        )}
+
         {constituentKanjiDocs.length > 0 && (
           <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-5 shadow-xs space-y-2">
             <div className="flex items-center justify-between gap-2 pb-1">

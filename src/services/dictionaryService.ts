@@ -14,6 +14,10 @@ import {
   katakanaToHiragana,
   romajiToKana,
 } from '../utils/romajiConverter';
+import {
+  DeconjugationCandidate,
+  deconjugateJapaneseQuery,
+} from '../utils/japaneseConjugation';
 
 export interface DictionarySenseGroup {
   glosses: string[];
@@ -25,6 +29,13 @@ export interface DictionaryExampleItem {
   jp: string;
   kana?: string;
   vi?: string;
+}
+
+export interface MatchedConjugationInfo {
+  query: string;
+  formId: string;
+  labelVi: string;
+  labelEn: string;
 }
 
 export interface DictionaryWordEntry {
@@ -44,6 +55,7 @@ export interface DictionaryWordEntry {
   otherForms?: Array<{ word: string; reading: string }>;
   kanjiChars: string[];
   matchScore: number;
+  matchedConjugation?: MatchedConjugationInfo;
 }
 
 export interface IndexedLocalWord {
@@ -435,6 +447,33 @@ export function attachExamplesToWord(
   return { ...entry, examples };
 }
 
+function isCandidatePosCompatible(
+  cand: DeconjugationCandidate,
+  word: string,
+  readingHira: string,
+  posCategories: Set<Exclude<WordPosCategory, 'all'>>,
+  isFallbackKanjiEntry: boolean
+): boolean {
+  if (isFallbackKanjiEntry) {
+    return false;
+  }
+  if (posCategories.size > 0) {
+    if (cand.posHint === 'verb') return posCategories.has('verb');
+    if (cand.posHint === 'i-adj' || cand.posHint === 'na-adj') {
+      return posCategories.has('adj') || posCategories.has('noun');
+    }
+  }
+  // When local entry lacks POS metadata, apply light morphological checks
+  if (cand.posHint === 'verb') {
+    const last = readingHira.slice(-1);
+    return ['う', 'く', 'ぐ', 'す', 'つ', 'ぬ', 'ぶ', 'む', 'る'].includes(last) && word.length >= 2;
+  }
+  if (cand.posHint === 'i-adj') {
+    return word.endsWith('い') && word.length >= 2;
+  }
+  return true;
+}
+
 export function searchLocalWords(
   corpus: LocalDictionaryCorpus,
   rawQuery: string,
@@ -456,6 +495,14 @@ export function searchLocalWords(
   const romajiCleanHira =
     romajiAsHira && !/[a-z]/i.test(romajiAsHira) ? romajiAsHira : '';
 
+  const deconjCandidates = deconjugateJapaneseQuery(trimmed);
+  const deconjMap = new Map<string, DeconjugationCandidate[]>();
+  for (const cand of deconjCandidates) {
+    const list = deconjMap.get(cand.baseText) || [];
+    list.push(cand);
+    deconjMap.set(cand.baseText, list);
+  }
+
   const scored: DictionaryWordEntry[] = [];
 
   for (const item of corpus.indexedWords) {
@@ -465,6 +512,7 @@ export function searchLocalWords(
     const romajiNorm = item.romajiCompact;
 
     let score = 0;
+    let matchedConjugation: MatchedConjugationInfo | undefined;
 
     if (w.word === trimmed) {
       score = 1000;
@@ -476,36 +524,66 @@ export function searchLocalWords(
       score = 860;
     } else if (qNorm && hvNorm && hvNorm === qNorm) {
       score = 820;
-    } else if (w.word.startsWith(trimmed) || rHira.startsWith(qHira)) {
-      score = 720;
-    } else if (romajiCleanHira && rHira.startsWith(romajiCleanHira)) {
-      score = 700;
-    } else if (qRomajiCompact.length >= 2 && romajiNorm.startsWith(qRomajiCompact)) {
-      score = 640;
-    } else if (w.word.includes(trimmed) || (qHira.length >= 2 && rHira.includes(qHira))) {
-      score = 560;
-    } else if (romajiCleanHira && romajiCleanHira.length >= 2 && rHira.includes(romajiCleanHira)) {
-      score = 540;
-    } else if (qNorm && qNorm.length >= 2) {
-      if (hvNorm && hvNorm.includes(qNorm)) {
-        score = 520;
-      } else {
-        for (const viNorm of item.viNormList) {
-          if (viNorm === qNorm) {
-            score = Math.max(score, 760);
-          } else if (hasTokenBoundary(viNorm, qNorm)) {
-            score = Math.max(score, 580);
-          } else if (viNorm.includes(qNorm)) {
-            score = Math.max(score, 440);
+    }
+
+    // Check inflected base-form matches (e.g., ikimasu -> 行く / いく)
+    if (score < 900 && deconjMap.size > 0) {
+      const candidates = [
+        ...(deconjMap.get(w.word) || []),
+        ...(rHira && rHira !== w.word ? deconjMap.get(rHira) || [] : []),
+      ];
+      if (candidates.length > 0) {
+        const posCats = getWordPosCategories(w);
+        const compatible = candidates.find((cand) =>
+          isCandidatePosCompatible(cand, w.word, rHira, posCats, item.isFallbackKanjiEntry)
+        );
+        if (compatible) {
+          const deconjScore = 905 + Math.round(compatible.confidence * 0.45);
+          if (deconjScore > score) {
+            score = deconjScore;
+            matchedConjugation = {
+              query: trimmed,
+              formId: compatible.formId,
+              labelVi: compatible.formLabelVi,
+              labelEn: compatible.formLabelEn,
+            };
           }
         }
-        for (const enM of item.enLowerList) {
-          if (enM === qLower) {
-            score = Math.max(score, 800);
-          } else if (hasTokenBoundary(enM, qLower)) {
-            score = Math.max(score, 620);
-          } else if (qLower.length >= 3 && enM.startsWith(qLower)) {
-            score = Math.max(score, 460);
+      }
+    }
+
+    if (score === 0) {
+      if (w.word.startsWith(trimmed) || rHira.startsWith(qHira)) {
+        score = 720;
+      } else if (romajiCleanHira && rHira.startsWith(romajiCleanHira)) {
+        score = 700;
+      } else if (qRomajiCompact.length >= 2 && romajiNorm.startsWith(qRomajiCompact)) {
+        score = 640;
+      } else if (w.word.includes(trimmed) || (qHira.length >= 2 && rHira.includes(qHira))) {
+        score = 560;
+      } else if (romajiCleanHira && romajiCleanHira.length >= 2 && rHira.includes(romajiCleanHira)) {
+        score = 540;
+      } else if (qNorm && qNorm.length >= 2) {
+        if (hvNorm && hvNorm.includes(qNorm)) {
+          score = 520;
+        } else {
+          for (const viNorm of item.viNormList) {
+            if (viNorm === qNorm) {
+              score = Math.max(score, 760);
+            } else if (hasTokenBoundary(viNorm, qNorm)) {
+              score = Math.max(score, 580);
+            } else if (viNorm.includes(qNorm)) {
+              score = Math.max(score, 440);
+            }
+          }
+          for (const enM of item.enLowerList) {
+            if (enM === qLower) {
+              score = Math.max(score, 800);
+            } else if (hasTokenBoundary(enM, qLower)) {
+              score = Math.max(score, 620);
+            } else if (qLower.length >= 3 && enM.startsWith(qLower)) {
+              score = Math.max(score, 460);
+            }
           }
         }
       }
@@ -520,7 +598,11 @@ export function searchLocalWords(
     if (w.jlpt) score += 20;
     if (w.meaningsVi.length > 0) score += 10;
 
-    scored.push({ ...w, matchScore: score });
+    scored.push({
+      ...w,
+      matchScore: score,
+      ...(matchedConjugation ? { matchedConjugation } : {}),
+    });
   }
 
   scored.sort((a, b) => {
@@ -549,18 +631,10 @@ function hasTokenBoundary(haystack: string, needle: string): boolean {
   return false;
 }
 
-export async function fetchOnlineDictionaryWords(
-  rawQuery: string,
+async function fetchSingleOnlineDictionaryQuery(
+  queryToSend: string,
   signal?: AbortSignal
 ): Promise<DictionaryProxyItem[]> {
-  const trimmed = rawQuery.trim();
-  if (!trimmed) return [];
-
-  // Convert plain romaji into kana if helpful so Jisho matches cleanly (e.g. sensei -> せんせい)
-  const kind = detectQueryKind(trimmed);
-  const queryToSend =
-    kind === 'romaji' ? romajiToKana(trimmed.toLowerCase(), 'hiragana') || trimmed : trimmed;
-
   const key = queryToSend.toLowerCase();
   const cached = onlineWordCache.get(key);
   if (cached && cached.expiresAt > Date.now()) {
@@ -584,12 +658,67 @@ export async function fetchOnlineDictionaryWords(
   return items;
 }
 
+export async function fetchOnlineDictionaryWords(
+  rawQuery: string,
+  signal?: AbortSignal
+): Promise<DictionaryProxyItem[]> {
+  const trimmed = rawQuery.trim();
+  if (!trimmed) return [];
+
+  // Convert plain romaji into kana if helpful so Jisho matches cleanly (e.g. sensei -> せんせい)
+  const kind = detectQueryKind(trimmed);
+  const queryToSend =
+    kind === 'romaji' ? romajiToKana(trimmed.toLowerCase(), 'hiragana') || trimmed : trimmed;
+
+  const candidates = deconjugateJapaneseQuery(trimmed);
+  const primaryItems = await fetchSingleOnlineDictionaryQuery(queryToSend, signal);
+
+  // If the user typed a conjugated verb/adj (e.g. ikimasu / tabemasen), ensure the top deconjugated
+  // root stem is also resolved from Jisho when absent or weak in the direct lookup.
+  const topCandidate = candidates.find((c) => c.confidence >= 88 && c.baseText !== queryToSend);
+  if (topCandidate) {
+    const topBase = topCandidate.baseText;
+    const alreadyHasRoot = primaryItems.some(
+      (it) => it.word === topBase || katakanaToHiragana(it.reading || '') === topBase
+    );
+    if (!alreadyHasRoot) {
+      try {
+        const baseItems = await fetchSingleOnlineDictionaryQuery(topBase, signal);
+        if (baseItems.length > 0) {
+          const seenKeys = new Set<string>();
+          const combined: DictionaryProxyItem[] = [];
+          for (const item of [...baseItems, ...primaryItems]) {
+            const k = buildWordKey(item.word, item.reading);
+            if (seenKeys.has(k)) continue;
+            seenKeys.add(k);
+            combined.push(item);
+          }
+          return combined;
+        }
+      } catch {
+        // Ignore fallback lookup errors when direct items exist
+      }
+    }
+  }
+
+  return primaryItems;
+}
+
 export function mergeLocalAndOnlineWords(
   localWords: DictionaryWordEntry[],
   onlineItems: DictionaryProxyItem[],
-  corpus: LocalDictionaryCorpus
+  corpus: LocalDictionaryCorpus,
+  rawQuery?: string
 ): DictionaryWordEntry[] {
   const merged = new Map<string, DictionaryWordEntry>();
+
+  const deconjCandidates = rawQuery?.trim() ? deconjugateJapaneseQuery(rawQuery.trim()) : [];
+  const deconjByBase = new Map<string, DeconjugationCandidate[]>();
+  for (const c of deconjCandidates) {
+    const list = deconjByBase.get(c.baseText) || [];
+    list.push(c);
+    deconjByBase.set(c.baseText, list);
+  }
 
   for (const lw of localWords) {
     const key = buildWordKey(lw.word, lw.reading);
@@ -606,6 +735,49 @@ export function mergeLocalAndOnlineWords(
         if (viPos) posSet.add(viPos);
       }
     }
+    const partsOfSpeech = Array.from(posSet).slice(0, 4);
+
+    let matchedConjugation = existingLocal?.matchedConjugation;
+    let deconjBoost = 0;
+
+    if (!matchedConjugation && rawQuery?.trim() && deconjByBase.size > 0) {
+      const rHira = katakanaToHiragana(item.reading || '');
+      const candList = [
+        ...(deconjByBase.get(item.word) || []),
+        ...(rHira && rHira !== item.word ? deconjByBase.get(rHira) || [] : []),
+      ];
+      if (candList.length > 0) {
+        const tempEntry: DictionaryWordEntry = {
+          id: '',
+          word: item.word,
+          reading: item.reading,
+          romaji: '',
+          hanViet: '',
+          jlpt: item.jlpt,
+          isCommon: item.isCommon,
+          source: 'jisho',
+          meaningsVi: [],
+          sensesEn: item.senses,
+          partsOfSpeech,
+          examples: [],
+          kanjiChars: [],
+          matchScore: 0,
+        };
+        const cats = getWordPosCategories(tempEntry);
+        const compatible = candList.find((c) =>
+          isCandidatePosCompatible(c, item.word, rHira, cats, false)
+        );
+        if (compatible) {
+          matchedConjugation = {
+            query: rawQuery.trim(),
+            formId: compatible.formId,
+            labelVi: compatible.formLabelVi,
+            labelEn: compatible.formLabelEn,
+          };
+          deconjBoost = 905 + Math.round(compatible.confidence * 0.45);
+        }
+      }
+    }
 
     if (existingLocal) {
       merged.set(key, {
@@ -614,9 +786,10 @@ export function mergeLocalAndOnlineWords(
         jlpt: existingLocal.jlpt || item.jlpt,
         isCommon: existingLocal.isCommon || item.isCommon,
         sensesEn: item.senses,
-        partsOfSpeech: Array.from(posSet).slice(0, 4),
+        partsOfSpeech,
         otherForms: item.otherForms,
-        matchScore: Math.max(existingLocal.matchScore, 880 - idx * 10),
+        matchScore: Math.max(existingLocal.matchScore, deconjBoost, 880 - idx * 10),
+        ...(matchedConjugation ? { matchedConjugation } : {}),
       });
       return;
     }
@@ -636,11 +809,12 @@ export function mergeLocalAndOnlineWords(
       source: 'jisho',
       meaningsVi: [],
       sensesEn: item.senses,
-      partsOfSpeech: Array.from(posSet).slice(0, 4),
+      partsOfSpeech,
       examples: [],
       otherForms: item.otherForms,
       kanjiChars,
-      matchScore: (item.isCommon ? 780 : 660) - idx * 12,
+      matchScore: Math.max(deconjBoost, (item.isCommon ? 780 : 660) - idx * 12),
+      ...(matchedConjugation ? { matchedConjugation } : {}),
     });
   });
 

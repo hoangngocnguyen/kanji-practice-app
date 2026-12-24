@@ -111,6 +111,28 @@
   "vocabResetFilters": "Reset",
   "noFilteredVocabTitle": "No words match the selected filters",
   "noFilteredVocabDesc": "Try clearing the JLPT or word-type filter to view all {{total}} matching words.",
+  "matchedFormLabel": "Matched inflected query “{{query}}” · {{form}}",
+  "conjugation": {
+    "title": "Conjugation table",
+    "groupAuto": "Group: Auto",
+    "groupV5": "Group I (Godan)",
+    "groupV1": "Group II (Ichidan)",
+    "groupVs": "Suru verb",
+    "groupAdjI": "I-adjective",
+    "groupAdjNa": "Na-adjective",
+    "expand": "Show all {{total}} forms",
+    "collapse": "Show fewer ({{count}} core forms)",
+    "speakRow": "Listen to this form"
+  },
+  "writingBox": {
+    "title": "Writing box",
+    "options": "Writing options",
+    "modeLabel": "Practice mode",
+    "displayLabel": "Guides & helpers",
+    "waitPrev": "Wait prev",
+    "sequentialHint": "Write sequentially from left to right",
+    "completedWord": "Completed {{word}} · {{score}}%"
+  },
   "suggestions": {
     "sensei": "Teacher · Compound word",
     "romaji": "Search by Romaji",

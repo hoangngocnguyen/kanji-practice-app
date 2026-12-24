@@ -111,6 +111,28 @@
   "vocabResetFilters": "Đặt lại",
   "noFilteredVocabTitle": "Không có từ vựng khớp bộ lọc đang chọn",
   "noFilteredVocabDesc": "Thử bỏ bớt bộ lọc JLPT hoặc loại từ để xem toàn bộ {{total}} từ tìm thấy.",
+  "matchedFormLabel": "Khớp từ chia thể “{{query}}” · {{form}}",
+  "conjugation": {
+    "title": "Bảng chia thể",
+    "groupAuto": "Nhóm: Tự động",
+    "groupV5": "Nhóm I (Godan)",
+    "groupV1": "Nhóm II (Ichidan)",
+    "groupVs": "Động từ する",
+    "groupAdjI": "Tính từ -i",
+    "groupAdjNa": "Tính từ -na",
+    "expand": "Xem đầy đủ {{total}} thể",
+    "collapse": "Thu gọn ({{count}} thể chính)",
+    "speakRow": "Nghe phát âm thể này"
+  },
+  "writingBox": {
+    "title": "Luyện viết nét",
+    "options": "Tùy chọn luyện viết",
+    "modeLabel": "Chế độ viết",
+    "displayLabel": "Hiển thị hỗ trợ",
+    "waitPrev": "Chờ chữ trước",
+    "sequentialHint": "Viết lần lượt từ chữ đầu tiên đến chữ cuối",
+    "completedWord": "Hoàn thành {{word}} · {{score}}%"
+  },
   "suggestions": {
     "sensei": "Giáo viên · Từ ghép",
     "romaji": "Tra bằng Romaji",

@@ -165,7 +165,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
         .then((items) => {
           if (controller.signal.aborted) return;
           const local = searchLocalWords(dictCorpus, trimmed, 6);
-          const merged = mergeLocalAndOnlineWords(local, items, dictCorpus);
+          const merged = mergeLocalAndOnlineWords(local, items, dictCorpus, trimmed);
           setOnlineSuggestState({ key: trimmed, items: merged.slice(0, 5) });
         })
         .catch(() => {
@@ -266,9 +266,12 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
         pick,
       });
       setHeaderSearchQuery(e.word);
+      const conjParams = e.matchedConjugation
+        ? `&conj=${encodeURIComponent(e.matchedConjugation.formId)}&qorig=${encodeURIComponent(e.matchedConjugation.query)}`
+        : '';
       navigate(
         toLocalePath(
-          `/search?q=${encodeURIComponent(e.word)}&mode=vocab&pick=${encodeURIComponent(pick)}`
+          `/search?q=${encodeURIComponent(e.word)}&mode=vocab&pick=${encodeURIComponent(pick)}${conjParams}`
         )
       );
     } else {

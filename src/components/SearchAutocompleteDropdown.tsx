@@ -30,7 +30,7 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
   onSubmitRaw,
   className = '',
 }) => {
-  const { showHanViet } = useLocale();
+  const { showHanViet, isEn } = useLocale();
   const { t } = useTranslation(['search', 'common']);
 
   const words = items
@@ -73,6 +73,11 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
                 ? enGloss || e.meaningsEn?.slice(0, 3).join(', ') || ''
                 : e.meaningsVi[0] || enGloss || '';
               const isEnglishOnly = showHanViet && e.meaningsVi.length === 0 && e.sensesEn.length > 0;
+              const conjLabel = e.matchedConjugation
+                ? isEn
+                  ? e.matchedConjugation.labelEn
+                  : e.matchedConjugation.labelVi
+                : '';
 
               return (
                 <button
@@ -102,6 +107,11 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
                       {showHanViet && e.hanViet && (
                         <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-tight">
                           {e.hanViet}
+                        </span>
+                      )}
+                      {conjLabel && (
+                        <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/60 px-1.5 py-0.5 rounded-md">
+                          ← {conjLabel}
                         </span>
                       )}
                     </div>

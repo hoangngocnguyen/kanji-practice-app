@@ -80,6 +80,7 @@ import {
   getEnglishMeaningsSync,
   preloadEnglishMeanings,
 } from '../services/kanjiEnService';
+import { deconjugateJapaneseQuery } from '../utils/japaneseConjugation';
 
 const BATCH_SIZE = 40;
 
@@ -214,6 +215,8 @@ export const KanjiSearchPage: React.FC = () => {
   const urlQuery = searchParams.get('q') || '';
   const urlModeParam = (searchParams.get('mode') || 'all') as 'all' | 'vocab' | 'kanji';
   const urlPickParam = searchParams.get('pick') || '';
+  const urlConjParam = searchParams.get('conj') || '';
+  const urlQorigParam = searchParams.get('qorig') || '';
 
   const {
     inputText,
@@ -393,7 +396,7 @@ export const KanjiSearchPage: React.FC = () => {
           const local = searchLocalWords(dictCorpus, trimmed, 6);
           setAutoOnlineState({
             key: trimmed,
-            items: mergeLocalAndOnlineWords(local, items, dictCorpus).slice(0, 5),
+            items: mergeLocalAndOnlineWords(local, items, dictCorpus, trimmed).slice(0, 5),
           });
         })
         .catch(() => {
@@ -452,7 +455,12 @@ export const KanjiSearchPage: React.FC = () => {
   }, []);
 
   const commitQueryToUrl = useCallback(
-    (nextQuery: string, nextMode?: 'all' | 'vocab' | 'kanji', nextPick?: string) => {
+    (
+      nextQuery: string,
+      nextMode?: 'all' | 'vocab' | 'kanji',
+      nextPick?: string,
+      conj?: { formId: string; query: string }
+    ) => {
       const cleaned = nextQuery.trim();
       setQueryInput(nextQuery);
       setIsInputFocused(false);
@@ -462,6 +470,10 @@ export const KanjiSearchPage: React.FC = () => {
         const params: Record<string, string> = { q: cleaned };
         if (nextMode && nextMode !== 'all') params.mode = nextMode;
         if (nextPick) params.pick = nextPick;
+        if (conj) {
+          params.conj = conj.formId;
+          params.qorig = conj.query;
+        }
         setSearchParams(params, { replace: false });
       } else {
         setSearchParams({}, { replace: true });
@@ -490,7 +502,7 @@ export const KanjiSearchPage: React.FC = () => {
     const trimmed = urlQuery.trim();
     if (!trimmed || !dictCorpus) return [];
     const localMatches = searchLocalWords(dictCorpus, trimmed, 30);
-    const merged = mergeLocalAndOnlineWords(localMatches, onlineWordsRaw, dictCorpus);
+    const merged = mergeLocalAndOnlineWords(localMatches, onlineWordsRaw, dictCorpus, trimmed);
     return merged.map((w) => attachExamplesToWord(w, staticSentences, 5));
   }, [urlQuery, dictCorpus, onlineWordsRaw, staticSentences]);
 
@@ -511,14 +523,29 @@ export const KanjiSearchPage: React.FC = () => {
 
   const activeWord = useMemo<DictionaryWordEntry | null>(() => {
     if (filteredWordResults.length === 0) return null;
-    if (selectedWordKey) {
-      const exact = filteredWordResults.find(
-        (w) => `${w.word}|${w.reading}` === selectedWordKey || w.id === selectedWordKey
-      );
-      if (exact) return exact;
+    const base = selectedWordKey
+      ? filteredWordResults.find(
+          (w) => `${w.word}|${w.reading}` === selectedWordKey || w.id === selectedWordKey
+        ) || filteredWordResults[0]
+      : filteredWordResults[0];
+
+    if (!base.matchedConjugation && urlConjParam && urlQorigParam) {
+      const cands = deconjugateJapaneseQuery(urlQorigParam);
+      const match = cands.find((c) => c.formId === urlConjParam) || cands[0];
+      if (match) {
+        return {
+          ...base,
+          matchedConjugation: {
+            query: urlQorigParam,
+            formId: urlConjParam,
+            labelVi: match.formLabelVi,
+            labelEn: match.formLabelEn,
+          },
+        };
+      }
     }
-    return filteredWordResults[0];
-  }, [filteredWordResults, selectedWordKey]);
+    return base;
+  }, [filteredWordResults, selectedWordKey, urlConjParam, urlQorigParam]);
 
   const otherWords = useMemo<DictionaryWordEntry[]>(() => {
     if (!activeWord) return [];
@@ -595,7 +622,14 @@ export const KanjiSearchPage: React.FC = () => {
           subtext,
           pick,
         });
-        commitQueryToUrl(e.word, 'vocab', pick);
+        commitQueryToUrl(
+          e.word,
+          'vocab',
+          pick,
+          e.matchedConjugation
+            ? { formId: e.matchedConjugation.formId, query: e.matchedConjugation.query }
+            : undefined
+        );
       } else {
         const d = item.doc;
         const subtext = !showHanViet
