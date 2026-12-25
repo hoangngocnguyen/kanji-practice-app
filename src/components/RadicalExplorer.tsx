@@ -12,11 +12,22 @@ import {
 } from 'lucide-react';
 import { RADICALS_LIST } from '../data/radicalsData';
 import { RadicalInfo } from '../types/radical';
-import { KANJI_DICTIONARY } from '../data/kanjiDictionary';
 import { KanjiCatalogEntry, loadKanjiJoyoCatalog } from '../services/kanjiLevelService';
 import { RadicalWorkshopPanel } from './radicals/RadicalWorkshopPanel';
+import { RadicalClusterView } from './radicals/RadicalClusterView';
 import { useLocale } from '../context/LocaleContext';
 import { getPrimaryEnglishMeaningSync, preloadEnglishMeanings } from '../services/kanjiEnService';
+import {
+  CORE_FEATURED_RADICAL_COUNT,
+  CURATED_RADICAL_PROFILES,
+  RADICAL_THEME_META,
+} from '../data/radicalClusterData';
+import {
+  findRadicalInfoByAny,
+  isCuratedRadical,
+  resolveRadicalStudyProfile,
+} from '../services/radicalClusterService';
+import { RadicalThemeId } from '../types/radicalCluster';
 
 interface RadicalExplorerProps {
   onSelectKanji?: (kanji: string) => void;
@@ -50,6 +61,10 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
   // 214 Map filter states
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedStrokeFilter, setSelectedStrokeFilter] = useState<number | 'all'>('all');
+  const [featuredThemeFilter, setFeaturedThemeFilter] = useState<
+    RadicalThemeId | 'core'
+  >('core');
+  const [showAllHubCards, setShowAllHubCards] = useState<boolean>(false);
   const [selectedRadicalModal, setSelectedRadicalModal] = useState<RadicalInfo | null>(null);
 
   // Selected deep-link state passed to Workshop
@@ -121,16 +136,31 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
     setSearchParams({ tab: 'workshop', radical: rad.character }, { replace: true });
   };
 
+  const normalizeVi = (value: string) =>
+    value
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .trim();
+
+  const availableStrokeCounts = useMemo(() => {
+    return Array.from(new Set(RADICALS_LIST.map((r) => r.strokeCount))).sort((a, b) => a - b);
+  }, []);
+
   const filteredRadicals = useMemo(() => {
+    const rawQ = searchQuery.toLowerCase().trim();
+    const normQ = normalizeVi(searchQuery);
     return RADICALS_LIST.filter((rad) => {
-      const q = searchQuery.toLowerCase().trim();
       const matchesSearch =
-        !q ||
-        rad.character.includes(q) ||
-        (rad.variant && rad.variant.includes(q)) ||
-        rad.hanViet.toLowerCase().includes(q) ||
-        rad.meaning.toLowerCase().includes(q) ||
-        rad.number.toString() === q;
+        !rawQ ||
+        rad.character.includes(rawQ) ||
+        (rad.variant && rad.variant.includes(rawQ)) ||
+        rad.hanViet.toLowerCase().includes(rawQ) ||
+        normalizeVi(rad.hanViet).includes(normQ) ||
+        rad.meaning.toLowerCase().includes(rawQ) ||
+        normalizeVi(rad.meaning).includes(normQ) ||
+        rad.number.toString() === rawQ;
 
       const matchesStroke =
         selectedStrokeFilter === 'all' || rad.strokeCount === selectedStrokeFilter;
@@ -150,18 +180,45 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
     return groups;
   }, [filteredRadicals]);
 
-  const getKanjiInDictionaryForRadical = (rad: RadicalInfo) => {
-    const directMatches = rad.examples;
-    const dictMatches = Object.keys(KANJI_DICTIONARY).filter((k) => {
-      const info = KANJI_DICTIONARY[k];
-      return (
-        info.radical?.includes(rad.character) ||
-        info.radical?.includes(rad.hanViet) ||
-        directMatches.includes(k)
-      );
+  const themeCounts = useMemo(() => {
+    const counts = {
+      all: CURATED_RADICAL_PROFILES.length,
+      core: Math.min(CORE_FEATURED_RADICAL_COUNT, CURATED_RADICAL_PROFILES.length),
+      people: 0,
+      nature: 0,
+      life: 0,
+      other: 0,
+    };
+    CURATED_RADICAL_PROFILES.forEach((p) => {
+      counts[p.theme] += 1;
     });
-    return Array.from(new Set([...directMatches, ...dictMatches]));
-  };
+    return counts;
+  }, []);
+
+  const allMatchingHubRadicals = useMemo(() => {
+    const source =
+      featuredThemeFilter === 'core'
+        ? CURATED_RADICAL_PROFILES.slice(0, CORE_FEATURED_RADICAL_COUNT)
+        : CURATED_RADICAL_PROFILES.filter((p) => p.theme === featuredThemeFilter);
+    return source.map((p) => {
+      const info = findRadicalInfoByAny(p.radical);
+      const count = p.groups.reduce((sum, g) => sum + g.items.length, 0);
+      return { profile: p, info, count };
+    });
+  }, [featuredThemeFilter]);
+
+  const HUB_PREVIEW_LIMIT = 28;
+  const featuredRadicals = useMemo(() => {
+    if (showAllHubCards || allMatchingHubRadicals.length <= HUB_PREVIEW_LIMIT) {
+      return allMatchingHubRadicals;
+    }
+    return allMatchingHubRadicals.slice(0, HUB_PREVIEW_LIMIT);
+  }, [allMatchingHubRadicals, showAllHubCards]);
+
+  const selectedModalProfile = useMemo(() => {
+    if (!selectedRadicalModal) return null;
+    return resolveRadicalStudyProfile(selectedRadicalModal, catalog);
+  }, [selectedRadicalModal, catalog]);
 
   return (
     <div className="w-full space-y-5 pb-10 animate-in fade-in duration-150">
@@ -236,6 +293,107 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
       {/* TAB 2: 214 KANGXI RADICALS MAP */}
       {activeTab === 'map214' && (
         <div className="space-y-5">
+          {/* Curated 214/214 Radicals Hub */}
+          <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4 sm:p-5 space-y-4">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+              <div className="space-y-1">
+                <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">
+                  Đủ {themeCounts.all}/214 bộ thủ — Học 1 bộ, suy ra cả chùm
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                  Mọi bộ thủ đều đã chia 4 nhóm (Hội ý, Hình thanh, Cấu phần khác, Dễ nhìn nhầm) kèm Học nhanh và Quiz chống nhầm.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 overflow-x-auto no-scrollbar w-fit max-w-full shrink-0">
+                {(
+                  [
+                    { id: 'core', label: `Cốt lõi (${themeCounts.core})` },
+                    { id: 'people', label: `${RADICAL_THEME_META.people.shortLabel} (${themeCounts.people})` },
+                    { id: 'nature', label: `${RADICAL_THEME_META.nature.shortLabel} (${themeCounts.nature})` },
+                    { id: 'life', label: `${RADICAL_THEME_META.life.shortLabel} (${themeCounts.life})` },
+                    { id: 'other', label: `${RADICAL_THEME_META.other.shortLabel} (${themeCounts.other})` },
+                  ] as const
+                ).map((tab) => {
+                  const active = featuredThemeFilter === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        setFeaturedThemeFilter(tab.id);
+                        setShowAllHubCards(false);
+                      }}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                        active
+                          ? 'bg-white dark:bg-[#1e293b] text-teal-700 dark:text-teal-300 shadow-2xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {featuredThemeFilter !== 'core' && (
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {RADICAL_THEME_META[featuredThemeFilter].description}
+              </p>
+            )}
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-2.5">
+              {featuredRadicals.map(({ profile, info, count }) => (
+                <button
+                  key={profile.radical}
+                  type="button"
+                  onClick={() => {
+                    if (info) setSelectedRadicalModal(info);
+                  }}
+                  className="bg-slate-50/75 dark:bg-slate-900/70 hover:bg-teal-50/70 dark:hover:bg-teal-950/60 border border-slate-200/90 dark:border-slate-700/80 hover:border-teal-400 dark:hover:border-teal-600 rounded-xl p-3 flex flex-col items-start justify-between text-left gap-1.5 transition-colors cursor-pointer group"
+                >
+                  <div className="w-full flex items-baseline justify-between gap-1">
+                    <span className="font-kanji font-black text-2xl sm:text-[28px] text-slate-900 dark:text-slate-100 group-hover:text-teal-700 dark:group-hover:text-teal-300 leading-none">
+                      {profile.radical}
+                      {profile.displayVariant && (
+                        <span className="text-sm font-semibold text-teal-600 dark:text-teal-400 ml-0.5">
+                          /{profile.displayVariant}
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500 tabular-nums shrink-0">
+                      {count}
+                    </span>
+                  </div>
+
+                  <div className="w-full min-w-0">
+                    <div className="text-xs font-extrabold text-slate-900 dark:text-slate-100 uppercase truncate">
+                      {profile.hanViet}
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                      {profile.coreMeaning}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            {allMatchingHubRadicals.length > HUB_PREVIEW_LIMIT && (
+              <div className="flex justify-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowAllHubCards((prev) => !prev)}
+                  className="px-4 py-1.5 rounded-lg text-xs font-bold text-teal-700 dark:text-teal-300 bg-teal-50/70 dark:bg-teal-950/50 hover:bg-teal-100 dark:hover:bg-teal-900/60 border border-teal-200 dark:border-teal-800/70 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  {showAllHubCards
+                    ? 'Thu gọn danh sách'
+                    : `Xem thêm ${allMatchingHubRadicals.length - HUB_PREVIEW_LIMIT} bộ thủ`}
+                </button>
+              </div>
+            )}
+          </section>
+
           <div className="sticky top-16 sm:top-[68px] z-20 bg-white/95 dark:bg-[#131c2e] backdrop-blur-md rounded-xl border border-slate-200 dark:border-slate-700/80 shadow-xs p-3.5 sm:p-4 space-y-2.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="relative flex-1">
@@ -275,7 +433,7 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
               >
                 {t('radicalsExplorer.filterAll')}
               </button>
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].map((num) => (
+              {availableStrokeCounts.map((num) => (
                 <button
                   key={num}
                   type="button"
@@ -318,16 +476,28 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-2.5 sm:gap-3">
                       {radicalsByStroke[strokeNum].map((rad) => {
                         const radEn = isEn && enReady ? getPrimaryEnglishMeaningSync(rad.character) : '';
+                        const curated = isCuratedRadical(rad.character);
                         return (
                           <button
                             key={rad.number}
                             type="button"
                             onClick={() => setSelectedRadicalModal(rad)}
-                            className="bg-white dark:bg-[#131c2e] hover:bg-teal-50/60 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-400 rounded-xl p-3 flex flex-col items-center justify-between text-center transition-all cursor-pointer group min-h-[110px]"
+                            className={`bg-white dark:bg-[#131c2e] hover:bg-teal-50/60 dark:hover:bg-teal-950/60 border rounded-xl p-3 flex flex-col items-center justify-between text-center transition-all cursor-pointer group min-h-[110px] ${
+                              curated
+                                ? 'border-teal-300/90 dark:border-teal-700/80'
+                                : 'border-slate-200 dark:border-slate-700/80 hover:border-teal-400'
+                            }`}
                           >
-                            <span className="text-[10px] font-mono text-slate-400 self-start font-medium leading-none tabular-nums">
-                              #{rad.number}
-                            </span>
+                            <div className="w-full flex items-center justify-between text-[10px] leading-none">
+                              <span className="font-mono text-slate-400 font-medium tabular-nums">
+                                #{rad.number}
+                              </span>
+                              {curated && (
+                                <span className="font-semibold text-teal-700 dark:text-teal-400">
+                                  4 nhóm
+                                </span>
+                              )}
+                            </div>
 
                             <div className="text-2xl sm:text-3xl font-kanji font-black text-slate-900 dark:text-slate-100 group-hover:text-teal-800 transition-colors my-1">
                               {rad.character}
@@ -374,10 +544,16 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
         </div>
       )}
 
-      {/* Radical Detail Popup Modal */}
-      {selectedRadicalModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 rounded-xl sm:rounded-2xl p-4 sm:p-6 max-w-xl w-full max-h-[85vh] flex flex-col shadow-2xl relative animate-in fade-in zoom-in-95 duration-200 overflow-hidden">
+      {/* Radical Detail Quick-View Modal with 4-Group Cluster View */}
+      {selectedRadicalModal && selectedModalProfile && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+          onClick={() => setSelectedRadicalModal(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 rounded-2xl p-4 sm:p-6 max-w-3xl w-full max-h-[88vh] flex flex-col shadow-2xl relative animate-in fade-in zoom-in-95 duration-200 overflow-hidden"
+          >
             <button
               type="button"
               onClick={() => setSelectedRadicalModal(null)}
@@ -387,96 +563,66 @@ export const RadicalExplorer: React.FC<RadicalExplorerProps> = ({
               <X className="w-5 h-5" />
             </button>
 
-            <div className="flex items-center gap-3 sm:gap-4 mb-3 sm:mb-4 pb-3 sm:pb-4 border-b border-slate-100 dark:border-slate-800 shrink-0 pr-8">
-              <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 text-teal-900 dark:text-teal-200 font-kanji font-black text-2xl sm:text-4xl flex items-center justify-center shrink-0">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4 mb-4 pb-3.5 border-b border-slate-100 dark:border-slate-800 shrink-0 pr-10">
+              <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 text-teal-900 dark:text-teal-200 font-kanji font-black text-2xl sm:text-4xl flex items-center justify-center shrink-0">
                 {selectedRadicalModal.character}
               </div>
-              <div className="min-w-0">
-                <span className="text-[10px] sm:text-xs font-mono font-bold text-teal-700 dark:text-teal-400">
+              <div className="min-w-0 flex-1">
+                <div className="text-[11px] sm:text-xs font-mono font-semibold text-teal-700 dark:text-teal-400 tabular-nums">
                   {t('radicalsExplorer.modalMeta', {
                     num: selectedRadicalModal.number,
                     strokes: selectedRadicalModal.strokeCount,
                   })}
-                </span>
+                  {' · '}
+                  {selectedModalProfile.totalKanjiCount} chữ
+                  {selectedModalProfile.isCurated ? ' · Đã biên soạn 4 nhóm' : ''}
+                </div>
                 <h3 className="text-base sm:text-xl font-extrabold text-slate-900 dark:text-slate-100 truncate">
                   {showHanViet
                     ? selectedRadicalModal.hanViet
                     : selectedRadicalModal.hiragana || selectedRadicalModal.character}{' '}
-                  {selectedRadicalModal.variant ? `(${selectedRadicalModal.variant})` : ''}
+                  {selectedModalProfile.displayVariant
+                    ? `(${selectedModalProfile.displayVariant})`
+                    : ''}
                 </h3>
-                {(showHanViet
-                  ? selectedRadicalModal.meaning
-                  : isEn && enReady
-                  ? getPrimaryEnglishMeaningSync(selectedRadicalModal.character)
-                  : '') && (
-                  <p className="text-xs font-medium text-slate-600 dark:text-slate-300 mt-0.5">
-                    {showHanViet
-                      ? selectedRadicalModal.meaning
-                      : getPrimaryEnglishMeaningSync(selectedRadicalModal.character)}
-                  </p>
-                )}
+                <p className="text-xs font-medium text-slate-600 dark:text-slate-300 mt-0.5">
+                  {selectedModalProfile.coreMeaning}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0 w-full sm:w-auto pt-1 sm:pt-0">
+                <Link
+                  to={toLocalePath(getRadicalCanonicalPath(selectedRadicalModal))}
+                  onClick={() => {
+                    setSelectedRadicalModal(null);
+                    if (onClose) onClose();
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold flex items-center gap-1 transition-colors shrink-0 whitespace-nowrap"
+                >
+                  <BookOpen className="w-3.5 h-3.5" />
+                  <span>{t('radicalsExplorer.radicalPageBtn')}</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => handleJumpRadicalToWorkshop(selectedRadicalModal)}
+                  className="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
+                >
+                  <span>{t('radicalsExplorer.workshopBtn')}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
 
-            <div className="flex-1 min-h-0 flex flex-col">
-              <div className="flex items-center justify-between gap-2 mb-2 shrink-0">
-                <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                  <BookOpen className="w-4 h-4 text-teal-600" />
-                  <span>{t('radicalsExplorer.sameRadicalTitle')}</span>
-                </h4>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <Link
-                    to={toLocalePath(getRadicalCanonicalPath(selectedRadicalModal))}
-                    onClick={() => {
-                      setSelectedRadicalModal(null);
-                      if (onClose) onClose();
-                    }}
-                    className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold flex items-center gap-1 transition-colors shrink-0"
-                  >
-                    <span>{t('radicalsExplorer.radicalPageBtn')}</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => handleJumpRadicalToWorkshop(selectedRadicalModal)}
-                    className="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0"
-                  >
-                    <span>{t('radicalsExplorer.workshopBtn')}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2 overflow-y-auto p-1 scrollbar-thin flex-1 min-h-0">
-                {getKanjiInDictionaryForRadical(selectedRadicalModal).map((k, i) => {
-                  const subLabel = showHanViet
-                    ? KANJI_DICTIONARY[k]?.hanViet
-                    : isEn && enReady
-                    ? getPrimaryEnglishMeaningSync(k)
-                    : '';
-                  return (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => {
-                        if (onSelectKanji) onSelectKanji(k);
-                        setSelectedRadicalModal(null);
-                        if (onClose) onClose();
-                      }}
-                      className="p-2 sm:p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 transition-all flex flex-col items-center justify-center group cursor-pointer"
-                    >
-                      <span className="text-xl sm:text-2xl font-kanji font-black text-slate-900 dark:text-slate-100 group-hover:text-teal-800">
-                        {k}
-                      </span>
-                      {subLabel && (
-                        <span className="text-[9px] sm:text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5 truncate w-full text-center">
-                          {subLabel}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="flex-1 min-h-0 overflow-y-auto pr-1 scrollbar-thin">
+              <RadicalClusterView
+                profile={selectedModalProfile}
+                compact
+                onSelectKanji={(k) => {
+                  if (onSelectKanji) onSelectKanji(k);
+                  setSelectedRadicalModal(null);
+                  if (onClose) onClose();
+                }}
+              />
             </div>
           </div>
         </div>

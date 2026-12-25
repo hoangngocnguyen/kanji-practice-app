@@ -4,28 +4,15 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Layers3, Search } from 'lucide-react';
 import {
   findRadicalBySlugOrParam,
-  getKanjiCanonicalPath,
   getRadicalCanonicalPath,
   RADICALS_WITH_SLUG,
   RadicalWithSlug,
 } from '../utils/seoSlug';
-import { KANJI_DICTIONARY } from '../data/kanjiDictionary';
 import { KanjiCatalogEntry, loadKanjiJoyoCatalog } from '../services/kanjiLevelService';
-import { getJlptBadgeClass } from '../utils/colorUtils';
 import { useLocale } from '../context/LocaleContext';
 import { getPrimaryEnglishMeaningSync, preloadEnglishMeanings } from '../services/kanjiEnService';
-
-function getCharSetForRadical(rad: RadicalWithSlug): string[] {
-  const chars = new Set<string>([rad.character]);
-  if (rad.variant) {
-    rad.variant
-      .split(/[,/\s]+/)
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .forEach((v) => chars.add(v));
-  }
-  return Array.from(chars);
-}
+import { RadicalClusterView } from '../components/radicals/RadicalClusterView';
+import { resolveRadicalStudyProfile } from '../services/radicalClusterService';
 
 export const RadicalDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug?: string }>();
@@ -60,50 +47,10 @@ export const RadicalDetailPage: React.FC = () => {
     return findRadicalBySlugOrParam(slug);
   }, [slug]);
 
-  const relatedKanjiEntries = useMemo(() => {
-    if (!matchedRadical) return [];
-    const forms = getCharSetForRadical(matchedRadical);
-    const hvTokens = matchedRadical.hanViet
-      .split(/[\/,;]+/)
-      .map((s) => s.trim().toUpperCase())
-      .filter(Boolean);
-
-    const catalogMap = new Map<string, KanjiCatalogEntry>();
-    for (const e of catalog) {
-      catalogMap.set(e.c, e);
-    }
-
-    const chars = new Set<string>(matchedRadical.examples);
-
-    for (const [k, info] of Object.entries(KANJI_DICTIONARY)) {
-      const radStr = info.radical || '';
-      if (
-        forms.some((f) => radStr.includes(f)) ||
-        hvTokens.some((hv) => hv.length >= 2 && radStr.toUpperCase().includes(hv))
-      ) {
-        chars.add(k);
-      }
-    }
-
-    for (const e of catalog) {
-      if (forms.some((f) => f.length === 1 && e.c.includes(f))) {
-        chars.add(e.c);
-      }
-    }
-
-    return Array.from(chars).map((c) => {
-      const cat = catalogMap.get(c);
-      const dict = KANJI_DICTIONARY[c];
-      const enMeaning = isEn && enReady ? getPrimaryEnglishMeaningSync(c) : '';
-      return {
-        kanji: c,
-        hanViet: cat?.hv || dict?.hanViet || '',
-        jlpt: cat?.lv || dict?.jlpt || '',
-        strokes: cat?.st || dict?.strokeCount || 0,
-        meaning: isEn ? enMeaning : dict?.meanings?.[0] || cat?.vi?.[0] || '',
-      };
-    });
-  }, [matchedRadical, catalog, isEn, enReady]);
+  const resolvedProfile = useMemo(() => {
+    if (!matchedRadical) return null;
+    return resolveRadicalStudyProfile(matchedRadical, catalog);
+  }, [matchedRadical, catalog]);
 
   // Directory mode (/bo-thu)
   const filteredDirectory = useMemo(() => {
@@ -400,63 +347,30 @@ export const RadicalDetailPage: React.FC = () => {
         </div>
       </header>
 
-      {/* Kanji List Containing This Radical */}
+      {/* 4-Group Cluster Learning View */}
       <section className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-5 space-y-4">
-        <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-          <BookOpen className="w-5 h-5 text-teal-700 dark:text-teal-400" />
-          <span>
-            {showHanViet
-              ? t('radicalDetail.relatedTitle', {
-                  char: matchedRadical.character,
-                  hv: matchedRadical.hanViet,
-                  count: relatedKanjiEntries.length,
-                })
-              : t('radicalDetail.relatedTitleEn', {
-                  char: matchedRadical.character,
-                  count: relatedKanjiEntries.length,
-                })}
-          </span>
-        </h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <BookOpen className="w-5 h-5 text-teal-700 dark:text-teal-400" />
+            <span>
+              {showHanViet
+                ? `Học bộ ${matchedRadical.character} (${matchedRadical.hanViet}) theo 4 nhóm`
+                : t('radicalDetail.relatedTitleEn', {
+                    char: matchedRadical.character,
+                    count: resolvedProfile?.totalKanjiCount || 0,
+                  })}
+            </span>
+          </h2>
+          {resolvedProfile && (
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+              {resolvedProfile.totalKanjiCount} chữ
+              {resolvedProfile.isCurated ? ' · Đã biên soạn sâu' : ' · Tự động ánh xạ'}
+            </span>
+          )}
+        </div>
 
-        {relatedKanjiEntries.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3">
-            {relatedKanjiEntries.map((item) => (
-              <Link
-                key={item.kanji}
-                to={toLocalePath(getKanjiCanonicalPath(item.kanji))}
-                className="bg-slate-50/70 dark:bg-slate-900 hover:bg-teal-50/70 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700/80 hover:border-teal-400 rounded-2xl p-3.5 flex flex-col justify-between gap-2 transition-all group"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="font-kanji font-black text-3xl text-slate-900 dark:text-slate-100 group-hover:text-teal-800 leading-none">
-                    {item.kanji}
-                  </span>
-                  {item.jlpt && (
-                    <span
-                      className={`px-1.5 py-0.5 text-[10px] rounded-md border font-bold ${getJlptBadgeClass(
-                        item.jlpt
-                      )}`}
-                    >
-                      {item.jlpt}
-                    </span>
-                  )}
-                </div>
-
-                <div className="space-y-0.5 min-w-0">
-                  {showHanViet && item.hanViet && (
-                    <div className="text-xs font-extrabold text-teal-800 dark:text-teal-300 uppercase truncate">
-                      {item.hanViet}
-                    </div>
-                  )}
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2 leading-snug">
-                    {item.meaning ||
-                      (item.strokes
-                        ? t('radicalDetail.heroStrokes', { count: item.strokes })
-                        : t('radicalDetail.viewDetailsFallback'))}
-                  </p>
-                </div>
-              </Link>
-            ))}
-          </div>
+        {resolvedProfile && resolvedProfile.totalKanjiCount > 0 ? (
+          <RadicalClusterView profile={resolvedProfile} />
         ) : (
           <p className="text-sm text-slate-500 dark:text-slate-400">
             {t('radicalDetail.emptyRelated', { char: matchedRadical.character })}

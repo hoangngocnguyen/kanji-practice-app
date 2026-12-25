@@ -40,6 +40,11 @@ import {
   getPrimaryEnglishMeaningSync,
   preloadEnglishMeanings,
 } from '../../services/kanjiEnService';
+import { RadicalClusterView } from './RadicalClusterView';
+import {
+  findRadicalInfoByAny,
+  resolveRadicalStudyProfile,
+} from '../../services/radicalClusterService';
 
 interface RadicalWorkshopPanelProps {
   catalog: KanjiCatalogEntry[];
@@ -150,6 +155,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
   const [isSavingSrs, setIsSavingSrs] = useState(false);
 
   const assemblyRailRef = useRef<HTMLDivElement | null>(null);
+  const clusterSectionRef = useRef<HTMLDivElement | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
 
@@ -216,6 +222,12 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
 
   const activeRadicalProfile: RadicalFamilyProfile | null = useMemo(() => {
     return buildDynamicRadicalProfile(selectedRadicalChar, catalog);
+  }, [selectedRadicalChar, catalog]);
+
+  const activeClusterProfile = useMemo(() => {
+    const info = findRadicalInfoByAny(selectedRadicalChar);
+    if (!info) return null;
+    return resolveRadicalStudyProfile(info, catalog);
   }, [selectedRadicalChar, catalog]);
 
   const activeMemberOrDynamic = useMemo(() => {
@@ -976,7 +988,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="grid grid-cols-6 gap-1.5">
+              <div className="grid grid-cols-5 gap-1.5">
                 {RADICAL_FAMILY_PROFILES.map((prof) => {
                   const isActive =
                     normalizeRadicalKey(selectedRadicalChar) === prof.radical ||
@@ -1009,14 +1021,30 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
 
               {activeRadicalProfile && (
                 <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
-                  <h4 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
-                    {activeRadicalProfile.variants[0] || activeRadicalProfile.radical}
-                    {showHanViet
-                      ? ` · ${activeRadicalProfile.hanViet}`
-                      : isEn && enReady && getPrimaryEnglishMeaningSync(activeRadicalProfile.radical)
-                      ? ` · ${getPrimaryEnglishMeaningSync(activeRadicalProfile.radical)}`
-                      : ''}
-                  </h4>
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                      {activeRadicalProfile.variants[0] || activeRadicalProfile.radical}
+                      {showHanViet
+                        ? ` · ${activeRadicalProfile.hanViet}`
+                        : isEn && enReady && getPrimaryEnglishMeaningSync(activeRadicalProfile.radical)
+                        ? ` · ${getPrimaryEnglishMeaningSync(activeRadicalProfile.radical)}`
+                        : ''}
+                    </h4>
+                    {activeClusterProfile && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          clusterSectionRef.current?.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'start',
+                          })
+                        }
+                        className="text-[11px] font-bold text-teal-700 dark:text-teal-300 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        Xem đủ 4 nhóm & Quiz
+                      </button>
+                    )}
+                  </div>
 
                   <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1 scrollbar-thin">
                     {activeRadicalProfile.clusters.map((cluster, clusterIdx) => {
@@ -1097,6 +1125,35 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
           )}
         </div>
       </div>
+
+      {/* Full 4-group cluster breakdown & quiz for the selected radical */}
+      {browserMode === 'radical' && activeClusterProfile && (
+        <div
+          ref={clusterSectionRef}
+          className="lg:col-span-12 w-full min-w-0 scroll-mt-20 bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4 sm:p-5 space-y-3"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+            <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100">
+              {activeClusterProfile.radical}
+              {activeClusterProfile.displayVariant
+                ? ` / ${activeClusterProfile.displayVariant}`
+                : ''}{' '}
+              · {activeClusterProfile.hanViet} — Đầy đủ 4 nhóm học sâu
+            </h3>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              {activeClusterProfile.coreMeaning}
+            </span>
+          </div>
+          <RadicalClusterView
+            key={activeClusterProfile.radical}
+            profile={activeClusterProfile}
+            onSelectKanji={(k) => {
+              setActiveKanji(k);
+              onInspectKanji?.(k);
+            }}
+          />
+        </div>
+      )}
 
       {/* Confirmation Dialog before saving Kanji to SRS */}
       {pendingSave && (() => {

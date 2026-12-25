@@ -2630,6 +2630,144 @@ export const RADICAL_FAMILY_PROFILES: RadicalFamilyProfile[] = [
       },
     ],
   },
+  {
+    radical: '子',
+    variants: [],
+    hanViet: 'TỬ',
+    coreMeaning: 'Đứa trẻ, con cái, học hành, sự nuôi dưỡng',
+    cognitiveTip: 'Tượng hình em bé quấn tã dang tay. Gặp 子 thường xoay quanh con cái, học hành, che chở hoặc mầm non.',
+    clusters: [
+      {
+        clusterId: 'child_hoiy',
+        title: 'Ghép nghĩa (Hội ý): con cái, học hành',
+        description: 'Xoay quanh con cái, gia đình, dạy dỗ và bảo vệ',
+        kanjiList: ['子', '好', '字', '学', '孝', '教', '孫', '孤', '存', '保', '厚'],
+      },
+      {
+        clusterId: 'child_hinhthanh',
+        title: 'Gợi trường nghĩa & cấu phần khác',
+        description: 'Sinh nở, mùa nhỏ, nổi lên, du ngoạn',
+        kanjiList: ['季', '乳', '孔', '妊', '遊', '浮'],
+      },
+    ],
+  },
+  {
+    radical: '女',
+    variants: [],
+    hanViet: 'NỮ',
+    coreMeaning: 'Phụ nữ, mẹ, gia đình, cảm xúc, phẩm chất',
+    cognitiveTip: 'Đứng bên trái hoặc dưới chữ, gắn liền với phụ nữ, quan hệ gia đình và phẩm chất mềm mại.',
+    clusters: [
+      {
+        clusterId: 'woman_family',
+        title: 'Gia đình & Hôn nhân',
+        description: 'Mẹ, chị em, vợ, kết hôn',
+        kanjiList: ['好', '母', '妹', '姉', '妻', '娘', '婚'],
+      },
+      {
+        clusterId: 'woman_quality',
+        title: 'Cảm xúc & Phẩm chất',
+        description: 'Bình yên, bắt đầu, diệu kỳ, ghét',
+        kanjiList: ['安', '始', '妙', '嫌', '姓', '婦'],
+      },
+    ],
+  },
+  {
+    radical: '口',
+    variants: [],
+    hanViet: 'KHẨU',
+    coreMeaning: 'Cái miệng, lời nói, ăn uống, không gian khép kín',
+    cognitiveTip: 'Vừa chỉ hành động bằng miệng (gọi, hỏi, hát, nếm), vừa chỉ lỗ hổng hoặc khung khép kín (回, 品, 同).',
+    clusters: [
+      {
+        clusterId: 'mouth_action',
+        title: 'Hành động bằng miệng & giao tiếp',
+        description: 'Gọi, hỏi, hát, uống, nếm',
+        kanjiList: ['呼', '問', '味', '鳴', '吸', '吹', '言'],
+      },
+      {
+        clusterId: 'mouth_space',
+        title: 'Không gian & Số lượng',
+        description: 'Tên gọi, vòng lặp, hàng hóa, giống nhau',
+        kanjiList: ['名', '回', '品', '同', '周', '右', '古'],
+      },
+    ],
+  },
+  {
+    radical: '目',
+    variants: [],
+    hanViet: 'MỤC',
+    coreMeaning: 'Con mắt, hành động nhìn, ngủ, quan sát',
+    cognitiveTip: 'Xoay 90° từ hình con mắt. Gặp 目 thường chỉ thị giác, giấc ngủ hoặc sự xem xét kỹ càng.',
+    clusters: [
+      {
+        clusterId: 'eye_core',
+        title: 'Nhìn, ngủ & quan sát',
+        description: 'Thấy, ngủ, xem xét, mặc/đến',
+        kanjiList: ['目', '見', '眠', '睡', '着', '相', '省', '眼', '眺'],
+      },
+    ],
+  },
+  {
+    radical: '火',
+    variants: ['灬'],
+    hanViet: 'HỎA',
+    coreMeaning: 'Ngọn lửa, sức nóng, nấu nướng, ánh sáng',
+    cognitiveTip: 'Đứng trái giữ nguyên 火; xuống đáy chữ biến thành 4 chấm hỏa (灬).',
+    clusters: [
+      {
+        clusterId: 'fire_heat',
+        title: 'Nhiệt, nấu nướng & ánh sáng',
+        description: 'Nướng, khói, nóng, đèn, chiếu sáng',
+        kanjiList: ['火', '焼', '煙', '熱', '灯', '照', '点', '無', '煮'],
+      },
+    ],
+  },
+  {
+    radical: '土',
+    variants: [],
+    hanViet: 'THỔ',
+    coreMeaning: 'Đất đai, xây dựng, địa điểm, độ bền',
+    cognitiveTip: 'Nét ngang DƯỚI dài hơn nét trên (khác 士 Sĩ). Gom chữ địa lý, xây cất và vị trí.',
+    clusters: [
+      {
+        clusterId: 'earth_place',
+        title: 'Đất đai, vị trí & xây dựng',
+        description: 'Đất, nơi chốn, dốc, thành trì, chôn, phá',
+        kanjiList: ['土', '地', '場', '坂', '城', '埋', '壊', '壁', '境'],
+      },
+    ],
+  },
+  {
+    radical: '宀',
+    variants: [],
+    hanViet: 'MIÊN',
+    coreMeaning: 'Mái nhà, sự che chở, không gian bên trong',
+    cognitiveTip: 'Có chấm trên đỉnh (khác 冖 phẳng). Gom chữ về nhà cửa, phòng ốc và sự an toàn.',
+    clusters: [
+      {
+        clusterId: 'roof_home',
+        title: 'Nhà cửa & che chở',
+        description: 'Nhà, yên, phòng, chữ, bảo vệ, trọ, khách',
+        kanjiList: ['家', '安', '室', '字', '守', '宿', '客', '宅', '宝'],
+      },
+    ],
+  },
+  {
+    radical: '貝',
+    variants: [],
+    hanViet: 'BỐI',
+    coreMeaning: 'Vỏ sò, tiền tệ, mua bán, giá trị',
+    cognitiveTip: 'Xưa dùng vỏ sò làm tiền → gom hầu hết chữ về mua bán, tài chính và giải thưởng.',
+    clusters: [
+      {
+        clusterId: 'shell_money',
+        title: 'Mua bán & giá trị',
+        description: 'Mua, bán, tiết kiệm, nghèo, quý, thưởng',
+        kanjiList: ['買', '売', '貯', '貧', '貴', '質', '賞', '費', '貸'],
+      },
+    ],
+  },
 ];
 
 export const CONFUSABLE_TWIN_GROUPS: ConfusableTwinGroup[] = [
