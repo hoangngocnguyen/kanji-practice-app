@@ -34,14 +34,62 @@ function getVariantTokens(rad: RadicalInfo): string[] {
   return Array.from(out);
 }
 
+/**
+ * Overrides for high-frequency kanji where alphabetical Hán-Việt strings
+ * in the catalog pick a secondary reading (e.g. "HIẾU / HẢO" -> "HIẾU")
+ * or list a non-standard JLPT tier.
+ */
+const CURATED_KANJI_META_OVERRIDES: Record<string, { hv?: string; jlpt?: JlptLevel }> = {
+  好: { hv: 'HẢO', jlpt: 'N5' },
+  字: { hv: 'TỰ', jlpt: 'N4' },
+  教: { hv: 'GIÁO', jlpt: 'N4' },
+  孝: { hv: 'HIẾU', jlpt: 'N1' },
+  保: { hv: 'BẢO', jlpt: 'N3' },
+  季: { hv: 'QUÝ', jlpt: 'N3' },
+  浮: { hv: 'PHÙ', jlpt: 'N2' },
+  腐: { hv: 'HỦ', jlpt: 'N2' },
+  了: { hv: 'LIỄU', jlpt: 'N3' },
+  承: { hv: 'THỪA', jlpt: 'N3' },
+  孫: { hv: 'TÔN', jlpt: 'N2' },
+  重: { hv: 'TRỌNG' },
+  行: { hv: 'HÀNH' },
+  長: { hv: 'TRƯỜNG' },
+  楽: { hv: 'LẠC' },
+  会: { hv: 'HỘI' },
+  中: { hv: 'TRUNG' },
+  間: { hv: 'GIAN' },
+  数: { hv: 'SỐ' },
+  説: { hv: 'THUYẾT' },
+  得: { hv: 'ĐẮC' },
+  調: { hv: 'ĐIỀU' },
+  正: { hv: 'CHÍNH' },
+  食: { hv: 'THỰC' },
+  覚: { hv: 'GIÁC' },
+  参: { hv: 'THAM' },
+  降: { hv: 'GIÁNG' },
+  朝: { hv: 'TRIỀU' },
+  便: { hv: 'TIỆN' },
+  合: { hv: 'HỢP' },
+  切: { hv: 'THIẾT' },
+  通: { hv: 'THÔNG' },
+  度: { hv: 'ĐỘ' },
+  李: { hv: 'LÝ' },
+  弁: { hv: 'BIỆN' },
+  異: { hv: 'DỊ' },
+  共: { hv: 'CỘNG' },
+};
+
 function enrichItem(
   raw: CuratedClusterKanjiEntry,
   catalogMap: Map<string, KanjiCatalogEntry>
 ): ResolvedRadicalKanjiItem {
   const cat = catalogMap.get(raw.kanji);
   const dict = KANJI_DICTIONARY[raw.kanji];
-  const jlpt = (cat?.lv || dict?.jlpt || raw.jlptFallback || '') as JlptLevel | '';
-  const hanViet = (cat?.hv || dict?.hanViet || '').split(/[,;/]/)[0].trim().toUpperCase();
+  const override = CURATED_KANJI_META_OVERRIDES[raw.kanji];
+  const jlpt = (override?.jlpt || cat?.lv || dict?.jlpt || raw.jlptFallback || '') as JlptLevel | '';
+  const hanViet =
+    override?.hv ||
+    (cat?.hv || dict?.hanViet || '').split(/[,;/]/)[0].trim().toUpperCase();
   const meaning = dict?.meanings?.[0] || cat?.vi?.[0] || raw.note;
   return {
     ...raw,

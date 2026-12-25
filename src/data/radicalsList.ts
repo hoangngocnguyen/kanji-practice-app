@@ -936,6 +936,24 @@ export const RADICALS_LIST: RadicalInfo[] = [
   },
   {
     "number": 55,
+    "character": "廾",
+    "hanViet": "CỦNG",
+    "hiragana": "にじゅうあし",
+    "positionType": "ashi",
+    "positionName": "Củng (Hai tay nâng ở dưới)",
+    "meaning": "Chắp hai tay nâng vật lên cao, cùng dâng, nâng đỡ",
+    "strokeCount": 3,
+    "examples": [
+      "弁",
+      "弄",
+      "弊",
+      "開",
+      "異",
+      "鼻"
+    ]
+  },
+  {
+    "number": 56,
     "character": "弋",
     "hanViet": "DẶC",
     "hiragana": "しぐるみ",
@@ -948,7 +966,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 56,
+    "number": 57,
     "character": "弓",
     "hanViet": "CUNG",
     "hiragana": "ゆみ",
@@ -967,7 +985,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 57,
+    "number": 58,
     "character": "彐",
     "variant": "彑",
     "hanViet": "KỆ",
@@ -983,7 +1001,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 58,
+    "number": 59,
     "character": "彡",
     "hanViet": "SAM",
     "hiragana": "さんづくり",
@@ -1001,7 +1019,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 59,
+    "number": 60,
     "character": "彳",
     "hanViet": "XÍCH",
     "hiragana": "ぎょうにんべん",
@@ -1028,7 +1046,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 60,
+    "number": 61,
     "character": "心",
     "variant": "忄 / ⺗",
     "hanViet": "TÂM",
@@ -1054,7 +1072,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 61,
+    "number": 62,
     "character": "戈",
     "hanViet": "QUA",
     "hiragana": "かのほこ",
@@ -1070,7 +1088,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 62,
+    "number": 63,
     "character": "戸",
     "hanViet": "HỘ",
     "hiragana": "とびらのと",
@@ -1087,7 +1105,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 63,
+    "number": 64,
     "character": "手",
     "variant": "扌",
     "hanViet": "THỦ",
@@ -1112,7 +1130,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 64,
+    "number": 65,
     "character": "支",
     "hanViet": "CHI",
     "hiragana": "しにょう",
@@ -1124,7 +1142,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 65,
+    "number": 66,
     "character": "攴",
     "variant": "攵",
     "hanViet": "PHỐC",
@@ -1147,7 +1165,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 66,
+    "number": 67,
     "character": "文",
     "hanViet": "VĂN",
     "hiragana": "ぶん",
@@ -1161,7 +1179,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 67,
+    "number": 68,
     "character": "斗",
     "hanViet": "ĐẨU",
     "hiragana": "ますづくり",
@@ -1174,7 +1192,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 68,
+    "number": 69,
     "character": "斤",
     "hanViet": "CÂN",
     "hiragana": "おのづくり",
@@ -1190,7 +1208,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 69,
+    "number": 70,
     "character": "方",
     "hanViet": "PHƯƠNG",
     "hiragana": "ほうへん",
@@ -1208,7 +1226,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 70,
+    "number": 71,
     "character": "无",
     "variant": "旡",
     "hanViet": "VÔ",
@@ -1220,7 +1238,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 71,
+    "number": 72,
     "character": "日",
     "hanViet": "NHẬT",
     "hiragana": "にち",
@@ -1245,7 +1263,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 72,
+    "number": 73,
     "character": "曰",
     "hanViet": "VIẾT",
     "hiragana": "ひらび",
@@ -1262,7 +1280,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 73,
+    "number": 74,
     "character": "月",
     "variant": "⺼",
     "hanViet": "NGUYỆT / NHỤC",
@@ -1290,7 +1308,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 74,
+    "number": 75,
     "character": "木",
     "hanViet": "MỘC",
     "hiragana": "きへん",
@@ -1320,7 +1338,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 75,
+    "number": 76,
     "character": "欠",
     "hanViet": "KHIẾM",
     "hiragana": "あくび",
@@ -1337,7 +1355,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 76,
+    "number": 77,
     "character": "止",
     "hanViet": "CHỈ",
     "hiragana": "とめる",
@@ -1354,7 +1372,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 77,
+    "number": 78,
     "character": "歹",
     "variant": "歺",
     "hanViet": "ĐÃI",
@@ -1372,7 +1390,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 78,
+    "number": 79,
     "character": "殳",
     "hanViet": "THÙ",
     "hiragana": "るまた",
@@ -1388,7 +1406,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 79,
+    "number": 80,
     "character": "毋",
     "variant": "母",
     "hanViet": "VÔ / MẪU",
@@ -1402,7 +1420,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 80,
+    "number": 81,
     "character": "比",
     "hanViet": "TỶ",
     "hiragana": "くらべる",
@@ -1416,7 +1434,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 81,
+    "number": 82,
     "character": "毛",
     "hanViet": "MAO",
     "hiragana": "け",
@@ -1429,7 +1447,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 82,
+    "number": 83,
     "character": "氏",
     "hanViet": "THỊ",
     "hiragana": "うじ",
@@ -1442,7 +1460,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 83,
+    "number": 84,
     "character": "气",
     "hanViet": "KHÍ",
     "hiragana": "きがまえ",
@@ -1456,7 +1474,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 84,
+    "number": 85,
     "character": "水",
     "variant": "氵 / 氺",
     "hanViet": "THỦY",
@@ -1489,7 +1507,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 85,
+    "number": 86,
     "character": "火",
     "variant": "灬",
     "hanViet": "HỎA",
@@ -1516,7 +1534,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 86,
+    "number": 87,
     "character": "爪",
     "variant": "爫",
     "hanViet": "TRẢO",
@@ -1534,7 +1552,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 87,
+    "number": 88,
     "character": "父",
     "hanViet": "PHỤ",
     "hiragana": "ちち",
@@ -1548,7 +1566,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 88,
+    "number": 89,
     "character": "爻",
     "hanViet": "HÀO",
     "hiragana": "こう",
@@ -1560,7 +1578,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 89,
+    "number": 90,
     "character": "爿",
     "variant": "丬",
     "hanViet": "TƯỜNG",
@@ -1576,7 +1594,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 90,
+    "number": 91,
     "character": "片",
     "hanViet": "PHIẾN",
     "hiragana": "かたへん",
@@ -1590,7 +1608,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 91,
+    "number": 92,
     "character": "牙",
     "hanViet": "NHA",
     "hiragana": "きば",
@@ -1603,7 +1621,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 92,
+    "number": 93,
     "character": "牛",
     "variant": "牜",
     "hanViet": "NGƯU",
@@ -1624,7 +1642,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 93,
+    "number": 94,
     "character": "犬",
     "variant": "犭",
     "hanViet": "KHUYỂN",
@@ -1647,7 +1665,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 94,
+    "number": 95,
     "character": "玄",
     "hanViet": "HUYỀN",
     "hiragana": "げん",
@@ -1660,7 +1678,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 95,
+    "number": 96,
     "character": "玉",
     "variant": "王",
     "hanViet": "NGỌC",
@@ -1683,7 +1701,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 96,
+    "number": 97,
     "character": "瓜",
     "hanViet": "QUA",
     "hiragana": "うり",
@@ -1696,7 +1714,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 97,
+    "number": 98,
     "character": "瓦",
     "hanViet": "NGÕA",
     "hiragana": "かわら",
@@ -1709,7 +1727,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 98,
+    "number": 99,
     "character": "甘",
     "hanViet": "CAM",
     "hiragana": "あまい",
@@ -1722,7 +1740,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 99,
+    "number": 100,
     "character": "生",
     "hanViet": "SINH",
     "hiragana": "うまれる",
@@ -1736,7 +1754,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 100,
+    "number": 101,
     "character": "用",
     "hanViet": "DỤNG",
     "hiragana": "もちいる",
@@ -1749,7 +1767,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 101,
+    "number": 102,
     "character": "田",
     "hanViet": "ĐIỀN",
     "hiragana": "た",
@@ -1769,7 +1787,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 102,
+    "number": 103,
     "character": "疋",
     "variant": "𤴔",
     "hanViet": "SƠ / THẤT",
@@ -1783,7 +1801,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 103,
+    "number": 104,
     "character": "疒",
     "hanViet": "NỆCH",
     "hiragana": "やまいだれ",
@@ -1804,7 +1822,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 104,
+    "number": 105,
     "character": "癶",
     "hanViet": "BÁT",
     "hiragana": "はつがしら",
@@ -1818,7 +1836,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 105,
+    "number": 106,
     "character": "白",
     "hanViet": "BẠCH",
     "hiragana": "しろ",
@@ -1835,7 +1853,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 106,
+    "number": 107,
     "character": "皮",
     "hanViet": "BÌ",
     "hiragana": "けがわ",
@@ -1850,7 +1868,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 107,
+    "number": 108,
     "character": "皿",
     "hanViet": "MÃNH",
     "hiragana": "さら",
@@ -1868,7 +1886,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 108,
+    "number": 109,
     "character": "目",
     "variant": "⺫",
     "hanViet": "MỤC",
@@ -1894,7 +1912,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 109,
+    "number": 110,
     "character": "矛",
     "hanViet": "MÂU",
     "hiragana": "ほこ",
@@ -1908,7 +1926,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 110,
+    "number": 111,
     "character": "矢",
     "hanViet": "THỈ",
     "hiragana": "や",
@@ -1923,7 +1941,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 111,
+    "number": 112,
     "character": "石",
     "hanViet": "THẠCH",
     "hiragana": "いし",
@@ -1942,7 +1960,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 112,
+    "number": 113,
     "character": "示",
     "variant": "礻",
     "hanViet": "THỊ / KỲ",
@@ -1966,7 +1984,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 113,
+    "number": 114,
     "character": "禸",
     "hanViet": "NHỰU",
     "hiragana": "ぐうのあし",
@@ -1978,7 +1996,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 114,
+    "number": 115,
     "character": "禾",
     "hanViet": "HÒA",
     "hiragana": "のぎへん",
@@ -2005,7 +2023,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 115,
+    "number": 116,
     "character": "穴",
     "hanViet": "HUYỆT",
     "hiragana": "あなかんむり",
@@ -2024,7 +2042,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 116,
+    "number": 117,
     "character": "立",
     "hanViet": "LẬP",
     "hiragana": "たつ",
@@ -2041,7 +2059,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 117,
+    "number": 118,
     "character": "竹",
     "variant": "⺮",
     "hanViet": "TRÚC",
@@ -2067,7 +2085,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 118,
+    "number": 119,
     "character": "米",
     "hanViet": "MỄ",
     "hiragana": "こめ",
@@ -2086,7 +2104,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 119,
+    "number": 120,
     "character": "糸",
     "variant": "糹",
     "hanViet": "MỊCH",
@@ -2122,7 +2140,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 120,
+    "number": 121,
     "character": "缶",
     "hanViet": "PHẪU",
     "hiragana": "ほとぎ",
@@ -2135,7 +2153,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 121,
+    "number": 122,
     "character": "网",
     "variant": "罒 / ⺫",
     "hanViet": "VÕNG",
@@ -2153,7 +2171,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 122,
+    "number": 123,
     "character": "羊",
     "variant": "⺷, ⺶, ⺱, ⺲, ⺳",
     "hanViet": "DƯƠNG",
@@ -2171,7 +2189,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 123,
+    "number": 124,
     "character": "羽",
     "hanViet": "VŨ",
     "hiragana": "はね",
@@ -2187,7 +2205,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 124,
+    "number": 125,
     "character": "老",
     "variant": "耂",
     "hanViet": "LÃO",
@@ -2203,7 +2221,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 125,
+    "number": 126,
     "character": "而",
     "hanViet": "NHI",
     "hiragana": "しかして",
@@ -2215,7 +2233,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 126,
+    "number": 127,
     "character": "耒",
     "hanViet": "LỖI",
     "hiragana": "すきへん",
@@ -2229,7 +2247,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 127,
+    "number": 128,
     "character": "耳",
     "hanViet": "NHĨ",
     "hiragana": "みみ",
@@ -2247,7 +2265,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 128,
+    "number": 129,
     "character": "聿",
     "variant": "⺻",
     "hanViet": "DUẬT",
@@ -2263,7 +2281,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 129,
+    "number": 130,
     "character": "肉",
     "variant": "⺼",
     "hanViet": "NHỤC",
@@ -2281,7 +2299,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 130,
+    "number": 131,
     "character": "臣",
     "hanViet": "THẦN",
     "hiragana": "しん",
@@ -2295,7 +2313,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 131,
+    "number": 132,
     "character": "自",
     "hanViet": "TỰ",
     "hiragana": "みずから",
@@ -2308,7 +2326,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 132,
+    "number": 133,
     "character": "至",
     "hanViet": "CHÍ",
     "hiragana": "いたる",
@@ -2322,7 +2340,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 133,
+    "number": 134,
     "character": "臼",
     "hanViet": "CỐI",
     "hiragana": "うす",
@@ -2336,7 +2354,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 134,
+    "number": 135,
     "character": "舌",
     "hanViet": "THIỆT",
     "hiragana": "した",
@@ -2351,7 +2369,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 135,
+    "number": 136,
     "character": "舛",
     "hanViet": "SUYỄN",
     "hiragana": "ます",
@@ -2363,7 +2381,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 136,
+    "number": 137,
     "character": "舟",
     "hanViet": "CHU",
     "hiragana": "ふねへん",
@@ -2379,7 +2397,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 137,
+    "number": 138,
     "character": "艮",
     "hanViet": "CẤN",
     "hiragana": "うしとら",
@@ -2391,7 +2409,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 138,
+    "number": 139,
     "character": "色",
     "hanViet": "SẮC",
     "hiragana": "いろ",
@@ -2403,7 +2421,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 139,
+    "number": 140,
     "character": "艸",
     "variant": "艹",
     "hanViet": "THẢO",
@@ -2428,7 +2446,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 140,
+    "number": 141,
     "character": "虍",
     "hanViet": "HÔ",
     "hiragana": "とらがしら",
@@ -2444,7 +2462,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 141,
+    "number": 142,
     "character": "虫",
     "hanViet": "TRÙNG",
     "hiragana": "むしへん",
@@ -2463,7 +2481,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 142,
+    "number": 143,
     "character": "血",
     "hanViet": "HUYẾT",
     "hiragana": "ち",
@@ -2475,7 +2493,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 143,
+    "number": 144,
     "character": "行",
     "hanViet": "HÀNH",
     "hiragana": "ぎょう",
@@ -2490,7 +2508,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 144,
+    "number": 145,
     "character": "衣",
     "variant": "衤",
     "hanViet": "Y",
@@ -2514,7 +2532,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 145,
+    "number": 146,
     "character": "襾",
     "variant": "西 / 覀",
     "hanViet": "Á",
@@ -2530,7 +2548,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 146,
+    "number": 147,
     "character": "見",
     "hanViet": "KIẾN",
     "hiragana": "みる",
@@ -2549,7 +2567,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 147,
+    "number": 148,
     "character": "角",
     "hanViet": "GIÁC",
     "hiragana": "つの",
@@ -2562,7 +2580,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 148,
+    "number": 149,
     "character": "言",
     "variant": "訁",
     "hanViet": "NGÔN",
@@ -2598,7 +2616,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 149,
+    "number": 150,
     "character": "谷",
     "hanViet": "CỐC",
     "hiragana": "たに",
@@ -2611,7 +2629,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 150,
+    "number": 151,
     "character": "豆",
     "hanViet": "ĐẬU",
     "hiragana": "まめ",
@@ -2625,7 +2643,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 151,
+    "number": 152,
     "character": "豕",
     "hanViet": "THỈ",
     "hiragana": "いのこ",
@@ -2638,7 +2656,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 152,
+    "number": 153,
     "character": "豸",
     "hanViet": "TRÃI",
     "hiragana": "むじなへん",
@@ -2651,7 +2669,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 153,
+    "number": 154,
     "character": "貝",
     "hanViet": "BỐI",
     "hiragana": "かいへん",
@@ -2678,7 +2696,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 154,
+    "number": 155,
     "character": "赤",
     "hanViet": "XÍCH",
     "hiragana": "あか",
@@ -2691,7 +2709,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 155,
+    "number": 156,
     "character": "走",
     "variant": "赱",
     "hanViet": "TẨU",
@@ -2710,7 +2728,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 156,
+    "number": 157,
     "character": "足",
     "variant": "𧾷",
     "hanViet": "TÚC",
@@ -2731,7 +2749,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 157,
+    "number": 158,
     "character": "身",
     "hanViet": "THÂN",
     "hiragana": "みへん",
@@ -2746,7 +2764,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 158,
+    "number": 159,
     "character": "車",
     "hanViet": "XA",
     "hiragana": "くるまへん",
@@ -2771,7 +2789,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 159,
+    "number": 160,
     "character": "辛",
     "hanViet": "TÂN",
     "hiragana": "からい",
@@ -2785,7 +2803,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 160,
+    "number": 161,
     "character": "辰",
     "hanViet": "THẦN",
     "hiragana": "しんのたつ",
@@ -2798,7 +2816,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 161,
+    "number": 162,
     "character": "辵",
     "variant": "辶",
     "hanViet": "SƯỚC",
@@ -2850,7 +2868,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 162,
+    "number": 163,
     "character": "邑",
     "variant": "阝 (Phải)",
     "hanViet": "ẤP",
@@ -2873,7 +2891,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 163,
+    "number": 164,
     "character": "酉",
     "hanViet": "DẬU",
     "hiragana": "とりへん",
@@ -2892,7 +2910,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 164,
+    "number": 165,
     "character": "釆",
     "hanViet": "BIỆN",
     "hiragana": "のごめ",
@@ -2904,7 +2922,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 165,
+    "number": 166,
     "character": "里",
     "hanViet": "LÝ",
     "hiragana": "さと",
@@ -2918,7 +2936,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 166,
+    "number": 167,
     "character": "阜",
     "variant": "阝 (Trái)",
     "hanViet": "PHỤ",
@@ -2954,7 +2972,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 167,
+    "number": 168,
     "character": "金",
     "variant": "釒",
     "hanViet": "KIM",
@@ -2992,7 +3010,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 168,
+    "number": 169,
     "character": "長",
     "hanViet": "TRƯỜNG / TRƯỞNG",
     "hiragana": "ながい",
@@ -3005,7 +3023,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 169,
+    "number": 170,
     "character": "門",
     "hanViet": "MÔN",
     "hiragana": "もんがまえ",
@@ -3029,7 +3047,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 170,
+    "number": 171,
     "character": "隶",
     "hanViet": "ĐÃI",
     "hiragana": "れいづくり",
@@ -3041,7 +3059,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 171,
+    "number": 172,
     "character": "隹",
     "hanViet": "CHUY",
     "hiragana": "ふるとり",
@@ -3060,7 +3078,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 172,
+    "number": 173,
     "character": "雨",
     "variant": "⻗",
     "hanViet": "VŨ",
@@ -3083,7 +3101,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 173,
+    "number": 174,
     "character": "靑",
     "variant": "青",
     "hanViet": "THANH",
@@ -3100,7 +3118,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 174,
+    "number": 175,
     "character": "非",
     "hanViet": "PHI",
     "hiragana": "あらず",
@@ -3115,7 +3133,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 175,
+    "number": 176,
     "character": "面",
     "hanViet": "DIỆN",
     "hiragana": "めん",
@@ -3127,7 +3145,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 176,
+    "number": 177,
     "character": "革",
     "hanViet": "CÁCH",
     "hiragana": "かわへん",
@@ -3142,7 +3160,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 177,
+    "number": 178,
     "character": "韋",
     "hanViet": "VI",
     "hiragana": "なめしがわ",
@@ -3154,7 +3172,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 178,
+    "number": 179,
     "character": "韭",
     "hanViet": "CỬU",
     "hiragana": "にら",
@@ -3165,7 +3183,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 179,
+    "number": 180,
     "character": "音",
     "hanViet": "ÂM",
     "hiragana": "おと",
@@ -3179,7 +3197,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 180,
+    "number": 181,
     "character": "頁",
     "hanViet": "HIỆT",
     "hiragana": "おおがい",
@@ -3203,7 +3221,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 181,
+    "number": 182,
     "character": "風",
     "hanViet": "PHONG",
     "hiragana": "かぜ",
@@ -3216,7 +3234,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 182,
+    "number": 183,
     "character": "飛",
     "hanViet": "PHI",
     "hiragana": "とぶ",
@@ -3228,7 +3246,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 183,
+    "number": 184,
     "character": "食",
     "variant": "飠",
     "hanViet": "THỰC",
@@ -3250,7 +3268,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 184,
+    "number": 185,
     "character": "首",
     "hanViet": "THỦ",
     "hiragana": "くび",
@@ -3263,7 +3281,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 185,
+    "number": 186,
     "character": "香",
     "hanViet": "HƯƠNG",
     "hiragana": "かおり",
@@ -3276,7 +3294,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 186,
+    "number": 187,
     "character": "馬",
     "hanViet": "MÃ",
     "hiragana": "うまへん",
@@ -3296,7 +3314,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 187,
+    "number": 188,
     "character": "骨",
     "hanViet": "CỐT",
     "hiragana": "ほね",
@@ -3310,7 +3328,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 188,
+    "number": 189,
     "character": "高",
     "hanViet": "CAO",
     "hiragana": "たかい",
@@ -3323,7 +3341,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 189,
+    "number": 190,
     "character": "髟",
     "hanViet": "TIÊU",
     "hiragana": "かみがしら",
@@ -3337,7 +3355,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 190,
+    "number": 191,
     "character": "鬥",
     "hanViet": "ĐẤU",
     "hiragana": "とうがまえ",
@@ -3350,7 +3368,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 191,
+    "number": 192,
     "character": "鬯",
     "hanViet": "SƯỞNG",
     "hiragana": "ちょう",
@@ -3361,7 +3379,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 192,
+    "number": 193,
     "character": "鬲",
     "hanViet": "CÁCH",
     "hiragana": "れき",
@@ -3373,7 +3391,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 193,
+    "number": 194,
     "character": "鬼",
     "hanViet": "QUỶ",
     "hiragana": "おに",
@@ -3387,7 +3405,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 194,
+    "number": 195,
     "character": "魚",
     "hanViet": "NGƯ",
     "hiragana": "うおへん",
@@ -3405,7 +3423,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 195,
+    "number": 196,
     "character": "鳥",
     "hanViet": "ĐIỂU",
     "hiragana": "とり",
@@ -3424,7 +3442,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 196,
+    "number": 197,
     "character": "鹵",
     "hanViet": "LỖ",
     "hiragana": "ろ",
@@ -3436,7 +3454,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 197,
+    "number": 198,
     "character": "鹿",
     "hanViet": "LỘC",
     "hiragana": "しか",
@@ -3449,7 +3467,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 198,
+    "number": 199,
     "character": "麥",
     "variant": "麦",
     "hanViet": "MẠCH",
@@ -3463,7 +3481,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 199,
+    "number": 200,
     "character": "麻",
     "hanViet": "MA",
     "hiragana": "あさ",
@@ -3476,7 +3494,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 200,
+    "number": 201,
     "character": "黃",
     "variant": "黄",
     "hanViet": "HOÀNG",
@@ -3489,7 +3507,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 201,
+    "number": 202,
     "character": "黍",
     "hanViet": "THỬ",
     "hiragana": "きび",
@@ -3501,7 +3519,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 202,
+    "number": 203,
     "character": "黑",
     "variant": "黒",
     "hanViet": "HẮC",
@@ -3515,7 +3533,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 203,
+    "number": 204,
     "character": "黹",
     "hanViet": "CHỈ",
     "hiragana": "ち",
@@ -3527,7 +3545,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 204,
+    "number": 205,
     "character": "黽",
     "hanViet": "MÃNH",
     "hiragana": "べん",
@@ -3539,7 +3557,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 205,
+    "number": 206,
     "character": "鼎",
     "hanViet": "ĐỈNH",
     "hiragana": "かなえ",
@@ -3550,7 +3568,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 206,
+    "number": 207,
     "character": "鼓",
     "hanViet": "CỔ",
     "hiragana": "つづみ",
@@ -3562,7 +3580,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 207,
+    "number": 208,
     "character": "鼠",
     "hanViet": "THỬ",
     "hiragana": "ねずみ",
@@ -3574,7 +3592,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 208,
+    "number": 209,
     "character": "鼻",
     "hanViet": "TỊ",
     "hiragana": "はな",
@@ -3586,7 +3604,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 209,
+    "number": 210,
     "character": "齊",
     "variant": "斉",
     "hanViet": "TỀ",
@@ -3599,7 +3617,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 210,
+    "number": 211,
     "character": "齒",
     "variant": "歯",
     "hanViet": "XỈ",
@@ -3613,7 +3631,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 211,
+    "number": 212,
     "character": "龍",
     "variant": "竜",
     "hanViet": "LONG",
@@ -3627,7 +3645,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 212,
+    "number": 213,
     "character": "龜",
     "variant": "亀",
     "hanViet": "QUY",
@@ -3639,7 +3657,7 @@ export const RADICALS_LIST: RadicalInfo[] = [
     ]
   },
   {
-    "number": 213,
+    "number": 214,
     "character": "龠",
     "hanViet": "DƯỢC",
     "hiragana": "やく",
@@ -3647,17 +3665,6 @@ export const RADICALS_LIST: RadicalInfo[] = [
     "strokeCount": 17,
     "examples": [
       "龠"
-    ]
-  },
-  {
-    "number": 214,
-    "character": "龢",
-    "hanViet": "HÒA",
-    "hiragana": "わ",
-    "meaning": "Âm thanh hòa quyện êm dịu, sự hài hòa tột đỉnh",
-    "strokeCount": 22,
-    "examples": [
-      "龢"
     ]
   }
 ];
