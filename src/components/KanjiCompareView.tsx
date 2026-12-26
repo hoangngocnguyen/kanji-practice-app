@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowLeft,
+  ArrowLeftRight,
   Columns3,
   Volume2,
   RotateCcw,
@@ -10,15 +10,10 @@ import {
   X,
   Zap,
   Layers3,
-  BookOpen,
   Trash2,
-  AlertCircle,
-  Lightbulb,
-  ExternalLink,
-  ChevronRight,
-  ChevronDown,
-  ChevronUp,
   GitBranch,
+  Search,
+  Check,
 } from 'lucide-react';
 import { useKanji } from '../context/KanjiContext';
 import { useLocale } from '../context/LocaleContext';
@@ -26,38 +21,40 @@ import { getKanjiInfo } from '../data/kanjiDictionary';
 import { getFullKanjiDetail } from '../utils/kanjiApi';
 import { getKanjiDecomposition } from '../data/radicalsData';
 import { fetchAndDecomposeKanji } from '../utils/kanjiSubElementParser';
-import { KanjiDecomposition, RadicalComponent } from '../types/radical';
+import { KanjiDecomposition } from '../types/radical';
 import { KanjiRadicalTree } from './KanjiRadicalTree';
 import { KanjiSvgView } from './KanjiSvgView';
 import { KanjiGridOverlay } from './KanjiGridOverlay';
 import { speakJapanese } from '../utils/speech';
-import { getJlptBadgeClass } from '../utils/colorUtils';
 import { extractUniqueKanji } from '../utils/kanji';
 import { getEnglishMeaningsSync, preloadEnglishMeanings } from '../services/kanjiEnService';
 import { useJapaneseIme } from '../utils/useJapaneseIme';
 import { ImeCandidatePopover } from './ImeCandidatePopover';
 import { ConfusableTrainerPanel } from './ConfusableTrainerPanel';
 import { CONFUSION_PRESETS } from '../data/keiseiFamiliesData';
+import {
+  buildQuickKanjiSuggestions,
+  loadLocalDictionaryCorpus,
+  LocalDictionaryCorpus,
+} from '../services/dictionaryService';
+import { KanjiSearchDocument } from '../services/kanjiReverseSearchService';
+import {
+  formatKunReadings,
+  formatOnReadings,
+  getCleanCommonWords,
+  loadStaticCompounds,
+  StaticCompoundItem,
+} from '../utils/kanjiCompareHelpers';
 
 export { CONFUSION_PRESETS };
 
+const MAX_COMPARE = 6;
+
 export const KanjiCompareView: React.FC = () => {
   const { t } = useTranslation('tools');
-  const { isEn, showHanViet, toLocalePath } = useLocale();
+  const { isEn, showHanViet } = useLocale();
   const [searchParams, setSearchParams] = useSearchParams();
-  const navigate = useNavigate();
   const [, setEnLoadedTick] = useState(0);
-
-  useEffect(() => {
-    if (!isEn) return;
-    let active = true;
-    preloadEnglishMeanings().then(() => {
-      if (active) setEnLoadedTick((n) => n + 1);
-    });
-    return () => {
-      active = false;
-    };
-  }, [isEn]);
 
   const {
     enrichedDetails,
@@ -67,32 +64,37 @@ export const KanjiCompareView: React.FC = () => {
     handleInspectKanji,
   } = useKanji();
 
-  // Danh sách các ký tự Kanji đang so sánh (tối đa 6 chữ)
   const [compareChars, setCompareChars] = useState<string[]>(() => {
     const param = searchParams.get('kanji') || searchParams.get('q');
     if (param) {
       const extracted = extractUniqueKanji(param);
-      if (extracted.length > 0) return extracted.map((k) => k.kanji).slice(0, 6);
+      if (extracted.length > 0) return extracted.map((k) => k.kanji).slice(0, MAX_COMPARE);
     }
-    return ['待', '持', '特']; // Mặc định bộ kinh điển
+    return [];
   });
 
   const [activeTab, setActiveTab] = useState<'compare' | 'trainer'>('compare');
-
-  // State hoạt ảnh vẽ nét đồng loạt
   const [animSyncKey, setAnimSyncKey] = useState<number>(0);
   const [animMode, setAnimMode] = useState<'off' | 'once' | 'infinite'>('once');
 
-  // Input thêm chữ mới vào so sánh
+  // Mobile 2-kanji pair state (indices inside compareChars)
+  const [mobilePair, setMobilePair] = useState<[number, number]>([0, 1]);
+
+  // Smart reverse search + IME
   const [inputChar, setInputChar] = useState<string>('');
-  const [imeMode, setImeMode] = useState<boolean>(true);
+  const [imeMode, setImeMode] = useState<boolean>(false);
+  const [searchOpen, setSearchOpen] = useState<boolean>(false);
+  const [highlightedIdx, setHighlightedIdx] = useState<number>(0);
+  const [dictCorpus, setDictCorpus] = useState<LocalDictionaryCorpus | null>(null);
+  const [staticCompounds, setStaticCompounds] = useState<Record<string, StaticCompoundItem[]>>({});
+  const searchBoxRef = useRef<HTMLDivElement | null>(null);
+
   const ime = useJapaneseIme<HTMLInputElement>({
     value: inputChar,
     onChange: setInputChar,
     mode: imeMode ? 'kanji' : 'off',
   });
 
-  // State bóc tách bộ thủ cho từng chữ
   const [decompositions, setDecompositions] = useState<Record<string, KanjiDecomposition>>({});
   const [selectedTreeModalChar, setSelectedTreeModalChar] = useState<string | null>(null);
 
@@ -101,17 +103,71 @@ export const KanjiCompareView: React.FC = () => {
   const attemptedDetailCharsRef = useRef<Set<string>>(new Set());
   const decomposedCharsRef = useRef<Set<string>>(new Set());
 
-  // Cập nhật URL khi danh sách thay đổi
+  // Preload search corpus & clean Vietnamese compound map
+  useEffect(() => {
+    let active = true;
+    loadLocalDictionaryCorpus()
+      .then((corpus) => {
+        if (active) setDictCorpus(corpus);
+      })
+      .catch(() => {});
+    loadStaticCompounds()
+      .then((data) => {
+        if (active) setStaticCompounds(data);
+      })
+      .catch(() => {});
+    if (isEn) {
+      preloadEnglishMeanings().then(() => {
+        if (active) setEnLoadedTick((n) => n + 1);
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, [isEn]);
+
+  // Keep mobile pair indices valid whenever compareChars changes
+  useEffect(() => {
+    setMobilePair(([a, b]) => {
+      if (compareChars.length === 0) return [0, 0];
+      if (compareChars.length === 1) return [0, 0];
+      const maxIdx = compareChars.length - 1;
+      const nextA = Math.min(Math.max(0, a), maxIdx);
+      let nextB = Math.min(Math.max(0, b), maxIdx);
+      if (nextA === nextB) {
+        nextB = nextA === 0 ? 1 : 0;
+      }
+      return [nextA, nextB];
+    });
+  }, [compareChars.length]);
+
+  // Close search dropdown on outside click
+  useEffect(() => {
+    const onMouseDown = (event: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(event.target as Node)) {
+        setSearchOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onMouseDown);
+    return () => document.removeEventListener('mousedown', onMouseDown);
+  }, []);
+
+  // Sync URL query param (clear when empty so reload stays empty)
   useEffect(() => {
     if (compareChars.length > 0) {
       const nextVal = compareChars.join('');
       if (searchParams.get('kanji') !== nextVal) {
         setSearchParams({ kanji: nextVal }, { replace: true });
       }
+    } else if (searchParams.has('kanji') || searchParams.has('q')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('kanji');
+      next.delete('q');
+      setSearchParams(next, { replace: true });
     }
   }, [compareChars, searchParams, setSearchParams]);
 
-  // Tự động nạp chi tiết từ điển (Nghĩa, On, Kun) và Bóc tách bộ thủ cho tất cả chữ trong bảng so sánh
+  // Load details & decompositions for each compared kanji
   useEffect(() => {
     let isMounted = true;
 
@@ -136,9 +192,7 @@ export const KanjiCompareView: React.FC = () => {
               }));
             }
           })
-          .catch((err) => {
-            console.warn('Lỗi nạp chi tiết Kanji:', char, err);
-          });
+          .catch(() => {});
       }
 
       if (!decomposedCharsRef.current.has(char)) {
@@ -167,41 +221,72 @@ export const KanjiCompareView: React.FC = () => {
     };
   }, [compareChars, setEnrichedDetails]);
 
-  // Thêm chữ mới
-  const handleAddKanji = (charToAdd: string) => {
-    const cleanChars = extractUniqueKanji(charToAdd).map((k) => k.kanji);
-    if (cleanChars.length === 0) return;
+  const searchSuggestions: KanjiSearchDocument[] = useMemo(() => {
+    const trimmed = inputChar.trim();
+    if (!trimmed || !dictCorpus) return [];
+    return buildQuickKanjiSuggestions(dictCorpus, trimmed, 8);
+  }, [inputChar, dictCorpus]);
 
+  useEffect(() => {
+    setHighlightedIdx(0);
+  }, [inputChar, searchSuggestions.length]);
+
+  const handleAddSingleKanji = (char: string) => {
+    if (!char || compareChars.includes(char) || compareChars.length >= MAX_COMPARE) return;
     setCompareChars((prev) => {
-      const merged = Array.from(new Set([...prev, ...cleanChars]));
-      return merged.slice(0, 6);
+      const next = [...prev, char].slice(0, MAX_COMPARE);
+      if (next.length >= 2) {
+        setMobilePair([prev.length >= 1 ? prev.length - 1 : 0, next.length - 1]);
+      }
+      return next;
     });
     setInputChar('');
+    setSearchOpen(false);
   };
 
-  // Xóa chữ khỏi so sánh
+  const handleAddKanji = (rawText: string) => {
+    const cleanChars = extractUniqueKanji(rawText).map((k) => k.kanji);
+    if (cleanChars.length > 0) {
+      setCompareChars((prev) => {
+        const merged = Array.from(new Set([...prev, ...cleanChars]));
+        return merged.slice(0, MAX_COMPARE);
+      });
+      setInputChar('');
+      setSearchOpen(false);
+      return;
+    }
+
+    // Fallback: if user typed a meaning / Hán-Việt / reading, add the top matching suggestion
+    if (searchSuggestions.length > 0) {
+      const picked = searchSuggestions[highlightedIdx] || searchSuggestions[0];
+      if (picked && !compareChars.includes(picked.kanji)) {
+        handleAddSingleKanji(picked.kanji);
+      }
+    }
+  };
+
   const handleRemoveKanji = (charToRemove: string) => {
     setCompareChars((prev) => prev.filter((c) => c !== charToRemove));
   };
 
-  // Chọn bộ Preset
   const handleSelectPreset = (presetChars: string[]) => {
-    setCompareChars(presetChars);
+    setCompareChars(presetChars.slice(0, MAX_COMPARE));
+    setMobilePair([0, Math.min(1, presetChars.length - 1)]);
     setAnimSyncKey((k) => k + 1);
     setAnimMode('once');
   };
 
-  // Phát lại tất cả hoạt ảnh nét vẽ đồng thời
   const handlePlayAllAnimation = () => {
     setAnimSyncKey((k) => k + 1);
     setAnimMode('once');
   };
 
-  // Phân tích thành phần bộ thủ chung và điểm khác biệt
   const comparisonAnalysis = useMemo(() => {
     if (compareChars.length < 2) return null;
-
-    const compCounts: Record<string, { count: number; chars: string[]; meaning?: string; hanViet?: string }> = {};
+    const compCounts: Record<
+      string,
+      { count: number; chars: string[]; meaning?: string; hanViet?: string }
+    > = {};
 
     compareChars.forEach((c) => {
       const decomp = decompositions[c];
@@ -223,9 +308,8 @@ export const KanjiCompareView: React.FC = () => {
       }
     });
 
-    // Thành phần chung: xuất hiện ở từ 2 chữ trở lên
     const sharedComponents = Object.entries(compCounts)
-      .filter(([_, data]) => data.count >= 2)
+      .filter(([, data]) => data.count >= 2)
       .map(([rad, data]) => ({
         radical: rad,
         count: data.count,
@@ -234,10 +318,7 @@ export const KanjiCompareView: React.FC = () => {
         hanViet: data.hanViet,
       }));
 
-    return {
-      sharedComponents,
-      compCounts,
-    };
+    return { sharedComponents };
   }, [compareChars, decompositions]);
 
   const getPresetMeta = (presetKey: string, fallbackLabel: string, fallbackDesc: string) => {
@@ -259,61 +340,341 @@ export const KanjiCompareView: React.FC = () => {
     }
   };
 
-  return (
-    <div className="space-y-6 animate-in fade-in duration-200">
-      {/* Top Navigation & Header */}
-      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-xs p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => navigate(toLocalePath('/kanji'))}
-              className="p-2 text-slate-500 dark:text-slate-400 hover:text-teal-800 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded-xl border border-slate-200 dark:border-slate-700/80 transition-colors cursor-pointer"
-              title={t('compare.backToKanji')}
+  // All unordered pairs for quick mobile switching (e.g. 待|持, 待|特, 持|特)
+  const mobilePairOptions = useMemo(() => {
+    const pairs: [number, number][] = [];
+    for (let i = 0; i < compareChars.length; i++) {
+      for (let j = i + 1; j < compareChars.length; j++) {
+        pairs.push([i, j]);
+      }
+    }
+    return pairs;
+  }, [compareChars]);
+
+  const getCardData = (char: string) => {
+    const hex = char.codePointAt(0)?.toString(16).toLowerCase().padStart(5, '0') || '';
+    const svgUrl = `https://raw.githubusercontent.com/KanjiVG/kanjivg/master/kanji/${hex}.svg`;
+    const detail = enrichedDetails[char] || getKanjiInfo(char);
+    const decomp = decompositions[char];
+
+    const hasValidMeaning =
+      detail?.meanings &&
+      detail.meanings.length > 0 &&
+      !detail.meanings[0].includes('Tra Mazii') &&
+      !detail.meanings[0].includes('Bấm "Xem nét') &&
+      !detail.meanings[0].includes('Đang cập nhật');
+
+    const meaningText = isEn
+      ? getEnglishMeaningsSync(char)?.join(', ') || ''
+      : hasValidMeaning
+      ? detail.meanings.join(', ')
+      : '';
+
+    const onText = formatOnReadings(detail?.on);
+    const kunText = formatKunReadings(detail?.kun);
+    const words = getCleanCommonWords(char, staticCompounds, detail?.examples, isEn, 3);
+
+    return { hex, svgUrl, detail, decomp, meaningText, onText, kunText, words };
+  };
+
+  const renderCompareColumn = (char: string, index: number, compact = false) => {
+    const { hex, svgUrl, detail, decomp, meaningText, onText, kunText, words } = getCardData(char);
+    const parts = decomp?.directComponents || decomp?.components || [];
+
+    return (
+      <article
+        key={`${char}-${compact ? 'm' : 'd'}-${index}`}
+        className={`bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 flex flex-col justify-between overflow-hidden min-w-0 ${
+          compact ? 'rounded-xl' : ''
+        }`}
+      >
+        {/* Top Metadata Row — clean unboxed typography */}
+        <div className="px-3 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 min-w-0">
+          <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400 tabular-nums truncate min-w-0">
+            <span className="font-semibold text-slate-700 dark:text-slate-200">#{index + 1}</span>
+            {detail?.jlpt && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-semibold text-teal-700 dark:text-teal-400">{detail.jlpt}</span>
+              </>
+            )}
+            {detail?.strokeCount && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{t('compare.strokesCount', { count: detail.strokeCount })}</span>
+              </>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => handleRemoveKanji(char)}
+            className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer shrink-0"
+            title={t('compare.removeCharTitle')}
+            aria-label={t('compare.removeCharTitle')}
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {/* Hairline-divided Comparison Rows (Zero cards-within-cards) */}
+        <div className={`flex-1 flex flex-col ${compact ? 'px-2.5 pb-2.5' : 'px-4 pb-3'}`}>
+          {/* Hero Character + Hán-Việt */}
+          <div className={`flex flex-col items-center justify-center ${compact ? 'py-2.5' : 'py-3.5'}`}>
+            <div className="relative inline-flex items-center justify-center">
+              <span
+                className={`font-kanji font-black text-slate-900 dark:text-slate-100 leading-none ${
+                  compact ? 'text-4xl' : 'text-5xl'
+                }`}
+              >
+                {char}
+              </span>
+              <button
+                type="button"
+                onClick={() => speakJapanese(char)}
+                className={`p-1 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 rounded-md transition-colors cursor-pointer absolute top-1/2 -translate-y-1/2 ${
+                  compact ? '-right-6' : '-right-8'
+                }`}
+                title={t('compare.listenTitle')}
+                aria-label={t('compare.listenTitle')}
+              >
+                <Volume2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            {showHanViet && (
+              <span className="mt-1.5 text-xs font-extrabold tracking-wide uppercase text-teal-700 dark:text-teal-400 truncate max-w-full">
+                {detail?.hanViet || t('compare.unknownHv')}
+              </span>
+            )}
+          </div>
+
+          {/* Stroke Order SVG */}
+          <div className="flex items-center justify-center pb-3">
+            <div
+              className={`relative w-full aspect-square mx-auto bg-slate-50/75 dark:bg-slate-900/70 rounded-xl border border-slate-100 dark:border-slate-800 p-1.5 flex items-center justify-center overflow-hidden ${
+                compact ? 'max-w-[132px]' : 'max-w-[180px]'
+              }`}
             >
-              <ArrowLeft className="w-4 h-4" />
-            </button>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base sm:text-lg font-black text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-                  <Columns3 className="w-5 h-5 text-teal-700 dark:text-teal-400" />
-                  {t('compare.title')}
-                </h1>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800/70">
-                  {t('compare.countBadge', { count: compareChars.length })}
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                {t('compare.subtitle')}
-              </p>
+              {includeGrid && <KanjiGridOverlay dashed type="mi" />}
+              <KanjiSvgView
+                svgUrl={svgUrl}
+                kanji={char}
+                animKey={animSyncKey}
+                loopMode={animMode}
+                className="w-full h-full object-contain relative z-0"
+              />
             </div>
           </div>
 
-          {/* Tab Switcher + Action Toolbar */}
+          {/* Meaning */}
+          <div
+            className={`border-t border-slate-100 dark:border-slate-800 py-2.5 flex flex-col justify-start ${
+              compact ? 'min-h-[62px]' : 'h-[72px]'
+            }`}
+          >
+            <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 mb-0.5">
+              {t('compare.meaningLabel')}
+            </span>
+            <p
+              className={`font-semibold text-slate-800 dark:text-slate-100 leading-snug line-clamp-2 ${
+                compact ? 'text-[11px]' : 'text-xs'
+              }`}
+            >
+              {meaningText || (
+                <span className="text-slate-400 font-normal italic">
+                  {t('compare.loadingMeaning')}
+                </span>
+              )}
+            </p>
+          </div>
+
+          {/* Radical Breakdown */}
+          <div
+            className={`border-t border-slate-100 dark:border-slate-800 py-2.5 flex flex-col justify-between gap-2 ${
+              compact ? 'min-h-[96px]' : 'h-[104px]'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-1 min-w-0">
+              <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 truncate">
+                {t('compare.radicalsTitle')}
+              </span>
+              {decomp?.isSelfRadical && (
+                <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-400 shrink-0">
+                  {t('compare.selfRadical')}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center flex-wrap gap-x-1.5 gap-y-1 text-xs min-h-[24px] overflow-hidden">
+              {parts.length > 0 ? (
+                parts.map((comp, cIdx) => (
+                  <React.Fragment key={cIdx}>
+                    {cIdx > 0 && <span className="text-slate-300 dark:text-slate-600">+</span>}
+                    <span
+                      className={`inline-flex items-baseline gap-0.5 ${
+                        comp.isPrimaryRadical
+                          ? 'text-teal-800 dark:text-teal-300 font-bold'
+                          : 'text-slate-700 dark:text-slate-200 font-semibold'
+                      }`}
+                      title={
+                        showHanViet
+                          ? `${comp.positionName || t('compare.componentFallback')}: ${comp.hanViet || ''}${comp.meaning ? ' · ' + comp.meaning : ''}`
+                          : comp.radical
+                      }
+                    >
+                      <span className="font-kanji text-sm leading-none">{comp.radical}</span>
+                      {!compact && showHanViet && comp.hanViet && (
+                        <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                          {comp.hanViet}
+                        </span>
+                      )}
+                    </span>
+                  </React.Fragment>
+                ))
+              ) : (
+                <span className="text-slate-400 text-[11px] italic">{t('compare.decomposing')}</span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSelectedTreeModalChar(char)}
+              className="w-fit inline-flex items-center gap-1 text-[11px] font-bold text-teal-700 dark:text-teal-400 hover:underline cursor-pointer whitespace-nowrap"
+            >
+              <GitBranch className="w-3 h-3 shrink-0" />
+              <span>{compact ? (isEn ? 'Tree' : 'Xem sơ đồ') : t('compare.openTreeBtn')}</span>
+            </button>
+          </div>
+
+          {/* Readings: ON (always Katakana) / KUN (Hiragana) */}
+          <div
+            className={`border-t border-slate-100 dark:border-slate-800 py-2.5 grid gap-2 ${
+              compact ? 'grid-cols-1 min-h-[82px]' : 'grid-cols-2 h-[64px]'
+            }`}
+          >
+            <div className="min-w-0">
+              <span className="block text-[10px] font-semibold text-sky-700 dark:text-sky-400">
+                ON
+              </span>
+              <span className="block font-kanji font-bold text-slate-900 dark:text-slate-100 text-xs truncate mt-0.5">
+                {onText}
+              </span>
+            </div>
+            <div className="min-w-0">
+              <span className="block text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
+                KUN
+              </span>
+              <span className="block font-kanji font-bold text-slate-900 dark:text-slate-100 text-xs truncate mt-0.5">
+                {kunText}
+              </span>
+            </div>
+          </div>
+
+          {/* Common Vocabulary — clean 2-line rows, NO verbose Han-Viet, NO English leaks */}
+          <div className="border-t border-slate-100 dark:border-slate-800 pt-2.5 flex-1 flex flex-col">
+            <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 mb-1.5">
+              {compact ? (isEn ? 'Common words' : 'Từ thông dụng') : t('compare.examplesHeading')}
+            </span>
+
+            {words.length > 0 ? (
+              <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                {words.map((ex, i) => (
+                  <button
+                    key={`${ex.word}-${i}`}
+                    type="button"
+                    onClick={() => speakJapanese(ex.word)}
+                    title={isEn ? `Listen: ${ex.word}` : `Bấm để nghe: ${ex.word}`}
+                    className="w-full py-1.5 px-1.5 -mx-1.5 rounded-lg hover:bg-teal-50/60 dark:hover:bg-teal-950/40 text-left transition-colors cursor-pointer group/word min-w-0"
+                  >
+                    <div className="flex items-baseline justify-between gap-2 min-w-0">
+                      <span className="font-kanji text-[13px] font-bold text-slate-900 dark:text-slate-100 group-hover/word:text-teal-700 dark:group-hover/word:text-teal-300 truncate">
+                        {ex.word}
+                      </span>
+                      <span className="font-kanji text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
+                        {ex.reading}
+                      </span>
+                    </div>
+                    {ex.meaning && (
+                      <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate mt-0.5">
+                        {ex.meaning}
+                      </div>
+                    )}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="py-4 text-center text-[11px] text-slate-400 italic">
+                {t('compare.noExamples')}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Footer Action */}
+        <div className="px-3 py-2.5 border-t border-slate-100 dark:border-slate-800">
+          <button
+            type="button"
+            onClick={() =>
+              handleInspectKanji({
+                id: index + 1,
+                kanji: char,
+                hex,
+                svgUrl,
+                unicodeDecimal: char.charCodeAt(0),
+                detail,
+              })
+            }
+            className="w-full py-2 px-3 rounded-lg bg-slate-50 dark:bg-slate-800/70 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-teal-800 dark:text-teal-300 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap truncate"
+          >
+            {compact ? (isEn ? 'Details' : 'Chi tiết') : t('compare.inspectBtn')}
+          </button>
+        </div>
+      </article>
+    );
+  };
+
+  return (
+    <div className="space-y-4 animate-in fade-in duration-150">
+      {/* Clean Header (No bulky Back button, minimal pills) */}
+      <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-baseline gap-2">
+              <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
+                {t('compare.title')}
+              </h1>
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
+                · {t('compare.countBadge', { count: compareChars.length })}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              {t('compare.subtitle')}
+            </p>
+          </div>
+
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-0.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+            <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200/80 dark:border-slate-700/80">
               <button
                 type="button"
                 onClick={() => setActiveTab('compare')}
-                className={`px-3 py-1 text-xs font-bold rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                className={`px-3 py-1.5 min-h-[34px] text-xs font-bold rounded-md transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                   activeTab === 'compare'
-                    ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs'
+                    ? 'bg-teal-700 text-white'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <Columns3 className="w-3.5 h-3.5" />
+                <Columns3 className="w-3.5 h-3.5 shrink-0" />
                 <span>{t('compare.tabCompare')}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('trainer')}
-                className={`px-3 py-1 text-xs font-bold rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                className={`px-3 py-1.5 min-h-[34px] text-xs font-bold rounded-md transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                   activeTab === 'trainer'
-                    ? 'bg-teal-700 text-white shadow-2xs'
+                    ? 'bg-teal-700 text-white'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <Zap className="w-3.5 h-3.5" />
+                <Zap className="w-3.5 h-3.5 shrink-0" />
                 <span>{t('compare.tabTrainer')}</span>
               </button>
             </div>
@@ -323,31 +684,32 @@ export const KanjiCompareView: React.FC = () => {
                 <button
                   type="button"
                   onClick={handlePlayAllAnimation}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold transition-all shadow-2xs active:scale-95 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
                   title={t('compare.replayAllTitle')}
                 >
-                  <RotateCcw className="w-3.5 h-3.5 text-white" />
+                  <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                   <span>{t('compare.replayAllBtn')}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setIncludeGrid((g) => !g)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                  className={`inline-flex items-center px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                     includeGrid
-                      ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-900 dark:text-teal-200 border-teal-300 dark:border-teal-700/80 shadow-xs'
-                      : 'bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800/70'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
-                  <span>{includeGrid ? t('compare.gridOn') : t('compare.gridOff')}</span>
+                  {includeGrid ? t('compare.gridOn') : t('compare.gridOff')}
                 </button>
 
                 {compareChars.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setCompareChars([])}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-xl transition-colors cursor-pointer border border-slate-200 dark:border-slate-700/80"
+                    className="p-2 min-h-[36px] text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
                     title={t('compare.clearAllTitle')}
+                    aria-label={t('compare.clearAllTitle')}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -358,103 +720,225 @@ export const KanjiCompareView: React.FC = () => {
         </div>
 
         {activeTab === 'compare' && (
-          <>
-        {/* Thêm chữ Hán mới vào bảng so sánh */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-          <div className="relative flex-1">
-            <input
-              ref={ime.inputRef}
-              type="text"
-              value={inputChar}
-              onChange={ime.handleChange}
-              onKeyDown={(e) => {
-                if (!ime.imeState.isOpen && e.key === 'Enter') {
-                  handleAddKanji(inputChar);
-                } else {
-                  ime.handleKeyDown(e);
-                }
-              }}
-              placeholder={t('compare.inputPlaceholder')}
-              className="w-full px-3.5 pr-18 h-10 text-xs sm:text-sm bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-700 transition-all font-medium"
-            />
-            <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+          <div className="space-y-3 pt-1">
+            {/* Smart Reverse Search Input + Instant Dropdown */}
+            <div ref={searchBoxRef} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  ref={ime.inputRef}
+                  type="text"
+                  value={inputChar}
+                  onFocus={() => setSearchOpen(true)}
+                  onChange={(e) => {
+                    ime.handleChange(e);
+                    setSearchOpen(true);
+                  }}
+                  onKeyDown={(e) => {
+                    if (ime.imeState.isOpen) {
+                      ime.handleKeyDown(e);
+                      return;
+                    }
+                    if (e.key === 'Escape') {
+                      setSearchOpen(false);
+                      return;
+                    }
+                    if (e.key === 'ArrowDown' && searchSuggestions.length > 0) {
+                      e.preventDefault();
+                      setSearchOpen(true);
+                      setHighlightedIdx((idx) => (idx + 1) % searchSuggestions.length);
+                      return;
+                    }
+                    if (e.key === 'ArrowUp' && searchSuggestions.length > 0) {
+                      e.preventDefault();
+                      setSearchOpen(true);
+                      setHighlightedIdx((idx) =>
+                        (idx - 1 + searchSuggestions.length) % searchSuggestions.length
+                      );
+                      return;
+                    }
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddKanji(inputChar);
+                    }
+                  }}
+                  placeholder={t('compare.inputPlaceholder')}
+                  className="w-full pl-10 pr-20 h-10 text-xs sm:text-sm bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:border-teal-600 transition-colors font-medium text-slate-900 dark:text-slate-100 placeholder-slate-400"
+                />
+
+                <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setImeMode((prev) => !prev)}
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-colors cursor-pointer ${
+                      imeMode
+                        ? 'bg-teal-700 text-white'
+                        : 'bg-slate-200/80 dark:bg-slate-700 text-slate-500 dark:text-slate-300'
+                    }`}
+                    title={imeMode ? t('compare.imeOn') : t('compare.imeOff')}
+                  >
+                    IME
+                  </button>
+                  {inputChar && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setInputChar('');
+                        setSearchOpen(false);
+                      }}
+                      className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-md cursor-pointer"
+                      aria-label={t('compare.closeModal')}
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Japanese IME Popover */}
+                {ime.imeState.isOpen && (
+                  <ImeCandidatePopover
+                    candidates={ime.imeState.candidates}
+                    selectedIndex={ime.imeState.selectedIndex}
+                    onSelectCandidate={ime.commitCandidate}
+                    onClose={ime.closeIme}
+                    reading={ime.imeState.reading}
+                    position={ime.imeState.position}
+                    isLoading={ime.imeState.isLoading}
+                  />
+                )}
+
+                {/* Instant Meaning / Hán-Việt / On-Kun / Kanji Suggestions Dropdown */}
+                {!ime.imeState.isOpen && searchOpen && inputChar.trim().length > 0 && (
+                  <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-30 bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg overflow-hidden max-h-[340px] overflow-y-auto">
+                    {searchSuggestions.length === 0 ? (
+                      <div className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
+                        {isEn
+                          ? `No matching Kanji for "${inputChar.trim()}". Try pasting Kanji directly.`
+                          : `Không tìm thấy chữ phù hợp với "${inputChar.trim()}". Bạn có thể thử gõ không dấu hoặc dán trực tiếp Kanji.`}
+                      </div>
+                    ) : (
+                      <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                        {searchSuggestions.map((doc, i) => {
+                          const alreadyAdded = compareChars.includes(doc.kanji);
+                          const isFull = compareChars.length >= MAX_COMPARE && !alreadyAdded;
+                          const isHighlighted = i === highlightedIdx;
+                          const meaningPreview = isEn
+                            ? doc.meaningsEn?.slice(0, 2).join(', ') || doc.meanings[0] || ''
+                            : doc.meanings[0] || '';
+                          const levelLabel =
+                            doc.level && doc.level !== 'EXT' ? doc.level : '';
+
+                          return (
+                            <li key={doc.kanji}>
+                              <button
+                                type="button"
+                                disabled={alreadyAdded || isFull}
+                                onMouseEnter={() => setHighlightedIdx(i)}
+                                onClick={() => handleAddSingleKanji(doc.kanji)}
+                                className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-3 text-left transition-colors ${
+                                  alreadyAdded || isFull
+                                    ? 'opacity-60 cursor-default'
+                                    : isHighlighted
+                                    ? 'bg-teal-50/80 dark:bg-teal-950/50 cursor-pointer'
+                                    : 'hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer'
+                                }`}
+                              >
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <span className="font-kanji text-2xl font-black text-slate-900 dark:text-slate-100 w-9 text-center shrink-0 leading-none">
+                                    {doc.kanji}
+                                  </span>
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-1.5 text-xs min-w-0">
+                                      {showHanViet && doc.hanViet && (
+                                        <span className="font-extrabold text-teal-800 dark:text-teal-300 uppercase">
+                                          {doc.hanViet.split(/[,;/]/)[0].trim()}
+                                        </span>
+                                      )}
+                                      {levelLabel && (
+                                        <>
+                                          <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                                          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                            {levelLabel}
+                                          </span>
+                                        </>
+                                      )}
+                                      {doc.strokeCount > 0 && (
+                                        <>
+                                          <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                                          <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                                            {t('compare.strokesCount', { count: doc.strokeCount })}
+                                          </span>
+                                        </>
+                                      )}
+                                    </div>
+                                    <p className="text-xs text-slate-600 dark:text-slate-300 truncate mt-0.5">
+                                      {meaningPreview}
+                                    </p>
+                                  </div>
+                                </div>
+
+                                <span className="text-[11px] font-bold shrink-0 inline-flex items-center gap-1">
+                                  {alreadyAdded ? (
+                                    <span className="text-teal-700 dark:text-teal-400 inline-flex items-center gap-1">
+                                      <Check className="w-3.5 h-3.5" />
+                                      <span>{isEn ? 'Added' : 'Đã thêm'}</span>
+                                    </span>
+                                  ) : isFull ? (
+                                    <span className="text-slate-400">{isEn ? 'Full' : 'Đủ 6'}</span>
+                                  ) : (
+                                    <span className="text-teal-700 dark:text-teal-400">
+                                      + {isEn ? 'Add' : 'Thêm'}
+                                    </span>
+                                  )}
+                                </span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </div>
+
               <button
                 type="button"
-                onClick={() => setImeMode(!imeMode)}
-                className={`px-1.5 py-0.5 rounded text-[10px] font-bold transition-all cursor-pointer ${
-                  imeMode ? 'bg-teal-700 text-white shadow-2xs' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
-                }`}
-                title={imeMode ? t('compare.imeOn') : t('compare.imeOff')}
+                onClick={() => handleAddKanji(inputChar)}
+                disabled={!inputChar.trim() || compareChars.length >= MAX_COMPARE}
+                className="h-10 px-4 text-xs sm:text-sm font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-100 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 rounded-xl transition-colors cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap"
               >
-                IME
+                <Plus className="w-4 h-4 shrink-0" />
+                <span>{t('compare.addCharBtn')}</span>
               </button>
-              {inputChar && (
-                <button
-                  type="button"
-                  onClick={() => setInputChar('')}
-                  className="p-1 text-slate-400 hover:text-slate-600 rounded-full cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
             </div>
 
-            {ime.imeState.isOpen && (
-              <ImeCandidatePopover
-                candidates={ime.imeState.candidates}
-                selectedIndex={ime.imeState.selectedIndex}
-                onSelectCandidate={ime.commitCandidate}
-                onClose={ime.closeIme}
-                reading={ime.imeState.reading}
-                position={ime.imeState.position}
-                isLoading={ime.imeState.isLoading}
-              />
-            )}
+            {/* Clean Preset Strip (Hidden scrollbar) */}
+            <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden pb-0.5">
+              <span className="text-xs text-slate-400 dark:text-slate-500 font-semibold whitespace-nowrap shrink-0 flex items-center gap-1">
+                <Layers3 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
+                <span>{isEn ? 'Presets:' : 'Gợi ý:'}</span>
+              </span>
+              {CONFUSION_PRESETS.map((p) => {
+                const isCurrent = p.chars.join('') === compareChars.join('');
+                const meta = getPresetMeta(p.chars.join(''), p.label, p.desc);
+                return (
+                  <button
+                    key={p.name}
+                    type="button"
+                    onClick={() => handleSelectPreset(p.chars)}
+                    title={`${meta.label} — ${meta.desc}`}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors shrink-0 cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                      isCurrent
+                        ? 'bg-teal-700 text-white'
+                        : 'bg-slate-100/80 dark:bg-slate-800/80 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-800 dark:hover:text-teal-300'
+                    }`}
+                  >
+                    <span className="font-kanji font-bold text-sm tracking-wide">{p.name}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-
-          <button
-            type="button"
-            onClick={() => handleAddKanji(inputChar)}
-            disabled={!inputChar.trim() || compareChars.length >= 6}
-            className="h-10 px-4 text-xs sm:text-[13px] font-bold text-white bg-teal-700 hover:bg-teal-800 disabled:bg-slate-100 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 border border-teal-800 disabled:border-slate-200 dark:disabled:border-slate-700 rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed shadow-2xs flex items-center justify-center gap-1.5 shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{t('compare.addCharBtn')}</span>
-          </button>
-        </div>
-
-        {/* Các bộ Preset gợi ý sẵn */}
-        <div className="space-y-1.5 pt-1">
-          <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-semibold">
-            <Layers3 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-            <span>{t('compare.presetsTitle')}</span>
-          </div>
-          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 no-scrollbar">
-            {CONFUSION_PRESETS.map((p) => {
-              const isCurrent = p.chars.join('') === compareChars.join('');
-              const meta = getPresetMeta(p.chars.join(''), p.label, p.desc);
-              return (
-                <button
-                  key={p.name}
-                  type="button"
-                  onClick={() => handleSelectPreset(p.chars)}
-                  className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${
-                    isCurrent
-                      ? 'bg-teal-700 text-white border-teal-800 shadow-xs'
-                      : 'bg-slate-50 dark:bg-slate-900 hover:bg-teal-50/70 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 hover:text-teal-900 dark:hover:text-teal-200 border-slate-200 dark:border-slate-700/80'
-                  }`}
-                  title={`${meta.label} - ${meta.desc}`}
-                >
-                  <span className="font-kanji font-bold text-sm tracking-wider">{p.name}</span>
-                  <span className={`text-[10px] hidden sm:inline ${isCurrent ? 'text-teal-100' : 'text-slate-400'}`}>
-                    ({meta.label})
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-          </>
         )}
       </div>
 
@@ -462,337 +946,173 @@ export const KanjiCompareView: React.FC = () => {
         <ConfusableTrainerPanel
           currentCompareChars={compareChars}
           onSendToCompare={(chars) => {
-            setCompareChars(chars.slice(0, 6));
+            setCompareChars(chars.slice(0, MAX_COMPARE));
+            setMobilePair([0, Math.min(1, chars.length - 1)]);
             setActiveTab('compare');
           }}
         />
-      ) : (
-        <>
-
-      {/* Main Comparison Matrix Area */}
-      {compareChars.length === 0 ? (
-        <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-12 text-center space-y-3">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-100 dark:border-teal-800/70 flex items-center justify-center text-teal-600">
-            <Columns3 className="w-8 h-8" />
+      ) : compareChars.length === 0 ? (
+        <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 p-12 text-center space-y-3">
+          <div className="w-12 h-12 mx-auto rounded-xl bg-teal-50 dark:bg-teal-950/60 flex items-center justify-center text-teal-700 dark:text-teal-400">
+            <Columns3 className="w-6 h-6" />
           </div>
-          <h3 className="font-bold text-slate-800 dark:text-slate-100 text-base">{t('compare.emptyTitle')}</h3>
+          <h3 className="font-bold text-slate-800 dark:text-slate-100 text-base">
+            {t('compare.emptyTitle')}
+          </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
             {t('compare.emptyDesc')}
           </p>
         </div>
       ) : (
         <div className="space-y-4">
-          {/* Box phân tích tổng quan: Bộ thủ chung & Điểm phân biệt */}
+          {/* Calm Shared Components Summary (No gaudy gradient or pill clutter) */}
           {comparisonAnalysis && comparisonAnalysis.sharedComponents.length > 0 && (
-            <div className="bg-gradient-to-r from-amber-50/90 via-teal-50/50 to-blue-50/70 dark:from-amber-950/45 dark:via-teal-950/40 dark:to-blue-950/45 border border-amber-200/90 dark:border-amber-800/70 rounded-2xl p-4 shadow-2xs space-y-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-amber-950 dark:text-amber-100">
-                <Lightbulb className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                <span>{t('compare.analysisTitle')}</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-700 dark:text-slate-200">
-                <span className="font-semibold text-slate-600 dark:text-slate-300">{t('compare.sharedComponentsLabel')}</span>
-                {comparisonAnalysis.sharedComponents.map((item) => (
-                  <span
-                    key={item.radical}
-                    className="inline-flex items-center gap-1.5 bg-white dark:bg-[#131c2e] px-2.5 py-1 rounded-xl border border-amber-300 dark:border-amber-700/80 font-medium shadow-2xs text-amber-950 dark:text-amber-100"
-                  >
-                    <span className="font-kanji font-bold text-sm text-teal-800 dark:text-teal-300">{item.radical}</span>
-                    {showHanViet && item.hanViet && <span className="font-bold text-xs">{item.hanViet}</span>}
-                    {!isEn && item.meaning && <span className="text-[11px] text-slate-500 dark:text-slate-400">({item.meaning})</span>}
-                    <span className="text-[10px] bg-amber-100 dark:bg-amber-900/45 text-amber-800 dark:text-amber-300 px-1.5 py-0.2 rounded-full font-bold">
-                      {t('compare.sharedCount', { count: item.count, total: compareChars.length })}
-                    </span>
+            <div className="bg-amber-50/55 dark:bg-amber-950/25 border border-amber-200/75 dark:border-amber-800/50 rounded-xl px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+              <span className="font-semibold text-amber-900 dark:text-amber-200 shrink-0">
+                {t('compare.sharedComponentsLabel')}
+              </span>
+              {comparisonAnalysis.sharedComponents.map((item) => (
+                <span
+                  key={item.radical}
+                  className="inline-flex items-baseline gap-1.5 text-slate-800 dark:text-slate-100"
+                >
+                  <span className="font-kanji font-black text-sm text-teal-800 dark:text-teal-300">
+                    {item.radical}
                   </span>
-                ))}
-              </div>
+                  {showHanViet && item.hanViet && (
+                    <span className="font-bold text-xs">{item.hanViet}</span>
+                  )}
+                  {!isEn && item.meaning && (
+                    <span className="text-slate-500 dark:text-slate-400">({item.meaning})</span>
+                  )}
+                  <span className="text-[11px] text-amber-800 dark:text-amber-300 font-semibold tabular-nums">
+                    · {t('compare.sharedCount', { count: item.count, total: compareChars.length })}
+                  </span>
+                </span>
+              ))}
             </div>
           )}
 
-          {/* Grid đa cột cuộn ngang mượt mà */}
-          <div className="overflow-x-auto pb-4 pt-1">
+          {/* MOBILE (< md): Fixed 2-Kanji Pair Comparison Table + Quick Pair Selector */}
+          <div className="md:hidden space-y-3">
+            {compareChars.length >= 2 && (
+              <div className="bg-white dark:bg-[#131c2e] rounded-xl border border-slate-200 dark:border-slate-700/80 p-3 space-y-2.5">
+                <div className="flex items-center gap-2">
+                  <select
+                    aria-label={isEn ? 'Left Kanji' : 'Chữ bên trái'}
+                    value={mobilePair[0]}
+                    onChange={(e) => {
+                      const nextLeft = Number(e.target.value);
+                      setMobilePair(([, r]) => [
+                        nextLeft,
+                        nextLeft === r ? (nextLeft === 0 ? 1 : 0) : r,
+                      ]);
+                    }}
+                    className="flex-1 min-w-0 h-10 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-kanji font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-600"
+                  >
+                    {compareChars.map((ch, idx) => (
+                      <option key={`l-${ch}`} value={idx}>
+                        #{idx + 1} {ch}
+                      </option>
+                    ))}
+                  </select>
+
+                  <button
+                    type="button"
+                    onClick={() => setMobilePair(([a, b]) => [b, a])}
+                    className="h-10 w-10 shrink-0 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer transition-colors"
+                    title={isEn ? 'Swap pair' : 'Đổi vị trí 2 chữ'}
+                    aria-label={isEn ? 'Swap pair' : 'Đổi vị trí 2 chữ'}
+                  >
+                    <ArrowLeftRight className="w-4 h-4" />
+                  </button>
+
+                  <select
+                    aria-label={isEn ? 'Right Kanji' : 'Chữ bên phải'}
+                    value={mobilePair[1]}
+                    onChange={(e) => {
+                      const nextRight = Number(e.target.value);
+                      setMobilePair(([l]) => [
+                        nextRight === l ? (nextRight === 0 ? 1 : 0) : l,
+                        nextRight,
+                      ]);
+                    }}
+                    className="flex-1 min-w-0 h-10 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-kanji font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-600"
+                  >
+                    {compareChars.map((ch, idx) => (
+                      <option key={`r-${ch}`} value={idx}>
+                        #{idx + 1} {ch}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {mobilePairOptions.length > 1 && (
+                  <div className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                    {mobilePairOptions.map(([a, b]) => {
+                      const isActive =
+                        (mobilePair[0] === a && mobilePair[1] === b) ||
+                        (mobilePair[0] === b && mobilePair[1] === a);
+                      return (
+                        <button
+                          key={`${a}-${b}`}
+                          type="button"
+                          onClick={() => setMobilePair([a, b])}
+                          className={`px-2.5 py-1.5 rounded-lg text-xs font-kanji font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                            isActive
+                              ? 'bg-teal-700 text-white'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                          }`}
+                        >
+                          {compareChars[a]} · {compareChars[b]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className={`grid gap-2.5 items-stretch ${compareChars.length >= 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+              {compareChars.length === 1
+                ? renderCompareColumn(compareChars[0], 0, true)
+                : [mobilePair[0], mobilePair[1]].map((idx) =>
+                    compareChars[idx] ? renderCompareColumn(compareChars[idx], idx, true) : null
+                  )}
+            </div>
+          </div>
+
+          {/* DESKTOP (>= md): Clean Side-by-Side Multi-Column Comparison Grid */}
+          <div className="hidden md:block overflow-x-auto pb-2 [scrollbar-width:thin]">
             <div
               className="grid gap-4 items-stretch"
               style={{
-                gridTemplateColumns: `repeat(${compareChars.length}, minmax(280px, 1fr))`,
-                minWidth: compareChars.length > 2 ? `${compareChars.length * 290}px` : 'auto',
+                gridTemplateColumns: `repeat(${compareChars.length}, minmax(260px, 1fr))`,
+                minWidth: compareChars.length > 3 ? `${compareChars.length * 276}px` : 'auto',
               }}
             >
-              {compareChars.map((char, index) => {
-                const hex = char.codePointAt(0)?.toString(16).toLowerCase().padStart(5, '0') || '';
-                const svgUrl = `https://raw.githubusercontent.com/KanjiVG/kanjivg/master/kanji/${hex}.svg`;
-                const detail = enrichedDetails[char] || getKanjiInfo(char);
-                const decomp = decompositions[char];
-
-                // Kiểm tra xem ý nghĩa có phải là placeholder không
-                const hasValidMeaning =
-                  detail?.meanings &&
-                  detail.meanings.length > 0 &&
-                  !detail.meanings[0].includes('Tra Mazii') &&
-                  !detail.meanings[0].includes('Bấm "Xem nét') &&
-                  !detail.meanings[0].includes('Đang cập nhật');
-
-                const hasValidOn =
-                  detail?.on &&
-                  detail.on.length > 0 &&
-                  !detail.on[0].includes('Tra Mazii') &&
-                  !detail.on[0].startsWith('Đang cập nhật');
-                const hasValidKun =
-                  detail?.kun &&
-                  detail.kun.length > 0 &&
-                  !detail.kun[0].includes('Tra Mazii') &&
-                  !detail.kun[0].startsWith('Đang cập nhật');
-
-                return (
-                  <div
-                    key={char}
-                    className="bg-white dark:bg-[#131c2e] rounded-2xl border-2 border-slate-200/90 dark:border-slate-700/80 shadow-xs hover:border-teal-400 transition-all flex flex-col justify-between overflow-hidden group"
-                  >
-                    {/* Header Cột: Chữ Hán, STT, Nút xóa (h-12) */}
-                    <div className="h-12 px-3.5 bg-slate-50/80 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700/80 flex items-center justify-between shrink-0">
-                      <div className="flex items-center gap-2">
-                        <span className="w-6 h-6 rounded-full bg-teal-100 dark:bg-teal-900/50 text-teal-800 dark:text-teal-300 text-xs font-bold font-mono flex items-center justify-center">
-                          #{index + 1}
-                        </span>
-                        {detail?.jlpt && (
-                          <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold border ${getJlptBadgeClass(detail.jlpt)}`}>
-                            {detail.jlpt}
-                          </span>
-                        )}
-                        {detail?.strokeCount && (
-                          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 bg-white dark:bg-[#131c2e] px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700/80">
-                            {t('compare.strokesCount', { count: detail.strokeCount })}
-                          </span>
-                        )}
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveKanji(char)}
-                        className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
-                        title={t('compare.removeCharTitle')}
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-
-                    {/* Nội dung cột đồng bộ chiều cao từng hàng */}
-                    <div className="p-3.5 space-y-3 flex-1 flex flex-col justify-between">
-                      {/* Hàng 1: Tiêu đề Chữ & Hán-Việt (h-22) */}
-                      <div className="h-22 flex flex-col items-center justify-center shrink-0 space-y-1">
-                        <div className="relative inline-flex items-center justify-center">
-                          <span className="font-kanji font-black text-5xl text-slate-900 dark:text-slate-100 group-hover:text-teal-700 transition-colors leading-none">
-                            {char}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => speakJapanese(char)}
-                            className="p-1.5 text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-950/60 rounded-lg transition-colors cursor-pointer absolute -right-8 top-1/2 -translate-y-1/2"
-                            title={t('compare.listenTitle')}
-                          >
-                            <Volume2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                        {showHanViet && (
-                          <div>
-                            <span className="inline-block text-xs font-bold text-teal-900 dark:text-teal-200 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 px-2.5 py-0.5 rounded-lg shadow-2xs">
-                              {detail?.hanViet || t('compare.unknownHv')}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Hàng 2: Khung Hoạt ảnh Nét Vẽ SVG (h-[195px]) */}
-                      <div className="h-[195px] flex items-center justify-center shrink-0">
-                        <div className="relative w-full aspect-square max-w-[190px] mx-auto bg-slate-50/70 dark:bg-slate-900 rounded-xl border border-slate-200/90 dark:border-slate-700/80 p-2 shadow-inner flex items-center justify-center overflow-hidden">
-                          {includeGrid && <KanjiGridOverlay dashed={true} type="mi" />}
-                          <KanjiSvgView
-                            svgUrl={svgUrl}
-                            kanji={char}
-                            animKey={animSyncKey}
-                            loopMode={animMode}
-                            className="w-full h-full object-contain relative z-0"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Hàng 3: Ý nghĩa (Cố định h-[68px] đồng bộ ngang hàng) */}
-                      <div className="h-[68px] bg-slate-50 dark:bg-slate-900 rounded-xl p-2.5 border border-slate-100 dark:border-slate-800 flex flex-col justify-start shrink-0 overflow-hidden">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5 shrink-0">
-                          {t('compare.meaningLabel')}
-                        </span>
-                        <p className="text-xs font-semibold text-slate-800 dark:text-slate-100 line-clamp-2 leading-snug">
-                          {isEn ? (
-                            (() => {
-                              const enMeanings = getEnglishMeaningsSync(char);
-                              return enMeanings && enMeanings.length > 0 ? (
-                                enMeanings.join(', ')
-                              ) : (
-                                <span className="text-slate-400 italic">{t('compare.loadingMeaning')}</span>
-                              );
-                            })()
-                          ) : hasValidMeaning ? (
-                            detail.meanings.join(', ')
-                          ) : (
-                            <span className="text-slate-400 italic">{t('compare.loadingMeaning')}</span>
-                          )}
-                        </p>
-                      </div>
-
-                      {/* Hàng 4: TÁCH BỘ THỦ NGẮN GỌN (Cố định h-[112px] ngang hàng, mở modal để bóc tách đa cấp) */}
-                      <div className="h-[112px] bg-gradient-to-br from-teal-50/70 via-slate-50 to-teal-50/30 dark:from-teal-950/45 dark:via-slate-900 dark:to-teal-950/25 rounded-xl p-2.5 border border-teal-200/90 dark:border-teal-800/70 shadow-2xs flex flex-col justify-between shrink-0">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-extrabold uppercase tracking-wider text-teal-900 dark:text-teal-200 flex items-center gap-1">
-                            <Layers3 className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                            {t('compare.radicalsTitle')}
-                          </span>
-                          {decomp?.isSelfRadical ? (
-                            <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-100 dark:bg-amber-900/45 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700/80">
-                              {t('compare.selfRadical')}
-                            </span>
-                          ) : decomp && (decomp.directComponents || decomp.components).length > 0 ? (
-                            <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-teal-100/90 dark:bg-teal-900/50 text-teal-900 dark:text-teal-200 border border-teal-200 dark:border-teal-800/70">
-                              {t('compare.componentsCount', { count: (decomp.directComponents || decomp.components).length })}
-                            </span>
-                          ) : null}
-                        </div>
-
-                        {/* Công thức phân rã nét trực quan */}
-                        <div className="py-1 px-2 rounded-lg bg-white/90 dark:bg-[#131c2e] border border-teal-100 dark:border-teal-800/70 text-xs flex items-center flex-wrap gap-1 overflow-hidden max-h-[36px]">
-                          <span className="font-kanji font-black text-xs text-teal-950 dark:text-teal-100">{char}</span>
-                          <span className="text-slate-400 font-bold">=</span>
-                          {decomp && (decomp.directComponents || decomp.components).length > 0 ? (
-                            (decomp.directComponents || decomp.components).map((comp, cIdx) => (
-                              <React.Fragment key={cIdx}>
-                                {cIdx > 0 && <span className="text-teal-600 font-bold text-[10px]">+</span>}
-                                <span
-                                  className={`inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded font-kanji font-bold text-xs border ${
-                                    comp.isPrimaryRadical
-                                      ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700/80'
-                                      : 'bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700/80'
-                                  }`}
-                                  title={
-                                    showHanViet
-                                      ? `${comp.positionName || t('compare.componentFallback')}: ${comp.hanViet || ''} ${comp.meaning ? '- ' + comp.meaning : ''}`
-                                      : comp.radical
-                                  }
-                                >
-                                  <span>{comp.radical}</span>
-                                  {comp.isPrimaryRadical && <span className="text-[8px] text-amber-600">★</span>}
-                                  {showHanViet && comp.hanViet && (
-                                    <span className="text-[9px] font-sans font-medium text-slate-600 dark:text-slate-300">
-                                      {comp.hanViet}
-                                    </span>
-                                  )}
-                                </span>
-                              </React.Fragment>
-                            ))
-                          ) : (
-                            <span className="text-slate-400 text-[11px] italic">{t('compare.decomposing')}</span>
-                          )}
-                        </div>
-
-                        {/* Nút xem sơ đồ bóc tách (hỗ trợ toggle đa cấp) */}
-                        <button
-                          type="button"
-                          onClick={() => setSelectedTreeModalChar(char)}
-                          className="w-full py-1 text-[11px] font-bold text-teal-800 dark:text-teal-300 hover:text-white bg-white dark:bg-[#131c2e] hover:bg-teal-700 border border-teal-300 dark:border-teal-700/80 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs group"
-                        >
-                          <GitBranch className="w-3.5 h-3.5 text-teal-600 group-hover:text-white" />
-                          <span>{t('compare.openTreeBtn')}</span>
-                        </button>
-                      </div>
-
-                      {/* Hàng 5: Âm On (Cố định h-[60px] đồng bộ ngang hàng) */}
-                      <div className="h-[60px] bg-blue-50/60 dark:bg-blue-950/45 border border-blue-200/80 dark:border-blue-800/70 rounded-xl p-2.5 flex flex-col justify-center shrink-0">
-                        <span className="text-[10px] font-bold text-blue-800 dark:text-blue-300 block mb-0.5">
-                          {t('compare.onLabel')}
-                        </span>
-                        <span className="font-mono font-bold text-blue-950 dark:text-blue-100 truncate text-xs">
-                          {hasValidOn ? detail.on.join(', ') : '—'}
-                        </span>
-                      </div>
-
-                      {/* Hàng 6: Âm Kun (Cố định h-[60px] đồng bộ ngang hàng) */}
-                      <div className="h-[60px] bg-emerald-50/60 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/70 rounded-xl p-2.5 flex flex-col justify-center shrink-0">
-                        <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300 block mb-0.5">
-                          {t('compare.kunLabel')}
-                        </span>
-                        <span className="font-mono font-bold text-emerald-950 dark:text-emerald-100 truncate text-xs">
-                          {hasValidKun ? detail.kun.join(', ') : '—'}
-                        </span>
-                      </div>
-
-                      {/* Hàng 7: Từ vựng thường gặp (Cố định h-[180px] đồng bộ ngang hàng) */}
-                      <div className="h-[180px] flex flex-col shrink-0 space-y-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1 shrink-0">
-                          <BookOpen className="w-3 h-3" />
-                          {t('compare.examplesHeading')}
-                        </span>
-                        <div className="space-y-1 flex-1 flex flex-col justify-between">
-                          {detail?.examples && detail.examples.length > 0 ? (
-                            detail.examples.slice(0, 3).map((ex, i) => (
-                              <div
-                                key={i}
-                                className="h-[46px] p-1.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700/80 text-[11px] flex flex-col justify-center overflow-hidden"
-                              >
-                                <div className="flex items-center justify-between font-bold text-slate-800 dark:text-slate-100">
-                                  <span className="font-kanji text-xs text-teal-800 dark:text-teal-300 truncate">{ex.word}</span>
-                                  <span className="text-slate-500 dark:text-slate-400 font-mono text-[10px] truncate ml-1">{ex.reading}</span>
-                                </div>
-                                {!isEn && (
-                                  <div className="text-slate-600 dark:text-slate-300 text-[10px] truncate">
-                                    {showHanViet && ex.hanViet ? <strong className="text-slate-700 dark:text-slate-200">{ex.hanViet}: </strong> : null}
-                                    {ex.meaning}
-                                  </div>
-                                )}
-                              </div>
-                            ))
-                          ) : (
-                            <div className="h-full flex items-center justify-center p-3 rounded-lg bg-slate-50/60 dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-700/80 text-[10px] text-slate-400 italic">
-                              {t('compare.noExamples')}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Footer Thẻ Cột (h-14) */}
-                    <div className="h-14 p-2.5 bg-slate-50/80 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700/80 text-center flex items-center justify-center shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const item = {
-                            id: index + 1,
-                            kanji: char,
-                            hex,
-                            svgUrl,
-                            unicodeDecimal: char.charCodeAt(0),
-                            detail,
-                          };
-                          handleInspectKanji(item);
-                        }}
-                        className="w-full py-1.5 px-3 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-white dark:bg-[#131c2e] hover:bg-teal-50 dark:hover:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 rounded-xl transition-all shadow-2xs hover:shadow-xs cursor-pointer"
-                      >
-                        {t('compare.inspectBtn')}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+              {compareChars.map((char, index) => renderCompareColumn(char, index, false))}
             </div>
           </div>
         </div>
       )}
 
-      {/* Modal Sơ đồ Cây Bóc Tách Bộ Thủ (khi nhấn "Xem sơ đồ cây bóc tách") */}
+      {/* Multi-level Radical Decomposition Tree Modal */}
       {selectedTreeModalChar && decompositions[selectedTreeModalChar] && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-[#131c2e] rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-700/80 relative animate-in zoom-in-95 duration-200">
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"
+          onClick={() => setSelectedTreeModalChar(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-[#131c2e] rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-700/80 relative"
+          >
             <button
               type="button"
               onClick={() => setSelectedTreeModalChar(null)}
               className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
               title={t('compare.closeModal')}
+              aria-label={t('compare.closeModal')}
             >
               <X className="w-5 h-5" />
             </button>
@@ -800,14 +1120,12 @@ export const KanjiCompareView: React.FC = () => {
             <KanjiRadicalTree
               decomposition={decompositions[selectedTreeModalChar]}
               onSelectKanji={(k) => {
-                handleAddKanji(k);
+                handleAddSingleKanji(k);
                 setSelectedTreeModalChar(null);
               }}
             />
           </div>
         </div>
-      )}
-        </>
       )}
     </div>
   );
