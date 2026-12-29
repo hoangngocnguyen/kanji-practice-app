@@ -295,8 +295,8 @@ async function saveViCacheToSupabase(
     shortVi: string;
     sensesVi: string[];
   }>
-): Promise<void> {
-  if (rows.length === 0 || !isServerSupabaseConfigured()) return;
+): Promise<boolean> {
+  if (rows.length === 0 || !isServerSupabaseConfigured()) return false;
 
   try {
     const supabase = getSupabaseAdmin();
@@ -330,13 +330,19 @@ async function saveViCacheToSupabase(
         source: 'ai',
       }));
 
-    if (payload.length === 0) return;
+    if (payload.length === 0) return true;
 
-    await supabase
+    const { error } = await supabase
       .from('dict_vi_cache')
       .upsert(payload, { onConflict: 'word_key' });
+    if (error) {
+      console.warn('dict_vi_cache upsert skipped:', error.message);
+      return false;
+    }
+    return true;
   } catch (err: any) {
     console.warn('dict_vi_cache upsert skipped:', err?.message || err);
+    return false;
   }
 }
 
@@ -567,12 +573,13 @@ async function handleBatchTranslatePost(req: any, res: any) {
     }
 
     // Persist to Supabase shared cache so future lookups across all users hit Tier 2 (0 AI cost)
-    await saveViCacheToSupabase(rowsToSave);
+    const persistedToSupabase = await saveViCacheToSupabase(rowsToSave);
 
     return res.status(200).json({
       translations,
       cachedCount: items.length - toTranslate.length,
       translatedCount,
+      persistedToSupabase,
     });
   } catch (err: any) {
     const status = Number(err?.status || err?.statusCode || 0);
@@ -631,6 +638,20 @@ export default async function handler(req: any, res: any) {
     return res.status(400).json({ error: 'Từ khóa tra cứu quá dài (tối đa 80 ký tự).' });
   }
 
+  const setDictionaryCacheHeader = (items: DictionaryProxyItem[]) => {
+    if (!wantVi) {
+      res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=604800');
+      return;
+    }
+    const topItems = items.slice(0, 5);
+    const allTopHaveVi =
+      topItems.length > 0 && topItems.every((it) => Boolean(it.shortVi || it.sensesVi?.length));
+    res.setHeader(
+      'Cache-Control',
+      allTopHaveVi ? 'public, s-maxage=3600, stale-while-revalidate=86400' : 'no-store'
+    );
+  };
+
   const cacheKey = query.toLowerCase();
   const cached = memoryCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
@@ -641,12 +662,7 @@ export default async function handler(req: any, res: any) {
       );
       items = attachViCache(items, viMap);
     }
-    res.setHeader(
-      'Cache-Control',
-      wantVi
-        ? 'public, s-maxage=3600, stale-while-revalidate=86400'
-        : 'public, s-maxage=86400, stale-while-revalidate=604800'
-    );
+    setDictionaryCacheHeader(items);
     return res.status(200).json({
       query,
       cached: true,
@@ -689,12 +705,7 @@ export default async function handler(req: any, res: any) {
       items = attachViCache(baseItems, viMap);
     }
 
-    res.setHeader(
-      'Cache-Control',
-      wantVi
-        ? 'public, s-maxage=3600, stale-while-revalidate=86400'
-        : 'public, s-maxage=86400, stale-while-revalidate=604800'
-    );
+    setDictionaryCacheHeader(items);
     return res.status(200).json({
       query,
       cached: false,

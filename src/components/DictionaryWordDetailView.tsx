@@ -141,11 +141,10 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
   }, [showHanViet, activeWord.sensesVi, activeWord.meaningsVi, cleanEnSenses]);
 
   const showPrimaryViList = showHanViet && viSenseItems.length > 0;
-  const showViTranslatingShimmer = showHanViet && !showPrimaryViList && isTranslatingVi;
   const shouldRenderEnSenses =
     !showHanViet
       ? cleanEnSenses.length > 0
-      : (!showPrimaryViList && !showViTranslatingShimmer && cleanEnSenses.length > 0) ||
+      : (!showPrimaryViList && cleanEnSenses.length > 0) ||
         (showPrimaryViList && showOriginalEn && cleanEnSenses.length > 0);
   const visibleEnSenses = expandEnSenses
     ? cleanEnSenses
@@ -499,10 +498,10 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                 {t('meaningsTitle')}
               </h3>
               <div className="flex items-center gap-3">
-                {(isLoadingOnline || showViTranslatingShimmer) && (
+                {isLoadingOnline && (
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-teal-700 dark:text-teal-400">
                     <Loader2 className="w-3 h-3 animate-spin" />
-                    {showViTranslatingShimmer ? t('translatingVi') : t('loadingMore')}
+                    {t('loadingMore')}
                   </span>
                 )}
                 {showPrimaryViList && cleanEnSenses.length > 0 && (
@@ -516,19 +515,6 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                 )}
               </div>
             </div>
-
-            {showViTranslatingShimmer && (
-              <div className="space-y-2.5 py-1" aria-live="polite">
-                <div className="flex items-center gap-2.5">
-                  <span className="text-xs font-bold text-slate-300 dark:text-slate-600">1.</span>
-                  <span className="h-4 w-56 max-w-[78%] rounded bg-slate-200/80 dark:bg-slate-700/70 animate-pulse" />
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <span className="text-xs font-bold text-slate-300 dark:text-slate-600">2.</span>
-                  <span className="h-4 w-40 max-w-[58%] rounded bg-slate-200/60 dark:bg-slate-700/50 animate-pulse" />
-                </div>
-              </div>
-            )}
 
             {showPrimaryViList && (
               <ol className="space-y-2 text-[15px] sm:text-base text-slate-900 dark:text-slate-100">
@@ -882,11 +868,6 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 divide-y divide-slate-100 dark:divide-slate-800 sm:divide-y-0">
               {otherWords.slice(0, 14).map((w) => {
                 const isSelected = w.id === activeWord.id;
-                const wKey = `${w.word}|${w.reading}`;
-                const isRelTranslating =
-                  showHanViet &&
-                  w.meaningsVi.length === 0 &&
-                  Boolean(translatingKeys?.has(wKey));
                 const gloss = !showHanViet
                   ? w.sensesEn[0]?.glosses.slice(0, 2).join(', ') || w.meaningsEn?.slice(0, 2).join(', ') || ''
                   : w.meaningsVi[0] || w.sensesEn[0]?.glosses.slice(0, 2).join(', ') || '';
@@ -910,13 +891,9 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                           </span>
                         )}
                       </div>
-                      {isRelTranslating ? (
-                        <div className="py-0.5">
-                          <span className="inline-block h-3 w-28 max-w-[70%] rounded bg-slate-200/80 dark:bg-slate-700/70 animate-pulse" />
-                        </div>
-                      ) : gloss ? (
+                      {gloss && (
                         <div className="text-xs text-slate-500 dark:text-slate-400 truncate">{gloss}</div>
-                      ) : null}
+                      )}
                     </div>
                     {w.jlpt && (
                       <span className="text-[11px] font-semibold text-slate-400 shrink-0 tabular-nums">

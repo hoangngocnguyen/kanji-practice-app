@@ -22,39 +22,142 @@ export interface BatchTranslateCandidate {
   }>;
 }
 
+const LOCAL_CACHE_STORAGE_KEY = 'luyenkanji_dict_vi_cache_v1';
+const MAX_LOCAL_CACHE_ENTRIES = 1500;
+const FAILED_RETRY_COOLDOWN_MS = 25 * 1000;
+
 let manifestPromise: Promise<DictViManifest | null> | null = null;
 let loadedManifest: DictViManifest | null = null;
 const shardPromises = new Map<DictViShardKey, Promise<DictViShardData>>();
 const loadedShards = new Map<DictViShardKey, DictViShardData>();
 const runtimeViCache = new Map<string, ViTranslationRecord>();
 const failedKeys = new Map<string, number>();
-const inFlightKeys = new Set<string>();
+const inFlightWordPromises = new Map<string, Promise<ViTranslationRecord | null>>();
+const listeners = new Set<(updatedKeys: string[]) => void>();
+let localCacheHydrated = false;
+let persistTimer: number | null = null;
 
-const FAILED_RETRY_COOLDOWN_MS = 3 * 60 * 1000;
+function hydrateLocalCache(): void {
+  if (localCacheHydrated) return;
+  localCacheHydrated = true;
+  if (typeof window === 'undefined' || !window.localStorage) return;
+
+  try {
+    const raw = window.localStorage.getItem(LOCAL_CACHE_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as Record<string, [string] | [string, string[], string?]>;
+    if (!parsed || typeof parsed !== 'object') return;
+
+    for (const [key, tuple] of Object.entries(parsed)) {
+      if (!key || !Array.isArray(tuple) || !tuple[0]) continue;
+      const shortVi = String(tuple[0]).trim();
+      if (!shortVi) continue;
+      const sensesVi =
+        Array.isArray(tuple[1]) && tuple[1].length > 0
+          ? tuple[1].map((s) => String(s || '').trim()).filter(Boolean)
+          : [shortVi];
+      const source = typeof tuple[2] === 'string' ? tuple[2] : 'local-cache';
+      runtimeViCache.set(key, { shortVi, sensesVi, source });
+    }
+  } catch {
+    // Ignore corrupted storage or private-browsing access errors
+  }
+}
+
+function schedulePersistLocalCache(): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  if (persistTimer !== null) return;
+
+  persistTimer = window.setTimeout(() => {
+    persistTimer = null;
+    try {
+      while (runtimeViCache.size > MAX_LOCAL_CACHE_ENTRIES) {
+        const oldestKey = runtimeViCache.keys().next().value;
+        if (!oldestKey) break;
+        runtimeViCache.delete(oldestKey);
+      }
+
+      const compact: Record<string, [string] | [string, string[]]> = {};
+      for (const [key, val] of runtimeViCache.entries()) {
+        if (!val.shortVi) continue;
+        compact[key] =
+          val.sensesVi.length === 1 && val.sensesVi[0] === val.shortVi
+            ? [val.shortVi]
+            : [val.shortVi, val.sensesVi];
+      }
+      window.localStorage.setItem(LOCAL_CACHE_STORAGE_KEY, JSON.stringify(compact));
+    } catch {
+      // Ignore quota exceeded / private mode errors gracefully
+    }
+  }, 250);
+}
+
+function notifyListeners(updatedKeys: string[]): void {
+  if (updatedKeys.length === 0 || listeners.size === 0) return;
+  for (const listener of listeners) {
+    try {
+      listener(updatedKeys);
+    } catch {
+      // Keep notifying other listeners
+    }
+  }
+}
+
+/**
+ * Subscribe to newly resolved Vietnamese translations from any component
+ * (Header autocomplete, Search page, Detail view) so UI updates in lockstep.
+ */
+export function subscribeViTranslations(listener: (updatedKeys: string[]) => void): () => void {
+  hydrateLocalCache();
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
 
 export function makeDictWordKey(word: string, reading: string): string {
   return `${String(word || '').trim()}|${String(reading || '').trim()}`;
 }
 
 export function getRuntimeViTranslation(wordKey: string): ViTranslationRecord | null {
+  hydrateLocalCache();
   return runtimeViCache.get(wordKey) || null;
 }
 
 export function setRuntimeViTranslation(wordKey: string, record: ViTranslationRecord): void {
+  hydrateLocalCache();
   if (!wordKey || (!record.shortVi && record.sensesVi.length === 0)) return;
-  const shortVi = record.shortVi || record.sensesVi[0] || '';
-  const sensesVi = record.sensesVi.length > 0 ? record.sensesVi : [shortVi];
+  const shortVi = String(record.shortVi || record.sensesVi[0] || '').trim();
+  if (!shortVi) return;
+  const sensesVi =
+    Array.isArray(record.sensesVi) && record.sensesVi.length > 0
+      ? record.sensesVi.map((s) => String(s || '').trim()).filter(Boolean)
+      : [shortVi];
+
+  const prev = runtimeViCache.get(wordKey);
+  const unchanged =
+    prev &&
+    prev.shortVi === shortVi &&
+    prev.sensesVi.length === sensesVi.length &&
+    prev.sensesVi.every((v, i) => v === sensesVi[i]);
+
+  if (unchanged) return;
+
+  // Move to end for LRU eviction order
+  runtimeViCache.delete(wordKey);
   runtimeViCache.set(wordKey, {
     shortVi,
     sensesVi,
     source: record.source || 'ai',
   });
+  schedulePersistLocalCache();
 }
 
 export function getOverlayViTranslationSync(
   word: string,
   reading: string
 ): ViTranslationRecord | null {
+  hydrateLocalCache();
   const key = makeDictWordKey(word, reading);
   const runtime = runtimeViCache.get(key);
   if (runtime) return runtime;
@@ -125,6 +228,7 @@ async function loadShard(shardKey: DictViShardKey): Promise<DictViShardData> {
 export async function ensureDictViShardsForWords(
   items: Array<{ word: string; reading?: string }>
 ): Promise<void> {
+  hydrateLocalCache();
   if (items.length === 0) return;
   const needed = new Set<DictViShardKey>();
   for (const it of items) {
@@ -147,13 +251,18 @@ export function canRetryTranslateKey(wordKey: string): boolean {
 
 /**
  * Calls POST /api/dictionary in one batched request for words missing Vietnamese meanings.
- * Automatically deduplicates in-flight words and updates the session runtime cache.
+ * Shares in-flight promises across concurrent callers (Header + Search page + Detail view),
+ * persists results in localStorage, and broadcasts updates to all subscribed components.
+ * Deliberately does NOT abort an in-flight batch on caller unmount so results are never lost.
  */
 export async function translateMissingWordsToVi(
   candidates: BatchTranslateCandidate[],
-  signal?: AbortSignal
+  _signal?: AbortSignal
 ): Promise<Record<string, ViTranslationRecord>> {
+  hydrateLocalCache();
+
   const result: Record<string, ViTranslationRecord> = {};
+  const waitingPromises: Array<Promise<void>> = [];
   const toSend: BatchTranslateCandidate[] = [];
   const sentKeys: string[] = [];
 
@@ -167,58 +276,94 @@ export async function translateMissingWordsToVi(
       result[key] = existing;
       continue;
     }
-    if (inFlightKeys.has(key) || !canRetryTranslateKey(key)) continue;
 
-    inFlightKeys.add(key);
+    const inFlight = inFlightWordPromises.get(key);
+    if (inFlight) {
+      waitingPromises.push(
+        inFlight.then((rec) => {
+          if (rec) result[key] = rec;
+        })
+      );
+      continue;
+    }
+
+    if (!canRetryTranslateKey(key)) continue;
+
     sentKeys.push(key);
     toSend.push(item);
   }
 
-  if (toSend.length === 0) return result;
-
-  try {
-    const res = await fetch('/api/dictionary', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ items: toSend }),
-      signal,
-    });
-
-    if (!res.ok) {
-      if (res.status === 429 || res.status === 503 || res.status >= 500) {
-        for (const k of sentKeys) failedKeys.set(k, Date.now());
-      }
-      return result;
-    }
-
-    const data = await res.json();
-    const translations = (data?.translations || {}) as Record<string, ViTranslationRecord>;
-
+  if (toSend.length > 0) {
+    const resolvers = new Map<string, (val: ViTranslationRecord | null) => void>();
     for (const key of sentKeys) {
-      const tr = translations[key];
-      if (tr && (tr.shortVi || (Array.isArray(tr.sensesVi) && tr.sensesVi.length > 0))) {
-        const clean: ViTranslationRecord = {
-          shortVi: String(tr.shortVi || tr.sensesVi[0] || '').trim(),
-          sensesVi: Array.isArray(tr.sensesVi) && tr.sensesVi.length > 0
-            ? tr.sensesVi.map((s) => String(s || '').trim()).filter(Boolean)
-            : [String(tr.shortVi || '').trim()],
-          source: String(tr.source || 'ai'),
-        };
-        setRuntimeViTranslation(key, clean);
-        failedKeys.delete(key);
-        result[key] = clean;
-      } else {
-        failedKeys.set(key, Date.now());
-      }
+      const p = new Promise<ViTranslationRecord | null>((resolve) => {
+        resolvers.set(key, resolve);
+      });
+      inFlightWordPromises.set(key, p);
     }
 
-    return result;
-  } catch (err: any) {
-    if (err?.name !== 'AbortError') {
-      for (const k of sentKeys) failedKeys.set(k, Date.now());
-    }
-    return result;
-  } finally {
-    for (const k of sentKeys) inFlightKeys.delete(k);
+    const batchWork = (async () => {
+      const updatedKeys: string[] = [];
+      try {
+        const res = await fetch('/api/dictionary', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items: toSend }),
+        });
+
+        if (!res.ok) {
+          for (const k of sentKeys) {
+            failedKeys.set(k, Date.now());
+            resolvers.get(k)?.(null);
+          }
+          return;
+        }
+
+        const data = await res.json();
+        const translations = (data?.translations || {}) as Record<string, ViTranslationRecord>;
+
+        for (const key of sentKeys) {
+          const tr = translations[key];
+          if (tr && (tr.shortVi || (Array.isArray(tr.sensesVi) && tr.sensesVi.length > 0))) {
+            const clean: ViTranslationRecord = {
+              shortVi: String(tr.shortVi || tr.sensesVi[0] || '').trim(),
+              sensesVi:
+                Array.isArray(tr.sensesVi) && tr.sensesVi.length > 0
+                  ? tr.sensesVi.map((s) => String(s || '').trim()).filter(Boolean)
+                  : [String(tr.shortVi || '').trim()],
+              source: String(tr.source || 'ai'),
+            };
+            setRuntimeViTranslation(key, clean);
+            failedKeys.delete(key);
+            result[key] = clean;
+            updatedKeys.push(key);
+            resolvers.get(key)?.(clean);
+          } else {
+            failedKeys.set(key, Date.now());
+            resolvers.get(key)?.(null);
+          }
+        }
+      } catch {
+        for (const k of sentKeys) {
+          failedKeys.set(k, Date.now());
+          resolvers.get(k)?.(null);
+        }
+      } finally {
+        for (const k of sentKeys) {
+          inFlightWordPromises.delete(k);
+        }
+        if (updatedKeys.length > 0) {
+          notifyListeners(updatedKeys);
+        }
+      }
+    })();
+
+    waitingPromises.push(batchWork);
   }
+
+  if (waitingPromises.length > 0) {
+    await Promise.all(waitingPromises);
+  }
+
+  return result;
 }

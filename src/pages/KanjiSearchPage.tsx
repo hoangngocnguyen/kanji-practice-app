@@ -74,7 +74,9 @@ import {
   searchLocalWords,
 } from '../services/dictionaryService';
 import {
+  getOverlayViTranslationSync,
   makeDictWordKey,
+  subscribeViTranslations,
   translateMissingWordsToVi,
 } from '../services/dictViOverlayService';
 import { speakJapanese } from '../utils/speech';
@@ -259,6 +261,30 @@ export const KanjiSearchPage: React.FC = () => {
   const [isLoadingOnline, setIsLoadingOnline] = useState<boolean>(false);
   const [viTranslationVersion, setViTranslationVersion] = useState<number>(0);
   const [translatingWordKeys, setTranslatingWordKeys] = useState<Set<string>>(() => new Set());
+
+  useEffect(() => {
+    return subscribeViTranslations(() => {
+      setViTranslationVersion((v) => v + 1);
+      setAutoOnlineState((prev) => {
+        if (!prev.items.length) return prev;
+        let changed = false;
+        const nextItems = prev.items.map((entry) => {
+          if (entry.meaningsVi.length > 0) return entry;
+          const hit = getOverlayViTranslationSync(entry.word, entry.reading);
+          if (!hit) return entry;
+          changed = true;
+          return {
+            ...entry,
+            source: 'hybrid' as const,
+            meaningsVi: [hit.shortVi],
+            sensesVi: hit.sensesVi,
+            viSource: hit.source,
+          };
+        });
+        return changed ? { ...prev, items: nextItems } : prev;
+      });
+    });
+  }, []);
 
   // Omnibox autocomplete state
   const [isInputFocused, setIsInputFocused] = useState<boolean>(false);
