@@ -1,5 +1,7 @@
+import { GoogleGenAI } from '@google/genai';
 import { formatSafeServerError } from './_lib/errorFormatter.js';
-import { enforceRateLimit } from './_lib/security.js';
+import { enforceRateLimit, guardApiOriginAndOptions } from './_lib/security.js';
+import { getSupabaseAdmin, isServerSupabaseConfigured } from './_lib/supabaseAdmin.js';
 
 interface JishoJapaneseEntry {
   word?: string;
@@ -37,6 +39,16 @@ export interface DictionaryProxyItem {
     word: string;
     reading: string;
   }>;
+  shortVi?: string;
+  sensesVi?: string[];
+  viSource?: string;
+}
+
+interface CachedViEntry {
+  shortVi: string;
+  sensesVi: string[];
+  source: string;
+  expiresAt: number;
 }
 
 interface CacheRecord {
@@ -44,9 +56,66 @@ interface CacheRecord {
   items: DictionaryProxyItem[];
 }
 
+interface TranslateRequestItem {
+  word: string;
+  reading: string;
+  hanViet?: string;
+  jlpt?: string;
+  senses: Array<{
+    glosses: string[];
+    partsOfSpeech?: string[];
+  }>;
+}
+
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const VI_MEMORY_TTL_MS = 12 * 60 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 250;
+const MAX_VI_CACHE_ENTRIES = 2000;
+const MAX_BATCH_TRANSLATE_ITEMS = 8;
+
 const memoryCache = new Map<string, CacheRecord>();
+const viMemoryCache = new Map<string, CachedViEntry>();
+
+let cachedAi: GoogleGenAI | null = null;
+function getGeminiClient(): GoogleGenAI | null {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return null;
+  if (!cachedAi) {
+    cachedAi = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+  }
+  return cachedAi;
+}
+
+function buildWordKey(word: string, reading: string): string {
+  return `${String(word || '').trim()}|${String(reading || '').trim()}`;
+}
+
+function sanitizeText(input: unknown, maxLen = 160): string {
+  return String(input || '')
+    .replace(/[<>]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
+function isWikipediaJunkSense(partsOfSpeech?: string[], glosses?: string[]): boolean {
+  if (Array.isArray(partsOfSpeech)) {
+    for (const pos of partsOfSpeech) {
+      if (/wikipedia\s+definition/i.test(String(pos || ''))) {
+        return true;
+      }
+    }
+  }
+  if (Array.isArray(glosses) && glosses.length > 0) {
+    if (/^wikipedia\s+definition$/i.test(String(glosses[0] || '').trim())) {
+      return true;
+    }
+  }
+  return false;
+}
 
 function normalizeJlptTag(tags?: string[]): string {
   if (!Array.isArray(tags) || tags.length === 0) return '';
@@ -68,6 +137,33 @@ function setCacheEntry(key: string, items: DictionaryProxyItem[]): void {
   });
 }
 
+function setViMemoryEntry(key: string, entry: Omit<CachedViEntry, 'expiresAt'>): void {
+  if (!key || !entry.shortVi) return;
+  if (viMemoryCache.size >= MAX_VI_CACHE_ENTRIES) {
+    const oldestKey = viMemoryCache.keys().next().value;
+    if (oldestKey) viMemoryCache.delete(oldestKey);
+  }
+  viMemoryCache.set(key, {
+    shortVi: sanitizeText(entry.shortVi, 140),
+    sensesVi: (Array.isArray(entry.sensesVi) ? entry.sensesVi : [])
+      .map((s) => sanitizeText(s, 220))
+      .filter(Boolean)
+      .slice(0, 8),
+    source: entry.source || 'ai',
+    expiresAt: Date.now() + VI_MEMORY_TTL_MS,
+  });
+}
+
+function getViMemoryEntry(key: string): CachedViEntry | null {
+  const hit = viMemoryCache.get(key);
+  if (!hit) return null;
+  if (hit.expiresAt <= Date.now()) {
+    viMemoryCache.delete(key);
+    return null;
+  }
+  return hit;
+}
+
 function transformJishoEntries(rawList: JishoRawEntry[]): DictionaryProxyItem[] {
   const results: DictionaryProxyItem[] = [];
   const seen = new Set<string>();
@@ -81,12 +177,11 @@ function transformJishoEntries(rawList: JishoRawEntry[]): DictionaryProxyItem[] 
     const reading = String(primary.reading || primary.word || '').trim();
     if (!word) continue;
 
-    const dedupeKey = `${word}|${reading}`;
+    const dedupeKey = buildWordKey(word, reading);
     if (seen.has(dedupeKey)) continue;
     seen.add(dedupeKey);
 
     const senses = (Array.isArray(entry.senses) ? entry.senses : [])
-      .slice(0, 8)
       .map((s) => {
         const glosses = Array.isArray(s.english_definitions)
           ? s.english_definitions.map((g) => String(g).trim()).filter(Boolean)
@@ -103,7 +198,8 @@ function transformJishoEntries(rawList: JishoRawEntry[]): DictionaryProxyItem[] 
           ...(infoList.length > 0 ? { info: infoList.join('; ') } : {}),
         };
       })
-      .filter((s) => s.glosses.length > 0);
+      .filter((s) => s.glosses.length > 0 && !isWikipediaJunkSense(s.partsOfSpeech, s.glosses))
+      .slice(0, 8);
 
     if (senses.length === 0) continue;
 
@@ -113,7 +209,7 @@ function transformJishoEntries(rawList: JishoRawEntry[]): DictionaryProxyItem[] 
         word: String(alt.word || alt.reading || '').trim(),
         reading: String(alt.reading || alt.word || '').trim(),
       }))
-      .filter((alt) => alt.word && `${alt.word}|${alt.reading}` !== dedupeKey);
+      .filter((alt) => alt.word && buildWordKey(alt.word, alt.reading) !== dedupeKey);
 
     results.push({
       slug: String(entry.slug || `${word}-${reading}`),
@@ -129,14 +225,390 @@ function transformJishoEntries(rawList: JishoRawEntry[]): DictionaryProxyItem[] 
   return results;
 }
 
+async function fetchViCacheFromSupabase(
+  wordKeys: string[]
+): Promise<Map<string, { shortVi: string; sensesVi: string[]; source: string }>> {
+  const result = new Map<string, { shortVi: string; sensesVi: string[]; source: string }>();
+  const uniqueKeys = Array.from(new Set(wordKeys.map((k) => k.trim()).filter(Boolean))).slice(0, 30);
+  if (uniqueKeys.length === 0) return result;
+
+  const missingKeys: string[] = [];
+  for (const key of uniqueKeys) {
+    const mem = getViMemoryEntry(key);
+    if (mem) {
+      result.set(key, {
+        shortVi: mem.shortVi,
+        sensesVi: mem.sensesVi,
+        source: mem.source,
+      });
+    } else {
+      missingKeys.push(key);
+    }
+  }
+
+  if (missingKeys.length === 0 || !isServerSupabaseConfigured()) {
+    return result;
+  }
+
+  try {
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase
+      .from('dict_vi_cache')
+      .select('word_key, short_vi, senses_vi, source')
+      .in('word_key', missingKeys);
+
+    if (error || !Array.isArray(data)) {
+      return result;
+    }
+
+    for (const row of data) {
+      const key = String(row?.word_key || '').trim();
+      const shortVi = sanitizeText(row?.short_vi, 140);
+      const sensesVi = Array.isArray(row?.senses_vi)
+        ? row.senses_vi.map((s: unknown) => sanitizeText(s, 220)).filter(Boolean).slice(0, 8)
+        : [];
+      const source = String(row?.source || 'ai');
+      if (!key || (!shortVi && sensesVi.length === 0)) continue;
+      const finalShort = shortVi || sensesVi[0] || '';
+      const entry = {
+        shortVi: finalShort,
+        sensesVi: sensesVi.length > 0 ? sensesVi : [finalShort],
+        source,
+      };
+      result.set(key, entry);
+      setViMemoryEntry(key, entry);
+    }
+  } catch {
+    // Gracefully skip Supabase cache lookup if table isn't migrated yet or temporarily unreachable
+  }
+
+  return result;
+}
+
+async function saveViCacheToSupabase(
+  rows: Array<{
+    wordKey: string;
+    word: string;
+    reading: string;
+    hanViet: string;
+    jlpt: string;
+    shortVi: string;
+    sensesVi: string[];
+  }>
+): Promise<void> {
+  if (rows.length === 0 || !isServerSupabaseConfigured()) return;
+
+  try {
+    const supabase = getSupabaseAdmin();
+    const keys = rows.map((r) => r.wordKey);
+
+    // Avoid overwriting curated manual or viwiktionary entries with AI output
+    const { data: existingData } = await supabase
+      .from('dict_vi_cache')
+      .select('word_key, source')
+      .in('word_key', keys);
+
+    const protectedKeys = new Set<string>();
+    if (Array.isArray(existingData)) {
+      for (const ex of existingData) {
+        if (ex?.source === 'manual' || ex?.source === 'viwiktionary') {
+          protectedKeys.add(String(ex.word_key));
+        }
+      }
+    }
+
+    const payload = rows
+      .filter((r) => !protectedKeys.has(r.wordKey) && r.shortVi)
+      .map((r) => ({
+        word_key: r.wordKey,
+        word: sanitizeText(r.word, 60),
+        reading: sanitizeText(r.reading, 80),
+        han_viet: sanitizeText(r.hanViet, 80),
+        jlpt: /^N[1-5]$/.test(r.jlpt) ? r.jlpt : '',
+        short_vi: sanitizeText(r.shortVi, 140),
+        senses_vi: r.sensesVi.map((s) => sanitizeText(s, 220)).filter(Boolean).slice(0, 8),
+        source: 'ai',
+      }));
+
+    if (payload.length === 0) return;
+
+    await supabase
+      .from('dict_vi_cache')
+      .upsert(payload, { onConflict: 'word_key' });
+  } catch (err: any) {
+    console.warn('dict_vi_cache upsert skipped:', err?.message || err);
+  }
+}
+
+function attachViCache(
+  items: DictionaryProxyItem[],
+  viMap: Map<string, { shortVi: string; sensesVi: string[]; source: string }>
+): DictionaryProxyItem[] {
+  if (viMap.size === 0) return items;
+  return items.map((item) => {
+    const hit = viMap.get(buildWordKey(item.word, item.reading));
+    if (!hit) return item;
+    return {
+      ...item,
+      shortVi: hit.shortVi,
+      sensesVi: hit.sensesVi,
+      viSource: hit.source,
+    };
+  });
+}
+
+function normalizeTranslatePayload(rawItems: unknown): TranslateRequestItem[] {
+  if (!Array.isArray(rawItems)) return [];
+  const clean: TranslateRequestItem[] = [];
+  const seen = new Set<string>();
+
+  for (const raw of rawItems.slice(0, MAX_BATCH_TRANSLATE_ITEMS)) {
+    if (!raw || typeof raw !== 'object') continue;
+    const obj = raw as Record<string, unknown>;
+    const word = sanitizeText(obj.word, 60);
+    const reading = sanitizeText(obj.reading || obj.word, 80);
+    if (!word) continue;
+
+    const key = buildWordKey(word, reading);
+    if (seen.has(key)) continue;
+
+    const rawSenses = Array.isArray(obj.senses) ? obj.senses : [];
+    const senses = rawSenses
+      .slice(0, 6)
+      .map((s) => {
+        const sObj = (s || {}) as Record<string, unknown>;
+        const glosses = Array.isArray(sObj.glosses)
+          ? sObj.glosses.map((g) => sanitizeText(g, 120)).filter(Boolean).slice(0, 5)
+          : [];
+        const partsOfSpeech = Array.isArray(sObj.partsOfSpeech)
+          ? sObj.partsOfSpeech.map((p) => sanitizeText(p, 50)).filter(Boolean).slice(0, 3)
+          : [];
+        return { glosses, partsOfSpeech };
+      })
+      .filter((s) => s.glosses.length > 0 && !isWikipediaJunkSense(s.partsOfSpeech, s.glosses));
+
+    if (senses.length === 0) continue;
+    seen.add(key);
+
+    clean.push({
+      word,
+      reading,
+      hanViet: sanitizeText(obj.hanViet, 80),
+      jlpt: /^N[1-5]$/.test(String(obj.jlpt || '')) ? String(obj.jlpt) : '',
+      senses,
+    });
+  }
+
+  return clean;
+}
+
+async function handleBatchTranslatePost(req: any, res: any) {
+  if (guardApiOriginAndOptions(req, res) === 'handled') {
+    return;
+  }
+
+  const allowed = enforceRateLimit(req, res, {
+    bucket: 'api:dictionary:vi',
+    max: 24,
+    windowMs: 60 * 1000,
+  });
+  if (!allowed) return;
+
+  const items = normalizeTranslatePayload(req.body?.items);
+  if (items.length === 0) {
+    return res.status(400).json({
+      error: 'Không có mục từ hợp lệ để dịch.',
+      translations: {},
+    });
+  }
+
+  const wordKeys = items.map((it) => buildWordKey(it.word, it.reading));
+  const cachedMap = await fetchViCacheFromSupabase(wordKeys);
+
+  const translations: Record<string, { shortVi: string; sensesVi: string[]; source: string }> = {};
+  const toTranslate: TranslateRequestItem[] = [];
+
+  for (const item of items) {
+    const key = buildWordKey(item.word, item.reading);
+    const hit = cachedMap.get(key);
+    if (hit) {
+      translations[key] = hit;
+    } else {
+      toTranslate.push(item);
+    }
+  }
+
+  if (toTranslate.length === 0) {
+    return res.status(200).json({
+      translations,
+      cachedCount: items.length,
+      translatedCount: 0,
+    });
+  }
+
+  const ai = getGeminiClient();
+  if (!ai) {
+    return res.status(503).json({
+      error: 'Dịch nghĩa tiếng Việt tự động hiện chưa sẵn sàng trên máy chủ.',
+      translations,
+      cachedCount: Object.keys(translations).length,
+      translatedCount: 0,
+    });
+  }
+
+  const compactPromptPayload = toTranslate.map((item, idx) => ({
+    id: idx,
+    word: item.word,
+    reading: item.reading,
+    hanViet: item.hanViet || '',
+    senses: item.senses.map((s) => ({
+      pos: s.partsOfSpeech?.slice(0, 2).join(', ') || '',
+      en: s.glosses.join('; '),
+    })),
+  }));
+
+  const systemInstruction = [
+    'Bạn là biên tập viên từ điển Nhật–Việt chuẩn xác, súc tích.',
+    'Nhiệm vụ: dịch các mục từ tiếng Nhật (kèm nghĩa gốc tiếng Anh từ JMdict và gợi ý âm Hán-Việt) sang tiếng Việt tự nhiên, ngắn gọn theo phong cách từ điển.',
+    'Quy tắc bắt buộc:',
+    '1. "shortVi": 1–3 nghĩa tiếng Việt cốt lõi, ngắn gọn (dưới 50 ký tự), phân tách bằng dấu phẩy. Ví dụ: "phát hiện, khám phá".',
+    '2. "sensesVi": mảng chuỗi tiếng Việt có ĐÚNG số phần tử bằng mảng "senses" đầu vào, mỗi phần tử tương ứng đúng 1 sense.',
+    '3. Giữ nguyên tên riêng/khái niệm lịch sử chuẩn tiếng Việt (ví dụ Age of Discovery -> Thời đại Khám phá).',
+    '4. Không lặp lại nguyên văn tiếng Anh nếu có từ tiếng Việt tự nhiên tương đương. Không thêm ngoặc giải thích dài dòng hay thẻ HTML.',
+    '5. Tận dụng âm Hán-Việt để chọn từ vựng sát nghĩa, tránh dịch máy ngô nghê.',
+  ].join('\n');
+
+  try {
+    const interaction = await ai.interactions.create({
+      model: 'gemini-helium',
+      input: JSON.stringify(compactPromptPayload),
+      system_instruction: systemInstruction,
+      store: false,
+      generation_config: { thinking_level: 'minimal' },
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            entries: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  id: { type: 'integer' },
+                  shortVi: { type: 'string' },
+                  sensesVi: {
+                    type: 'array',
+                    items: { type: 'string' },
+                  },
+                },
+                required: ['id', 'shortVi', 'sensesVi'],
+              },
+            },
+          },
+          required: ['entries'],
+        },
+      },
+    });
+
+    const rawText = interaction.output_text?.trim() || '';
+    if (!rawText) {
+      throw new Error('Empty translation response.');
+    }
+
+    const parsed = JSON.parse(rawText) as {
+      entries?: Array<{
+        id?: number;
+        shortVi?: string;
+        sensesVi?: string[];
+      }>;
+    };
+
+    const parsedEntries = Array.isArray(parsed?.entries) ? parsed.entries : [];
+    const rowsToSave: Array<{
+      wordKey: string;
+      word: string;
+      reading: string;
+      hanViet: string;
+      jlpt: string;
+      shortVi: string;
+      sensesVi: string[];
+    }> = [];
+
+    let translatedCount = 0;
+
+    for (const entry of parsedEntries) {
+      const idx = Number(entry?.id);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= toTranslate.length) continue;
+      const src = toTranslate[idx];
+      const key = buildWordKey(src.word, src.reading);
+      const shortVi = sanitizeText(entry?.shortVi, 140);
+      const sensesVi = Array.isArray(entry?.sensesVi)
+        ? entry.sensesVi.map((s) => sanitizeText(s, 220)).filter(Boolean).slice(0, src.senses.length)
+        : [];
+      const finalShort = shortVi || sensesVi[0] || '';
+      if (!finalShort) continue;
+      const finalSenses = sensesVi.length > 0 ? sensesVi : [finalShort];
+
+      const record = { shortVi: finalShort, sensesVi: finalSenses, source: 'ai' };
+      translations[key] = record;
+      setViMemoryEntry(key, record);
+      rowsToSave.push({
+        wordKey: key,
+        word: src.word,
+        reading: src.reading,
+        hanViet: src.hanViet || '',
+        jlpt: src.jlpt || '',
+        shortVi: finalShort,
+        sensesVi: finalSenses,
+      });
+      translatedCount += 1;
+    }
+
+    // Persist to Supabase shared cache so future lookups across all users hit Tier 2 (0 AI cost)
+    await saveViCacheToSupabase(rowsToSave);
+
+    return res.status(200).json({
+      translations,
+      cachedCount: items.length - toTranslate.length,
+      translatedCount,
+    });
+  } catch (err: any) {
+    const status = Number(err?.status || err?.statusCode || 0);
+    console.error('dictionary batch translate error:', err?.message || err);
+    if (status === 429) {
+      return res.status(429).json({
+        error: 'Đã chạm giới hạn lượt dịch tự động. Vui lòng thử lại sau ít phút.',
+        translations,
+      });
+    }
+    if (status === 403 || status === 401) {
+      return res.status(502).json({
+        error: 'Xác thực dịch vụ dịch AI thất bại trên máy chủ.',
+        translations,
+      });
+    }
+    return res.status(502).json({
+      error: formatSafeServerError(err, 'Không thể dịch nghĩa tiếng Việt lúc này.'),
+      translations,
+    });
+  }
+}
+
 export default async function handler(req: any, res: any) {
   if (req.method === 'OPTIONS') {
-    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     return res.status(204).end();
   }
 
+  if (req.method === 'POST') {
+    return handleBatchTranslatePost(req, res);
+  }
+
   if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET, POST, OPTIONS');
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
@@ -149,6 +621,8 @@ export default async function handler(req: any, res: any) {
 
   const rawQ = Array.isArray(req.query?.q) ? req.query.q[0] : req.query?.q;
   const query = String(rawQ || '').trim();
+  const rawLang = Array.isArray(req.query?.lang) ? req.query.lang[0] : req.query?.lang;
+  const wantVi = String(rawLang || '').toLowerCase() === 'vi';
 
   if (!query) {
     return res.status(400).json({ error: 'Thiếu từ khóa tra cứu.' });
@@ -160,11 +634,23 @@ export default async function handler(req: any, res: any) {
   const cacheKey = query.toLowerCase();
   const cached = memoryCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
-    res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=604800');
+    let items = cached.items;
+    if (wantVi && items.length > 0) {
+      const viMap = await fetchViCacheFromSupabase(
+        items.map((it) => buildWordKey(it.word, it.reading))
+      );
+      items = attachViCache(items, viMap);
+    }
+    res.setHeader(
+      'Cache-Control',
+      wantVi
+        ? 'public, s-maxage=3600, stale-while-revalidate=86400'
+        : 'public, s-maxage=86400, stale-while-revalidate=604800'
+    );
     return res.status(200).json({
       query,
       cached: true,
-      items: cached.items,
+      items,
     });
   }
 
@@ -191,10 +677,24 @@ export default async function handler(req: any, res: any) {
 
     const data = await upstreamRes.json();
     const rawList: JishoRawEntry[] = Array.isArray(data?.data) ? data.data : [];
-    const items = transformJishoEntries(rawList);
+    const baseItems = transformJishoEntries(rawList);
 
-    setCacheEntry(cacheKey, items);
-    res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=604800');
+    setCacheEntry(cacheKey, baseItems);
+
+    let items = baseItems;
+    if (wantVi && baseItems.length > 0) {
+      const viMap = await fetchViCacheFromSupabase(
+        baseItems.map((it) => buildWordKey(it.word, it.reading))
+      );
+      items = attachViCache(baseItems, viMap);
+    }
+
+    res.setHeader(
+      'Cache-Control',
+      wantVi
+        ? 'public, s-maxage=3600, stale-while-revalidate=86400'
+        : 'public, s-maxage=86400, stale-while-revalidate=604800'
+    );
     return res.status(200).json({
       query,
       cached: false,

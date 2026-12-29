@@ -14,6 +14,7 @@ interface SearchAutocompleteDropdownProps {
   items: AutocompleteItem[];
   selectedIndex: number;
   isLoadingOnline?: boolean;
+  translatingKeys?: Set<string>;
   onSelect: (item: AutocompleteItem) => void;
   onHoverIndex: (index: number) => void;
   onSubmitRaw: () => void;
@@ -25,6 +26,7 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
   items,
   selectedIndex,
   isLoadingOnline = false,
+  translatingKeys,
   onSelect,
   onHoverIndex,
   onSubmitRaw,
@@ -69,10 +71,14 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
               const e = item.entry;
               const isSelected = idx === selectedIndex;
               const enGloss = e.sensesEn[0]?.glosses.slice(0, 3).join(', ') || '';
+              const wordKey = `${e.word}|${e.reading}`;
+              const hasVi = e.meaningsVi.length > 0;
+              const isTranslatingWord =
+                showHanViet && !hasVi && Boolean(translatingKeys?.has(wordKey));
               const primaryMeaning = !showHanViet
                 ? enGloss || e.meaningsEn?.slice(0, 3).join(', ') || ''
                 : e.meaningsVi[0] || enGloss || '';
-              const isEnglishOnly = showHanViet && e.meaningsVi.length === 0 && e.sensesEn.length > 0;
+              const isEnglishOnly = showHanViet && !hasVi && !isTranslatingWord && e.sensesEn.length > 0;
               const conjLabel = e.matchedConjugation
                 ? isEn
                   ? e.matchedConjugation.labelEn
@@ -115,7 +121,12 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
                         </span>
                       )}
                     </div>
-                    {primaryMeaning && (
+                    {isTranslatingWord ? (
+                      <div className="py-0.5 flex items-center gap-2" aria-live="polite">
+                        <span className="inline-block h-3 w-36 max-w-[72%] rounded bg-slate-200/80 dark:bg-slate-700/70 animate-pulse" />
+                        <span className="sr-only">{t('translatingVi')}</span>
+                      </div>
+                    ) : primaryMeaning ? (
                       <div className="text-xs text-slate-600 dark:text-slate-300 truncate flex items-center gap-1.5">
                         {isEnglishOnly && (
                           <span className="text-[10px] font-bold text-slate-400 uppercase shrink-0">
@@ -124,7 +135,7 @@ export const SearchAutocompleteDropdown: React.FC<SearchAutocompleteDropdownProp
                         )}
                         <span className="truncate">{primaryMeaning}</span>
                       </div>
-                    )}
+                    ) : null}
                   </div>
 
                   {e.jlpt && (

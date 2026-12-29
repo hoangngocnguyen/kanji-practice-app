@@ -8,7 +8,9 @@
     "start": "node server.ts",
     "build": "vite build && tsx scripts/prerender-seo.ts",
     "preview": "vite preview",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "sync:dict-vi": "node scripts/sync_dict_vi.mjs",
+    "import:viwiktionary": "node scripts/import_viwiktionary.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.31.0",

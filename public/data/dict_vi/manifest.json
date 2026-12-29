@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-29T00:00:00.000Z",
+  "total": 4,
+  "shards": {
+    "ha": 4
+  }
+}

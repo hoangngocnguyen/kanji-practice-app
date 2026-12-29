@@ -29,6 +29,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useLocale } from '../context/LocaleContext';
 import { getEnglishMeaningsSync } from '../services/kanjiEnService';
+import { isWikipediaJunkSense } from '../utils/dictViShard';
 
 interface DictionaryWordDetailViewProps {
   activeWord: DictionaryWordEntry;
@@ -36,6 +37,8 @@ interface DictionaryWordDetailViewProps {
   relatedKanji: KanjiSearchDocument[];
   kanjiDocMap: Map<string, KanjiSearchDocument>;
   isLoadingOnline: boolean;
+  isTranslatingVi?: boolean;
+  translatingKeys?: Set<string>;
   onSelectWord: (entry: DictionaryWordEntry) => void;
   onSaveVocab: (entry: DictionaryWordEntry) => void;
   onSaveKanji: (doc: KanjiSearchDocument) => void;
@@ -50,6 +53,8 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
   relatedKanji,
   kanjiDocMap,
   isLoadingOnline,
+  isTranslatingVi = false,
+  translatingKeys,
   onSelectWord,
   onSaveVocab,
   onSaveKanji,
@@ -60,6 +65,7 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
   const [showFurigana, setShowFurigana] = useState(true);
   const [showRomaji, setShowRomaji] = useState(false);
   const [expandEnSenses, setExpandEnSenses] = useState(false);
+  const [showOriginalEn, setShowOriginalEn] = useState(false);
   const [conjDisplay, setConjDisplay] = useState<'kanji' | 'kana' | 'romaji'>('kanji');
   const [conjGroupOverride, setConjGroupOverride] = useState<ConjugationGroupOverride>('auto');
   const [isConjExpanded, setIsConjExpanded] = useState(false);
@@ -70,6 +76,8 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
   useEffect(() => {
     setConjGroupOverride('auto');
     setIsConjExpanded(false);
+    setShowOriginalEn(false);
+    setExpandEnSenses(false);
   }, [activeWord.id]);
 
   const rawAllPosTags = useMemo(() => {
@@ -110,12 +118,40 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
   }, [activeWord.kanjiChars, kanjiDocMap]);
 
   const hasKanjiInWord = Boolean(activeWord.reading && activeWord.reading !== activeWord.word);
+  const cleanEnSenses = useMemo(
+    () =>
+      (activeWord.sensesEn || []).filter(
+        (s) => !isWikipediaJunkSense(s.partsOfSpeech, s.glosses)
+      ),
+    [activeWord.sensesEn]
+  );
   const primaryMeaningsList = !showHanViet ? activeWord.meaningsEn || [] : activeWord.meaningsVi;
+  const viSenseItems = useMemo(() => {
+    if (!showHanViet) return [];
+    const list =
+      Array.isArray(activeWord.sensesVi) && activeWord.sensesVi.length > 0
+        ? activeWord.sensesVi
+        : activeWord.meaningsVi;
+    return list.map((text, idx) => ({
+      text,
+      pos: cleanEnSenses[idx]
+        ? translatePosListToVi(cleanEnSenses[idx].partsOfSpeech, 2)
+        : [],
+    }));
+  }, [showHanViet, activeWord.sensesVi, activeWord.meaningsVi, cleanEnSenses]);
+
+  const showPrimaryViList = showHanViet && viSenseItems.length > 0;
+  const showViTranslatingShimmer = showHanViet && !showPrimaryViList && isTranslatingVi;
+  const shouldRenderEnSenses =
+    !showHanViet
+      ? cleanEnSenses.length > 0
+      : (!showPrimaryViList && !showViTranslatingShimmer && cleanEnSenses.length > 0) ||
+        (showPrimaryViList && showOriginalEn && cleanEnSenses.length > 0);
   const visibleEnSenses = expandEnSenses
-    ? activeWord.sensesEn
-    : activeWord.sensesEn.slice(0, showHanViet && activeWord.meaningsVi.length > 0 ? 2 : 5);
-  const showPrimaryViList = showHanViet && activeWord.meaningsVi.length > 0;
-  const showFallbackEnList = !showHanViet && activeWord.sensesEn.length === 0 && primaryMeaningsList.length > 0;
+    ? cleanEnSenses
+    : cleanEnSenses.slice(0, showPrimaryViList ? 4 : 5);
+  const showFallbackEnList =
+    !showHanViet && cleanEnSenses.length === 0 && primaryMeaningsList.length > 0;
 
   const uniqueHeaderPos = useMemo(() => {
     const seen = new Set<string>();
@@ -458,26 +494,57 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
 
           {/* Meanings Section */}
           <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 tracking-wide">
                 {t('meaningsTitle')}
               </h3>
-              {isLoadingOnline && (
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-teal-700 dark:text-teal-400">
-                  <Loader2 className="w-3 h-3 animate-spin" />
-                  {t('loadingMore')}
-                </span>
-              )}
+              <div className="flex items-center gap-3">
+                {(isLoadingOnline || showViTranslatingShimmer) && (
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-teal-700 dark:text-teal-400">
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    {showViTranslatingShimmer ? t('translatingVi') : t('loadingMore')}
+                  </span>
+                )}
+                {showPrimaryViList && cleanEnSenses.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowOriginalEn((v) => !v)}
+                    className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 underline decoration-slate-300 dark:decoration-slate-600 underline-offset-2 cursor-pointer transition-colors"
+                  >
+                    {showOriginalEn ? t('hideOriginalEn') : t('showOriginalEn')}
+                  </button>
+                )}
+              </div>
             </div>
 
+            {showViTranslatingShimmer && (
+              <div className="space-y-2.5 py-1" aria-live="polite">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-xs font-bold text-slate-300 dark:text-slate-600">1.</span>
+                  <span className="h-4 w-56 max-w-[78%] rounded bg-slate-200/80 dark:bg-slate-700/70 animate-pulse" />
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <span className="text-xs font-bold text-slate-300 dark:text-slate-600">2.</span>
+                  <span className="h-4 w-40 max-w-[58%] rounded bg-slate-200/60 dark:bg-slate-700/50 animate-pulse" />
+                </div>
+              </div>
+            )}
+
             {showPrimaryViList && (
-              <ol className="space-y-1.5 text-[15px] sm:text-base text-slate-900 dark:text-slate-100">
-                {activeWord.meaningsVi.map((m, idx) => (
+              <ol className="space-y-2 text-[15px] sm:text-base text-slate-900 dark:text-slate-100">
+                {viSenseItems.map((item, idx) => (
                   <li key={idx} className="flex items-baseline gap-2.5 leading-relaxed">
                     <span className="text-xs font-extrabold text-teal-700 dark:text-teal-400 tabular-nums shrink-0">
                       {idx + 1}.
                     </span>
-                    <span className="font-semibold">{m}</span>
+                    <div className="min-w-0">
+                      {item.pos.length > 0 && (
+                        <span className="text-xs font-semibold text-teal-700 dark:text-teal-400 mr-2">
+                          {item.pos.join(' · ')}
+                        </span>
+                      )}
+                      <span className="font-semibold">{item.text}</span>
+                    </div>
                   </li>
                 ))}
               </ol>
@@ -496,12 +563,17 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
               </ol>
             )}
 
-            {visibleEnSenses.length > 0 && (
+            {shouldRenderEnSenses && visibleEnSenses.length > 0 && (
               <div
                 className={`space-y-2 ${
                   showPrimaryViList ? 'pt-3 border-t border-slate-100 dark:border-slate-800' : ''
                 }`}
               >
+                {showPrimaryViList && (
+                  <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                    {t('originalEnLabel')}
+                  </div>
+                )}
                 <ol className="space-y-2">
                   {visibleEnSenses.map((sense, idx) => {
                     const dedupedPos = !showHanViet
@@ -519,7 +591,13 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                                 {dedupedPos.join(' · ')}
                               </span>
                             )}
-                            <span className="font-medium text-slate-800 dark:text-slate-100">
+                            <span
+                              className={
+                                showPrimaryViList
+                                  ? 'font-normal text-slate-600 dark:text-slate-300'
+                                  : 'font-medium text-slate-800 dark:text-slate-100'
+                              }
+                            >
                               {sense.glosses.join('; ')}
                             </span>
                           </div>
@@ -532,7 +610,7 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                   })}
                 </ol>
 
-                {activeWord.sensesEn.length > (showPrimaryViList ? 2 : 5) && (
+                {cleanEnSenses.length > (showPrimaryViList ? 4 : 5) && (
                   <button
                     type="button"
                     onClick={() => setExpandEnSenses((v) => !v)}
@@ -547,7 +625,7 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                       <>
                         <ChevronDown className="w-3.5 h-3.5" />
                         <span>
-                          {t('showMoreMeanings', { count: activeWord.sensesEn.length - visibleEnSenses.length })}
+                          {t('showMoreMeanings', { count: cleanEnSenses.length - visibleEnSenses.length })}
                         </span>
                       </>
                     )}
@@ -804,6 +882,11 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 divide-y divide-slate-100 dark:divide-slate-800 sm:divide-y-0">
               {otherWords.slice(0, 14).map((w) => {
                 const isSelected = w.id === activeWord.id;
+                const wKey = `${w.word}|${w.reading}`;
+                const isRelTranslating =
+                  showHanViet &&
+                  w.meaningsVi.length === 0 &&
+                  Boolean(translatingKeys?.has(wKey));
                 const gloss = !showHanViet
                   ? w.sensesEn[0]?.glosses.slice(0, 2).join(', ') || w.meaningsEn?.slice(0, 2).join(', ') || ''
                   : w.meaningsVi[0] || w.sensesEn[0]?.glosses.slice(0, 2).join(', ') || '';
@@ -827,9 +910,13 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                           </span>
                         )}
                       </div>
-                      {gloss && (
+                      {isRelTranslating ? (
+                        <div className="py-0.5">
+                          <span className="inline-block h-3 w-28 max-w-[70%] rounded bg-slate-200/80 dark:bg-slate-700/70 animate-pulse" />
+                        </div>
+                      ) : gloss ? (
                         <div className="text-xs text-slate-500 dark:text-slate-400 truncate">{gloss}</div>
-                      )}
+                      ) : null}
                     </div>
                     {w.jlpt && (
                       <span className="text-[11px] font-semibold text-slate-400 shrink-0 tabular-nums">

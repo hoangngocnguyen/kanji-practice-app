@@ -44,6 +44,10 @@ import {
   mergeLocalAndOnlineWords,
   searchLocalWords,
 } from '../services/dictionaryService';
+import {
+  makeDictWordKey,
+  translateMissingWordsToVi,
+} from '../services/dictViOverlayService';
 import { KanjiSearchDocument } from '../services/kanjiReverseSearchService';
 import {
   SearchHistoryItem,
@@ -96,6 +100,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
     items: DictionaryWordEntry[];
   }>({ key: '', items: [] });
   const [isLoadingOnlineSuggest, setIsLoadingOnlineSuggest] = useState<boolean>(false);
+  const [translatingSuggestKeys, setTranslatingSuggestKeys] = useState<Set<string>>(
+    () => new Set()
+  );
   const [activeSuggestIdx, setActiveSuggestIdx] = useState<number>(-1);
   const corpusRequestedRef = useRef<boolean>(false);
   const deferredHeaderQuery = useDeferredValue(headerSearchQuery);
@@ -155,22 +162,65 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
     const trimmed = headerSearchQuery.trim();
     if ((!isSearchFocused && !isMobileSearchOpen) || trimmed.length < 2 || !dictCorpus) {
       setIsLoadingOnlineSuggest(false);
+      setTranslatingSuggestKeys(new Set());
       return;
     }
 
     const controller = new AbortController();
+    const lang: 'vi' | 'en' = showHanViet ? 'vi' : 'en';
     const timer = window.setTimeout(() => {
       setIsLoadingOnlineSuggest(true);
-      fetchOnlineDictionaryWords(trimmed, controller.signal)
+      fetchOnlineDictionaryWords(trimmed, controller.signal, lang)
         .then((items) => {
           if (controller.signal.aborted) return;
           const local = searchLocalWords(dictCorpus, trimmed, 6);
-          const merged = mergeLocalAndOnlineWords(local, items, dictCorpus, trimmed);
-          setOnlineSuggestState({ key: trimmed, items: merged.slice(0, 5) });
+          const merged = mergeLocalAndOnlineWords(local, items, dictCorpus, trimmed).slice(0, 5);
+          setOnlineSuggestState({ key: trimmed, items: merged });
+
+          if (showHanViet) {
+            const missing = merged.filter(
+              (entry) => entry.meaningsVi.length === 0 && entry.sensesEn.length > 0
+            );
+            if (missing.length > 0) {
+              const missingKeys = new Set(missing.map((m) => makeDictWordKey(m.word, m.reading)));
+              setTranslatingSuggestKeys(missingKeys);
+              translateMissingWordsToVi(
+                missing.map((m) => ({
+                  word: m.word,
+                  reading: m.reading,
+                  hanViet: m.hanViet,
+                  jlpt: m.jlpt,
+                  senses: m.sensesEn.map((s) => ({
+                    glosses: s.glosses,
+                    partsOfSpeech: s.partsOfSpeech,
+                  })),
+                })),
+                controller.signal
+              )
+                .then((translated) => {
+                  if (controller.signal.aborted) return;
+                  if (Object.keys(translated).length > 0) {
+                    const refreshed = mergeLocalAndOnlineWords(
+                      local,
+                      items,
+                      dictCorpus,
+                      trimmed
+                    ).slice(0, 5);
+                    setOnlineSuggestState({ key: trimmed, items: refreshed });
+                  }
+                })
+                .finally(() => {
+                  if (!controller.signal.aborted) setTranslatingSuggestKeys(new Set());
+                });
+            } else {
+              setTranslatingSuggestKeys(new Set());
+            }
+          }
         })
         .catch(() => {
           if (!controller.signal.aborted) {
             setOnlineSuggestState({ key: trimmed, items: [] });
+            setTranslatingSuggestKeys(new Set());
           }
         })
         .finally(() => {
@@ -182,8 +232,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
       window.clearTimeout(timer);
       controller.abort();
       setIsLoadingOnlineSuggest(false);
+      setTranslatingSuggestKeys(new Set());
     };
-  }, [headerSearchQuery, isSearchFocused, isMobileSearchOpen, dictCorpus]);
+  }, [headerSearchQuery, isSearchFocused, isMobileSearchOpen, dictCorpus, showHanViet]);
 
   // Build grouped autocomplete suggestions (Words + Kanji, deferred for 0-lag typing)
   const autocompleteItems = React.useMemo<AutocompleteItem[]>(() => {
@@ -491,6 +542,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                   items={autocompleteItems}
                   selectedIndex={activeSuggestIdx}
                   isLoadingOnline={isLoadingOnlineSuggest}
+                  translatingKeys={translatingSuggestKeys}
                   onSelect={handleSelectSuggestion}
                   onHoverIndex={setActiveSuggestIdx}
                   onSubmitRaw={() => {
@@ -992,6 +1044,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu }) => {
                 items={autocompleteItems}
                 selectedIndex={activeSuggestIdx}
                 isLoadingOnline={isLoadingOnlineSuggest}
+                translatingKeys={translatingSuggestKeys}
                 onSelect={handleSelectSuggestion}
                 onHoverIndex={setActiveSuggestIdx}
                 onSubmitRaw={() => {

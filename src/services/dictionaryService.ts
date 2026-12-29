@@ -18,6 +18,12 @@ import {
   DeconjugationCandidate,
   deconjugateJapaneseQuery,
 } from '../utils/japaneseConjugation';
+import { isWikipediaJunkSense } from '../utils/dictViShard';
+import {
+  ensureDictViShardsForWords,
+  getOverlayViTranslationSync,
+  setRuntimeViTranslation,
+} from './dictViOverlayService';
 
 export interface DictionarySenseGroup {
   glosses: string[];
@@ -49,6 +55,8 @@ export interface DictionaryWordEntry {
   source: 'local' | 'jisho' | 'hybrid';
   meaningsVi: string[];
   meaningsEn?: string[];
+  sensesVi?: string[];
+  viSource?: string;
   sensesEn: DictionarySenseGroup[];
   partsOfSpeech: string[];
   examples: DictionaryExampleItem[];
@@ -86,7 +94,7 @@ interface StaticCompoundRaw {
   m?: string;
 }
 
-interface DictionaryProxyItem {
+export interface DictionaryProxyItem {
   slug: string;
   word: string;
   reading: string;
@@ -94,6 +102,9 @@ interface DictionaryProxyItem {
   jlpt: string;
   senses: DictionarySenseGroup[];
   otherForms: Array<{ word: string; reading: string }>;
+  shortVi?: string;
+  sensesVi?: string[];
+  viSource?: string;
 }
 
 const KANJI_CHAR_REGEX = /[\u4e00-\u9faf\u3400-\u4dbf]/;
@@ -633,23 +644,51 @@ function hasTokenBoundary(haystack: string, needle: string): boolean {
 
 async function fetchSingleOnlineDictionaryQuery(
   queryToSend: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  lang: 'vi' | 'en' = 'vi'
 ): Promise<DictionaryProxyItem[]> {
-  const key = queryToSend.toLowerCase();
+  const key = `${lang}:${queryToSend.toLowerCase()}`;
   const cached = onlineWordCache.get(key);
   if (cached && cached.expiresAt > Date.now()) {
+    if (lang === 'vi' && cached.items.length > 0) {
+      await ensureDictViShardsForWords(cached.items);
+    }
     return cached.items;
   }
 
-  const res = await fetch(`/api/dictionary?q=${encodeURIComponent(queryToSend)}`, {
-    method: 'GET',
-    signal,
-  });
+  const res = await fetch(
+    `/api/dictionary?q=${encodeURIComponent(queryToSend)}&lang=${lang}`,
+    {
+      method: 'GET',
+      signal,
+    }
+  );
   if (!res.ok) {
     throw new Error('Không thể tải dữ liệu tra cứu.');
   }
   const data = await res.json();
-  const items: DictionaryProxyItem[] = Array.isArray(data?.items) ? data.items : [];
+  const rawItems: DictionaryProxyItem[] = Array.isArray(data?.items) ? data.items : [];
+  const items: DictionaryProxyItem[] = rawItems
+    .map((it) => ({
+      ...it,
+      senses: (Array.isArray(it.senses) ? it.senses : []).filter(
+        (s) => !isWikipediaJunkSense(s.partsOfSpeech, s.glosses)
+      ),
+    }))
+    .filter((it) => it.senses.length > 0);
+
+  if (lang === 'vi' && items.length > 0) {
+    await ensureDictViShardsForWords(items);
+    for (const it of items) {
+      if (it.shortVi || (it.sensesVi && it.sensesVi.length > 0)) {
+        setRuntimeViTranslation(buildWordKey(it.word, it.reading), {
+          shortVi: it.shortVi || it.sensesVi?.[0] || '',
+          sensesVi: it.sensesVi && it.sensesVi.length > 0 ? it.sensesVi : [it.shortVi || ''],
+          source: it.viSource || 'supabase',
+        });
+      }
+    }
+  }
 
   onlineWordCache.set(key, {
     expiresAt: Date.now() + ONLINE_CACHE_TTL_MS,
@@ -660,7 +699,8 @@ async function fetchSingleOnlineDictionaryQuery(
 
 export async function fetchOnlineDictionaryWords(
   rawQuery: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  lang: 'vi' | 'en' = 'vi'
 ): Promise<DictionaryProxyItem[]> {
   const trimmed = rawQuery.trim();
   if (!trimmed) return [];
@@ -671,7 +711,7 @@ export async function fetchOnlineDictionaryWords(
     kind === 'romaji' ? romajiToKana(trimmed.toLowerCase(), 'hiragana') || trimmed : trimmed;
 
   const candidates = deconjugateJapaneseQuery(trimmed);
-  const primaryItems = await fetchSingleOnlineDictionaryQuery(queryToSend, signal);
+  const primaryItems = await fetchSingleOnlineDictionaryQuery(queryToSend, signal, lang);
 
   // If the user typed a conjugated verb/adj (e.g. ikimasu / tabemasen), ensure the top deconjugated
   // root stem is also resolved from Jisho when absent or weak in the direct lookup.
@@ -683,7 +723,7 @@ export async function fetchOnlineDictionaryWords(
     );
     if (!alreadyHasRoot) {
       try {
-        const baseItems = await fetchSingleOnlineDictionaryQuery(topBase, signal);
+        const baseItems = await fetchSingleOnlineDictionaryQuery(topBase, signal, lang);
         if (baseItems.length > 0) {
           const seenKeys = new Set<string>();
           const combined: DictionaryProxyItem[] = [];
@@ -779,13 +819,46 @@ export function mergeLocalAndOnlineWords(
       }
     }
 
+    const cleanSenses = (Array.isArray(item.senses) ? item.senses : []).filter(
+      (s) => !isWikipediaJunkSense(s.partsOfSpeech, s.glosses)
+    );
+    if (cleanSenses.length === 0) return;
+
+    const overlayHit = getOverlayViTranslationSync(item.word, item.reading);
+    const resolvedShortVi =
+      overlayHit?.shortVi || item.shortVi || item.sensesVi?.[0] || '';
+    const resolvedSensesVi =
+      overlayHit?.sensesVi && overlayHit.sensesVi.length > 0
+        ? overlayHit.sensesVi
+        : item.sensesVi && item.sensesVi.length > 0
+        ? item.sensesVi
+        : resolvedShortVi
+        ? [resolvedShortVi]
+        : [];
+    const resolvedViSource =
+      overlayHit?.source || (item.shortVi || item.sensesVi?.length ? item.viSource || 'supabase' : undefined);
+
     if (existingLocal) {
+      const mergedMeaningsVi =
+        existingLocal.meaningsVi.length > 0
+          ? existingLocal.meaningsVi
+          : resolvedShortVi
+          ? [resolvedShortVi]
+          : [];
+      const mergedSensesVi =
+        existingLocal.sensesVi && existingLocal.sensesVi.length > 0
+          ? existingLocal.sensesVi
+          : resolvedSensesVi;
+
       merged.set(key, {
         ...existingLocal,
-        source: existingLocal.meaningsVi.length > 0 ? 'hybrid' : 'jisho',
+        source: mergedMeaningsVi.length > 0 ? 'hybrid' : 'jisho',
+        meaningsVi: mergedMeaningsVi,
+        ...(mergedSensesVi.length > 0 ? { sensesVi: mergedSensesVi } : {}),
+        ...(resolvedViSource ? { viSource: resolvedViSource } : {}),
         jlpt: existingLocal.jlpt || item.jlpt,
         isCommon: existingLocal.isCommon || item.isCommon,
-        sensesEn: item.senses,
+        sensesEn: cleanSenses,
         partsOfSpeech,
         otherForms: item.otherForms,
         matchScore: Math.max(existingLocal.matchScore, deconjBoost, 880 - idx * 10),
@@ -806,9 +879,11 @@ export function mergeLocalAndOnlineWords(
       hanViet,
       jlpt: item.jlpt,
       isCommon: item.isCommon,
-      source: 'jisho',
-      meaningsVi: [],
-      sensesEn: item.senses,
+      source: resolvedShortVi ? 'hybrid' : 'jisho',
+      meaningsVi: resolvedShortVi ? [resolvedShortVi] : [],
+      ...(resolvedSensesVi.length > 0 ? { sensesVi: resolvedSensesVi } : {}),
+      ...(resolvedViSource ? { viSource: resolvedViSource } : {}),
+      sensesEn: cleanSenses,
       partsOfSpeech,
       examples: [],
       otherForms: item.otherForms,

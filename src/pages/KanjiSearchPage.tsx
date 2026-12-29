@@ -73,6 +73,10 @@ import {
   normalizeWordJlpt,
   searchLocalWords,
 } from '../services/dictionaryService';
+import {
+  makeDictWordKey,
+  translateMissingWordsToVi,
+} from '../services/dictViOverlayService';
 import { speakJapanese } from '../utils/speech';
 import { useTranslation } from 'react-i18next';
 import { useLocale } from '../context/LocaleContext';
@@ -253,6 +257,8 @@ export const KanjiSearchPage: React.FC = () => {
     Awaited<ReturnType<typeof fetchOnlineDictionaryWords>>
   >([]);
   const [isLoadingOnline, setIsLoadingOnline] = useState<boolean>(false);
+  const [viTranslationVersion, setViTranslationVersion] = useState<number>(0);
+  const [translatingWordKeys, setTranslatingWordKeys] = useState<Set<string>>(() => new Set());
 
   // Omnibox autocomplete state
   const [isInputFocused, setIsInputFocused] = useState<boolean>(false);
@@ -261,6 +267,7 @@ export const KanjiSearchPage: React.FC = () => {
     items: DictionaryWordEntry[];
   }>({ key: '', items: [] });
   const [isLoadingAutoOnline, setIsLoadingAutoOnline] = useState<boolean>(false);
+  const [translatingAutoKeys, setTranslatingAutoKeys] = useState<Set<string>>(() => new Set());
   const [activeSuggestIdx, setActiveSuggestIdx] = useState<number>(-1);
   const searchFormRef = useRef<HTMLFormElement | null>(null);
   const deferredQueryInput = useDeferredValue(queryInput);
@@ -362,8 +369,9 @@ export const KanjiSearchPage: React.FC = () => {
     }
 
     const controller = new AbortController();
+    const lang: 'vi' | 'en' = showHanViet ? 'vi' : 'en';
     setIsLoadingOnline(true);
-    fetchOnlineDictionaryWords(trimmed, controller.signal)
+    fetchOnlineDictionaryWords(trimmed, controller.signal, lang)
       .then((items) => {
         if (!controller.signal.aborted) setOnlineWordsRaw(items);
       })
@@ -377,31 +385,74 @@ export const KanjiSearchPage: React.FC = () => {
     return () => {
       controller.abort();
     };
-  }, [urlQuery, dictCorpus]);
+  }, [urlQuery, dictCorpus, showHanViet]);
 
   // Debounced online enrichment for live omnibox autocomplete
   useEffect(() => {
     const trimmed = queryInput.trim();
     if (!isInputFocused || trimmed.length < 2 || !dictCorpus) {
       setIsLoadingAutoOnline(false);
+      setTranslatingAutoKeys(new Set());
       return;
     }
 
     const controller = new AbortController();
+    const lang: 'vi' | 'en' = showHanViet ? 'vi' : 'en';
     const timer = window.setTimeout(() => {
       setIsLoadingAutoOnline(true);
-      fetchOnlineDictionaryWords(trimmed, controller.signal)
+      fetchOnlineDictionaryWords(trimmed, controller.signal, lang)
         .then((items) => {
           if (controller.signal.aborted) return;
           const local = searchLocalWords(dictCorpus, trimmed, 6);
+          const merged = mergeLocalAndOnlineWords(local, items, dictCorpus, trimmed).slice(0, 5);
           setAutoOnlineState({
             key: trimmed,
-            items: mergeLocalAndOnlineWords(local, items, dictCorpus, trimmed).slice(0, 5),
+            items: merged,
           });
+
+          if (showHanViet) {
+            const missing = merged.filter(
+              (entry) => entry.meaningsVi.length === 0 && entry.sensesEn.length > 0
+            );
+            if (missing.length > 0) {
+              setTranslatingAutoKeys(
+                new Set(missing.map((m) => makeDictWordKey(m.word, m.reading)))
+              );
+              translateMissingWordsToVi(
+                missing.map((m) => ({
+                  word: m.word,
+                  reading: m.reading,
+                  hanViet: m.hanViet,
+                  jlpt: m.jlpt,
+                  senses: m.sensesEn.map((s) => ({
+                    glosses: s.glosses,
+                    partsOfSpeech: s.partsOfSpeech,
+                  })),
+                })),
+                controller.signal
+              )
+                .then((translated) => {
+                  if (controller.signal.aborted) return;
+                  if (Object.keys(translated).length > 0) {
+                    setAutoOnlineState({
+                      key: trimmed,
+                      items: mergeLocalAndOnlineWords(local, items, dictCorpus, trimmed).slice(0, 5),
+                    });
+                    setViTranslationVersion((v) => v + 1);
+                  }
+                })
+                .finally(() => {
+                  if (!controller.signal.aborted) setTranslatingAutoKeys(new Set());
+                });
+            } else {
+              setTranslatingAutoKeys(new Set());
+            }
+          }
         })
         .catch(() => {
           if (!controller.signal.aborted) {
             setAutoOnlineState({ key: trimmed, items: [] });
+            setTranslatingAutoKeys(new Set());
           }
         })
         .finally(() => {
@@ -413,8 +464,9 @@ export const KanjiSearchPage: React.FC = () => {
       window.clearTimeout(timer);
       controller.abort();
       setIsLoadingAutoOnline(false);
+      setTranslatingAutoKeys(new Set());
     };
-  }, [queryInput, isInputFocused, dictCorpus]);
+  }, [queryInput, isInputFocused, dictCorpus, showHanViet]);
 
   // Close omnibox dropdown on outside click
   useEffect(() => {
@@ -497,14 +549,15 @@ export const KanjiSearchPage: React.FC = () => {
     [results, visibleLimit]
   );
 
-  // Merged hybrid dictionary word results (local Vietnamese + Jisho/JMdict)
+  // Merged hybrid dictionary word results (local Vietnamese + sharded overlay + Supabase + Jisho)
   const wordResults = useMemo<DictionaryWordEntry[]>(() => {
     const trimmed = urlQuery.trim();
     if (!trimmed || !dictCorpus) return [];
     const localMatches = searchLocalWords(dictCorpus, trimmed, 30);
     const merged = mergeLocalAndOnlineWords(localMatches, onlineWordsRaw, dictCorpus, trimmed);
     return merged.map((w) => attachExamplesToWord(w, staticSentences, 5));
-  }, [urlQuery, dictCorpus, onlineWordsRaw, staticSentences]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlQuery, dictCorpus, onlineWordsRaw, staticSentences, viTranslationVersion]);
 
   const hasActiveVocabFilter = vocabLevelFilter !== 'all' || vocabPosFilter !== 'all';
 
@@ -546,6 +599,67 @@ export const KanjiSearchPage: React.FC = () => {
     }
     return base;
   }, [filteredWordResults, selectedWordKey, urlConjParam, urlQorigParam]);
+
+  // Tier 3: Batch-translate missing Vietnamese meanings for active word & top results
+  useEffect(() => {
+    if (!showHanViet || wordResults.length === 0) {
+      setTranslatingWordKeys(new Set());
+      return;
+    }
+
+    const candidates: DictionaryWordEntry[] = [];
+    const seen = new Set<string>();
+    const addCandidate = (entry: DictionaryWordEntry | null | undefined) => {
+      if (!entry) return;
+      if (entry.meaningsVi.length > 0 || entry.sensesEn.length === 0) return;
+      const key = makeDictWordKey(entry.word, entry.reading);
+      if (seen.has(key)) return;
+      seen.add(key);
+      candidates.push(entry);
+    };
+
+    addCandidate(activeWord);
+    for (const w of wordResults.slice(0, 8)) {
+      if (candidates.length >= 8) break;
+      addCandidate(w);
+    }
+
+    if (candidates.length === 0) {
+      setTranslatingWordKeys(new Set());
+      return;
+    }
+
+    const controller = new AbortController();
+    const pendingKeys = new Set(candidates.map((c) => makeDictWordKey(c.word, c.reading)));
+    setTranslatingWordKeys(pendingKeys);
+
+    translateMissingWordsToVi(
+      candidates.map((c) => ({
+        word: c.word,
+        reading: c.reading,
+        hanViet: c.hanViet,
+        jlpt: c.jlpt,
+        senses: c.sensesEn.map((s) => ({
+          glosses: s.glosses,
+          partsOfSpeech: s.partsOfSpeech,
+        })),
+      })),
+      controller.signal
+    )
+      .then((translated) => {
+        if (controller.signal.aborted) return;
+        if (Object.keys(translated).length > 0) {
+          setViTranslationVersion((v) => v + 1);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setTranslatingWordKeys(new Set());
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [showHanViet, wordResults, activeWord?.id]);
 
   const otherWords = useMemo<DictionaryWordEntry[]>(() => {
     if (!activeWord) return [];
@@ -961,6 +1075,7 @@ export const KanjiSearchPage: React.FC = () => {
               items={autocompleteItems}
               selectedIndex={activeSuggestIdx}
               isLoadingOnline={isLoadingAutoOnline}
+              translatingKeys={translatingAutoKeys}
               onSelect={handleSelectAutocomplete}
               onHoverIndex={setActiveSuggestIdx}
               onSubmitRaw={() => {
@@ -1418,6 +1533,12 @@ export const KanjiSearchPage: React.FC = () => {
               relatedKanji={results.map((r) => r.doc)}
               kanjiDocMap={dictCorpus.kanjiDocMap}
               isLoadingOnline={isLoadingOnline}
+              isTranslatingVi={
+                showHanViet &&
+                activeWord.meaningsVi.length === 0 &&
+                translatingWordKeys.has(makeDictWordKey(activeWord.word, activeWord.reading))
+              }
+              translatingKeys={translatingWordKeys}
               onSelectWord={handleSelectWordEntry}
               onSaveVocab={(entry) => setVocabModalEntry(entry)}
               onSaveKanji={(doc) => handleOpenAddDeckSingle(doc)}

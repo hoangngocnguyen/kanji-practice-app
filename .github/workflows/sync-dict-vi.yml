@@ -1,0 +1,50 @@
+name: Sync Vietnamese Dictionary Shards
+
+on:
+  schedule:
+    # Chạy tự động mỗi Chủ Nhật lúc 02:00 UTC (09:00 giờ Việt Nam)
+    - cron: '0 2 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync-dict-vi:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Supabase client dependency
+        run: npm install --no-save @supabase/supabase-js
+
+      - name: Pull cached translations from Supabase into sharded static JSON
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SECRET_KEY" ]; then
+            echo "Skipping sync: SUPABASE_URL or SUPABASE_SECRET_KEY secret is not configured."
+            exit 0
+          fi
+          npm run sync:dict-vi
+
+      - name: Create Pull Request if shards changed
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: 'chore(dict): sync Vietnamese dictionary shards from Supabase'
+          title: 'chore(dict): đồng bộ mảnh từ điển Nhật–Việt mới từ Supabase'
+          body: |
+            Workflow tự động đồng bộ các bản dịch từ điển Nhật–Việt mới từ bảng `dict_vi_cache` trên Supabase về `public/data/dict_vi/`.
+            Sau khi merge, các từ mới sẽ trở thành dữ liệu tĩnh (Tầng 1 – 0ms, dùng được offline).
+          branch: chore/sync-dict-vi
+          delete-branch: true
+          labels: 'dictionary'
