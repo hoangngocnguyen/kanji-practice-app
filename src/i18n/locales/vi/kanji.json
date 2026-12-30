@@ -86,6 +86,13 @@
     "wrongStroke": "Sai thứ tự hoặc hướng nét. Hãy thử lại.",
     "clearCanvas": "Xóa nét vẽ tay"
   },
+  "chunks": {
+    "stripLabel": "Tiến độ theo bộ thủ",
+    "completedPrefix": "Xong bộ",
+    "nextLabel": "tiếp theo:",
+    "strokeCurrent": "Nét {{num}}",
+    "hiddenLabel": "Bộ thủ ẩn (Viết mù)"
+  },
   "animation": {
     "loading": "Đang tải hoạt ảnh nét...",
     "loadErrorTitle": "Chưa tải được hoạt ảnh nét cho chữ “{{char}}”",

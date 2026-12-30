@@ -86,6 +86,13 @@
     "wrongStroke": "Wrong order or direction. Try again.",
     "clearCanvas": "Clear canvas"
   },
+  "chunks": {
+    "stripLabel": "Radical progress",
+    "completedPrefix": "Completed",
+    "nextLabel": "next:",
+    "strokeCurrent": "Stroke {{num}}",
+    "hiddenLabel": "Hidden radical (Blind recall)"
+  },
   "animation": {
     "loading": "Loading stroke animation...",
     "loadErrorTitle": "Could not load strokes for \"{{char}}\"",

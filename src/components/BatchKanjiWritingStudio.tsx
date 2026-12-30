@@ -33,8 +33,18 @@ import { useDecks } from '../context/DeckContext';
 import { FolderKanjiItem, SrsRating } from '../types/deck';
 import { KanjiGridOverlay } from './KanjiGridOverlay';
 import { KanjiSvgView } from './KanjiSvgView';
-import { adaptStrokeColorForTheme, MAZII_STROKE_COLORS } from './StrokeAnimation';
+import { adaptStrokeColorForTheme } from './StrokeAnimation';
 import { StrokeHintGuide } from './StrokeHintGuide';
+import { RadicalChunkBar, RadicalChunkToast } from './RadicalChunkBar';
+import {
+  CHUNK_NOTICE_DURATION_MS,
+  PracticeStrokeMeta,
+  RadicalChunk,
+  parsePracticeKanjiSvg,
+  findNewlyCompletedChunk,
+  formatChunkFormula,
+  getRadicalChunkColor,
+} from '../utils/kanjiStrokeMeta';
 import { fetchKanjiSvg, saveKanjiSvgToCache } from '../utils/kanji';
 import {
   evaluateUserStroke,
@@ -158,9 +168,10 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
   const [autoAdvance, setAutoAdvance] = useState<boolean>(true);
 
   // Current character canvas & stroke grading state
-  const [practiceStrokes, setPracticeStrokes] = useState<
-    Array<{ id: string; d: string; index: number }>
-  >([]);
+  const [practiceStrokes, setPracticeStrokes] = useState<PracticeStrokeMeta[]>([]);
+  const [practiceChunks, setPracticeChunks] = useState<RadicalChunk[]>([]);
+  const [highlightedChunkIdx, setHighlightedChunkIdx] = useState<number | null>(null);
+  const [completedChunkNotice, setCompletedChunkNotice] = useState<RadicalChunk | null>(null);
   const [strokeStartPoints, setStrokeStartPoints] = useState<Point[]>([]);
   const [currentStrokeIdx, setCurrentStrokeIdx] = useState<number>(0);
   const [completedStrokeIndices, setCompletedStrokeIndices] = useState<number[]>([]);
@@ -188,6 +199,7 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
   const userPointsRef = useRef<Point[]>([]);
   const failClearTimerRef = useRef<number | null>(null);
   const autoAdvanceTimerRef = useRef<number | null>(null);
+  const chunkNoticeTimerRef = useRef<number | null>(null);
   const consecutiveWritingFailsRef = useRef<number>(0);
   const hadWritingFailOnCharRef = useRef<boolean>(false);
   const chipRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -221,6 +233,26 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
     setIsAutoAdvancing(false);
   }, []);
 
+  const clearChunkNotice = useCallback(() => {
+    if (chunkNoticeTimerRef.current) {
+      window.clearTimeout(chunkNoticeTimerRef.current);
+      chunkNoticeTimerRef.current = null;
+    }
+    setCompletedChunkNotice(null);
+  }, []);
+
+  const showChunkCompleteNotice = useCallback(
+    (chunk: RadicalChunk) => {
+      clearChunkNotice();
+      setCompletedChunkNotice(chunk);
+      chunkNoticeTimerRef.current = window.setTimeout(() => {
+        setCompletedChunkNotice(null);
+        chunkNoticeTimerRef.current = null;
+      }, CHUNK_NOTICE_DURATION_MS);
+    },
+    [clearChunkNotice]
+  );
+
   const clearCanvas = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -232,6 +264,8 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
   const resetCharacterCanvasState = useCallback(() => {
     clearFailTimer();
     clearAutoAdvanceTimer();
+    clearChunkNotice();
+    setHighlightedChunkIdx(null);
     setCurrentStrokeIdx(0);
     setCompletedStrokeIndices([]);
     setStrokeScores([]);
@@ -245,12 +279,14 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
     hadWritingFailOnCharRef.current = false;
     userPointsRef.current = [];
     clearCanvas();
-  }, [clearAutoAdvanceTimer, clearCanvas, clearFailTimer]);
+  }, [clearAutoAdvanceTimer, clearCanvas, clearChunkNotice, clearFailTimer]);
 
   const switchPracticeMode = useCallback(
     (nextMode: 'guided' | 'blind' | 'free') => {
       clearFailTimer();
       clearAutoAdvanceTimer();
+      clearChunkNotice();
+      setHighlightedChunkIdx(null);
       setIsWrongFlash(false);
       setPracticeSubMode(nextMode);
       if (nextMode === 'guided') {
@@ -270,7 +306,7 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
         clearCanvas();
       }
     },
-    [clearAutoAdvanceTimer, clearCanvas, clearFailTimer, resetCharacterCanvasState]
+    [clearAutoAdvanceTimer, clearCanvas, clearChunkNotice, clearFailTimer, resetCharacterCanvasState]
   );
 
   // Load current Kanji SVG paths & prefetch next item
@@ -279,6 +315,9 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
     let cancelled = false;
     resetCharacterCanvasState();
     setPracticeStrokes([]);
+    setPracticeChunks([]);
+    setHighlightedChunkIdx(null);
+    clearChunkNotice();
     setStrokeStartPoints([]);
 
     async function loadStrokes() {
@@ -287,17 +326,10 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
         if (cancelled) return;
         saveKanjiSvgToCache(currentSvgUrl, text);
 
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(text, 'image/svg+xml');
-        const pathElements = Array.from(doc.querySelectorAll('path[d]'));
-        const parsed = pathElements.map((el, i) => ({
-          id: el.getAttribute('id') || `studio-stroke-${i}`,
-          d: el.getAttribute('d') || '',
-          index: i,
-        }));
-
-        setPracticeStrokes(parsed);
-        const startPoints = parsed.map((s) => {
+        const parsed = parsePracticeKanjiSvg(text, currentChar, 'studio-stroke');
+        setPracticeStrokes(parsed.strokes);
+        setPracticeChunks(parsed.chunks);
+        const startPoints = parsed.strokes.map((s) => {
           const pts = sampleSvgPathPoints(s.d, 4);
           return pts[0] || { x: 50, y: 50 };
         });
@@ -321,11 +353,14 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
       cancelled = true;
       clearFailTimer();
       clearAutoAdvanceTimer();
+      clearChunkNotice();
     };
   }, [
     activeIndex,
     clearAutoAdvanceTimer,
+    clearChunkNotice,
     clearFailTimer,
+    currentChar,
     currentEntry,
     currentHex,
     currentSvgUrl,
@@ -426,6 +461,8 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
       );
       const hadMistake = hadWritingFailOnCharRef.current;
 
+      clearChunkNotice();
+      setHighlightedChunkIdx(null);
       setIsPracticeFinished(true);
       if (!hadMistake) {
         recordKanjiSuccess(currentChar);
@@ -465,6 +502,7 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
       activeIndex,
       autoAdvance,
       clearAutoAdvanceTimer,
+      clearChunkNotice,
       currentChar,
       inspectedKanji,
       practiceEntries.length,
@@ -523,15 +561,14 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
     const ctx = canvas?.getContext('2d');
     if (!ctx) return;
 
+    const liveChunkIdx = practiceStrokes[currentStrokeIdx]?.chunkIndex ?? 0;
     ctx.lineWidth = e.pointerType === 'pen' ? 6.5 : 7;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = adaptStrokeColorForTheme(
+    ctx.strokeStyle =
       practiceSubMode !== 'free'
-        ? MAZII_STROKE_COLORS[currentStrokeIdx % MAZII_STROKE_COLORS.length] || penColor
-        : penColor,
-      isDark
-    );
+        ? getRadicalChunkColor(liveChunkIdx, isDark)
+        : adaptStrokeColorForTheme(penColor, isDark);
     ctx.lineTo(pt.x, pt.y);
     ctx.stroke();
     userPointsRef.current.push(pt);
@@ -587,6 +624,14 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
         if (currentStrokeIdx + 1 >= practiceStrokes.length) {
           finishCharacter(nextScores);
         } else {
+          const finishedChunk = findNewlyCompletedChunk(
+            practiceChunks,
+            completedStrokeIndices,
+            currentStrokeIdx
+          );
+          if (finishedChunk) {
+            showChunkCompleteNotice(finishedChunk);
+          }
           setCurrentStrokeIdx((prev) => prev + 1);
         }
       } else {
@@ -614,6 +659,7 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
     if (practiceSubMode === 'free' || completedStrokeIndices.length === 0) return;
     clearFailTimer();
     clearAutoAdvanceTimer();
+    clearChunkNotice();
     clearCanvas();
     setIsWrongFlash(false);
     setCompletedStrokeIndices((prev) => prev.slice(0, -1));
@@ -642,6 +688,14 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
     if (currentStrokeIdx + 1 >= practiceStrokes.length) {
       finishCharacter(nextScores);
     } else {
+      const finishedChunk = findNewlyCompletedChunk(
+        practiceChunks,
+        completedStrokeIndices,
+        currentStrokeIdx
+      );
+      if (finishedChunk) {
+        showChunkCompleteNotice(finishedChunk);
+      }
       setCurrentStrokeIdx((prev) => prev + 1);
     }
   };
@@ -1111,6 +1165,12 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
                   >
                     {showGrid && <KanjiGridOverlay />}
 
+                    <RadicalChunkToast
+                      chunk={practiceSubMode !== 'free' && !isPracticeFinished ? completedChunkNotice : null}
+                      isDark={isDark}
+                      isEn={isEn}
+                    />
+
                     {practiceStrokes.length > 0 ? (
                       <svg
                         viewBox="0 0 109 109"
@@ -1134,11 +1194,30 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
                           </g>
                         )}
 
+                        {practiceSubMode !== 'free' &&
+                          highlightedChunkIdx !== null &&
+                          (practiceSubMode !== 'blind' ||
+                            (practiceChunks[highlightedChunkIdx]?.strokeIndices.every((i) =>
+                              completedStrokeIndices.includes(i)
+                            ) ?? false)) && (
+                            <g fill="none" strokeWidth={5.6} strokeLinecap="round" strokeLinejoin="round">
+                              {practiceStrokes
+                                .filter((s) => s.chunkIndex === highlightedChunkIdx)
+                                .map((s) => (
+                                  <path
+                                    key={`shl-${s.id}-${s.index}`}
+                                    d={s.d}
+                                    stroke={getRadicalChunkColor(s.chunkIndex, isDark)}
+                                    strokeOpacity={0.28}
+                                  />
+                                ))}
+                            </g>
+                          )}
+
                         {practiceSubMode !== 'free' && (
                           <g
                             style={{
                               fill: 'none',
-                              strokeWidth: 4.5,
                               strokeLinecap: 'round',
                               strokeLinejoin: 'round',
                             }}
@@ -1146,16 +1225,20 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
                             {completedStrokeIndices.map((idx) => {
                               const s = practiceStrokes[idx];
                               if (!s) return null;
-                              const color = adaptStrokeColorForTheme(
-                                MAZII_STROKE_COLORS[idx % MAZII_STROKE_COLORS.length] ||
-                                  '#0f766e',
-                                isDark
-                              );
+                              const color = getRadicalChunkColor(s.chunkIndex, isDark);
+                              const isChunkDimmed =
+                                highlightedChunkIdx !== null && s.chunkIndex !== highlightedChunkIdx;
                               return (
                                 <path
                                   key={`sd-${s.id}-${idx}`}
                                   d={s.d}
-                                  style={{ stroke: color }}
+                                  style={{
+                                    stroke: color,
+                                    strokeWidth:
+                                      highlightedChunkIdx === s.chunkIndex ? 5.2 : 4.5,
+                                    strokeOpacity: isChunkDimmed ? 0.28 : 1,
+                                    transition: 'stroke-opacity 150ms ease',
+                                  }}
                                 />
                               );
                             })}
@@ -1236,6 +1319,12 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
                             {avgScore}%
                           </span>
                         </div>
+
+                        {practiceChunks.length >= 2 && (
+                          <p className="text-[11px] font-bold text-slate-700 dark:text-slate-200 font-kanji">
+                            {formatChunkFormula(practiceChunks, currentChar, isEn)}
+                          </p>
+                        )}
 
                         {isAutoAdvancing && (
                           <div className="space-y-1">
@@ -1340,6 +1429,20 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
                           />
                         </div>
                       </div>
+
+                      <RadicalChunkBar
+                        chunks={practiceChunks}
+                        strokes={practiceStrokes}
+                        currentStrokeIdx={currentStrokeIdx}
+                        completedIndices={completedStrokeIndices}
+                        isFinished={isPracticeFinished}
+                        isBlindMode={practiceSubMode === 'blind'}
+                        showHintStroke={showHintStroke}
+                        isDark={isDark}
+                        isEn={isEn}
+                        highlightedChunkIdx={highlightedChunkIdx}
+                        onHighlightChunk={setHighlightedChunkIdx}
+                      />
 
                       <div
                         className={`min-h-[68px] rounded-xl border px-3 py-2.5 flex items-center justify-between gap-2 text-xs ${

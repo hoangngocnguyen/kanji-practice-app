@@ -17,8 +17,9 @@ import {
 } from 'lucide-react';
 import { KanjiGridOverlay } from './KanjiGridOverlay';
 import { KanjiSvgView } from './KanjiSvgView';
-import { adaptStrokeColorForTheme, MAZII_STROKE_COLORS, StrokeAnimation } from './StrokeAnimation';
+import { adaptStrokeColorForTheme, StrokeAnimation } from './StrokeAnimation';
 import { StrokeHintGuide } from './StrokeHintGuide';
+import { RadicalChunkBar, RadicalChunkToast } from './RadicalChunkBar';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import { useLocale } from '../context/LocaleContext';
@@ -26,9 +27,17 @@ import { fetchKanjiSvg, saveKanjiSvgToCache } from '../utils/kanji';
 import {
   evaluateUserStroke,
   Point,
-  sampleSvgPathPoints,
   StrokeEvaluationResult,
 } from '../utils/strokeMatcher';
+import {
+  CHUNK_NOTICE_DURATION_MS,
+  parsePracticeKanjiSvg,
+  getRadicalChunkColor,
+  findNewlyCompletedChunk,
+  formatChunkFormula,
+  PracticeStrokeMeta,
+  RadicalChunk,
+} from '../utils/kanjiStrokeMeta';
 import { recordKanjiMistake, recordKanjiSuccess } from '../services/mistakeBankService';
 
 interface KanjiInlinePracticeBoxProps {
@@ -56,9 +65,10 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
   const [showStartMarker, setShowStartMarker] = useState<boolean>(true);
   const [penColor, setPenColor] = useState<string>('#0f766e');
 
-  const [practiceStrokes, setPracticeStrokes] = useState<
-    Array<{ id: string; d: string; index: number }>
-  >([]);
+  const [practiceStrokes, setPracticeStrokes] = useState<PracticeStrokeMeta[]>([]);
+  const [practiceChunks, setPracticeChunks] = useState<RadicalChunk[]>([]);
+  const [highlightedChunkIdx, setHighlightedChunkIdx] = useState<number | null>(null);
+  const [completedChunkNotice, setCompletedChunkNotice] = useState<RadicalChunk | null>(null);
   const [strokeStartPoints, setStrokeStartPoints] = useState<Point[]>([]);
   const [currentStrokeIdx, setCurrentStrokeIdx] = useState<number>(0);
   const [completedStrokeIndices, setCompletedStrokeIndices] = useState<number[]>([]);
@@ -71,8 +81,28 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const userPointsRef = useRef<Point[]>([]);
   const failClearTimerRef = useRef<number | null>(null);
+  const chunkNoticeTimerRef = useRef<number | null>(null);
   const consecutiveWritingFailsRef = useRef<number>(0);
   const hadWritingFailOnCharRef = useRef<boolean>(false);
+
+  const clearChunkNotice = useCallback(() => {
+    if (chunkNoticeTimerRef.current) {
+      window.clearTimeout(chunkNoticeTimerRef.current);
+      chunkNoticeTimerRef.current = null;
+    }
+    setCompletedChunkNotice(null);
+  }, []);
+
+  const showChunkCompleteNotice = useCallback((chunk: RadicalChunk) => {
+    if (chunkNoticeTimerRef.current) {
+      window.clearTimeout(chunkNoticeTimerRef.current);
+    }
+    setCompletedChunkNotice(chunk);
+    chunkNoticeTimerRef.current = window.setTimeout(() => {
+      setCompletedChunkNotice(null);
+      chunkNoticeTimerRef.current = null;
+    }, CHUNK_NOTICE_DURATION_MS);
+  }, []);
 
   const clearFailTimer = useCallback(() => {
     if (failClearTimerRef.current) {
@@ -91,6 +121,8 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
 
   const resetPracticeTest = useCallback(() => {
     clearFailTimer();
+    clearChunkNotice();
+    setHighlightedChunkIdx(null);
     setCurrentStrokeIdx(0);
     setCompletedStrokeIndices([]);
     setStrokeScores([]);
@@ -103,11 +135,13 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
     hadWritingFailOnCharRef.current = false;
     userPointsRef.current = [];
     clearCanvas();
-  }, [clearCanvas, clearFailTimer]);
+  }, [clearCanvas, clearChunkNotice, clearFailTimer]);
 
   const switchPracticeMode = useCallback(
     (nextMode: 'guided' | 'blind' | 'free') => {
       clearFailTimer();
+      clearChunkNotice();
+      setHighlightedChunkIdx(null);
       setIsWrongFlash(false);
       setPracticeSubMode(nextMode);
       if (nextMode === 'guided') {
@@ -126,13 +160,14 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
         clearCanvas();
       }
     },
-    [clearCanvas, clearFailTimer, resetPracticeTest]
+    [clearCanvas, clearChunkNotice, clearFailTimer, resetPracticeTest]
   );
 
   useEffect(() => {
     let cancelled = false;
     resetPracticeTest();
     setPracticeStrokes([]);
+    setPracticeChunks([]);
     setStrokeStartPoints([]);
 
     async function loadStrokes() {
@@ -141,21 +176,10 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
         if (cancelled) return;
         saveKanjiSvgToCache(svgUrl, text);
 
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(text, 'image/svg+xml');
-        const pathElements = Array.from(doc.querySelectorAll('path[d]'));
-        const parsed = pathElements.map((el, i) => ({
-          id: el.getAttribute('id') || `inline-stroke-${i}`,
-          d: el.getAttribute('d') || '',
-          index: i,
-        }));
-
-        setPracticeStrokes(parsed);
-        const startPoints = parsed.map((s) => {
-          const pts = sampleSvgPathPoints(s.d, 4);
-          return pts[0] || { x: 50, y: 50 };
-        });
-        setStrokeStartPoints(startPoints);
+        const parsed = parsePracticeKanjiSvg(text, kanji, 'inline-stroke');
+        setPracticeStrokes(parsed.strokes);
+        setPracticeChunks(parsed.chunks);
+        setStrokeStartPoints(parsed.strokes.map((s) => s.startPoint));
       } catch {
         // Keep graceful SVG fallback when offline without cache
       }
@@ -165,8 +189,9 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
     return () => {
       cancelled = true;
       clearFailTimer();
+      clearChunkNotice();
     };
-  }, [kanji, hex, svgUrl, resetPracticeTest, clearFailTimer]);
+  }, [kanji, hex, svgUrl, resetPracticeTest, clearFailTimer, clearChunkNotice]);
 
   const getCanvasPoint = (e: React.PointerEvent<HTMLCanvasElement>): Point | null => {
     const canvas = canvasRef.current;
@@ -218,12 +243,11 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
     ctx.lineWidth = e.pointerType === 'pen' ? 6.5 : 7;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = adaptStrokeColorForTheme(
+    const activeChunkIdx = practiceStrokes[currentStrokeIdx]?.chunkIndex ?? currentStrokeIdx;
+    ctx.strokeStyle =
       practiceSubMode !== 'free'
-        ? MAZII_STROKE_COLORS[currentStrokeIdx % MAZII_STROKE_COLORS.length] || penColor
-        : penColor,
-      isDark
-    );
+        ? getRadicalChunkColor(activeChunkIdx, isDark)
+        : adaptStrokeColorForTheme(penColor, isDark);
     ctx.lineTo(pt.x, pt.y);
     ctx.stroke();
     userPointsRef.current.push(pt);
@@ -267,6 +291,11 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
 
       if (evalResult.isPass) {
         consecutiveWritingFailsRef.current = 0;
+        const finishedChunk = findNewlyCompletedChunk(
+          practiceChunks,
+          completedStrokeIndices,
+          currentStrokeIdx
+        );
         const nextScores = [...strokeScores, evalResult.score];
         setStrokeScores(nextScores);
         setCompletedStrokeIndices((prev) => [...prev, currentStrokeIdx]);
@@ -277,11 +306,15 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
         clearCanvas();
 
         if (currentStrokeIdx + 1 >= practiceStrokes.length) {
+          clearChunkNotice();
           setIsPracticeFinished(true);
           if (!hadWritingFailOnCharRef.current) {
             recordKanjiSuccess(kanji);
           }
         } else {
+          if (finishedChunk) {
+            showChunkCompleteNotice(finishedChunk);
+          }
           setCurrentStrokeIdx((prev) => prev + 1);
         }
       } else {
@@ -308,6 +341,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
   const undoLastStroke = () => {
     if (practiceSubMode === 'free' || completedStrokeIndices.length === 0) return;
     clearFailTimer();
+    clearChunkNotice();
     clearCanvas();
     setIsWrongFlash(false);
     setCompletedStrokeIndices((prev) => prev.slice(0, -1));
@@ -326,6 +360,11 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
     clearFailTimer();
     clearCanvas();
     setIsWrongFlash(false);
+    const finishedChunk = findNewlyCompletedChunk(
+      practiceChunks,
+      completedStrokeIndices,
+      currentStrokeIdx
+    );
     setStrokeScores((prev) => [...prev, 60]);
     setCompletedStrokeIndices((prev) => [...prev, currentStrokeIdx]);
     setShowHintStroke(false);
@@ -333,8 +372,12 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
     consecutiveWritingFailsRef.current = 0;
     userPointsRef.current = [];
     if (currentStrokeIdx + 1 >= practiceStrokes.length) {
+      clearChunkNotice();
       setIsPracticeFinished(true);
     } else {
+      if (finishedChunk) {
+        showChunkCompleteNotice(finishedChunk);
+      }
       setCurrentStrokeIdx((prev) => prev + 1);
     }
   };
@@ -447,6 +490,12 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
               >
                 {showGrid && <KanjiGridOverlay />}
 
+                <RadicalChunkToast
+                  chunk={practiceSubMode !== 'free' && !isPracticeFinished ? completedChunkNotice : null}
+                  isDark={isDark}
+                  isEn={isEn}
+                />
+
                 {practiceStrokes.length > 0 ? (
                   <svg
                     viewBox="0 0 109 109"
@@ -470,11 +519,30 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                       </g>
                     )}
 
+                    {practiceSubMode !== 'free' &&
+                      highlightedChunkIdx !== null &&
+                      (practiceSubMode !== 'blind' ||
+                        (practiceChunks[highlightedChunkIdx]?.strokeIndices.every((i) =>
+                          completedStrokeIndices.includes(i)
+                        ) ?? false)) && (
+                        <g fill="none" strokeWidth={5.6} strokeLinecap="round" strokeLinejoin="round">
+                          {practiceStrokes
+                            .filter((s) => s.chunkIndex === highlightedChunkIdx)
+                            .map((s) => (
+                              <path
+                                key={`ihl-${s.id}-${s.index}`}
+                                d={s.d}
+                                stroke={getRadicalChunkColor(s.chunkIndex, isDark)}
+                                strokeOpacity={0.28}
+                              />
+                            ))}
+                        </g>
+                      )}
+
                     {practiceSubMode !== 'free' && (
                       <g
                         style={{
                           fill: 'none',
-                          strokeWidth: 4.4,
                           strokeLinecap: 'round',
                           strokeLinejoin: 'round',
                         }}
@@ -482,11 +550,21 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                         {completedStrokeIndices.map((idx) => {
                           const s = practiceStrokes[idx];
                           if (!s) return null;
-                          const color = adaptStrokeColorForTheme(
-                            MAZII_STROKE_COLORS[idx % MAZII_STROKE_COLORS.length] || '#0f766e',
-                            isDark
+                          const color = getRadicalChunkColor(s.chunkIndex, isDark);
+                          const isChunkDimmed =
+                            highlightedChunkIdx !== null && s.chunkIndex !== highlightedChunkIdx;
+                          return (
+                            <path
+                              key={`d-${s.id}-${idx}`}
+                              d={s.d}
+                              style={{
+                                stroke: color,
+                                strokeWidth: highlightedChunkIdx === s.chunkIndex ? 5.2 : 4.4,
+                                strokeOpacity: isChunkDimmed ? 0.28 : 1,
+                                transition: 'stroke-opacity 150ms ease',
+                              }}
+                            />
                           );
-                          return <path key={`d-${s.id}-${idx}`} d={s.d} style={{ stroke: color }} />;
                         })}
                       </g>
                     )}
@@ -562,6 +640,11 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                     <div className="text-2xl font-black text-teal-700 dark:text-teal-400 font-mono tabular-nums my-1">
                       {avgScore}%
                     </div>
+                    {practiceChunks.length >= 2 && (
+                      <p className="text-xs font-bold text-slate-700 dark:text-slate-200 font-kanji mb-1">
+                        {formatChunkFormula(practiceChunks, kanji, isEn)}
+                      </p>
+                    )}
                     <p className="text-xs text-slate-600 dark:text-slate-300 mb-3">
                       {avgScore >= 80 ? t('practice.greatResult') : t('practice.allStrokesDone')}
                     </p>
@@ -645,6 +728,20 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                       />
                     </div>
                   </div>
+
+                  <RadicalChunkBar
+                    chunks={practiceChunks}
+                    strokes={practiceStrokes}
+                    currentStrokeIdx={currentStrokeIdx}
+                    completedIndices={completedStrokeIndices}
+                    isFinished={isPracticeFinished}
+                    isBlindMode={practiceSubMode === 'blind'}
+                    showHintStroke={showHintStroke}
+                    isDark={isDark}
+                    isEn={isEn}
+                    highlightedChunkIdx={highlightedChunkIdx}
+                    onHighlightChunk={setHighlightedChunkIdx}
+                  />
 
                   <div
                     className={`min-h-[68px] rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs ${

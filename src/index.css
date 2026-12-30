@@ -607,4 +607,33 @@
   border-top-color: #263349;
 }
 
+/* Brief non-blocking radical completion pop-up (160ms in, ~980ms hold, 310ms fade out = 1450ms) */
+@keyframes lk-chunk-pop-toast {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+  11% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  78% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
 
+.lk-chunk-pop-toast {
+  animation: lk-chunk-pop-toast 1450ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lk-chunk-pop-toast {
+    animation: none;
+    opacity: 1;
+  }
+}

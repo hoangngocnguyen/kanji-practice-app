@@ -18,8 +18,18 @@ import {
 } from 'lucide-react';
 import { KanjiGridOverlay } from './KanjiGridOverlay';
 import { KanjiSvgView } from './KanjiSvgView';
-import { adaptStrokeColorForTheme, MAZII_STROKE_COLORS } from './StrokeAnimation';
+import { adaptStrokeColorForTheme } from './StrokeAnimation';
 import { StrokeHintGuide } from './StrokeHintGuide';
+import { RadicalChunkBar, RadicalChunkToast } from './RadicalChunkBar';
+import {
+  CHUNK_NOTICE_DURATION_MS,
+  PracticeStrokeMeta,
+  RadicalChunk,
+  parsePracticeKanjiSvg,
+  findNewlyCompletedChunk,
+  formatChunkFormula,
+  getRadicalChunkColor,
+} from '../utils/kanjiStrokeMeta';
 import { useTheme } from '../context/ThemeContext';
 import { useLocale } from '../context/LocaleContext';
 import { useTranslation } from 'react-i18next';
@@ -38,17 +48,12 @@ interface WordKanjiWritingBoxProps {
   compact?: boolean;
 }
 
-interface ParsedStroke {
-  id: string;
-  d: string;
-  index: number;
-}
-
 interface CharSvgData {
   char: string;
   hex: string;
   svgUrl: string;
-  strokes: ParsedStroke[];
+  strokes: PracticeStrokeMeta[];
+  chunks: RadicalChunk[];
   startPoints: Point[];
   loaded: boolean;
 }
@@ -102,6 +107,8 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
   const [slotPage, setSlotPage] = useState<number>(0);
   const [progressByIdx, setProgressByIdx] = useState<Record<number, CharPracticeProgress>>({});
   const [drawingSlotIdx, setDrawingSlotIdx] = useState<number | null>(null);
+  const [highlightedChunkIdx, setHighlightedChunkIdx] = useState<number | null>(null);
+  const [completedChunkNotice, setCompletedChunkNotice] = useState<RadicalChunk | null>(null);
 
   const optionsPopoverRef = useRef<HTMLDivElement | null>(null);
   const canvasRefs = useRef<Record<number, HTMLCanvasElement | null>>({});
@@ -109,6 +116,27 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
   const failTimersRef = useRef<Record<number, number>>({});
   const consecutiveFailsRef = useRef<Record<number, number>>({});
   const hadFailRef = useRef<Record<number, boolean>>({});
+  const chunkNoticeTimerRef = useRef<number | null>(null);
+
+  const clearChunkNotice = useCallback(() => {
+    if (chunkNoticeTimerRef.current) {
+      window.clearTimeout(chunkNoticeTimerRef.current);
+      chunkNoticeTimerRef.current = null;
+    }
+    setCompletedChunkNotice(null);
+  }, []);
+
+  const showChunkCompleteNotice = useCallback(
+    (chunk: RadicalChunk) => {
+      clearChunkNotice();
+      setCompletedChunkNotice(chunk);
+      chunkNoticeTimerRef.current = window.setTimeout(() => {
+        setCompletedChunkNotice(null);
+        chunkNoticeTimerRef.current = null;
+      }, CHUNK_NOTICE_DURATION_MS);
+    },
+    [clearChunkNotice]
+  );
 
   const clearSlotFailTimer = useCallback((slotIdx: number) => {
     const timer = failTimersRef.current[slotIdx];
@@ -143,6 +171,8 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
 
   const resetAllPractice = useCallback(() => {
     clearAllFailTimers();
+    clearChunkNotice();
+    setHighlightedChunkIdx(null);
     setActiveCharIdx(0);
     setSlotPage(0);
     setProgressByIdx({});
@@ -152,7 +182,7 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
     consecutiveFailsRef.current = {};
     hadFailRef.current = {};
     clearAllCanvases();
-  }, [clearAllCanvases, clearAllFailTimers]);
+  }, [clearAllCanvases, clearAllFailTimers, clearChunkNotice]);
 
   // Reset when the inspected word changes
   useEffect(() => {
@@ -192,21 +222,28 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
           try {
             const text = await fetchKanjiSvg(svgUrl, hex);
             saveKanjiSvgToCache(svgUrl, text);
-            const parser = new DOMParser();
-            const doc = parser.parseFromString(text, 'image/svg+xml');
-            const pathElements = Array.from(doc.querySelectorAll('path[d]'));
-            const strokes: ParsedStroke[] = pathElements.map((el, idx) => ({
-              id: el.getAttribute('id') || `wkb-${hex}-${idx}`,
-              d: el.getAttribute('d') || '',
-              index: idx,
-            }));
-            const startPoints = strokes.map((s) => {
+            const parsed = parsePracticeKanjiSvg(text, ch, `wkb-${hex}`);
+            const startPoints = parsed.strokes.map((s) => {
               const pts = sampleSvgPathPoints(s.d, 4);
               return pts[0] || { x: 50, y: 50 };
             });
-            return [ch, { char: ch, hex, svgUrl, strokes, startPoints, loaded: true }];
+            return [
+              ch,
+              {
+                char: ch,
+                hex,
+                svgUrl,
+                strokes: parsed.strokes,
+                chunks: parsed.chunks,
+                startPoints,
+                loaded: true,
+              },
+            ];
           } catch {
-            return [ch, { char: ch, hex, svgUrl, strokes: [], startPoints: [], loaded: true }];
+            return [
+              ch,
+              { char: ch, hex, svgUrl, strokes: [], chunks: [], startPoints: [], loaded: true },
+            ];
           }
         })
       );
@@ -223,8 +260,9 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
     return () => {
       cancelled = true;
       clearAllFailTimers();
+      clearChunkNotice();
     };
-  }, [kanjiChars.join(','), clearAllFailTimers]);
+  }, [kanjiChars.join(','), clearAllFailTimers, clearChunkNotice]);
 
   const switchMode = useCallback(
     (nextMode: 'guided' | 'blind' | 'free') => {
@@ -333,15 +371,15 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
     if (!ctx) return;
 
     const prog = progressByIdx[slotIdx] || createInitialProgress();
+    const slotData = charDataMap[kanjiChars[slotIdx]];
+    const liveChunkIdx = slotData?.strokes[prog.currentStrokeIdx]?.chunkIndex ?? 0;
     ctx.lineWidth = e.pointerType === 'pen' ? 6.5 : 7;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = adaptStrokeColorForTheme(
+    ctx.strokeStyle =
       practiceMode !== 'free'
-        ? MAZII_STROKE_COLORS[prog.currentStrokeIdx % MAZII_STROKE_COLORS.length] || penColor
-        : penColor,
-      isDark
-    );
+        ? getRadicalChunkColor(liveChunkIdx, isDark)
+        : adaptStrokeColorForTheme(penColor, isDark);
     ctx.lineTo(pt.x, pt.y);
     ctx.stroke();
     userPointsRef.current.push(pt);
@@ -410,6 +448,8 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
       clearSlotCanvas(slotIdx);
 
       if (isCharDone) {
+        clearChunkNotice();
+        setHighlightedChunkIdx(null);
         if (!hadFailRef.current[slotIdx]) {
           recordKanjiSuccess(char);
         }
@@ -419,6 +459,15 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
           if (kanjiChars.length > 2) {
             setSlotPage(Math.floor(nextIdx / 2));
           }
+        }
+      } else {
+        const finishedChunk = findNewlyCompletedChunk(
+          data.chunks,
+          prog.completedIndices,
+          prog.currentStrokeIdx
+        );
+        if (finishedChunk) {
+          showChunkCompleteNotice(finishedChunk);
         }
       }
     } else {
@@ -456,6 +505,7 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
   const handleUndoActiveStroke = () => {
     if (practiceMode === 'free' || activeProgress.completedIndices.length === 0) return;
     clearSlotFailTimer(activeCharIdx);
+    clearChunkNotice();
     clearSlotCanvas(activeCharIdx);
     setProgressByIdx((prev) => {
       const curr = prev[activeCharIdx] || createInitialProgress();
@@ -727,6 +777,15 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
               >
                 {showGrid && <KanjiGridOverlay />}
 
+                {practiceMode !== 'free' && isActive && !prog.finished && (
+                  <RadicalChunkToast
+                    chunk={completedChunkNotice}
+                    isDark={isDark}
+                    isEn={isEn}
+                    compact
+                  />
+                )}
+
                 {data && data.strokes.length > 0 ? (
                   <svg
                     viewBox="0 0 109 109"
@@ -749,23 +808,54 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
                       </g>
                     )}
 
-                    {/* Completed strokes */}
+                    {/* Highlighted radical chunk guide on active slot */}
+                    {practiceMode !== 'free' &&
+                      isActive &&
+                      highlightedChunkIdx !== null &&
+                      (practiceMode !== 'blind' ||
+                        (data.chunks[highlightedChunkIdx]?.strokeIndices.every((i) =>
+                          prog.completedIndices.includes(i)
+                        ) ?? false)) && (
+                        <g fill="none" strokeWidth={5.8} strokeLinecap="round" strokeLinejoin="round">
+                          {data.strokes
+                            .filter((s) => s.chunkIndex === highlightedChunkIdx)
+                            .map((s) => (
+                              <path
+                                key={`hl-${slotIdx}-${s.index}`}
+                                d={s.d}
+                                stroke={getRadicalChunkColor(s.chunkIndex, isDark)}
+                                strokeOpacity={0.28}
+                              />
+                            ))}
+                        </g>
+                      )}
+
+                    {/* Completed strokes grouped by radical chunk color */}
                     {practiceMode !== 'free' && (
                       <g
                         fill="none"
-                        strokeWidth={4.6}
                         strokeLinecap="round"
                         strokeLinejoin="round"
                       >
                         {prog.completedIndices.map((idx) => {
                           const s = data.strokes[idx];
                           if (!s) return null;
-                          const color = adaptStrokeColorForTheme(
-                            MAZII_STROKE_COLORS[idx % MAZII_STROKE_COLORS.length] || '#0f766e',
-                            isDark
-                          );
+                          const color = getRadicalChunkColor(s.chunkIndex, isDark);
+                          const isChunkDimmed =
+                            isActive &&
+                            highlightedChunkIdx !== null &&
+                            s.chunkIndex !== highlightedChunkIdx;
                           return (
-                            <path key={`d-${slotIdx}-${idx}`} d={s.d} stroke={color} />
+                            <path
+                              key={`d-${slotIdx}-${idx}`}
+                              d={s.d}
+                              stroke={color}
+                              strokeWidth={
+                                isActive && highlightedChunkIdx === s.chunkIndex ? 5.2 : 4.6
+                              }
+                              strokeOpacity={isChunkDimmed ? 0.28 : 1}
+                              style={{ transition: 'stroke-opacity 150ms ease' }}
+                            />
                           );
                         })}
                       </g>
@@ -872,24 +962,58 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
 
         {/* All characters finished overlay banner */}
         {allSlotsFinished && (
-          <div className="mt-2.5 rounded-xl bg-emerald-50/90 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 px-3 py-2.5 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <Award className="w-4 h-4 text-emerald-700 dark:text-emerald-300 shrink-0" />
-              <div className="text-xs font-bold text-emerald-900 dark:text-emerald-100 truncate">
-                {t('writingBox.completedWord', { word, score: overallAccuracy })}
+          <div className="mt-2.5 rounded-xl bg-emerald-50/90 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 px-3 py-2.5 space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Award className="w-4 h-4 text-emerald-700 dark:text-emerald-300 shrink-0" />
+                <div className="text-xs font-bold text-emerald-900 dark:text-emerald-100 truncate">
+                  {t('writingBox.completedWord', { word, score: overallAccuracy })}
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={resetAllPractice}
+                className="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>{t('kanji:reset')}</span>
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={resetAllPractice}
-              className="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
-            >
-              <RotateCcw className="w-3 h-3" />
-              <span>{t('kanji:reset')}</span>
-            </button>
+            {kanjiChars.some((ch) => (charDataMap[ch]?.chunks.length || 0) >= 2) && (
+              <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] font-kanji text-emerald-900/80 dark:text-emerald-200/85">
+                {kanjiChars
+                  .filter((ch) => (charDataMap[ch]?.chunks.length || 0) >= 2)
+                  .map((ch, idx) => (
+                    <span key={`formula-${ch}-${idx}`}>
+                      {formatChunkFormula(charDataMap[ch].chunks, ch, isEn)}
+                    </span>
+                  ))}
+              </div>
+            )}
           </div>
         )}
       </div>
+
+      {/* Radical Chunk Progress Strip + Active Stroke Type */}
+      {practiceMode !== 'free' &&
+        !allSlotsFinished &&
+        activeCharData &&
+        activeCharData.chunks.length > 0 && (
+          <RadicalChunkBar
+            chunks={activeCharData.chunks}
+            strokes={activeCharData.strokes}
+            currentStrokeIdx={activeProgress.currentStrokeIdx}
+            completedIndices={activeProgress.completedIndices}
+            isFinished={activeProgress.finished}
+            isBlindMode={practiceMode === 'blind'}
+            showHintStroke={showHintStroke}
+            isDark={isDark}
+            isEn={isEn}
+            compact
+            highlightedChunkIdx={highlightedChunkIdx}
+            onHighlightChunk={setHighlightedChunkIdx}
+          />
+        )}
 
       {/* Live stroke feedback line or 3+ Kanji pagination footer */}
       {!allSlotsFinished && (lastFeedback || kanjiChars.length > 2) && (

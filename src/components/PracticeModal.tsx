@@ -29,7 +29,7 @@ import {
 import { Link } from 'react-router-dom';
 import { getKanjiCanonicalPath } from '../utils/seoSlug';
 import { KanjiItem, KanjiDetail } from '../types/kanji';
-import { StrokeAnimation, MAZII_STROKE_COLORS, adaptStrokeColorForTheme } from './StrokeAnimation';
+import { StrokeAnimation, adaptStrokeColorForTheme } from './StrokeAnimation';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import { useLocale } from '../context/LocaleContext';
@@ -55,12 +55,21 @@ import { fetchAndDecomposeKanji } from '../utils/kanjiSubElementParser';
 import { KanjiDecomposition } from '../types/radical';
 import { KanjiSvgView } from './KanjiSvgView';
 import { StrokeHintGuide } from './StrokeHintGuide';
+import { RadicalChunkBar, RadicalChunkToast } from './RadicalChunkBar';
 import {
   evaluateUserStroke,
-  sampleSvgPathPoints,
   Point,
   StrokeEvaluationResult,
 } from '../utils/strokeMatcher';
+import {
+  CHUNK_NOTICE_DURATION_MS,
+  parsePracticeKanjiSvg,
+  getRadicalChunkColor,
+  findNewlyCompletedChunk,
+  formatChunkFormula,
+  PracticeStrokeMeta,
+  RadicalChunk,
+} from '../utils/kanjiStrokeMeta';
 import {
   getStaticSentencesForKanji,
   loadKanjiSentencesStatic,
@@ -163,7 +172,10 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
   const [showStartMarker, setShowStartMarker] = useState<boolean>(true);
   const [localShowGrid, setLocalShowGrid] = useState<boolean>(showGrid);
   const [isWrongFlash, setIsWrongFlash] = useState<boolean>(false);
-  const [practiceStrokes, setPracticeStrokes] = useState<Array<{ id: string; d: string; index: number }>>([]);
+  const [practiceStrokes, setPracticeStrokes] = useState<PracticeStrokeMeta[]>([]);
+  const [practiceChunks, setPracticeChunks] = useState<RadicalChunk[]>([]);
+  const [highlightedChunkIdx, setHighlightedChunkIdx] = useState<number | null>(null);
+  const [completedChunkNotice, setCompletedChunkNotice] = useState<RadicalChunk | null>(null);
   const [currentStrokeIdx, setCurrentStrokeIdx] = useState<number>(0);
   const [completedStrokeIndices, setCompletedStrokeIndices] = useState<number[]>([]);
   const [strokeScores, setStrokeScores] = useState<number[]>([]);
@@ -171,9 +183,10 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
   const [isPracticeFinished, setIsPracticeFinished] = useState<boolean>(false);
   const [strokeStartPoints, setStrokeStartPoints] = useState<Point[]>([]);
 
-  // User drawn points of current stroke & cancelable fail-clear timer
+  // User drawn points of current stroke & cancelable timers
   const userPointsRef = useRef<Point[]>([]);
   const failClearTimerRef = useRef<number | null>(null);
+  const chunkNoticeTimerRef = useRef<number | null>(null);
   const consecutiveWritingFailsRef = useRef<number>(0);
   const hadWritingFailOnCharRef = useRef<boolean>(false);
 
@@ -187,6 +200,25 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
     setLocalShowGrid(nextVal);
     onToggleGrid?.(nextVal);
   };
+
+  const clearChunkNotice = useCallback(() => {
+    if (chunkNoticeTimerRef.current) {
+      window.clearTimeout(chunkNoticeTimerRef.current);
+      chunkNoticeTimerRef.current = null;
+    }
+    setCompletedChunkNotice(null);
+  }, []);
+
+  const showChunkCompleteNotice = useCallback((chunk: RadicalChunk) => {
+    if (chunkNoticeTimerRef.current) {
+      window.clearTimeout(chunkNoticeTimerRef.current);
+    }
+    setCompletedChunkNotice(chunk);
+    chunkNoticeTimerRef.current = window.setTimeout(() => {
+      setCompletedChunkNotice(null);
+      chunkNoticeTimerRef.current = null;
+    }, CHUNK_NOTICE_DURATION_MS);
+  }, []);
 
   const clearFailTimer = useCallback(() => {
     if (failClearTimerRef.current) {
@@ -206,6 +238,8 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
 
   const resetPracticeTest = useCallback(() => {
     clearFailTimer();
+    clearChunkNotice();
+    setHighlightedChunkIdx(null);
     setCurrentStrokeIdx(0);
     setCompletedStrokeIndices([]);
     setStrokeScores([]);
@@ -218,11 +252,13 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
     hadWritingFailOnCharRef.current = false;
     userPointsRef.current = [];
     clearCanvas();
-  }, [clearCanvas, clearFailTimer]);
+  }, [clearCanvas, clearChunkNotice, clearFailTimer]);
 
   const switchPracticeMode = useCallback(
     (nextMode: 'guided' | 'blind' | 'free') => {
       clearFailTimer();
+      clearChunkNotice();
+      setHighlightedChunkIdx(null);
       setIsWrongFlash(false);
       setPracticeSubMode(nextMode);
       if (nextMode === 'guided') {
@@ -241,7 +277,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
         clearCanvas();
       }
     },
-    [clearCanvas, clearFailTimer, resetPracticeTest]
+    [clearCanvas, clearChunkNotice, clearFailTimer, resetPracticeTest]
   );
 
   const lastKanjiRef = useRef<string | null>(null);
@@ -330,6 +366,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
 
     let isCancelled = false;
     setPracticeStrokes([]);
+    setPracticeChunks([]);
     setStrokeStartPoints([]);
 
     async function loadStrokesForPractice() {
@@ -338,23 +375,10 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
         if (isCancelled) return;
         saveKanjiSvgToCache(item!.svgUrl, text);
 
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(text, 'image/svg+xml');
-        const pathElements = Array.from(doc.querySelectorAll('path[d]'));
-        const parsed = pathElements.map((el, i) => ({
-          id: el.getAttribute('id') || `p-stroke-${i}`,
-          d: el.getAttribute('d') || '',
-          index: i,
-        }));
-
-        setPracticeStrokes(parsed);
-
-        // Precompute start points in 109x109 space
-        const startPoints = parsed.map((s) => {
-          const pts = sampleSvgPathPoints(s.d, 4);
-          return pts[0] || { x: 50, y: 50 };
-        });
-        setStrokeStartPoints(startPoints);
+        const parsed = parsePracticeKanjiSvg(text, item!.kanji, 'p-stroke');
+        setPracticeStrokes(parsed.strokes);
+        setPracticeChunks(parsed.chunks);
+        setStrokeStartPoints(parsed.strokes.map((s) => s.startPoint));
       } catch (err) {
         console.error('Failed to load strokes for practice test:', err);
       }
@@ -476,8 +500,9 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
   useEffect(() => {
     return () => {
       clearFailTimer();
+      clearChunkNotice();
     };
-  }, [clearFailTimer]);
+  }, [clearChunkNotice, clearFailTimer]);
 
   if (!item) return null;
 
@@ -535,12 +560,11 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
     ctx.lineWidth = e.pointerType === 'pen' ? 6.5 : 7;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    const strokeColor = adaptStrokeColorForTheme(
+    const activeChunkIdx = practiceStrokes[currentStrokeIdx]?.chunkIndex ?? currentStrokeIdx;
+    const strokeColor =
       practiceSubMode !== 'free'
-        ? MAZII_STROKE_COLORS[currentStrokeIdx % MAZII_STROKE_COLORS.length] || penColor
-        : penColor,
-      isDark
-    );
+        ? getRadicalChunkColor(activeChunkIdx, isDark)
+        : adaptStrokeColorForTheme(penColor, isDark);
     ctx.strokeStyle = strokeColor;
     ctx.lineTo(pt.x, pt.y);
     ctx.stroke();
@@ -591,6 +615,11 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
       if (evalResult.isPass) {
         // Synchronous 0ms transition: convert passed stroke to vector ink & advance immediately
         consecutiveWritingFailsRef.current = 0;
+        const finishedChunk = findNewlyCompletedChunk(
+          practiceChunks,
+          completedStrokeIndices,
+          currentStrokeIdx
+        );
         const nextScores = [...strokeScores, evalResult.score];
         setStrokeScores(nextScores);
         setCompletedStrokeIndices((prev) => [...prev, currentStrokeIdx]);
@@ -601,11 +630,15 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
         clearCanvas();
 
         if (currentStrokeIdx + 1 >= practiceStrokes.length) {
+          clearChunkNotice();
           setIsPracticeFinished(true);
           if (!hadWritingFailOnCharRef.current) {
             recordKanjiSuccess(item.kanji);
           }
         } else {
+          if (finishedChunk) {
+            showChunkCompleteNotice(finishedChunk);
+          }
           setCurrentStrokeIdx((prev) => prev + 1);
         }
       } else {
@@ -632,6 +665,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
   const undoLastStroke = () => {
     if (practiceSubMode === 'free' || completedStrokeIndices.length === 0) return;
     clearFailTimer();
+    clearChunkNotice();
     clearCanvas();
     setIsWrongFlash(false);
     setCompletedStrokeIndices((prev) => prev.slice(0, -1));
@@ -650,6 +684,11 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
     clearFailTimer();
     clearCanvas();
     setIsWrongFlash(false);
+    const finishedChunk = findNewlyCompletedChunk(
+      practiceChunks,
+      completedStrokeIndices,
+      currentStrokeIdx
+    );
     setStrokeScores((prev) => [...prev, 60]);
     setCompletedStrokeIndices((prev) => [...prev, currentStrokeIdx]);
     setShowHintStroke(false);
@@ -658,8 +697,12 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
     setLastEvaluation(null);
     userPointsRef.current = [];
     if (currentStrokeIdx + 1 >= practiceStrokes.length) {
+      clearChunkNotice();
       setIsPracticeFinished(true);
     } else {
+      if (finishedChunk) {
+        showChunkCompleteNotice(finishedChunk);
+      }
       setCurrentStrokeIdx((prev) => prev + 1);
     }
   };
@@ -1331,6 +1374,12 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                   >
                     {effectiveShowGrid && <KanjiGridOverlay />}
 
+                    <RadicalChunkToast
+                      chunk={practiceSubMode !== 'free' && !isPracticeFinished ? completedChunkNotice : null}
+                      isDark={isDark}
+                      isEn={isEn}
+                    />
+
                     {/* Vector Reference & Completed Strokes Layer (Exact 1:1 0..109 SVG coordinate box) */}
                     {practiceStrokes.length > 0 ? (
                       <svg
@@ -1356,12 +1405,32 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                           </g>
                         )}
 
-                        {/* 2. Passed / Completed Strokes in Crisp Ink */}
+                        {/* 1b. Highlighted Radical Chunk Guide (when hovering/clicking a chunk strip button) */}
+                        {practiceSubMode !== 'free' &&
+                          highlightedChunkIdx !== null &&
+                          (practiceSubMode !== 'blind' ||
+                            (practiceChunks[highlightedChunkIdx]?.strokeIndices.every((i) =>
+                              completedStrokeIndices.includes(i)
+                            ) ?? false)) && (
+                            <g fill="none" strokeWidth={5.6} strokeLinecap="round" strokeLinejoin="round">
+                              {practiceStrokes
+                                .filter((s) => s.chunkIndex === highlightedChunkIdx)
+                                .map((s) => (
+                                  <path
+                                    key={`hl-${s.id}-${s.index}`}
+                                    d={s.d}
+                                    stroke={getRadicalChunkColor(s.chunkIndex, isDark)}
+                                    strokeOpacity={0.28}
+                                  />
+                                ))}
+                            </g>
+                          )}
+
+                        {/* 2. Passed / Completed Strokes Grouped by Radical Chunk Color */}
                         {practiceSubMode !== 'free' && (
                           <g
                             style={{
                               fill: 'none',
-                              strokeWidth: 4.4,
                               strokeLinecap: 'round',
                               strokeLinejoin: 'round',
                             }}
@@ -1369,11 +1438,22 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                             {completedStrokeIndices.map((idx) => {
                               const s = practiceStrokes[idx];
                               if (!s) return null;
-                              const color = adaptStrokeColorForTheme(
-                                MAZII_STROKE_COLORS[idx % MAZII_STROKE_COLORS.length] || '#0f766e',
-                                isDark
+                              const color = getRadicalChunkColor(s.chunkIndex, isDark);
+                              const isChunkDimmed =
+                                highlightedChunkIdx !== null && s.chunkIndex !== highlightedChunkIdx;
+                              return (
+                                <path
+                                  key={`done-${s.id}-${idx}`}
+                                  d={s.d}
+                                  style={{
+                                    stroke: color,
+                                    strokeWidth:
+                                      highlightedChunkIdx === s.chunkIndex ? 5.2 : 4.4,
+                                    strokeOpacity: isChunkDimmed ? 0.28 : 1,
+                                    transition: 'stroke-opacity 150ms ease',
+                                  }}
+                                />
                               );
-                              return <path key={`done-${s.id}-${idx}`} d={s.d} style={{ stroke: color }} />;
                             })}
                           </g>
                         )}
@@ -1455,6 +1535,11 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                           )}
                           %
                         </div>
+                        {practiceChunks.length >= 2 && (
+                          <p className="text-xs font-bold text-slate-700 dark:text-slate-200 font-kanji mb-1">
+                            {formatChunkFormula(practiceChunks, item.kanji, isEn)}
+                          </p>
+                        )}
                         <p className="text-xs text-slate-600 dark:text-slate-300 mb-3">
                           {Math.round(
                             strokeScores.reduce((a, b) => a + b, 0) / (strokeScores.length || 1)
@@ -1549,6 +1634,21 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                           />
                         </div>
                       </div>
+
+                      {/* Interactive Radical Progress Strip, Active Stroke Type & Brief Completion Notice */}
+                      <RadicalChunkBar
+                        chunks={practiceChunks}
+                        strokes={practiceStrokes}
+                        currentStrokeIdx={currentStrokeIdx}
+                        completedIndices={completedStrokeIndices}
+                        isFinished={isPracticeFinished}
+                        isBlindMode={practiceSubMode === 'blind'}
+                        showHintStroke={showHintStroke}
+                        isDark={isDark}
+                        isEn={isEn}
+                        highlightedChunkIdx={highlightedChunkIdx}
+                        onHighlightChunk={setHighlightedChunkIdx}
+                      />
 
                       {/* Real-time Stroke Feedback Strip (Outside Canvas so strokes are never covered) */}
                       <div
