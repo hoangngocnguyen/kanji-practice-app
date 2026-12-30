@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Luyện Kanji - Tra Cứu & Dịch Kanji Nhật-Việt",
+  "name": "Luyện Kanji - Tra Cứu & Luyện Viết Chữ Hán",
   "short_name": "Luyện Kanji",
-  "version": "3.1.0",
-  "description": "Tiện ích tra cứu Kanji, nét vẽ động, khoanh vùng OCR (Ctrl+Shift+K) và lưu nhanh Từ vựng + Cloze Anki sang Web App.",
+  "version": "4.0.0",
+  "description": "Tiện ích tra cứu từ vựng Nhật–Việt & Kanji v4.0: Side Drawer sáng/tối, hoạt ảnh nét & tập viết chấm điểm lưới 米, OCR ảnh thật không lỗi CSP và lưu nhanh Cloze Anki.",
   "permissions": [
     "activeTab",
     "tabs",
@@ -25,10 +25,19 @@
   "background": {
     "service_worker": "background.js"
   },
+  "commands": {
+    "capture-screen-kanji": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+K",
+        "mac": "Command+Shift+K"
+      },
+      "description": "Khoanh vùng chụp ảnh màn hình để quét chữ Nhật (OCR)"
+    }
+  },
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["content.js"],
+      "js": ["config.js", "stroke-engine.js", "content.js"],
       "run_at": "document_idle"
     }
   ],
@@ -36,15 +45,6 @@
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
-  },
-  "commands": {
-    "capture-screen-kanji": {
-      "suggested_key": {
-        "default": "Ctrl+Shift+K",
-        "mac": "Command+Shift+K"
-      },
-      "description": "Khoanh vùng chụp ảnh màn hình để quét Kanji (Snipping OCR)"
-    }
   },
   "web_accessible_resources": [
     {

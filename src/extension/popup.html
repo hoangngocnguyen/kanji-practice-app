@@ -1,241 +1,350 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <title>Luyện Kanji - Chrome Extension</title>
+  <meta charset="UTF-8" />
+  <title>Luyện Kanji</title>
   <style>
-    body {
-      width: 350px;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: #ffffff;
-      color: #0f172a;
+    :root {
+      color-scheme: light;
+      --bg: #ffffff;
+      --bg-soft: #f8fafc;
+      --bg-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --accent: #0d9488;
+      --accent-hover: #0f766e;
+      --accent-soft: #f0fdfa;
+      --accent-text: #0f766e;
     }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0f172a;
+      --bg-soft: #131c2e;
+      --bg-muted: #1e293b;
+      --border: #253247;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #14b8a6;
+      --accent-hover: #2dd4bf;
+      --accent-soft: rgba(20, 184, 166, 0.14);
+      --accent-text: #5eead4;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      width: 320px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", sans-serif;
+      font-size: 13px;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    svg.ico {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
     .header {
-      background: linear-gradient(135deg, #0f172a 0%, #134e4a 100%);
-      color: #ffffff;
-      padding: 14px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
     }
-    .header h2 {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 800;
+
+    .brand {
       display: flex;
       align-items: center;
       gap: 8px;
-    }
-    .badge {
-      font-size: 10px;
-      background: #0d9488;
-      color: #ffffff;
-      padding: 2px 7px;
-      border-radius: 9999px;
+      font-size: 14px;
       font-weight: 700;
+      letter-spacing: -0.01em;
     }
-    .content {
-      padding: 16px;
+
+    .mark {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: var(--accent);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 800;
     }
-    /* Snipping OCR Main Action Button */
-    .btn-snip {
+
+    .ver {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .search-form {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 4px 4px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+    }
+
+    .search-form:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      outline: none;
+      font-size: 13px;
+      padding: 5px 0;
+    }
+
+    .search-input::placeholder { color: var(--text-muted); }
+
+    .btn-go {
+      border: none;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .btn-go:hover { background: var(--accent-hover); }
+
+    .btn-primary {
       width: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 10px 14px;
-      background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
-      color: #ffffff;
+      gap: 7px;
+      padding: 10px 12px;
       border: none;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 0 2px 6px rgba(13, 148, 136, 0.35);
-      transition: all 0.15s ease;
-      margin-bottom: 14px;
-    }
-    .btn-snip:hover {
-      background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
-      transform: translateY(-1px);
-    }
-    .btn-snip .shortcut-hint {
-      font-size: 10px;
-      background: rgba(255, 255, 255, 0.2);
-      padding: 2px 5px;
-      border-radius: 4px;
-      font-family: monospace;
-    }
-
-    /* Search Box */
-    .search-label {
-      font-size: 11px;
-      font-weight: 700;
-      color: #64748b;
-      margin-bottom: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .search-box {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 16px;
-    }
-    input[type="text"] {
-      flex: 1;
-      padding: 8px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 13px;
-      outline: none;
-      transition: border-color 0.15s;
-    }
-    input[type="text"]:focus {
-      border-color: #0d9488;
-      box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.2);
-    }
-    .btn-search {
-      padding: 8px 14px;
-      background: #0f172a;
+      border-radius: 9px;
+      background: var(--accent);
       color: #ffffff;
-      border: none;
-      border-radius: 8px;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.15s ease;
-    }
-    .btn-search:hover {
-      background: #1e293b;
     }
 
-    .divider {
-      height: 1px;
-      background: #f1f5f9;
-      margin: 12px 0;
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .shortcut {
+      font-size: 10.5px;
+      opacity: 0.85;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      margin-left: auto;
     }
 
-    .setting-row {
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-soft {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      padding: 8px 0;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-soft);
+      color: var(--text-secondary);
       font-size: 12px;
-      color: #334155;
-    }
-    .toggle-switch {
-      position: relative;
-      display: inline-block;
-      width: 36px;
-      height: 20px;
-    }
-    .toggle-switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-    .slider {
-      position: absolute;
+      font-weight: 600;
       cursor: pointer;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background-color: #cbd5e1;
-      transition: .2s;
-      border-radius: 20px;
     }
-    .slider:before {
-      position: absolute;
-      content: "";
-      height: 14px; width: 14px;
-      left: 3px; bottom: 3px;
-      background-color: white;
-      transition: .2s;
-      border-radius: 50%;
+
+    .btn-soft:hover {
+      background: var(--bg-muted);
+      color: var(--text);
     }
-    input:checked + .slider {
-      background-color: #0d9488;
+
+    .prefs {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
-    input:checked + .slider:before {
-      transform: translateX(16px);
-    }
-    .footer {
-      padding: 10px 16px;
-      background: #f8fafc;
-      border-top: 1px solid #e2e8f0;
-      font-size: 11px;
+
+    .pref-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      color: #64748b;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
     }
+
+    .seg {
+      display: inline-flex;
+      background: var(--bg-muted);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 2px;
+    }
+
+    .seg button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .seg button.active {
+      background: var(--bg);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .switch {
+      appearance: none;
+      width: 32px;
+      height: 18px;
+      border-radius: 99px;
+      background: var(--border-strong);
+      position: relative;
+      cursor: pointer;
+      transition: background 0.15s;
+      flex-shrink: 0;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ffffff;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.15s;
+    }
+
+    .switch:checked { background: var(--accent); }
+    .switch:checked::after { transform: translateX(14px); }
+
+    .status {
+      font-size: 11.5px;
+      color: var(--accent-text);
+      display: none;
+    }
+
+    .footer {
+      padding: 9px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
     .footer a {
-      color: #0d9488;
+      color: var(--accent-text);
       text-decoration: none;
-      font-weight: 700;
+      font-weight: 600;
     }
-    .footer a:hover {
-      text-decoration: underline;
-    }
+
+    .footer a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
-  <div class="header">
-    <h2>⛩️ Luyện Kanji <span class="badge">v3.1</span></h2>
-    <span style="font-size: 11px; color: #99f6e4;">Extension</span>
-  </div>
+  <header class="header">
+    <div class="brand">
+      <div class="mark">漢</div>
+      <span id="brand-name">Luyện Kanji</span>
+    </div>
+    <span class="ver">v4.0</span>
+  </header>
 
-  <div class="content">
-    <!-- Screen Snipping OCR Trigger Button -->
-    <button class="btn-snip" id="btn-snip-capture" title="Khoanh vùng chụp một khu vực trên màn hình để quét Kanji bằng OCR">
-      <span>📸 Khoanh vùng quét Kanji</span>
-      <span class="shortcut-hint">Ctrl+Shift+K</span>
+  <main class="body">
+    <form class="search-form" id="search-form">
+      <input type="text" class="search-input" id="quick-search-input" placeholder="Tra Kanji, từ vựng, kana..." autocomplete="off" />
+      <button type="submit" class="btn-go" id="quick-search-btn">Tra</button>
+    </form>
+
+    <button type="button" class="btn-primary" id="btn-snip-capture">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>
+      <span id="lbl-snip">Khoanh vùng quét ảnh</span>
+      <span class="shortcut">Ctrl+Shift+K</span>
     </button>
 
-    <button class="btn-snip" id="btn-save-vocab-popup" style="background: #0f172a; margin-bottom: 14px;" title="Mở biểu mẫu lưu nhanh Từ vựng & Cloze Anki vào Web App">
-      <span>💾 Lưu Từ vựng &amp; Cloze vào Kho</span>
-    </button>
-
-    <!-- Unified Search Box -->
-    <div class="search-label">
-      <span>TRA CỨU NHANH KANJI</span>
-      <span style="font-weight: normal; font-size: 10px; color: #94a3b8;">Nhập chữ Hán hoặc từ vựng</span>
-    </div>
-    <div class="search-box">
-      <input type="text" id="quick-search-input" placeholder="Ví dụ: 日本語, 勉強, 駅..." autofocus>
-      <button class="btn-search" id="quick-search-btn">Tra</button>
+    <div class="btn-row">
+      <input type="file" id="popup-file-input" accept="image/png,image/jpeg,image/webp" hidden />
+      <button type="button" class="btn-soft" id="btn-upload-image">
+        <svg class="ico" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg>
+        <span id="lbl-upload">Chọn / dán ảnh</span>
+      </button>
+      <button type="button" class="btn-soft" id="btn-save-vocab">
+        <svg class="ico" viewBox="0 0 24 24"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+        <span id="lbl-save">Lưu từ vựng</span>
+      </button>
     </div>
 
-    <div class="divider"></div>
+    <div class="status" id="popup-status"></div>
 
-    <div style="font-size: 11px; font-weight: 700; color: #64748b; margin-bottom: 4px; text-transform: uppercase;">
-      Tùy chọn hiển thị
-    </div>
-    
-    <div class="setting-row">
-      <span>Nút nổi Tra Kanji khi bôi đen</span>
-      <label class="toggle-switch">
-        <input type="checkbox" id="toggle-tooltip" checked>
-        <span class="slider"></span>
+    <section class="prefs">
+      <label class="pref-row" for="toggle-tooltip">
+        <span id="lbl-tooltip">Nút nổi khi bôi đen</span>
+        <input type="checkbox" class="switch" id="toggle-tooltip" checked />
       </label>
-    </div>
+      <div class="pref-row">
+        <span id="lbl-theme">Giao diện</span>
+        <div class="seg" id="theme-seg">
+          <button type="button" data-theme="auto">Tự</button>
+          <button type="button" data-theme="light">Sáng</button>
+          <button type="button" data-theme="dark">Tối</button>
+        </div>
+      </div>
+    </section>
+  </main>
 
-    <div class="setting-row">
-      <span>Tự động phát âm khi mở từ</span>
-      <label class="toggle-switch">
-        <input type="checkbox" id="toggle-autospeech">
-        <span class="slider"></span>
-      </label>
-    </div>
-  </div>
+  <footer class="footer">
+    <span id="lbl-hint">Ctrl+V dán ảnh</span>
+    <a href="#" id="open-web-app">Mở Web App ↗</a>
+  </footer>
 
-  <div class="footer">
-    <span>Luyện Kanji Pro</span>
-    <a href="#" id="open-web-app">🌐 Mở Web App đầy đủ ↗</a>
-  </div>
-
+  <script src="config.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

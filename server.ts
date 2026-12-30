@@ -100,7 +100,7 @@ async function startServer() {
   mountHandler('/api/mnemonics-ai', mnemonicsAiHandler, compactApiJsonParser);
   mountHandler('/api/jlpt-exams', jlptExamsHandler, largeSyncJsonParser);
   mountHandler('/api/jlpt-media', jlptMediaHandler, jlptMediaJsonParser);
-  mountHandler('/api/dictionary', dictionaryHandler, compactApiJsonParser);
+  mountHandler('/api/dictionary', dictionaryHandler, translateApiJsonParser);
   // mountHandler('/api/jlpt-ai', jlptAiHandler, translateApiJsonParser);
   mountHandler('/api/og', ogHandler, compactApiJsonParser);
   mountHandler('/api/auth/callback', authCallbackHandler, compactApiJsonParser);

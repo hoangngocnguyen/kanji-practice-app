@@ -408,11 +408,119 @@ function normalizeTranslatePayload(rawItems: unknown): TranslateRequestItem[] {
   return clean;
 }
 
-async function handleBatchTranslatePost(req: any, res: any) {
-  if (guardApiOriginAndOptions(req, res) === 'handled') {
-    return;
+const DICT_CORS_OPTIONS = {
+  methods: 'GET, POST, OPTIONS',
+  headers: 'Content-Type',
+  allowChromeExtension: true,
+};
+
+const MAX_OCR_BASE64_CHARS = 3_600_000; // ~2.6MB binary image max
+
+function extractUniqueKanjiFromText(text: string): string[] {
+  const matches = String(text || '').match(/[\u4e00-\u9faf\u3400-\u4dbf]/g) || [];
+  return Array.from(new Set(matches)).slice(0, 60);
+}
+
+async function handleImageOcrPost(req: any, res: any) {
+  const allowed = enforceRateLimit(req, res, {
+    bucket: 'api:dictionary:ocr',
+    max: 15,
+    windowMs: 60 * 1000,
+  });
+  if (!allowed) return;
+
+  const rawDataUrl = typeof req.body?.imageDataUrl === 'string' ? req.body.imageDataUrl.trim() : '';
+  const match = rawDataUrl.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=\s]+)$/);
+  if (!match) {
+    return res.status(400).json({
+      error: 'Định dạng ảnh không hợp lệ (chỉ hỗ trợ PNG, JPEG, WebP).',
+      text: '',
+      kanjis: [],
+    });
   }
 
+  const mimeType = match[1];
+  const base64Data = match[2].replace(/\s+/g, '');
+  if (!base64Data || base64Data.length > MAX_OCR_BASE64_CHARS) {
+    return res.status(413).json({
+      error: 'Ảnh quá lớn để nhận diện (tối đa khoảng 2.5 MB).',
+      text: '',
+      kanjis: [],
+    });
+  }
+
+  const ai = getGeminiClient();
+  if (!ai) {
+    return res.status(503).json({
+      error: 'Nhận diện chữ từ ảnh hiện chưa sẵn sàng trên máy chủ.',
+      text: '',
+      kanjis: [],
+    });
+  }
+
+  try {
+    const interaction = await ai.interactions.create({
+      model: 'gemini-helium',
+      store: false,
+      generation_config: { thinking_level: 'minimal' },
+      system_instruction:
+        'Bạn là bộ OCR tiếng Nhật cực kỳ chính xác. Chỉ trích xuất đúng văn bản tiếng Nhật (Kanji, Hiragana, Katakana, đọc được cả chữ dọc manga, phụ đề, biển hiệu, chữ viết tay) nhìn thấy trong ảnh. Không dịch, không giải thích, không thêm ký tự thừa.',
+      input: [
+        {
+          type: 'image',
+          mime_type: mimeType,
+          data: base64Data,
+        },
+        {
+          type: 'text',
+          text: 'Trích xuất toàn bộ văn bản tiếng Nhật trong ảnh theo đúng thứ tự đọc. Trả về JSON.',
+        },
+      ],
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            text: { type: 'string', description: 'Exact Japanese text transcribed from the image.' },
+          },
+          required: ['text'],
+        },
+      },
+    });
+
+    const rawText = interaction.output_text?.trim() || '{}';
+    const parsed = JSON.parse(rawText) as { text?: string };
+    const text = sanitizeText(parsed?.text || '', 400);
+    const kanjis = extractUniqueKanjiFromText(text);
+
+    return res.status(200).json({ text, kanjis });
+  } catch (err: any) {
+    const status = Number(err?.status || err?.statusCode || 0);
+    console.error('dictionary ocr error:', err?.message || err);
+    if (status === 429) {
+      return res.status(429).json({
+        error: 'Đã chạm giới hạn lượt quét ảnh. Vui lòng thử lại sau ít phút.',
+        text: '',
+        kanjis: [],
+      });
+    }
+    if (status === 403 || status === 401) {
+      return res.status(502).json({
+        error: 'Xác thực dịch vụ nhận diện ảnh thất bại trên máy chủ.',
+        text: '',
+        kanjis: [],
+      });
+    }
+    return res.status(502).json({
+      error: formatSafeServerError(err, 'Không thể nhận diện chữ trong ảnh lúc này.'),
+      text: '',
+      kanjis: [],
+    });
+  }
+}
+
+async function handleBatchTranslatePost(req: any, res: any) {
   const allowed = enforceRateLimit(req, res, {
     bucket: 'api:dictionary:vi',
     max: 24,
@@ -604,13 +712,14 @@ async function handleBatchTranslatePost(req: any, res: any) {
 }
 
 export default async function handler(req: any, res: any) {
-  if (req.method === 'OPTIONS') {
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-    return res.status(204).end();
+  if (guardApiOriginAndOptions(req, res, DICT_CORS_OPTIONS) === 'handled') {
+    return;
   }
 
   if (req.method === 'POST') {
+    if (String(req.body?.mode || '').toLowerCase() === 'ocr') {
+      return handleImageOcrPost(req, res);
+    }
     return handleBatchTranslatePost(req, res);
   }
 

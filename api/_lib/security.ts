@@ -84,13 +84,20 @@ function extractRequestHost(req: any): string {
   return String(rawHost).split(',')[0].trim().toLowerCase();
 }
 
-export function isOriginAllowed(originRaw: string | undefined, req?: any): boolean {
+export function isOriginAllowed(
+  originRaw: string | undefined,
+  req?: any,
+  options?: { allowChromeExtension?: boolean }
+): boolean {
   if (!originRaw) return true;
   const origin = normalizeOrigin(originRaw);
   if (!origin || origin === 'null') return false;
 
   if (origin.startsWith('chrome-extension://')) {
     const extId = origin.slice('chrome-extension://'.length).split('/')[0].toLowerCase();
+    if (options?.allowChromeExtension && /^[a-p]{32}$/.test(extId)) {
+      return true;
+    }
     const allowedExts = getAllowedExtensionIds();
     return allowedExts.has(extId);
   }
@@ -156,6 +163,7 @@ export function applyCorsHeaders(
     methods?: string;
     headers?: string;
     noStore?: boolean;
+    allowChromeExtension?: boolean;
   } = {}
 ): boolean {
   applySecurityHeaders(req, res, { isHtml: false });
@@ -172,7 +180,7 @@ export function applyCorsHeaders(
   const originHeader = Array.isArray(rawOrigin) ? rawOrigin[0] : rawOrigin;
 
   if (originHeader) {
-    if (isOriginAllowed(originHeader, req)) {
+    if (isOriginAllowed(originHeader, req, { allowChromeExtension: options.allowChromeExtension })) {
       res.setHeader('Access-Control-Allow-Origin', normalizeOrigin(originHeader));
       res.setHeader(
         'Access-Control-Allow-Methods',
@@ -198,6 +206,7 @@ export function guardApiOriginAndOptions(
     methods?: string;
     headers?: string;
     noStore?: boolean;
+    allowChromeExtension?: boolean;
   } = {}
 ): 'handled' | 'ok' {
   const originOk = applyCorsHeaders(req, res, options);
