@@ -20,6 +20,7 @@ import {
   Search,
   Share2,
   Trash2,
+  Unlink2,
   Upload,
   Volume2,
   X,
@@ -82,7 +83,7 @@ export const VocabDetailPage: React.FC = () => {
 
   const {
     folders: kanjiFolders,
-    getFolderPath: getKanjiFolderPath,
+    getItemsForFolderRecursive: getKanjiItemsForFolderRecursive,
     cloudUser,
     isSyncing,
     syncStatus,
@@ -215,19 +216,6 @@ export const VocabDetailPage: React.FC = () => {
         ? kanjiFolders.find((kf) => kf.id === folder.linkedKanjiFolderId) || null
         : null,
     [folder, kanjiFolders]
-  );
-
-  const kanjiFolderOptions = useMemo(
-    () =>
-      kanjiFolders
-        .map((kf) => ({
-          id: kf.id,
-          label: getKanjiFolderPath(kf.id)
-            .map((p) => p.name)
-            .join(' › '),
-        }))
-        .sort((a, b) => a.label.localeCompare(b.label, isEn ? 'en' : 'vi')),
-    [kanjiFolders, getKanjiFolderPath, isEn]
   );
 
   const scopeCards = useMemo(() => {
@@ -1680,61 +1668,39 @@ export const VocabDetailPage: React.FC = () => {
         </div>
       )}
 
-      {/* Link Kanji Folder Modal */}
+      {/* Link Kanji Folder Modal (Tree Picker) */}
       {isLinkKanjiOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#131c2e] rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-2xl w-full max-w-md p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                {t('detail.linkKanjiModalTitle')}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsLinkKanjiOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {t('detail.linkKanjiModalDesc')}
-            </p>
-            <select
-              value={linkKanjiChoice}
-              onChange={(e) => setLinkKanjiChoice(e.target.value)}
-              className="w-full px-3 py-2 text-xs border border-slate-200 dark:border-slate-700/80 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-teal-600"
-            >
-              <option value="">{t('decks.notLinked')}</option>
-              {kanjiFolderOptions.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setIsLinkKanjiOpen(false)}
-                className="px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer"
-              >
-                {t('common:cancel')}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  updateFolderMeta(folder.id, {
-                    linkedKanjiFolderId: linkKanjiChoice || null,
-                  });
-                  setIsLinkKanjiOpen(false);
-                  notify(t('detail.linkKanjiUpdated'));
-                }}
-                className="px-4 py-2 text-xs font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl cursor-pointer"
-              >
-                {t('detail.saveLink')}
-              </button>
-            </div>
-          </div>
-        </div>
+        <FolderTreePickerModal
+          isOpen={isLinkKanjiOpen}
+          title={t('detail.linkKanjiModalTitle')}
+          description={t('detail.linkKanjiModalDesc')}
+          headerIcon={<Link2 className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />}
+          rootIcon={<Unlink2 className="w-4 h-4 text-slate-400 shrink-0" />}
+          folders={kanjiFolders.map((kf) => ({
+            id: kf.id,
+            name: kf.name,
+            parentId: kf.parentId,
+            sortOrder: kf.sortOrder,
+            createdAt: kf.createdAt,
+            itemCount: getKanjiItemsForFolderRecursive(kf.id).length,
+          }))}
+          countLabelFormatter={(count) => `${count} Kanji`}
+          allowRoot
+          rootLabel={t('decks.notLinked')}
+          initialSelectedId={linkKanjiChoice || '__ROOT__'}
+          autoExpandSelected
+          confirmLabel={t('detail.saveLink')}
+          searchPlaceholder={isEn ? 'Search Kanji folder...' : 'Tìm nhanh tên thư mục Kanji...'}
+          onConfirm={(targetId) => {
+            setLinkKanjiChoice(targetId || '');
+            updateFolderMeta(folder.id, {
+              linkedKanjiFolderId: targetId || null,
+            });
+            setIsLinkKanjiOpen(false);
+            notify(t('detail.linkKanjiUpdated'));
+          }}
+          onClose={() => setIsLinkKanjiOpen(false)}
+        />
       )}
 
       {/* Move Selected Cards Modal */}

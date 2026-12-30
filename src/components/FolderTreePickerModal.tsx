@@ -32,6 +32,11 @@ interface FolderTreePickerModalProps {
   initialSelectedId?: string;
   disabledIds?: Record<string, string>;
   headerPreview?: React.ReactNode;
+  headerIcon?: React.ReactNode;
+  rootIcon?: React.ReactNode;
+  countLabelFormatter?: (count: number) => string;
+  zIndexClass?: string;
+  autoExpandSelected?: boolean;
   confirmLabel: string;
   searchPlaceholder?: string;
   emptyText?: string;
@@ -68,6 +73,11 @@ export const FolderTreePickerModal: React.FC<FolderTreePickerModalProps> = ({
   initialSelectedId,
   disabledIds = {},
   headerPreview,
+  headerIcon,
+  rootIcon,
+  countLabelFormatter,
+  zIndexClass = 'z-50',
+  autoExpandSelected = false,
   confirmLabel,
   searchPlaceholder,
   emptyText,
@@ -87,7 +97,18 @@ export const FolderTreePickerModal: React.FC<FolderTreePickerModalProps> = ({
   useEffect(() => {
     if (isOpen && !wasOpenRef.current) {
       setSearchQuery('');
-      setExpandedIds({});
+      const nextExpanded: Record<string, boolean> = {};
+      if (autoExpandSelected && initialSelectedId && initialSelectedId !== '__ROOT__') {
+        const byId = new Map(folders.map((f) => [f.id, f]));
+        let cursor = byId.get(initialSelectedId);
+        const visited = new Set<string>();
+        while (cursor?.parentId && !visited.has(cursor.parentId)) {
+          visited.add(cursor.parentId);
+          nextExpanded[cursor.parentId] = true;
+          cursor = byId.get(cursor.parentId);
+        }
+      }
+      setExpandedIds(nextExpanded);
       setSelectedId(initialSelectedId ?? (allowRoot ? '__ROOT__' : ''));
       const timer = window.setTimeout(() => {
         searchInputRef.current?.focus();
@@ -98,7 +119,7 @@ export const FolderTreePickerModal: React.FC<FolderTreePickerModalProps> = ({
     if (!isOpen) {
       wasOpenRef.current = false;
     }
-  }, [isOpen, initialSelectedId, allowRoot]);
+  }, [isOpen, initialSelectedId, allowRoot, autoExpandSelected, folders]);
 
   const { rootNodes, flatByPath } = useMemo(() => {
     const idSet = new Set(folders.map((f) => f.id));
@@ -185,11 +206,12 @@ export const FolderTreePickerModal: React.FC<FolderTreePickerModalProps> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
+        e.stopPropagation();
         onClose();
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -327,7 +349,9 @@ export const FolderTreePickerModal: React.FC<FolderTreePickerModalProps> = ({
                         </span>
                       )}
                       <span className="text-slate-400 dark:text-slate-500">
-                        {t('srs:deckModals.moveFolder.cardCountShort', { count: folder.itemCount })}
+                        {countLabelFormatter
+                          ? countLabelFormatter(folder.itemCount)
+                          : t('srs:deckModals.moveFolder.cardCountShort', { count: folder.itemCount })}
                       </span>
                     </>
                   )}
@@ -347,7 +371,7 @@ export const FolderTreePickerModal: React.FC<FolderTreePickerModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"
+      className={`fixed inset-0 ${zIndexClass} bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150`}
       onClick={onClose}
     >
       <div
@@ -368,7 +392,7 @@ export const FolderTreePickerModal: React.FC<FolderTreePickerModalProps> = ({
       >
         <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
           <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2 min-w-0">
-            <FolderInput className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
+            {headerIcon || <FolderInput className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />}
             <span className="truncate">{title}</span>
           </h3>
           <button
@@ -441,7 +465,7 @@ export const FolderTreePickerModal: React.FC<FolderTreePickerModalProps> = ({
                       >
                         <span className="flex items-center gap-2 min-w-0">
                           {renderRadioIndicator(selectedId === '__ROOT__')}
-                          <Home className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
+                          {rootIcon || <Home className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />}
                           <span className="font-semibold truncate">{effectiveRootLabel}</span>
                         </span>
                       </div>
@@ -494,9 +518,11 @@ export const FolderTreePickerModal: React.FC<FolderTreePickerModalProps> = ({
                             {disabledReason
                               ? disabledReason
                               : typeof folder.itemCount === 'number' && folder.itemCount > 0
-                              ? t('srs:deckModals.moveFolder.cardCountShort', {
-                                  count: folder.itemCount,
-                                })
+                              ? countLabelFormatter
+                                ? countLabelFormatter(folder.itemCount)
+                                : t('srs:deckModals.moveFolder.cardCountShort', {
+                                    count: folder.itemCount,
+                                  })
                               : null}
                           </div>
                         </div>
@@ -526,7 +552,7 @@ export const FolderTreePickerModal: React.FC<FolderTreePickerModalProps> = ({
                     >
                       <span className="flex items-center gap-2 min-w-0">
                         <span className="w-6 h-6 shrink-0 flex items-center justify-center">
-                          <Home className="w-4 h-4 text-teal-700 dark:text-teal-400" />
+                          {rootIcon || <Home className="w-4 h-4 text-teal-700 dark:text-teal-400" />}
                         </span>
                         {renderRadioIndicator(selectedId === '__ROOT__')}
                         <span className="font-semibold truncate ml-1">{effectiveRootLabel}</span>
