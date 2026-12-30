@@ -5,7 +5,7 @@
     "closeTitle": "Đóng",
     "tabs": {
       "lookup": "Tra Cứu & Nét Vẽ",
-      "extension": "Chrome Extension v3.0",
+      "extension": "Chrome Extension v4.0",
       "extensionBadge": "HOT",
       "scanner": "Quét Ảnh OCR & Dịch AI",
       "radicals": "214 Bộ Thủ Kangxi",
@@ -38,7 +38,7 @@
       "tipDesc": "Bạn có thể nhấp chuột trực tiếp vào bất kỳ ô chữ Kanji nào để mở Cửa sổ chi tiết (Practice Modal) để tập vẽ đè nét chữ, xem cách phân tích bộ thủ và nghe âm Hiragana/Kunyomi chuẩn!"
     },
     "extension": {
-      "sectionTitle": "2. Tiện Ích Chrome Extension v3.0.0 (Khoanh Vùng Snipping OCR)",
+      "sectionTitle": "2. Tiện Ích Chrome Extension v4.0.0 (Side Drawer, OCR & Lưới 米)",
       "sectionDesc": "Tiện ích tra cứu Kanji thế hệ mới giúp bạn đọc tin tức tiếng Nhật (NHK, Yahoo), xem Manga hay Youtube và quét trích xuất Kanji tức thì mà không cần rời trang web.",
       "snipTitle": "Khoanh Vùng Chụp Màn Hình (Ctrl + Shift + K)",
       "snipDescBefore": "Bấm phím tắt",

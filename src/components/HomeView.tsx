@@ -291,7 +291,7 @@ export const HomeView: React.FC = () => {
       desc: t('features.extDesc'),
       icon: Chrome,
       path: '/extension',
-      badge: 'v3.1.0',
+      badge: 'v4.0.0',
       color: 'from-slate-700 to-slate-900',
       bgLight: 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-300 dark:border-slate-600',
     },

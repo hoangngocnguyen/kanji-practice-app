@@ -302,6 +302,49 @@
   }
 }
 
+/* Animated Stroke Direction Hint (Kanji handwriting practice) */
+@keyframes lk-hint-dash-flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -14;
+  }
+}
+
+@keyframes lk-hint-start-pulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+.lk-hint-dash-flow {
+  animation: lk-hint-dash-flow 0.9s linear infinite;
+}
+
+.lk-hint-start-pulse {
+  animation: lk-hint-start-pulse 1.35s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lk-hint-dash-flow,
+  .lk-hint-start-pulse {
+    animation: none;
+  }
+  .lk-hint-start-pulse {
+    opacity: 0;
+  }
+}
+
 /* Print View Styles: Tối ưu chuẩn in ấn A4 đa trang (Worksheet Bảng Luyện Viết) */
 @media print {
   @page {

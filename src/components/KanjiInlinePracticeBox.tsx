@@ -18,6 +18,7 @@ import {
 import { KanjiGridOverlay } from './KanjiGridOverlay';
 import { KanjiSvgView } from './KanjiSvgView';
 import { adaptStrokeColorForTheme, MAZII_STROKE_COLORS, StrokeAnimation } from './StrokeAnimation';
+import { StrokeHintGuide } from './StrokeHintGuide';
 import { useTheme } from '../context/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import { useLocale } from '../context/LocaleContext';
@@ -27,7 +28,6 @@ import {
   Point,
   sampleSvgPathPoints,
   StrokeEvaluationResult,
-  StrokeStrictness,
 } from '../utils/strokeMatcher';
 import { recordKanjiMistake, recordKanjiSuccess } from '../services/mistakeBankService';
 
@@ -50,9 +50,9 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
   const [activeTab, setActiveTab] = useState<'practice' | 'animation'>(defaultTab);
   const [showGrid, setShowGrid] = useState<boolean>(true);
   const [practiceSubMode, setPracticeSubMode] = useState<'guided' | 'blind' | 'free'>('guided');
-  const [practiceStrictness, setPracticeStrictness] = useState<StrokeStrictness>('normal');
   const [showGhostGuide, setShowGhostGuide] = useState<boolean>(true);
   const [showHintStroke, setShowHintStroke] = useState<boolean>(false);
+  const [isAutoHintActive, setIsAutoHintActive] = useState<boolean>(false);
   const [showStartMarker, setShowStartMarker] = useState<boolean>(true);
   const [penColor, setPenColor] = useState<string>('#0f766e');
 
@@ -97,6 +97,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
     setLastEvaluation(null);
     setIsPracticeFinished(false);
     setShowHintStroke(false);
+    setIsAutoHintActive(false);
     setIsWrongFlash(false);
     consecutiveWritingFailsRef.current = 0;
     hadWritingFailOnCharRef.current = false;
@@ -120,6 +121,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
       } else {
         setLastEvaluation(null);
         setShowHintStroke(false);
+        setIsAutoHintActive(false);
         userPointsRef.current = [];
         clearCanvas();
       }
@@ -259,8 +261,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
         userPointsRef.current,
         currentStroke.d,
         canvas?.width || 280,
-        canvas?.height || 280,
-        { strictness: practiceStrictness }
+        canvas?.height || 280
       );
       setLastEvaluation(evalResult);
 
@@ -270,6 +271,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
         setStrokeScores(nextScores);
         setCompletedStrokeIndices((prev) => [...prev, currentStrokeIdx]);
         setShowHintStroke(false);
+        setIsAutoHintActive(false);
         setIsWrongFlash(false);
         userPointsRef.current = [];
         clearCanvas();
@@ -287,6 +289,10 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
         hadWritingFailOnCharRef.current = true;
         if (consecutiveWritingFailsRef.current === 2) {
           recordKanjiMistake(kanji, 'writing');
+        }
+        if (consecutiveWritingFailsRef.current >= 2) {
+          setShowHintStroke(true);
+          setIsAutoHintActive(true);
         }
         setIsWrongFlash(true);
         clearFailTimer();
@@ -310,6 +316,8 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
     setIsPracticeFinished(false);
     setLastEvaluation(null);
     setShowHintStroke(false);
+    setIsAutoHintActive(false);
+    consecutiveWritingFailsRef.current = 0;
     userPointsRef.current = [];
   };
 
@@ -321,6 +329,8 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
     setStrokeScores((prev) => [...prev, 60]);
     setCompletedStrokeIndices((prev) => [...prev, currentStrokeIdx]);
     setShowHintStroke(false);
+    setIsAutoHintActive(false);
+    consecutiveWritingFailsRef.current = 0;
     userPointsRef.current = [];
     if (currentStrokeIdx + 1 >= practiceStrokes.length) {
       setIsPracticeFinished(true);
@@ -482,47 +492,41 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                     )}
 
                     {practiceSubMode !== 'free' &&
-                      showHintStroke &&
-                      practiceStrokes[currentStrokeIdx] &&
-                      !isPracticeFinished && (
-                        <path
-                          d={practiceStrokes[currentStrokeIdx].d}
-                          style={{
-                            fill: 'none',
-                            stroke: '#d97706',
-                            strokeOpacity: 0.65,
-                            strokeWidth: 3.8,
-                            strokeLinecap: 'round',
-                            strokeLinejoin: 'round',
-                            strokeDasharray: '3.2 2.8',
-                          }}
-                        />
-                      )}
-
-                    {practiceSubMode !== 'free' &&
                       !isPracticeFinished &&
-                      strokeStartPoints[currentStrokeIdx] &&
-                      (showHintStroke || (practiceSubMode === 'guided' && showStartMarker)) && (
-                        <g>
-                          <circle
-                            cx={strokeStartPoints[currentStrokeIdx].x}
-                            cy={strokeStartPoints[currentStrokeIdx].y}
-                            r="3.2"
-                            fill={showHintStroke ? '#d97706' : '#059669'}
-                            stroke="#ffffff"
-                            strokeWidth="0.9"
-                          />
-                          <text
-                            x={Math.min(98, strokeStartPoints[currentStrokeIdx].x + 4.4)}
-                            y={Math.max(8, strokeStartPoints[currentStrokeIdx].y - 3.2)}
-                            fontSize="5.4"
-                            fontWeight="700"
-                            fill={showHintStroke ? '#b45309' : '#047857'}
-                          >
-                            #{currentStrokeIdx + 1}
-                          </text>
-                        </g>
-                      )}
+                      practiceStrokes[currentStrokeIdx] &&
+                      (showHintStroke ? (
+                        <StrokeHintGuide
+                          key={`inline-hint-${kanji}-${currentStrokeIdx}`}
+                          d={practiceStrokes[currentStrokeIdx].d}
+                          startPoint={strokeStartPoints[currentStrokeIdx]}
+                          strokeNumber={currentStrokeIdx + 1}
+                          isDark={isDark}
+                        />
+                      ) : (
+                        practiceSubMode === 'guided' &&
+                        showStartMarker &&
+                        strokeStartPoints[currentStrokeIdx] && (
+                          <g pointerEvents="none">
+                            <circle
+                              cx={strokeStartPoints[currentStrokeIdx].x}
+                              cy={strokeStartPoints[currentStrokeIdx].y}
+                              r="3.2"
+                              fill={isDark ? '#14b8a6' : '#059669'}
+                              stroke={isDark ? '#0f172a' : '#ffffff'}
+                              strokeWidth="0.9"
+                            />
+                            <text
+                              x={Math.min(98, strokeStartPoints[currentStrokeIdx].x + 4.4)}
+                              y={Math.max(8, strokeStartPoints[currentStrokeIdx].y - 3.2)}
+                              fontSize="5.4"
+                              fontWeight="700"
+                              fill={isDark ? '#5eead4' : '#047857'}
+                            >
+                              #{currentStrokeIdx + 1}
+                            </text>
+                          </g>
+                        )
+                      ))}
                   </svg>
                 ) : (
                   showGhostGuide && (
@@ -591,35 +595,54 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
             <div className="sm:col-span-6 flex flex-col justify-center space-y-3">
               {practiceSubMode !== 'free' ? (
                 <>
-                  <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2 text-xs tabular-nums">
-                    <div className="font-bold text-slate-800 dark:text-slate-100">
-                      {isPracticeFinished ? (
-                        <span className="text-emerald-700 dark:text-emerald-400">
-                          {t('practice.doneProgress', { total: practiceStrokes.length })}
-                        </span>
-                      ) : (
-                        <span>
-                          {t('practice.strokeLabel')}{' '}
-                          <strong className="text-teal-700 dark:text-teal-400 font-black">
-                            {Math.min(currentStrokeIdx + 1, practiceStrokes.length || 1)}
-                          </strong>{' '}
-                          / {practiceStrokes.length || '?'}
-                        </span>
-                      )}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-xs tabular-nums">
+                      <div className="font-bold text-slate-800 dark:text-slate-100">
+                        {isPracticeFinished ? (
+                          <span className="text-emerald-700 dark:text-emerald-400">
+                            {t('practice.doneProgress', { total: practiceStrokes.length })}
+                          </span>
+                        ) : (
+                          <span>
+                            {t('practice.strokeLabel')}{' '}
+                            <strong className="text-teal-700 dark:text-teal-400 font-black">
+                              {Math.min(currentStrokeIdx + 1, practiceStrokes.length || 1)}
+                            </strong>{' '}
+                            / {practiceStrokes.length || '?'}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-slate-500 dark:text-slate-400 font-medium">
+                        {strokeScores.length > 0 ? (
+                          <>
+                            {t('practice.avgLabel')}{' '}
+                            <strong className="text-slate-900 dark:text-slate-100 font-mono">{avgScore}%</strong>
+                          </>
+                        ) : (
+                          <span>
+                            {practiceSubMode === 'blind'
+                              ? t('modeBlind')
+                              : t('practice.strokeOrder')}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <div className="text-slate-500 dark:text-slate-400 font-medium">
-                      {strokeScores.length > 0 ? (
-                        <>
-                          {t('practice.avgLabel')}{' '}
-                          <strong className="text-slate-900 dark:text-slate-100 font-mono">{avgScore}%</strong>
-                        </>
-                      ) : (
-                        <span>
-                          {practiceSubMode === 'blind'
-                            ? t('modeBlind')
-                            : t('practice.strokeOrder')}
-                        </span>
-                      )}
+                    <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-teal-600 dark:bg-teal-400 rounded-full transition-[width] duration-200 ease-out"
+                        style={{
+                          width: `${
+                            practiceStrokes.length > 0
+                              ? Math.min(
+                                  100,
+                                  Math.round(
+                                    (completedStrokeIndices.length / practiceStrokes.length) * 100
+                                  )
+                                )
+                              : 0
+                          }%`,
+                        }}
+                      />
                     </div>
                   </div>
 
@@ -634,19 +657,26 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                   >
                     {lastEvaluation && !isPracticeFinished ? (
                       <>
-                        <div className="flex items-center gap-2 min-w-0">
+                        <div className="flex items-start gap-2 min-w-0">
                           {lastEvaluation.isPass ? (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                           ) : (
-                            <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                            <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                           )}
-                          <span className="font-semibold leading-snug">
-                            {isEn
-                              ? lastEvaluation.isPass
-                                ? t('practice.passStroke')
-                                : t('practice.wrongStroke')
-                              : lastEvaluation.feedback}
-                          </span>
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="font-semibold leading-snug">
+                              {isEn
+                                ? lastEvaluation.isPass
+                                  ? t('practice.passStroke')
+                                  : t('practice.wrongStroke')
+                                : lastEvaluation.feedback}
+                            </div>
+                            {!lastEvaluation.isPass && isAutoHintActive && (
+                              <div className="text-[11px] font-medium text-teal-700 dark:text-teal-300">
+                                {t('practice.autoHintActive')}
+                              </div>
+                            )}
+                          </div>
                         </div>
                         <span className="font-mono font-bold tabular-nums shrink-0 text-[11px]">
                           {lastEvaluation.score}%
@@ -656,38 +686,9 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                       <div className="leading-relaxed">
                         {practiceSubMode === 'blind'
                           ? t('practice.blindHint')
-                          : t('practice.guidedHint')}
+                          : t('practice.guidedHintModal')}
                       </div>
                     )}
-                  </div>
-
-                  {/* Strictness */}
-                  <div className="space-y-1.5">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-                      {t('practice.strictnessTitle')}
-                    </span>
-                    <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700/80 text-xs">
-                      {(
-                        [
-                          { id: 'easy', label: t('practice.strictnessEasy') },
-                          { id: 'normal', label: t('practice.strictnessNormal') },
-                          { id: 'strict', label: t('practice.strictnessStrict') },
-                        ] as const
-                      ).map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => setPracticeStrictness(opt.id)}
-                          className={`py-1.5 px-2 rounded-lg font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                            practiceStrictness === opt.id
-                              ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs ring-1 ring-slate-200 dark:ring-slate-700 font-bold'
-                              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
                   </div>
                 </>
               ) : (
@@ -749,10 +750,16 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                 <button
                   type="button"
                   disabled={isPracticeFinished || practiceStrokes.length === 0}
-                  onClick={() => setShowHintStroke((v) => !v)}
+                  onClick={() => {
+                    setShowHintStroke((v) => {
+                      const next = !v;
+                      if (!next) setIsAutoHintActive(false);
+                      return next;
+                    });
+                  }}
                   className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors disabled:opacity-45 ${
                     showHintStroke
-                      ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700/80 text-amber-800 dark:text-amber-300'
+                      ? 'bg-teal-600 dark:bg-teal-500 border-teal-700 dark:border-teal-400 text-white dark:text-slate-950 font-bold'
                       : 'bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200'
                   }`}
                 >

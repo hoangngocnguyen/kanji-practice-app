@@ -5,7 +5,7 @@
     "closeTitle": "Close",
     "tabs": {
       "lookup": "Lookup & Strokes",
-      "extension": "Chrome Extension v3.0",
+      "extension": "Chrome Extension v4.0",
       "extensionBadge": "HOT",
       "scanner": "OCR Scanner & AI",
       "radicals": "214 Kangxi Radicals",
@@ -38,7 +38,7 @@
       "tipDesc": "Click any Kanji tile to open the Practice Modal where you can trace strokes on the canvas, inspect its radical components, and hear native pronunciation!"
     },
     "extension": {
-      "sectionTitle": "2. Chrome Extension v3.0.0 (Snipping OCR Lookup)",
+      "sectionTitle": "2. Chrome Extension v4.0.0 (Side Drawer, OCR & Tianzige)",
       "sectionDesc": "Look up Kanji instantly while reading Japanese news (NHK, Yahoo), manga, or YouTube subtitles without switching tabs.",
       "snipTitle": "Screen Snipping Shortcut (Ctrl + Shift + K)",
       "snipDescBefore": "Press",

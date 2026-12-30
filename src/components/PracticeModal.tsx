@@ -54,12 +54,12 @@ import { getKanjiDecomposition } from '../data/radicalsData';
 import { fetchAndDecomposeKanji } from '../utils/kanjiSubElementParser';
 import { KanjiDecomposition } from '../types/radical';
 import { KanjiSvgView } from './KanjiSvgView';
+import { StrokeHintGuide } from './StrokeHintGuide';
 import {
   evaluateUserStroke,
   sampleSvgPathPoints,
   Point,
   StrokeEvaluationResult,
-  StrokeStrictness,
 } from '../utils/strokeMatcher';
 import {
   getStaticSentencesForKanji,
@@ -157,9 +157,9 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
 
   // Stroke Order & Direction Verification State
   const [practiceSubMode, setPracticeSubMode] = useState<'guided' | 'blind' | 'free'>('guided');
-  const [practiceStrictness, setPracticeStrictness] = useState<StrokeStrictness>('normal');
   const [showGhostGuide, setShowGhostGuide] = useState<boolean>(true);
   const [showHintStroke, setShowHintStroke] = useState<boolean>(false);
+  const [isAutoHintActive, setIsAutoHintActive] = useState<boolean>(false);
   const [showStartMarker, setShowStartMarker] = useState<boolean>(true);
   const [localShowGrid, setLocalShowGrid] = useState<boolean>(showGrid);
   const [isWrongFlash, setIsWrongFlash] = useState<boolean>(false);
@@ -212,6 +212,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
     setLastEvaluation(null);
     setIsPracticeFinished(false);
     setShowHintStroke(false);
+    setIsAutoHintActive(false);
     setIsWrongFlash(false);
     consecutiveWritingFailsRef.current = 0;
     hadWritingFailOnCharRef.current = false;
@@ -235,6 +236,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
       } else {
         setLastEvaluation(null);
         setShowHintStroke(false);
+        setIsAutoHintActive(false);
         userPointsRef.current = [];
         clearCanvas();
       }
@@ -582,8 +584,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
         userPointsRef.current,
         currentStroke.d,
         evalWidth,
-        evalHeight,
-        { strictness: practiceStrictness }
+        evalHeight
       );
       setLastEvaluation(evalResult);
 
@@ -594,6 +595,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
         setStrokeScores(nextScores);
         setCompletedStrokeIndices((prev) => [...prev, currentStrokeIdx]);
         setShowHintStroke(false);
+        setIsAutoHintActive(false);
         setIsWrongFlash(false);
         userPointsRef.current = [];
         clearCanvas();
@@ -611,6 +613,10 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
         hadWritingFailOnCharRef.current = true;
         if (consecutiveWritingFailsRef.current === 2) {
           recordKanjiMistake(item.kanji, 'writing');
+        }
+        if (consecutiveWritingFailsRef.current >= 2) {
+          setShowHintStroke(true);
+          setIsAutoHintActive(true);
         }
         setIsWrongFlash(true);
         clearFailTimer();
@@ -634,6 +640,8 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
     setIsPracticeFinished(false);
     setLastEvaluation(null);
     setShowHintStroke(false);
+    setIsAutoHintActive(false);
+    consecutiveWritingFailsRef.current = 0;
     userPointsRef.current = [];
   };
 
@@ -645,6 +653,8 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
     setStrokeScores((prev) => [...prev, 60]);
     setCompletedStrokeIndices((prev) => [...prev, currentStrokeIdx]);
     setShowHintStroke(false);
+    setIsAutoHintActive(false);
+    consecutiveWritingFailsRef.current = 0;
     setLastEvaluation(null);
     userPointsRef.current = [];
     if (currentStrokeIdx + 1 >= practiceStrokes.length) {
@@ -1368,50 +1378,43 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                           </g>
                         )}
 
-                        {/* 3. Single-Stroke Hint (On-demand in either Guided or Blind mode) */}
-                        {practiceSubMode !== 'free' &&
-                          showHintStroke &&
-                          practiceStrokes[currentStrokeIdx] &&
-                          !isPracticeFinished && (
-                            <path
-                              d={practiceStrokes[currentStrokeIdx].d}
-                              style={{
-                                fill: 'none',
-                                stroke: '#d97706',
-                                strokeOpacity: 0.65,
-                                strokeWidth: 3.8,
-                                strokeLinecap: 'round',
-                                strokeLinejoin: 'round',
-                                strokeDasharray: '3.2 2.8',
-                              }}
-                            />
-                          )}
-
-                        {/* 4. Static Start Marker (Zero pulsing animation) */}
+                        {/* 3. Animated Directional Stroke Hint (on-demand or auto after 2 misses) */}
                         {practiceSubMode !== 'free' &&
                           !isPracticeFinished &&
-                          strokeStartPoints[currentStrokeIdx] &&
-                          (showHintStroke || (practiceSubMode === 'guided' && showStartMarker)) && (
-                            <g>
-                              <circle
-                                cx={strokeStartPoints[currentStrokeIdx].x}
-                                cy={strokeStartPoints[currentStrokeIdx].y}
-                                r="3.2"
-                                fill={showHintStroke ? '#d97706' : '#059669'}
-                                stroke="#ffffff"
-                                strokeWidth="0.9"
-                              />
-                              <text
-                                x={Math.min(98, strokeStartPoints[currentStrokeIdx].x + 4.4)}
-                                y={Math.max(8, strokeStartPoints[currentStrokeIdx].y - 3.2)}
-                                fontSize="5.4"
-                                fontWeight="700"
-                                fill={showHintStroke ? '#b45309' : '#047857'}
-                              >
-                                #{currentStrokeIdx + 1}
-                              </text>
-                            </g>
-                          )}
+                          practiceStrokes[currentStrokeIdx] &&
+                          (showHintStroke ? (
+                            <StrokeHintGuide
+                              key={`hint-${item.kanji}-${currentStrokeIdx}`}
+                              d={practiceStrokes[currentStrokeIdx].d}
+                              startPoint={strokeStartPoints[currentStrokeIdx]}
+                              strokeNumber={currentStrokeIdx + 1}
+                              isDark={isDark}
+                            />
+                          ) : (
+                            practiceSubMode === 'guided' &&
+                            showStartMarker &&
+                            strokeStartPoints[currentStrokeIdx] && (
+                              <g pointerEvents="none">
+                                <circle
+                                  cx={strokeStartPoints[currentStrokeIdx].x}
+                                  cy={strokeStartPoints[currentStrokeIdx].y}
+                                  r="3.2"
+                                  fill={isDark ? '#14b8a6' : '#059669'}
+                                  stroke={isDark ? '#0f172a' : '#ffffff'}
+                                  strokeWidth="0.9"
+                                />
+                                <text
+                                  x={Math.min(98, strokeStartPoints[currentStrokeIdx].x + 4.4)}
+                                  y={Math.max(8, strokeStartPoints[currentStrokeIdx].y - 3.2)}
+                                  fontSize="5.4"
+                                  fontWeight="700"
+                                  fill={isDark ? '#5eead4' : '#047857'}
+                                >
+                                  #{currentStrokeIdx + 1}
+                                </text>
+                              </g>
+                            )
+                          ))}
                       </svg>
                     ) : (
                       showGhostGuide && (
@@ -1485,51 +1488,71 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                   </div>
                 </div>
 
-                {/* Right Zone: Control & Telemetry Deck */}
-                <div className="md:col-span-6 space-y-3">
+                {/* Right Zone: Clean Practice Controls & Live Feedback */}
+                <div className="md:col-span-6 space-y-3.5">
                   {practiceSubMode !== 'free' ? (
                     <>
-                      {/* Progress & Average Score Telemetry (Clean unboxed typography, tabular-nums) */}
-                      <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-700/80 pb-2 text-xs tabular-nums">
-                        <div className="font-bold text-slate-800 dark:text-slate-100">
-                          {isPracticeFinished ? (
-                            <span className="text-emerald-700 dark:text-emerald-400">
-                              {t('practice.doneProgress', { total: practiceStrokes.length })}
-                            </span>
-                          ) : (
-                            <span>
-                              {t('practice.strokeLabel')}{' '}
-                              <strong className="text-teal-700 dark:text-teal-400 font-black">
-                                {Math.min(currentStrokeIdx + 1, practiceStrokes.length || 1)}
-                              </strong>{' '}
-                              / {practiceStrokes.length || '?'}
-                            </span>
-                          )}
+                      {/* Progress & Average Score + Slim Progress Bar */}
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between text-xs tabular-nums">
+                          <div className="font-bold text-slate-800 dark:text-slate-100">
+                            {isPracticeFinished ? (
+                              <span className="text-emerald-700 dark:text-emerald-400">
+                                {t('practice.doneProgress', { total: practiceStrokes.length })}
+                              </span>
+                            ) : (
+                              <span>
+                                {t('practice.strokeLabel')}{' '}
+                                <strong className="text-teal-700 dark:text-teal-400 font-black">
+                                  {Math.min(currentStrokeIdx + 1, practiceStrokes.length || 1)}
+                                </strong>{' '}
+                                / {practiceStrokes.length || '?'}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-slate-500 dark:text-slate-400 font-medium">
+                            {strokeScores.length > 0 ? (
+                              <>
+                                {t('practice.avgLabel')}{' '}
+                                <strong className="text-slate-900 dark:text-slate-100 font-mono">
+                                  {Math.round(
+                                    strokeScores.reduce((a, b) => a + b, 0) / strokeScores.length
+                                  )}
+                                  %
+                                </strong>
+                              </>
+                            ) : (
+                              <span>
+                                {practiceSubMode === 'blind'
+                                  ? t('practice.memoryMode')
+                                  : t('practice.strokeOrder')}
+                              </span>
+                            )}
+                          </div>
                         </div>
-                        <div className="text-slate-500 dark:text-slate-400 font-medium">
-                          {strokeScores.length > 0 ? (
-                            <>
-                              {t('practice.avgLabel')}{' '}
-                              <strong className="text-slate-900 dark:text-slate-100 font-mono">
-                                {Math.round(
-                                  strokeScores.reduce((a, b) => a + b, 0) / strokeScores.length
-                                )}
-                                %
-                              </strong>
-                            </>
-                          ) : (
-                            <span>
-                              {practiceSubMode === 'blind'
-                                ? t('practice.memoryMode')
-                                : t('practice.strokeOrder')}
-                            </span>
-                          )}
+                        <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-teal-600 dark:bg-teal-400 rounded-full transition-[width] duration-200 ease-out"
+                            style={{
+                              width: `${
+                                practiceStrokes.length > 0
+                                  ? Math.min(
+                                      100,
+                                      Math.round(
+                                        (completedStrokeIndices.length / practiceStrokes.length) *
+                                          100
+                                      )
+                                    )
+                                  : 0
+                              }%`,
+                            }}
+                          />
                         </div>
                       </div>
 
                       {/* Real-time Stroke Feedback Strip (Outside Canvas so strokes are never covered) */}
                       <div
-                        className={`min-h-[52px] rounded-xl border px-3 py-2 flex items-center justify-between gap-2 text-xs transition-colors ${
+                        className={`min-h-[58px] rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs transition-colors ${
                           lastEvaluation && !isPracticeFinished
                             ? lastEvaluation.isPass
                               ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-200'
@@ -1539,19 +1562,26 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                       >
                         {lastEvaluation && !isPracticeFinished ? (
                           <>
-                            <div className="flex items-center gap-2 min-w-0">
+                            <div className="flex items-start gap-2 min-w-0">
                               {lastEvaluation.isPass ? (
-                                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                               ) : (
-                                <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                                <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                               )}
-                              <span className="font-semibold leading-snug">
-                                {isEn
-                                  ? lastEvaluation.isPass
-                                    ? t('practice.passStroke')
-                                    : t('practice.wrongStroke')
-                                  : lastEvaluation.feedback}
-                              </span>
+                              <div className="min-w-0 space-y-0.5">
+                                <div className="font-semibold leading-snug">
+                                  {isEn
+                                    ? lastEvaluation.isPass
+                                      ? t('practice.passStroke')
+                                      : t('practice.wrongStroke')
+                                    : lastEvaluation.feedback}
+                                </div>
+                                {!lastEvaluation.isPass && isAutoHintActive && (
+                                  <div className="text-[11px] font-medium text-teal-700 dark:text-teal-300">
+                                    {t('practice.autoHintActive')}
+                                  </div>
+                                )}
+                              </div>
                             </div>
                             <span className="font-mono font-bold tabular-nums shrink-0 text-[11px]">
                               {lastEvaluation.score}%
@@ -1566,48 +1596,16 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                         )}
                       </div>
 
-                      {/* Grading Strictness Selector */}
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                          <span>{t('practice.strictnessDifficulty')}</span>
-                          <span>
-                            {practiceStrictness === 'easy'
-                              ? t('practice.strictnessEasyDesc')
-                              : practiceStrictness === 'strict'
-                                ? t('practice.strictnessStrictDesc')
-                                : t('practice.strictnessNormalDesc')}
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200/80 dark:border-slate-700/80 text-xs">
-                          {(
-                            [
-                              { id: 'easy', label: t('practice.strictnessEasy') },
-                              { id: 'normal', label: t('practice.strictnessNormal') },
-                              { id: 'strict', label: t('practice.strictnessStrict') },
-                            ] as const
-                          ).map((opt) => (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              onClick={() => setPracticeStrictness(opt.id)}
-                              className={`py-1.5 px-2 rounded-lg font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                                practiceStrictness === opt.id
-                                  ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs ring-1 ring-slate-200 dark:ring-slate-700 font-bold'
-                                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                              }`}
-                            >
-                              {opt.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Visual Assistance Toggles */}
-                      <div className="flex flex-wrap gap-1.5">
+                      {/* Visual Assistance Toggles — Balanced grid with zero orphan wrapping */}
+                      <div
+                        className={`grid gap-2 ${
+                          practiceSubMode === 'guided' ? 'grid-cols-2' : 'grid-cols-3'
+                        }`}
+                      >
                         <button
                           type="button"
                           onClick={() => setShowGhostGuide((v) => !v)}
-                          className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                          className={`py-2 px-2.5 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap min-h-[38px] ${
                             showGhostGuide
                               ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-300 dark:border-teal-700/80 text-teal-800 dark:text-teal-300'
                               : 'bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200'
@@ -1615,22 +1613,28 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                           title={t('modal.ghostTitle')}
                         >
                           <Ghost className="w-3.5 h-3.5 shrink-0" />
-                          <span>{t('ghostGuide')}</span>
+                          <span className="truncate">{t('ghostGuide')}</span>
                         </button>
 
                         <button
                           type="button"
                           disabled={isPracticeFinished || practiceStrokes.length === 0}
-                          onClick={() => setShowHintStroke((v) => !v)}
-                          className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-45 transition-colors whitespace-nowrap ${
+                          onClick={() => {
+                            setShowHintStroke((v) => {
+                              const next = !v;
+                              if (!next) setIsAutoHintActive(false);
+                              return next;
+                            });
+                          }}
+                          className={`py-2 px-2.5 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45 transition-colors whitespace-nowrap min-h-[38px] ${
                             showHintStroke
-                              ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700/80 text-amber-800 dark:text-amber-300'
+                              ? 'bg-teal-600 dark:bg-teal-500 border-teal-700 dark:border-teal-400 text-white dark:text-slate-950 font-bold shadow-2xs'
                               : 'bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200'
                           }`}
                           title={t('modal.hintTitle')}
                         >
                           <Lightbulb className="w-3.5 h-3.5 shrink-0" />
-                          <span>{t('modal.hintShort')}</span>
+                          <span className="truncate">{t('modal.hintShort')}</span>
                         </button>
 
                         {practiceSubMode === 'guided' && (
@@ -1638,40 +1642,40 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                             type="button"
                             disabled={isPracticeFinished}
                             onClick={() => setShowStartMarker((v) => !v)}
-                            className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-45 transition-colors whitespace-nowrap ${
+                            className={`py-2 px-2.5 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45 transition-colors whitespace-nowrap min-h-[38px] ${
                               showStartMarker
-                                ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 text-emerald-800 dark:text-emerald-300'
+                                ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-300 dark:border-teal-700/80 text-teal-800 dark:text-teal-300'
                                 : 'bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200'
                             }`}
                             title={t('modal.startDotTitle')}
                           >
                             <Target className="w-3.5 h-3.5 shrink-0" />
-                            <span>{t('practice.startDot')}</span>
+                            <span className="truncate">{t('practice.startDot')}</span>
                           </button>
                         )}
 
                         <button
                           type="button"
                           onClick={handleTogglePracticeGrid}
-                          className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                          className={`py-2 px-2.5 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap min-h-[38px] ${
                             effectiveShowGrid
-                              ? 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100'
+                              ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-300 dark:border-teal-700/80 text-teal-800 dark:text-teal-300'
                               : 'bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200'
                           }`}
                           title={t('modal.gridTitle')}
                         >
                           <Grid3X3 className="w-3.5 h-3.5 shrink-0" />
-                          <span>{t('grid')}</span>
+                          <span className="truncate">{t('grid')}</span>
                         </button>
                       </div>
 
                       {/* Stroke Flow Controls: Undo / Skip / Reset */}
-                      <div className="flex items-center gap-2 pt-1 border-t border-slate-200/70 dark:border-slate-700/80">
+                      <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-slate-200/70 dark:border-slate-700/80">
                         <button
                           type="button"
                           onClick={undoLastStroke}
                           disabled={completedStrokeIndices.length === 0}
-                          className="flex-1 py-2 px-2.5 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 transition-colors whitespace-nowrap"
+                          className="py-2 px-2.5 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 transition-colors whitespace-nowrap min-h-[38px]"
                           title={t('modal.undoTitle')}
                         >
                           <Undo2 className="w-3.5 h-3.5 shrink-0" />
@@ -1682,7 +1686,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                           type="button"
                           onClick={skipCurrentStroke}
                           disabled={isPracticeFinished || practiceStrokes.length === 0}
-                          className="flex-1 py-2 px-2.5 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 transition-colors whitespace-nowrap"
+                          className="py-2 px-2.5 bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 transition-colors whitespace-nowrap min-h-[38px]"
                           title={t('modal.skipTitle')}
                         >
                           <SkipForward className="w-3.5 h-3.5 shrink-0" />
@@ -1692,7 +1696,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                         <button
                           type="button"
                           onClick={resetPracticeTest}
-                          className="flex-1 py-2 px-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200/80 dark:border-slate-700/80 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                          className="py-2 px-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200/80 dark:border-slate-700/80 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap min-h-[38px]"
                           title={t('modal.resetTitle')}
                         >
                           <RotateCcw className="w-3.5 h-3.5 shrink-0" />
@@ -1734,11 +1738,11 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap gap-2">
+                      <div className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
                           onClick={() => setShowGhostGuide((v) => !v)}
-                          className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                          className={`py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap min-h-[38px] ${
                             showGhostGuide
                               ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-300 dark:border-teal-700/80 text-teal-800 dark:text-teal-300'
                               : 'bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200'
@@ -1751,9 +1755,9 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                         <button
                           type="button"
                           onClick={handleTogglePracticeGrid}
-                          className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                          className={`py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap min-h-[38px] ${
                             effectiveShowGrid
-                              ? 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100'
+                              ? 'bg-teal-50 dark:bg-teal-950/60 border-teal-300 dark:border-teal-700/80 text-teal-800 dark:text-teal-300'
                               : 'bg-white dark:bg-[#131c2e] hover:bg-slate-50 dark:hover:bg-slate-800/70 border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-slate-200'
                           }`}
                         >

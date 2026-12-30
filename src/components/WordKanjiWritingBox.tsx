@@ -19,6 +19,7 @@ import {
 import { KanjiGridOverlay } from './KanjiGridOverlay';
 import { KanjiSvgView } from './KanjiSvgView';
 import { adaptStrokeColorForTheme, MAZII_STROKE_COLORS } from './StrokeAnimation';
+import { StrokeHintGuide } from './StrokeHintGuide';
 import { useTheme } from '../context/ThemeContext';
 import { useLocale } from '../context/LocaleContext';
 import { useTranslation } from 'react-i18next';
@@ -28,7 +29,6 @@ import {
   Point,
   sampleSvgPathPoints,
   StrokeEvaluationResult,
-  StrokeStrictness,
 } from '../utils/strokeMatcher';
 import { recordKanjiMistake, recordKanjiSuccess } from '../services/mistakeBankService';
 
@@ -90,7 +90,6 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
   const { t } = useTranslation(['search', 'kanji', 'common']);
 
   const [practiceMode, setPracticeMode] = useState<'guided' | 'blind' | 'free'>('guided');
-  const [strictness, setStrictness] = useState<StrokeStrictness>('normal');
   const [showGrid, setShowGrid] = useState<boolean>(true);
   const [showGhostGuide, setShowGhostGuide] = useState<boolean>(true);
   const [showStartMarker, setShowStartMarker] = useState<boolean>(true);
@@ -386,8 +385,7 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
       userPointsRef.current,
       currentStroke.d,
       canvas?.width || 240,
-      canvas?.height || 240,
-      { strictness }
+      canvas?.height || 240
     );
 
     if (evalResult.isPass) {
@@ -428,6 +426,9 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
       hadFailRef.current[slotIdx] = true;
       if (consecutiveFailsRef.current[slotIdx] === 2) {
         recordKanjiMistake(char, 'writing');
+      }
+      if (consecutiveFailsRef.current[slotIdx] >= 2) {
+        setShowHintStroke(true);
       }
       setProgressByIdx((prev) => ({
         ...prev,
@@ -471,6 +472,7 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
       };
     });
     setShowHintStroke(false);
+    consecutiveFailsRef.current[activeCharIdx] = 0;
     userPointsRef.current = [];
   };
 
@@ -586,37 +588,6 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
                 </div>
               </div>
 
-              {/* Strictness */}
-              {practiceMode !== 'free' && (
-                <div className="space-y-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                    {t('kanji:practice.strictnessTitle')}
-                  </span>
-                  <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg text-[11px]">
-                    {(
-                      [
-                        { id: 'easy', label: t('kanji:practice.strictnessEasy') },
-                        { id: 'normal', label: t('kanji:practice.strictnessNormal') },
-                        { id: 'strict', label: t('kanji:practice.strictnessStrict') },
-                      ] as const
-                    ).map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setStrictness(opt.id)}
-                        className={`py-1 px-1.5 rounded-md font-bold cursor-pointer transition-colors ${
-                          strictness === opt.id
-                            ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs'
-                            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                        }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
               {/* Visual toggles */}
               <div className="space-y-1.5">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
@@ -673,7 +644,7 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
                         }}
                         className={`px-2 py-1.5 rounded-lg border font-semibold flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-40 ${
                           showHintStroke
-                            ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700/80 text-amber-800 dark:text-amber-300'
+                            ? 'bg-teal-600 dark:bg-teal-500 border-teal-700 dark:border-teal-400 text-white dark:text-slate-950 font-bold'
                             : 'border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300'
                         }`}
                       >
@@ -800,50 +771,44 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
                       </g>
                     )}
 
-                    {/* Optional dashed stroke hint */}
+                    {/* Animated directional stroke hint or start marker on active slot */}
                     {practiceMode !== 'free' &&
                       isActive &&
                       !prog.finished &&
-                      showHintStroke &&
-                      data.strokes[prog.currentStrokeIdx] && (
-                        <path
+                      data.strokes[prog.currentStrokeIdx] &&
+                      (showHintStroke ? (
+                        <StrokeHintGuide
+                          key={`word-hint-${char}-${slotIdx}-${prog.currentStrokeIdx}`}
                           d={data.strokes[prog.currentStrokeIdx].d}
-                          fill="none"
-                          stroke="#d97706"
-                          strokeOpacity={0.7}
-                          strokeWidth={4}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeDasharray="3.2 2.8"
+                          startPoint={data.startPoints[prog.currentStrokeIdx]}
+                          strokeNumber={prog.currentStrokeIdx + 1}
+                          isDark={isDark}
                         />
-                      )}
-
-                    {/* Start marker (#N) on active slot */}
-                    {practiceMode !== 'free' &&
-                      isActive &&
-                      !prog.finished &&
-                      data.startPoints[prog.currentStrokeIdx] &&
-                      (showHintStroke || (practiceMode === 'guided' && showStartMarker)) && (
-                        <g>
-                          <circle
-                            cx={data.startPoints[prog.currentStrokeIdx].x}
-                            cy={data.startPoints[prog.currentStrokeIdx].y}
-                            r="3.4"
-                            fill={showHintStroke ? '#d97706' : '#059669'}
-                            stroke="#ffffff"
-                            strokeWidth="0.9"
-                          />
-                          <text
-                            x={Math.min(96, data.startPoints[prog.currentStrokeIdx].x + 4.5)}
-                            y={Math.max(9, data.startPoints[prog.currentStrokeIdx].y - 3)}
-                            fontSize="5.8"
-                            fontWeight="700"
-                            fill={showHintStroke ? '#b45309' : '#047857'}
-                          >
-                            {prog.currentStrokeIdx + 1}
-                          </text>
-                        </g>
-                      )}
+                      ) : (
+                        practiceMode === 'guided' &&
+                        showStartMarker &&
+                        data.startPoints[prog.currentStrokeIdx] && (
+                          <g pointerEvents="none">
+                            <circle
+                              cx={data.startPoints[prog.currentStrokeIdx].x}
+                              cy={data.startPoints[prog.currentStrokeIdx].y}
+                              r="3.4"
+                              fill={isDark ? '#14b8a6' : '#059669'}
+                              stroke={isDark ? '#0f172a' : '#ffffff'}
+                              strokeWidth="0.9"
+                            />
+                            <text
+                              x={Math.min(96, data.startPoints[prog.currentStrokeIdx].x + 4.5)}
+                              y={Math.max(9, data.startPoints[prog.currentStrokeIdx].y - 3)}
+                              fontSize="5.8"
+                              fontWeight="700"
+                              fill={isDark ? '#5eead4' : '#047857'}
+                            >
+                              {prog.currentStrokeIdx + 1}
+                            </text>
+                          </g>
+                        )
+                      ))}
                   </svg>
                 ) : (
                   showGhostGuide && (

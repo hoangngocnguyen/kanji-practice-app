@@ -248,7 +248,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
             </div>
           )}
 
-          {/* TAB 2: CHROME EXTENSION v3.0.0 */}
+          {/* TAB 2: CHROME EXTENSION v4.0.0 */}
           {activeTab === 'extension' && (
             <div className="space-y-4 animate-in fade-in duration-150">
               <div className="bg-gradient-to-br from-teal-900 via-slate-900 to-teal-950 p-4 rounded-xl text-white shadow-sm border border-teal-800/60">

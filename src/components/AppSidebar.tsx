@@ -276,7 +276,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           to: '/extension',
           label: t('extension'),
           icon: Chrome,
-          badge: 'v3.0',
+          badge: 'v4.0',
           desc: t('desc.extension'),
         },
       ],
