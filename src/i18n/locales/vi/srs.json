@@ -323,7 +323,14 @@
     "showAnswer": "Xem đáp án",
     "loadError": "Không tải được dữ liệu nét viết cho chữ này.",
     "openAnswer": "Mở đáp án",
-    "successRevealing": "Xuất sắc! Đang mở đáp án..."
+    "successRevealing": "Xuất sắc! Đang mở đáp án...",
+    "charProgress": "Chữ:",
+    "allCharsDone": "Hoàn thành cả {{count}} chữ! Đang mở đáp án...",
+    "undo": "Hoàn tác",
+    "autoHintActive": "Đã tự bật gợi ý hướng vẽ",
+    "tapToWrite": "Chạm để viết",
+    "prevPage": "Trang trước",
+    "nextPage": "Trang sau"
   },
   "confusable": {
     "questionProgress": "Câu {{current}} / {{total}}",

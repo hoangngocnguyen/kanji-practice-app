@@ -323,7 +323,14 @@
     "showAnswer": "Show answer",
     "loadError": "Could not load stroke data for this character.",
     "openAnswer": "Reveal answer",
-    "successRevealing": "Excellent! Revealing answer..."
+    "successRevealing": "Excellent! Revealing answer...",
+    "charProgress": "Chars:",
+    "allCharsDone": "All {{count}} chars done! Revealing answer...",
+    "undo": "Undo",
+    "autoHintActive": "Animated hint enabled",
+    "tapToWrite": "Tap to write",
+    "prevPage": "Previous page",
+    "nextPage": "Next page"
   },
   "confusable": {
     "questionProgress": "Question {{current}} / {{total}}",
