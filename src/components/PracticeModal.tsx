@@ -629,16 +629,16 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
         userPointsRef.current = [];
         clearCanvas();
 
+        if (finishedChunk) {
+          showChunkCompleteNotice(finishedChunk);
+        }
+
         if (currentStrokeIdx + 1 >= practiceStrokes.length) {
-          clearChunkNotice();
           setIsPracticeFinished(true);
           if (!hadWritingFailOnCharRef.current) {
             recordKanjiSuccess(item.kanji);
           }
         } else {
-          if (finishedChunk) {
-            showChunkCompleteNotice(finishedChunk);
-          }
           setCurrentStrokeIdx((prev) => prev + 1);
         }
       } else {
@@ -696,13 +696,12 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
     consecutiveWritingFailsRef.current = 0;
     setLastEvaluation(null);
     userPointsRef.current = [];
+    if (finishedChunk) {
+      showChunkCompleteNotice(finishedChunk);
+    }
     if (currentStrokeIdx + 1 >= practiceStrokes.length) {
-      clearChunkNotice();
       setIsPracticeFinished(true);
     } else {
-      if (finishedChunk) {
-        showChunkCompleteNotice(finishedChunk);
-      }
       setCurrentStrokeIdx((prev) => prev + 1);
     }
   };
@@ -1375,7 +1374,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                     {effectiveShowGrid && <KanjiGridOverlay />}
 
                     <RadicalChunkToast
-                      chunk={practiceSubMode !== 'free' && !isPracticeFinished ? completedChunkNotice : null}
+                      chunk={practiceSubMode !== 'free' ? completedChunkNotice : null}
                       isDark={isDark}
                       isEn={isEn}
                     />

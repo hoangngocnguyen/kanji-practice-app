@@ -96,6 +96,7 @@ interface BatchKanjiWritingStudioProps {
 }
 
 const AUTO_ADVANCE_MS = 800;
+const AUTO_ADVANCE_WITH_TOAST_MS = 1500;
 
 function getKanjiHex(char: string): string {
   const codePoint = char.codePointAt(0) ?? char.charCodeAt(0);
@@ -179,6 +180,7 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
   const [lastEvaluation, setLastEvaluation] = useState<StrokeEvaluationResult | null>(null);
   const [isPracticeFinished, setIsPracticeFinished] = useState<boolean>(false);
   const [isAutoAdvancing, setIsAutoAdvancing] = useState<boolean>(false);
+  const [autoAdvanceDurationMs, setAutoAdvanceDurationMs] = useState<number>(AUTO_ADVANCE_MS);
   const [shrinkStarted, setShrinkStarted] = useState<boolean>(false);
   const [isWrongFlash, setIsWrongFlash] = useState<boolean>(false);
   const [isDrawing, setIsDrawing] = useState<boolean>(false);
@@ -454,14 +456,13 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
   }, [handleGoNext, handleGoPrev, inspectedKanji, onClose, showSummary]);
 
   const finishCharacter = useCallback(
-    (finalScores: number[]) => {
+    (finalScores: number[], advanceDelayMs: number = AUTO_ADVANCE_MS) => {
       if (!currentChar) return;
       const finalAvg = Math.round(
         finalScores.reduce((a, b) => a + b, 0) / (finalScores.length || 1)
       );
       const hadMistake = hadWritingFailOnCharRef.current;
 
-      clearChunkNotice();
       setHighlightedChunkIdx(null);
       setIsPracticeFinished(true);
       if (!hadMistake) {
@@ -486,6 +487,7 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
 
       if (autoAdvance && !inspectedKanji) {
         clearAutoAdvanceTimer();
+        setAutoAdvanceDurationMs(advanceDelayMs);
         setIsAutoAdvancing(true);
         autoAdvanceTimerRef.current = window.setTimeout(() => {
           autoAdvanceTimerRef.current = null;
@@ -495,14 +497,13 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
           } else {
             setShowSummary(true);
           }
-        }, AUTO_ADVANCE_MS);
+        }, advanceDelayMs);
       }
     },
     [
       activeIndex,
       autoAdvance,
       clearAutoAdvanceTimer,
-      clearChunkNotice,
       currentChar,
       inspectedKanji,
       practiceEntries.length,
@@ -621,17 +622,21 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
         userPointsRef.current = [];
         clearCanvas();
 
+        const finishedChunk = findNewlyCompletedChunk(
+          practiceChunks,
+          completedStrokeIndices,
+          currentStrokeIdx
+        );
+        if (finishedChunk) {
+          showChunkCompleteNotice(finishedChunk);
+        }
+
         if (currentStrokeIdx + 1 >= practiceStrokes.length) {
-          finishCharacter(nextScores);
-        } else {
-          const finishedChunk = findNewlyCompletedChunk(
-            practiceChunks,
-            completedStrokeIndices,
-            currentStrokeIdx
+          finishCharacter(
+            nextScores,
+            finishedChunk ? AUTO_ADVANCE_WITH_TOAST_MS : AUTO_ADVANCE_MS
           );
-          if (finishedChunk) {
-            showChunkCompleteNotice(finishedChunk);
-          }
+        } else {
           setCurrentStrokeIdx((prev) => prev + 1);
         }
       } else {
@@ -685,17 +690,20 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
     setIsAutoHintActive(false);
     consecutiveWritingFailsRef.current = 0;
     userPointsRef.current = [];
+    const finishedChunk = findNewlyCompletedChunk(
+      practiceChunks,
+      completedStrokeIndices,
+      currentStrokeIdx
+    );
+    if (finishedChunk) {
+      showChunkCompleteNotice(finishedChunk);
+    }
     if (currentStrokeIdx + 1 >= practiceStrokes.length) {
-      finishCharacter(nextScores);
-    } else {
-      const finishedChunk = findNewlyCompletedChunk(
-        practiceChunks,
-        completedStrokeIndices,
-        currentStrokeIdx
+      finishCharacter(
+        nextScores,
+        finishedChunk ? AUTO_ADVANCE_WITH_TOAST_MS : AUTO_ADVANCE_MS
       );
-      if (finishedChunk) {
-        showChunkCompleteNotice(finishedChunk);
-      }
+    } else {
       setCurrentStrokeIdx((prev) => prev + 1);
     }
   };
@@ -1166,7 +1174,7 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
                     {showGrid && <KanjiGridOverlay />}
 
                     <RadicalChunkToast
-                      chunk={practiceSubMode !== 'free' && !isPracticeFinished ? completedChunkNotice : null}
+                      chunk={practiceSubMode !== 'free' ? completedChunkNotice : null}
                       isDark={isDark}
                       isEn={isEn}
                     />
@@ -1335,9 +1343,10 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
                             </div>
                             <div className="w-full h-1 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
                               <div
-                                className={`h-full bg-teal-600 rounded-full transition-[width] duration-[800ms] ease-linear ${
+                                className={`h-full bg-teal-600 rounded-full transition-[width] ease-linear ${
                                   shrinkStarted ? 'w-0' : 'w-full'
                                 }`}
+                                style={{ transitionDuration: `${autoAdvanceDurationMs}ms` }}
                               />
                             </div>
                           </div>

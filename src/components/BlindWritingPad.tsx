@@ -536,8 +536,16 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
       userPointsRef.current = [];
       clearSlotCanvas(slotIdx);
 
+      const finishedChunk = findNewlyCompletedChunk(
+        data.chunks,
+        prog.completedIndices,
+        prog.currentStrokeIdx
+      );
+      if (finishedChunk) {
+        showChunkToast(slotIdx, finishedChunk);
+      }
+
       if (isSlotDone) {
-        clearChunkToast();
         // Check if there are remaining unfinished characters in this card
         const remainingIndices = availableChars
           .map((_, i) => i)
@@ -560,18 +568,12 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
           // Every character in the compound word is complete!
           setAllCompletedBanner(true);
           speakJapanese(audioText || availableChars.join(''));
-          autoRevealTimerRef.current = window.setTimeout(() => {
-            onCompleteOrReveal();
-          }, 900);
-        }
-      } else {
-        const finishedChunk = findNewlyCompletedChunk(
-          data.chunks,
-          prog.completedIndices,
-          prog.currentStrokeIdx
-        );
-        if (finishedChunk) {
-          showChunkToast(slotIdx, finishedChunk);
+          autoRevealTimerRef.current = window.setTimeout(
+            () => {
+              onCompleteOrReveal();
+            },
+            finishedChunk ? 1500 : 900
+          );
         }
       }
     } else {
@@ -865,12 +867,13 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
                 <KanjiGridOverlay />
 
                 {/* Transient floating radical completion pop-up (~1.45s) */}
-                {!prog.finished && completedChunkToast?.slotIdx === slotIdx && (
+                {completedChunkToast?.slotIdx === slotIdx && (
                   <RadicalChunkToast
                     chunk={completedChunkToast.chunk}
                     isDark={isDark}
                     isEn={isEn}
                     compact={isMultiChar}
+                    aboveCornerBadge={prog.finished}
                   />
                 )}
 

@@ -108,7 +108,10 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
   const [progressByIdx, setProgressByIdx] = useState<Record<number, CharPracticeProgress>>({});
   const [drawingSlotIdx, setDrawingSlotIdx] = useState<number | null>(null);
   const [highlightedChunkIdx, setHighlightedChunkIdx] = useState<number | null>(null);
-  const [completedChunkNotice, setCompletedChunkNotice] = useState<RadicalChunk | null>(null);
+  const [completedChunkNotice, setCompletedChunkNotice] = useState<{
+    slotIdx: number;
+    chunk: RadicalChunk;
+  } | null>(null);
 
   const optionsPopoverRef = useRef<HTMLDivElement | null>(null);
   const canvasRefs = useRef<Record<number, HTMLCanvasElement | null>>({});
@@ -127,9 +130,9 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
   }, []);
 
   const showChunkCompleteNotice = useCallback(
-    (chunk: RadicalChunk) => {
+    (slotIdx: number, chunk: RadicalChunk) => {
       clearChunkNotice();
-      setCompletedChunkNotice(chunk);
+      setCompletedChunkNotice({ slotIdx, chunk });
       chunkNoticeTimerRef.current = window.setTimeout(() => {
         setCompletedChunkNotice(null);
         chunkNoticeTimerRef.current = null;
@@ -447,8 +450,16 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
       userPointsRef.current = [];
       clearSlotCanvas(slotIdx);
 
+      const finishedChunk = findNewlyCompletedChunk(
+        data.chunks,
+        prog.completedIndices,
+        prog.currentStrokeIdx
+      );
+      if (finishedChunk) {
+        showChunkCompleteNotice(slotIdx, finishedChunk);
+      }
+
       if (isCharDone) {
-        clearChunkNotice();
         setHighlightedChunkIdx(null);
         if (!hadFailRef.current[slotIdx]) {
           recordKanjiSuccess(char);
@@ -459,15 +470,6 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
           if (kanjiChars.length > 2) {
             setSlotPage(Math.floor(nextIdx / 2));
           }
-        }
-      } else {
-        const finishedChunk = findNewlyCompletedChunk(
-          data.chunks,
-          prog.completedIndices,
-          prog.currentStrokeIdx
-        );
-        if (finishedChunk) {
-          showChunkCompleteNotice(finishedChunk);
         }
       }
     } else {
@@ -777,12 +779,13 @@ export const WordKanjiWritingBox: React.FC<WordKanjiWritingBoxProps> = ({
               >
                 {showGrid && <KanjiGridOverlay />}
 
-                {practiceMode !== 'free' && isActive && !prog.finished && (
+                {practiceMode !== 'free' && completedChunkNotice?.slotIdx === slotIdx && (
                   <RadicalChunkToast
-                    chunk={completedChunkNotice}
+                    chunk={completedChunkNotice.chunk}
                     isDark={isDark}
                     isEn={isEn}
                     compact
+                    aboveCornerBadge={prog.finished}
                   />
                 )}
 

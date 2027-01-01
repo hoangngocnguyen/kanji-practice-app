@@ -30,6 +30,8 @@ interface RadicalChunkToastProps {
   isDark?: boolean;
   isEn?: boolean;
   compact?: boolean;
+  /** Shifts compact toast slightly upward when a finished-score badge sits at bottom-right. */
+  aboveCornerBadge?: boolean;
 }
 
 /**
@@ -41,6 +43,7 @@ export const RadicalChunkToast: React.FC<RadicalChunkToastProps> = ({
   isDark = false,
   isEn = false,
   compact = false,
+  aboveCornerBadge = false,
 }) => {
   if (!chunk) return null;
   const dotColor = isDark ? chunk.palette.dark : chunk.palette.light;
@@ -48,8 +51,8 @@ export const RadicalChunkToast: React.FC<RadicalChunkToastProps> = ({
 
   return (
     <div
-      className={`absolute inset-x-0 flex justify-center pointer-events-none z-20 ${
-        compact ? 'bottom-1.5 px-1.5' : 'top-2.5 px-3'
+      className={`absolute inset-x-0 flex justify-center pointer-events-none z-30 ${
+        compact ? (aboveCornerBadge ? 'bottom-8 px-1.5' : 'bottom-1.5 px-1.5') : 'top-2.5 px-3'
       }`}
       role="status"
       aria-live="polite"

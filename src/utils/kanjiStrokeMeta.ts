@@ -677,7 +677,7 @@ export function findNewlyCompletedChunk(
   prevCompletedIndices: number[],
   justCompletedStrokeIdx: number
 ): RadicalChunk | null {
-  if (chunks.length <= 1) return null;
+  if (chunks.length === 0) return null;
   const prevSet = new Set(prevCompletedIndices);
   const nextSet = new Set(prevCompletedIndices);
   nextSet.add(justCompletedStrokeIdx);
