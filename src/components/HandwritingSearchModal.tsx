@@ -221,7 +221,7 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
               <h2 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 truncate">
                 {t('tools:handwriting.title')}
               </h2>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate tabular-nums">
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate tabular-nums">
                 {strokeCount > 0
                   ? t('tools:handwriting.strokesDrawn', { count: strokeCount })
                   : t('tools:handwriting.drawPrompt')}
@@ -301,7 +301,7 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
             <div className="flex items-center justify-between text-xs">
               <span className="font-bold text-slate-700 dark:text-slate-200">{t('tools:handwriting.suggestionsTitle')}</span>
               {!isIndexReady && !loadError && (
-                <span className="inline-flex items-center gap-1 text-[11px] text-teal-700 dark:text-teal-400 font-medium">
+                <span className="inline-flex items-center gap-1 text-xs text-teal-700 dark:text-teal-400 font-medium">
                   <Loader2 className="w-3 h-3 animate-spin" />
                   {t('tools:handwriting.loadingIndex')}
                 </span>
@@ -343,10 +343,10 @@ export const HandwritingSearchModal: React.FC<HandwritingSearchModalProps> = ({
                       <span className="font-kanji font-bold text-2xl sm:text-3xl text-slate-900 dark:text-slate-100 group-hover:text-teal-800 leading-none">
                         {cand.kanji}
                       </span>
-                      <span className="text-[10px] font-bold text-teal-800 dark:text-teal-300 truncate max-w-full mt-1">
+                      <span className="text-xs font-bold text-teal-800 dark:text-teal-300 truncate max-w-full mt-1">
                         {subtitle}
                       </span>
-                      <span className="text-[10px] text-slate-400 tabular-nums">
+                      <span className="text-xs text-slate-400 tabular-nums">
                         {t('common:strokeCount', { count: cand.strokeCount })}
                       </span>
                     </button>

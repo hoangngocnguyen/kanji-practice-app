@@ -1168,7 +1168,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
           </span>
         </div>
 
-        <div className="flex items-center gap-1 text-[11px]">
+        <div className="flex items-center gap-1 text-xs">
           <span className="text-slate-500 dark:text-slate-400 mr-0.5">
             {t('practice.change')}
           </span>
@@ -1245,7 +1245,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
           </button>
         ))}
       </div>
-      <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+      <p className="text-xs text-slate-500 dark:text-slate-400 leading-snug">
         {imeMode === 'hiragana' && t('practice.imeDescHiragana')}
         {imeMode === 'katakana' && t('practice.imeDescKatakana')}
         {imeMode === 'kanji' && t('practice.imeDescKanji')}
@@ -1326,7 +1326,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                     <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
                       {t('practice.options')} · {modeMeta[activeMode].label}
                     </div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <div className="text-xs text-slate-500 dark:text-slate-400">
                       {isMixedSession
                         ? t('practice.shufflingModesCount', { count: configuredModes.length })
                         : modeMeta[activeMode].shortDesc}
@@ -1518,7 +1518,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                         <strong className="block font-semibold text-slate-800 dark:text-slate-100">
                           {t('practice.acceptKanaTitle')}
                         </strong>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                        <span className="text-xs text-slate-500 dark:text-slate-400">
                           {t('practice.acceptKanaDesc')}
                         </span>
                       </span>
@@ -1967,7 +1967,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                         <div className="sm:h-full sm:min-h-0 sm:overflow-y-auto overscroll-contain sm:pl-6 sm:pr-2 flex flex-col">
                           <div className="sm:my-auto py-1 sm:py-3 space-y-3 sm:space-y-3.5 w-full max-w-3xl mx-auto">
                             <div className="p-3.5 sm:p-4 rounded-xl bg-teal-50/60 dark:bg-teal-950/60 border border-teal-100 dark:border-teal-800/70 text-center sm:text-left">
-                              <span className="text-[11px] font-semibold text-teal-800 dark:text-teal-300 block mb-1">
+                              <span className="text-xs font-semibold text-teal-800 dark:text-teal-300 block mb-1">
                                 {t('practice.meaningLabel')}
                               </span>
                               <p className="text-base sm:text-lg lg:text-xl font-bold text-slate-900 dark:text-slate-100 leading-snug">
@@ -1977,7 +1977,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
 
                             {currentCard.examples.length > 0 && (
                               <div className="space-y-2 text-left">
-                                <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                                   {t('practice.examplesCountTitle', {
                                     count: currentCard.examples.length,
                                   })}
@@ -2039,7 +2039,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                 </div>
 
                 {/* Card Footer Hint */}
-                <div className="flex items-center justify-center text-[11px] text-slate-400 shrink-0 pt-1.5 border-t border-slate-100/80 dark:border-slate-800 select-none">
+                <div className="flex items-center justify-center text-xs text-slate-400 shrink-0 pt-1.5 border-t border-slate-100/80 dark:border-slate-800 select-none">
                   {isFlipped ? (
                     <span>{t('practice.rateRecallFooter')}</span>
                   ) : (
@@ -2107,7 +2107,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                       <AlertTriangle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
                       <span>{t('practice.btnHard')}</span>
                     </span>
-                    <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-rose-700 dark:text-rose-400">
+                    <span className="text-xs font-mono tabular-nums text-rose-700 dark:text-rose-400">
                       {srsIntervals?.hard}
                     </span>
                   </button>
@@ -2121,7 +2121,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                       <ThumbsUp className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
                       <span>{t('practice.btnGood')}</span>
                     </span>
-                    <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-sky-700 dark:text-sky-300">
+                    <span className="text-xs font-mono tabular-nums text-sky-700 dark:text-sky-300">
                       {srsIntervals?.good}
                     </span>
                   </button>
@@ -2135,7 +2135,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                       <Zap className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                       <span>{t('practice.btnEasy')}</span>
                     </span>
-                    <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
+                    <span className="text-xs font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
                       {srsIntervals?.easy}
                     </span>
                   </button>
@@ -2253,7 +2253,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                             className={`p-3.5 rounded-xl border text-left transition-colors flex items-center justify-between gap-3 cursor-pointer disabled:cursor-default min-h-[56px] ${cardClass}`}
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
-                              <span className="w-6 h-6 rounded-lg bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-[11px] font-bold text-slate-500 dark:text-slate-400 flex items-center justify-center shrink-0 tabular-nums">
+                              <span className="w-6 h-6 rounded-lg bg-white dark:bg-[#131c2e] border border-slate-200 dark:border-slate-700/80 text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center justify-center shrink-0 tabular-nums">
                                 {idx + 1}
                               </span>
                               <div className="min-w-0">
@@ -2261,7 +2261,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                                   {opt.label}
                                 </div>
                                 {displayedSubLabel && (
-                                  <div className="text-[11px] opacity-75 truncate">
+                                  <div className="text-xs opacity-75 truncate">
                                     {displayedSubLabel}
                                   </div>
                                 )}
@@ -3028,7 +3028,7 @@ export const VocabPracticeSession: React.FC<VocabPracticeSessionProps> = ({
                 {/* Single Clean Input Row + Subtle IME Indicator */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-xs text-slate-400">
                       <Trans
                         i18nKey="practice.pressRToReplay"
                         ns="vocab"

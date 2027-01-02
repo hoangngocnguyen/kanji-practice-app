@@ -609,7 +609,7 @@ export const VocabDetailPage: React.FC = () => {
               {linkedKanjiFolder ? (
                 <Link
                   to={toLocalePath(`/decks/${linkedKanjiFolder.id}`)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-lg transition-colors"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 border border-teal-200 dark:border-teal-800/70 rounded-lg transition-colors"
                 >
                   <Link2 className="w-3 h-3" />
                   <span>Kanji: {linkedKanjiFolder.name}</span>
@@ -621,7 +621,7 @@ export const VocabDetailPage: React.FC = () => {
                   setLinkKanjiChoice(folder.linkedKanjiFolderId || '');
                   setIsLinkKanjiOpen(true);
                 }}
-                className="text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 underline cursor-pointer"
+                className="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 underline cursor-pointer"
               >
                 {linkedKanjiFolder ? t('detail.changeKanjiLink') : t('detail.linkKanjiDeck')}
               </button>
@@ -673,7 +673,7 @@ export const VocabDetailPage: React.FC = () => {
         {/* Child Subfolders Strip */}
         {childFolders.length > 0 && (
           <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center flex-wrap gap-2">
-            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-1">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">
               {t('detail.subfoldersLabel')}
             </span>
             {childFolders.map((sub) => {
@@ -686,7 +686,7 @@ export const VocabDetailPage: React.FC = () => {
                 >
                   <Folder className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                   <span>{sub.name}</span>
-                  <span className="text-[11px] text-slate-400 tabular-nums">({count})</span>
+                  <span className="text-xs text-slate-400 tabular-nums">({count})</span>
                 </Link>
               );
             })}
@@ -844,7 +844,7 @@ export const VocabDetailPage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                 {t('detail.fieldWord')} <span className="text-rose-500">*</span>
               </label>
               <input
@@ -861,7 +861,7 @@ export const VocabDetailPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                 {t('detail.fieldReading')}
               </label>
               <input
@@ -874,7 +874,7 @@ export const VocabDetailPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                 {t('detail.fieldMeaning')} <span className="text-rose-500">*</span>
               </label>
               <input
@@ -890,7 +890,7 @@ export const VocabDetailPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                 {t('detail.fieldPos')}
               </label>
               <input
@@ -904,7 +904,7 @@ export const VocabDetailPage: React.FC = () => {
 
             {!isEn && (
               <div>
-                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Hán-Việt</label>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Hán-Việt</label>
                 <input
                   type="text"
                   value={newHanViet}
@@ -916,7 +916,7 @@ export const VocabDetailPage: React.FC = () => {
             )}
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
                 {t('detail.fieldNote')}
               </label>
               <input
@@ -930,7 +930,7 @@ export const VocabDetailPage: React.FC = () => {
           </div>
 
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
-            <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               <Trans
                 i18nKey="detail.firstExampleHint"
                 ns="vocab"
@@ -1170,7 +1170,7 @@ export const VocabDetailPage: React.FC = () => {
             <div className="hidden md:block">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 [&>th:first-child]:rounded-tl-2xl [&>th:last-child]:rounded-tr-2xl">
+                  <tr className="border-b border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 [&>th:first-child]:rounded-tl-2xl [&>th:last-child]:rounded-tr-2xl">
                     <th className="py-3 pl-4 pr-2 w-10">
                       <input
                         type="checkbox"
@@ -1244,7 +1244,7 @@ export const VocabDetailPage: React.FC = () => {
                                 <div className="text-xs text-slate-500 dark:text-slate-400">{card.reading}</div>
                               )}
                               {originName && (
-                                <div className="text-[11px] text-teal-700 dark:text-teal-400 mt-0.5">
+                                <div className="text-xs text-teal-700 dark:text-teal-400 mt-0.5">
                                   {t('detail.originFolder', { name: originName })}
                                 </div>
                               )}
@@ -1256,7 +1256,7 @@ export const VocabDetailPage: React.FC = () => {
                             {card.meaning}
                           </div>
                           {(card.partOfSpeech || resolvedHanViet) && (
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap gap-x-1.5">
+                            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap gap-x-1.5">
                               {resolvedHanViet && (
                                 <span
                                   className={
@@ -1284,12 +1284,12 @@ export const VocabDetailPage: React.FC = () => {
                                 />
                               </div>
                               {!isEn && firstEx.vi && (
-                                <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">
+                                <div className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
                                   {firstEx.vi}
                                 </div>
                               )}
                               {card.examples.length > 1 && (
-                                <div className="text-[11px] font-semibold text-teal-700 dark:text-teal-400">
+                                <div className="text-xs font-semibold text-teal-700 dark:text-teal-400">
                                   {t('detail.moreExamples', { count: card.examples.length - 1 })}
                                 </div>
                               )}
@@ -1459,7 +1459,7 @@ export const VocabDetailPage: React.FC = () => {
                               <span className="text-xs text-slate-500 dark:text-slate-400">{card.reading}</span>
                             )}
                             {resolvedHanViet && (
-                              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase">
+                              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
                                 · {resolvedHanViet}
                               </span>
                             )}
@@ -1563,12 +1563,12 @@ export const VocabDetailPage: React.FC = () => {
                           />
                         </div>
                         {!isEn && firstEx.vi && (
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">{firstEx.vi}</div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">{firstEx.vi}</div>
                         )}
                       </div>
                     )}
 
-                    <div className="pl-6 flex items-center flex-wrap gap-2 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                    <div className="pl-6 flex items-center flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                       <span>
                         {t('detail.exampleCount', { count: card.examples.length })}
                       </span>

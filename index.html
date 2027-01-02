@@ -41,6 +41,11 @@
             root.classList.remove('dark');
             root.style.colorScheme = 'light';
           }
+          var uiScale = localStorage.getItem('luyen_kanji_ui_scale');
+          if (uiScale !== 'sm' && uiScale !== 'md' && uiScale !== 'lg' && uiScale !== 'xl') {
+            uiScale = 'md';
+          }
+          root.setAttribute('data-ui-scale', uiScale);
           var isReload = false;
           var navEntry =
             window.performance &&

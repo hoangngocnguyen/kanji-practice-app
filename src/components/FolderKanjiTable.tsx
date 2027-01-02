@@ -1685,7 +1685,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
 
                 {/* Desktop Table Column Header */}
                 <div
-                  className={`hidden md:flex items-center gap-3 px-4 py-2.5 bg-slate-50/90 dark:bg-slate-900 text-[11px] font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200/80 dark:border-slate-700/80 ${
+                  className={`hidden md:flex items-center gap-3 px-4 py-2.5 bg-slate-50/90 dark:bg-slate-900 text-xs font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200/80 dark:border-slate-700/80 ${
                     isReadOnly || selectedItemIds.length === 0 ? 'rounded-t-2xl' : ''
                   }`}
                 >
@@ -1787,7 +1787,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                 </div>
                               )}
                               {(!isReadOnly || belongFolderName) && (
-                                <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center flex-wrap gap-x-2 gap-y-0.5 tabular-nums">
+                                <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center flex-wrap gap-x-2 gap-y-0.5 tabular-nums">
                                   {!isReadOnly && (
                                     isTwoWay ? (
                                       <>
@@ -2050,12 +2050,12 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                           ) : (
                             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs font-mono text-slate-700 dark:text-slate-200">
                               <span>
-                                <span className="text-slate-400 text-[10px]">On:</span>{' '}
+                                <span className="text-slate-400 text-xs">On:</span>{' '}
                                 {cleanOn.length > 0 ? cleanOn.slice(0, 2).join(', ') : '—'}
                               </span>
                               <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
                               <span>
-                                <span className="text-slate-400 text-[10px]">Kun:</span>{' '}
+                                <span className="text-slate-400 text-xs">Kun:</span>{' '}
                                 {cleanKun.length > 0 ? cleanKun.slice(0, 2).join(', ') : '—'}
                               </span>
                             </div>
@@ -2180,13 +2180,13 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                             setSelectedFolderId(item.folderId);
                                           }
                                         }}
-                                        className="text-[11px] text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 hover:underline truncate max-w-full block text-left cursor-pointer"
+                                        className="text-xs text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 hover:underline truncate max-w-full block text-left cursor-pointer"
                                         title={t('srs:kanjiTable.openDeckTitle', { name: belongFolderName })}
                                       >
                                         {belongFolderName}
                                       </button>
                                     ) : (
-                                      <div className="text-[11px] text-slate-400 truncate">
+                                      <div className="text-xs text-slate-400 truncate">
                                         {t('srs:kanjiTable.lessonPrefix', { name: belongFolderName })}
                                       </div>
                                     )
@@ -2206,11 +2206,11 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                             ) : (
                               <>
                                 <div className="font-mono text-slate-700 dark:text-slate-200 truncate">
-                                  <span className="text-slate-400 text-[10px] mr-1">On:</span>
+                                  <span className="text-slate-400 text-xs mr-1">On:</span>
                                   {cleanOn.length > 0 ? cleanOn.slice(0, 2).join(', ') : '—'}
                                 </div>
                                 <div className="font-mono text-slate-600 dark:text-slate-300 truncate">
-                                  <span className="text-slate-400 text-[10px] mr-1">Kun:</span>
+                                  <span className="text-slate-400 text-xs mr-1">Kun:</span>
                                   {cleanKun.length > 0 ? cleanKun.slice(0, 2).join(', ') : '—'}
                                 </div>
                               </>
@@ -2228,13 +2228,13 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                       setSelectedFolderId(item.folderId);
                                     }
                                   }}
-                                  className="text-[11px] text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 hover:underline truncate max-w-full block text-left cursor-pointer"
+                                  className="text-xs text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200 hover:underline truncate max-w-full block text-left cursor-pointer"
                                   title={t('srs:kanjiTable.openDeckTitle', { name: belongFolderName })}
                                 >
                                   {belongFolderName}
                                 </button>
                               ) : (
-                                <div className="text-[11px] text-slate-400 truncate">
+                                <div className="text-xs text-slate-400 truncate">
                                   {t('srs:kanjiTable.lessonPrefix', { name: belongFolderName })}
                                 </div>
                               )
@@ -2285,7 +2285,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                               <ChevronRight className="w-3.5 h-3.5" />
                             </button>
                             {!isReadOnly && (
-                              <div className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+                              <div className="text-xs tabular-nums text-slate-500 dark:text-slate-400">
                                 {isTwoWay ? (
                                   <div className="space-y-0.5">
                                     <div className="font-semibold text-teal-700 dark:text-teal-400">{t('srs:kanjiTable.twoWayLabel')}</div>
@@ -2536,7 +2536,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                 )}
 
                 <div
-                  className={`hidden md:flex items-center gap-3 px-4 py-2.5 bg-slate-50/90 dark:bg-slate-900 text-[11px] font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200/80 dark:border-slate-700/80 ${
+                  className={`hidden md:flex items-center gap-3 px-4 py-2.5 bg-slate-50/90 dark:bg-slate-900 text-xs font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200/80 dark:border-slate-700/80 ${
                     isReadOnly || selectedFlatKeys.length === 0 ? 'rounded-t-2xl' : ''
                   }`}
                 >
@@ -2611,7 +2611,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                   <span className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
                                     {showHanViet ? (item.hanViet || '—') : (cleanMeanings[0] || item.kanji)}
                                   </span>
-                                  <span className="text-[11px] text-teal-800 dark:text-teal-300 font-semibold shrink-0">
+                                  <span className="text-xs text-teal-800 dark:text-teal-300 font-semibold shrink-0">
                                     · Kanji
                                   </span>
                                   <button
@@ -2623,7 +2623,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                     <Volume2 className="w-3.5 h-3.5" />
                                   </button>
                                 </div>
-                                <div className="text-[11px] tabular-nums flex items-center flex-wrap gap-x-1.5 gap-y-0.5">
+                                <div className="text-xs tabular-nums flex items-center flex-wrap gap-x-1.5 gap-y-0.5">
                                   {isReadOnly ? (
                                     <span className="text-slate-500 dark:text-slate-400 truncate block">{itemFolderName}</span>
                                   ) : isTwoWay ? (
@@ -2781,13 +2781,13 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                 {item.kanji}
                               </button>
                               <div className="min-w-0">
-                                <div className="text-[11px] font-semibold text-teal-800 dark:text-teal-300">
+                                <div className="text-xs font-semibold text-teal-800 dark:text-teal-300">
                                   {t('srs:kanjiTable.kanjiCardType')}
                                 </div>
                                 <button
                                   type="button"
                                   onClick={() => speakJapanese(item.kanji)}
-                                  className="text-[11px] text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 inline-flex items-center gap-1 cursor-pointer"
+                                  className="text-xs text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 inline-flex items-center gap-1 cursor-pointer"
                                 >
                                   <Volume2 className="w-3.5 h-3.5" />
                                   <span>{t('common:listen')}</span>
@@ -2820,7 +2820,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                               )}
                             </div>
 
-                            <div className="col-span-2 text-[11px] tabular-nums min-w-0">
+                            <div className="col-span-2 text-xs tabular-nums min-w-0">
                               {isReadOnly ? (
                                 <span className="text-slate-500 dark:text-slate-400 truncate block">{itemFolderName}</span>
                               ) : isTwoWay ? (
@@ -2995,7 +2995,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                                   <Volume2 className="w-3.5 h-3.5" />
                                 </button>
                               </div>
-                              <div className="text-[11px] tabular-nums flex items-center flex-wrap gap-x-1.5 gap-y-0.5">
+                              <div className="text-xs tabular-nums flex items-center flex-wrap gap-x-1.5 gap-y-0.5">
                                 {isReadOnly ? (
                                   <span className="text-slate-500 dark:text-slate-400 truncate">{itemFolderName}</span>
                                 ) : isTwoWay ? (
@@ -3139,13 +3139,13 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                               {cw.word}
                             </button>
                             <div className="min-w-0">
-                              <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                              <div className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
                                 {t('srs:kanjiTable.compoundTypePrefix')}<span className="font-kanji text-slate-800 dark:text-slate-100">{kanjiItem.kanji}</span>
                               </div>
                               <button
                                 type="button"
                                 onClick={() => speakJapanese(cw.word)}
-                                className="text-[11px] text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 inline-flex items-center gap-1 cursor-pointer"
+                                className="text-xs text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 inline-flex items-center gap-1 cursor-pointer"
                               >
                                 <Volume2 className="w-3.5 h-3.5" />
                                 <span>{t('common:listen')}</span>
@@ -3168,7 +3168,7 @@ export const FolderKanjiTable: React.FC<FolderKanjiTableProps> = ({
                             <span className="line-clamp-2">{cw.meaning || '—'}</span>
                           </div>
 
-                          <div className="col-span-2 text-[11px] tabular-nums min-w-0">
+                          <div className="col-span-2 text-xs tabular-nums min-w-0">
                             {isReadOnly ? (
                               <span className="text-slate-500 dark:text-slate-400 truncate block">{itemFolderName}</span>
                             ) : isTwoWay ? (

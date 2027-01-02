@@ -1151,7 +1151,7 @@ export const KanjiSearchPage: React.FC = () => {
               >
                 <BookMarked className="w-3.5 h-3.5 shrink-0" />
                 <span>{t('tabWords')}</span>
-                <span className="tabular-nums text-[11px] font-semibold opacity-75">
+                <span className="tabular-nums text-xs font-semibold opacity-75">
                   ({wordResults.length})
                 </span>
               </button>
@@ -1166,7 +1166,7 @@ export const KanjiSearchPage: React.FC = () => {
               >
                 <PenTool className="w-3.5 h-3.5 shrink-0" />
                 <span>{t('tabKanji')}</span>
-                <span className="tabular-nums text-[11px] font-semibold opacity-75">
+                <span className="tabular-nums text-xs font-semibold opacity-75">
                   ({results.length})
                 </span>
               </button>
@@ -1478,7 +1478,7 @@ export const KanjiSearchPage: React.FC = () => {
                     className="min-h-[40px] max-w-full sm:max-w-[340px] pl-2.5 pr-1.5 py-1.5 rounded-xl bg-slate-50/90 dark:bg-slate-900/90 hover:bg-teal-50/70 dark:hover:bg-teal-950/50 border border-slate-200/90 dark:border-slate-700/80 hover:border-teal-300 dark:hover:border-teal-700 inline-flex items-center gap-2 cursor-pointer transition-colors group"
                   >
                     <span
-                      className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold tracking-tight inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${badgeStyle}`}
+                      className={`px-1.5 py-0.5 rounded-md text-xs font-bold tracking-tight inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${badgeStyle}`}
                     >
                       {item.type === 'word' ? (
                         <BookMarked className="w-3 h-3 shrink-0" />
@@ -1504,7 +1504,7 @@ export const KanjiSearchPage: React.FC = () => {
                         </span>
                       )}
                       {item.subtext && (
-                        <span className="hidden sm:inline text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[130px]">
+                        <span className="hidden sm:inline text-xs text-slate-500 dark:text-slate-400 truncate max-w-[130px]">
                           · {item.subtext}
                         </span>
                       )}
@@ -1699,12 +1699,12 @@ export const KanjiSearchPage: React.FC = () => {
                         {w.word}
                       </span>
                       {w.reading && w.reading !== w.word && (
-                        <span className="text-[11px] text-teal-700 dark:text-teal-400 truncate">
+                        <span className="text-xs text-teal-700 dark:text-teal-400 truncate">
                           {w.reading}
                         </span>
                       )}
                     </div>
-                    <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate mt-0.5">
+                    <div className="text-xs text-slate-600 dark:text-slate-300 truncate mt-0.5">
                       {!showHanViet
                         ? w.sensesEn[0]?.glosses.slice(0, 2).join(', ') || w.meaningsEn?.slice(0, 2).join(', ') || ''
                         : w.meaningsVi[0] || w.sensesEn[0]?.glosses.slice(0, 2).join(', ') || ''}
@@ -1785,12 +1785,12 @@ export const KanjiSearchPage: React.FC = () => {
 
                     {/* Index, Level & Stroke count */}
                     <div className="w-12 sm:w-14 shrink-0 text-left tabular-nums space-y-0.5">
-                      <div className="text-[11px] font-bold text-slate-400">#{idx + 1}</div>
+                      <div className="text-xs font-bold text-slate-400">#{idx + 1}</div>
                       <div className="text-xs font-bold text-teal-800 dark:text-teal-300">
                         {doc.level === 'EXT' ? t('levelExtShort') : doc.level}
                       </div>
                       {doc.strokeCount > 0 && (
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        <div className="text-xs text-slate-500 dark:text-slate-400">
                           {t('common:strokeCountShort', { count: doc.strokeCount })}
                         </div>
                       )}

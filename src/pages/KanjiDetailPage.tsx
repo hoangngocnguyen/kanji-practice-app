@@ -438,7 +438,7 @@ export const KanjiDetailPage: React.FC = () => {
               </button>
 
               <div className="flex-1 min-w-0 space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
                   {t('detail.primaryMeaningLabel')}
                 </span>
                 {!isEn && (
@@ -456,7 +456,7 @@ export const KanjiDetailPage: React.FC = () => {
             <dl className="border-t border-slate-100 dark:border-slate-800 pt-4 divide-y divide-slate-100 dark:divide-slate-800 text-sm">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4">
                 <div>
-                  <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <dt className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {t('detail.onyomiLabel')}
                   </dt>
                   <dd className="font-kanji font-bold text-slate-900 dark:text-slate-100 text-base mt-1 leading-snug">
@@ -465,7 +465,7 @@ export const KanjiDetailPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <dt className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {t('detail.kunyomiLabel')}
                   </dt>
                   <dd className="font-kanji font-bold text-slate-900 dark:text-slate-100 text-base mt-1 leading-snug">
@@ -475,7 +475,7 @@ export const KanjiDetailPage: React.FC = () => {
               </div>
 
               <div className="pt-4">
-                <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <dt className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   {t('detail.primaryRadicalLabel')}
                 </dt>
                 <dd className="font-bold text-slate-800 dark:text-slate-100 mt-1 flex flex-wrap items-center justify-between gap-2">
@@ -507,10 +507,10 @@ export const KanjiDetailPage: React.FC = () => {
             {mergedCompounds.length > 0 && (
               <div className="border-t border-slate-100 dark:border-slate-800 pt-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {t('detail.commonCompounds')}
                   </span>
-                  <span className="text-[11px] font-semibold text-slate-400 tabular-nums">
+                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
                     {t('detail.wordsBelow', { count: mergedCompounds.length })}
                   </span>
                 </div>
@@ -606,7 +606,7 @@ export const KanjiDetailPage: React.FC = () => {
                             ? getRadicalDisplayName(matchedRad || comp, 'en')
                             : comp.hanViet || matchedRad?.hanViet || t('detail.componentFallback')}
                         </span>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                        <span className="text-xs text-slate-500 dark:text-slate-400">
                           {isEn
                             ? t('common:strokeCount', { count: comp.strokeCount })
                             : comp.meaning ||
@@ -852,7 +852,7 @@ export const KanjiDetailPage: React.FC = () => {
                     {entry.c}
                   </span>
                   {!isEn && (
-                    <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase">
                       {entry.hv}
                     </span>
                   )}

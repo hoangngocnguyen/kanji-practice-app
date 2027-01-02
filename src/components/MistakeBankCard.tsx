@@ -146,7 +146,7 @@ export const MistakeBankCard: React.FC<MistakeBankCardProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveTab('kanji')}
-                  className={`px-2.5 py-1 text-[11px] font-bold rounded-md transition-colors cursor-pointer tabular-nums ${
+                  className={`px-2.5 py-1 text-xs font-bold rounded-md transition-colors cursor-pointer tabular-nums ${
                     !showingVocab
                       ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100 shadow-2xs'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -157,7 +157,7 @@ export const MistakeBankCard: React.FC<MistakeBankCardProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveTab('vocab')}
-                  className={`px-2.5 py-1 text-[11px] font-bold rounded-md transition-colors cursor-pointer tabular-nums ${
+                  className={`px-2.5 py-1 text-xs font-bold rounded-md transition-colors cursor-pointer tabular-nums ${
                     showingVocab
                       ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100 shadow-2xs'
                       : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -167,7 +167,7 @@ export const MistakeBankCard: React.FC<MistakeBankCardProps> = ({
                 </button>
               </div>
             </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
               {t('mistakeBank.hint')}
             </p>
           </div>
@@ -234,11 +234,11 @@ export const MistakeBankCard: React.FC<MistakeBankCardProps> = ({
                   {rec.word}
                 </span>
                 {rec.meaning && (
-                  <span className="text-[11px] text-slate-600 dark:text-slate-300 max-w-[130px] truncate">
+                  <span className="text-xs text-slate-600 dark:text-slate-300 max-w-[130px] truncate">
                     {rec.meaning}
                   </span>
                 )}
-                <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 tabular-nums">
+                <span className="text-xs font-bold text-amber-700 dark:text-amber-300 tabular-nums">
                   ×{rec.mistakeCount}
                 </span>
               </button>
@@ -254,7 +254,7 @@ export const MistakeBankCard: React.FC<MistakeBankCardProps> = ({
             </div>
           ))}
           {activeVocabMistakes.length > visibleVocab.length && (
-            <span className="text-[11px] font-semibold text-slate-400 px-1.5 tabular-nums">
+            <span className="text-xs font-semibold text-slate-400 px-1.5 tabular-nums">
               {t('mistakeBank.moreVocab', { count: activeVocabMistakes.length - visibleVocab.length })}
             </span>
           )}
@@ -278,9 +278,9 @@ export const MistakeBankCard: React.FC<MistakeBankCardProps> = ({
                     {rec.kanji}
                   </span>
                   {hv && (
-                    <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300">{hv}</span>
+                    <span className="text-xs font-bold text-slate-600 dark:text-slate-300">{hv}</span>
                   )}
-                  <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 tabular-nums">
+                  <span className="text-xs font-bold text-amber-700 dark:text-amber-300 tabular-nums">
                     ×{rec.mistakeCount}
                   </span>
                 </button>
@@ -297,7 +297,7 @@ export const MistakeBankCard: React.FC<MistakeBankCardProps> = ({
             );
           })}
           {activeMistakes.length > visibleChars.length && (
-            <span className="text-[11px] font-semibold text-slate-400 px-1.5 tabular-nums">
+            <span className="text-xs font-semibold text-slate-400 px-1.5 tabular-nums">
               {t('mistakeBank.moreKanji', { count: activeMistakes.length - visibleChars.length })}
             </span>
           )}

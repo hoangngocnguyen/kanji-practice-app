@@ -70,7 +70,7 @@ export const PracticeDecoderPanel: React.FC<PracticeDecoderPanelProps> = ({
             </h5>
             {showHanViet && match && (
               <span
-                className={`text-[11px] font-bold ${
+                className={`text-xs font-bold ${
                   match.confidence === 'exact_rule'
                     ? 'text-emerald-700 dark:text-emerald-400'
                     : match.confidence === 'historical_shift'
@@ -109,7 +109,7 @@ export const PracticeDecoderPanel: React.FC<PracticeDecoderPanelProps> = ({
         )}
 
         {showHanViet && !isEn && phonology.usageTip.soundChangeAlert && (
-          <p className="text-[11px] text-amber-900 dark:text-amber-200 bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded-lg px-2.5 py-1.5 leading-relaxed">
+          <p className="text-xs text-amber-900 dark:text-amber-200 bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 rounded-lg px-2.5 py-1.5 leading-relaxed">
             <strong>{t('decoder.tipPrefix')}</strong> {phonology.usageTip.soundChangeAlert}
           </p>
         )}
@@ -161,7 +161,7 @@ export const PracticeDecoderPanel: React.FC<PracticeDecoderPanelProps> = ({
               {ctx.memberInfo.semanticPart}
             </span>
             <div className="min-w-0">
-              <span className="block text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400">
+              <span className="block text-xs font-bold uppercase text-emerald-700 dark:text-emerald-400">
                 {t('decoder.semanticPartLabel')}
               </span>
               {showHanViet && (
@@ -177,7 +177,7 @@ export const PracticeDecoderPanel: React.FC<PracticeDecoderPanelProps> = ({
               {ctx.memberInfo.phoneticPart}
             </span>
             <div className="min-w-0">
-              <span className="block text-[10px] font-bold uppercase text-sky-700 dark:text-sky-300">
+              <span className="block text-xs font-bold uppercase text-sky-700 dark:text-sky-300">
                 {ctx.memberInfo.rikusho === 'hoi_y' ? t('decoder.hoiYLabel') : t('decoder.phoneticPartLabel')}
               </span>
               <span className="block font-bold text-sky-950 dark:text-sky-100 truncate">
@@ -201,7 +201,7 @@ export const PracticeDecoderPanel: React.FC<PracticeDecoderPanelProps> = ({
               <span className="font-kanji text-lg font-black text-slate-900 dark:text-slate-100">
                 {rel.kanji}
               </span>
-              <span className="text-[11px] font-mono font-bold text-sky-800 dark:text-sky-300">
+              <span className="text-xs font-mono font-bold text-sky-800 dark:text-sky-300">
                 {rel.on[0] || ''}
               </span>
             </button>

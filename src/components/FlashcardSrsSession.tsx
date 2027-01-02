@@ -643,7 +643,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                 <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 truncate max-w-[180px] sm:max-w-[360px] lg:max-w-[520px]">
                   {sessionTitle}
                 </h2>
-                <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                   <span>
                     {t('session.cardLabel')} {queue.length > 0 ? currentIndex + 1 : 0} / {queue.length}
                   </span>
@@ -673,7 +673,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                       key={m.id}
                       type="button"
                       onClick={() => handleStudyStyleChange(m.id)}
-                      className={`px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1 ${
+                      className={`px-2 sm:px-2.5 py-1 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1 ${
                         active
                           ? 'bg-teal-700 text-white shadow-2xs font-bold'
                           : 'text-teal-900 dark:text-teal-200 hover:bg-teal-100/70 dark:hover:bg-teal-900/50'
@@ -699,7 +699,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                       key={dir.id}
                       type="button"
                       onClick={() => handleDirectionFilterChange(dir.id)}
-                      className={`px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                      className={`px-2 sm:px-2.5 py-1 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                         directionFilter === dir.id
                           ? 'bg-white dark:bg-[#131c2e] text-teal-800 dark:text-teal-300 shadow-2xs font-semibold'
                           : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -723,7 +723,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                     key={tab.id}
                     type="button"
                     onClick={() => handleModeChange(tab.id)}
-                    className={`px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`px-2 sm:px-2.5 py-1 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       filterMode === tab.id
                         ? 'bg-white dark:bg-[#131c2e] text-slate-900 dark:text-slate-100 shadow-2xs font-semibold'
                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
@@ -759,14 +759,14 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                 <button
                   type="button"
                   onClick={() => setSrsConfig({ hardMinutes: 10, goodDays: 1, easyDays: 4 })}
-                  className="text-[11px] text-teal-700 dark:text-teal-400 hover:underline cursor-pointer"
+                  className="text-xs text-teal-700 dark:text-teal-400 hover:underline cursor-pointer"
                 >
                   {t('session.default')}
                 </button>
               </div>
               <div className="grid grid-cols-3 gap-2 text-xs">
                 <label className="space-y-1">
-                  <span className="font-semibold text-rose-700 dark:text-rose-400 block text-[11px]">
+                  <span className="font-semibold text-rose-700 dark:text-rose-400 block text-xs">
                     {t('session.hardMinutes')}
                   </span>
                   <input
@@ -784,7 +784,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="font-semibold text-sky-700 dark:text-sky-300 block text-[11px]">
+                  <span className="font-semibold text-sky-700 dark:text-sky-300 block text-xs">
                     {t('session.goodDays')}
                   </span>
                   <input
@@ -802,7 +802,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="font-semibold text-emerald-700 dark:text-emerald-400 block text-[11px]">
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-400 block text-xs">
                     {t('session.easyDays')}
                   </span>
                   <input
@@ -1021,7 +1021,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                         className="my-auto max-w-2xl w-full mx-auto space-y-5 px-2 text-center"
                       >
                         <div className="space-y-2.5">
-                          <div className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
+                          <div className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
                             {t('session.listenPrompt')}
                           </div>
                           <button
@@ -1104,7 +1104,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                         className="my-auto max-w-2xl w-full mx-auto space-y-5 px-2 text-center"
                       >
                         <div className="space-y-2">
-                          <div className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
+                          <div className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
                             {clozePromptData.hasSentence
                               ? t('session.clozeWithSentence')
                               : t('session.clozeByMeaning')}
@@ -1359,7 +1359,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                             <div className="sm:my-auto py-1 sm:py-3 space-y-3 sm:space-y-3.5 w-full max-w-3xl mx-auto">
                               <div className="grid grid-cols-2 gap-2.5 sm:gap-3 text-xs">
                                 <div className="p-3 sm:p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
-                                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">
+                                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">
                                     {t('session.onyomiShort')}
                                   </span>
                                   <span className="font-mono font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm lg:text-base break-words">
@@ -1369,7 +1369,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                                   </span>
                                 </div>
                                 <div className="p-3 sm:p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
-                                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">
+                                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block mb-0.5">
                                     {t('session.kunyomiShort')}
                                   </span>
                                   <span className="font-mono font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm lg:text-base break-words">
@@ -1381,7 +1381,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                               </div>
 
                               <div className="p-3.5 sm:p-4 rounded-xl bg-teal-50/60 dark:bg-teal-950/60 border border-teal-100 dark:border-teal-800/70">
-                                <span className="text-[11px] font-semibold text-teal-800 dark:text-teal-300 block mb-1">
+                                <span className="text-xs font-semibold text-teal-800 dark:text-teal-300 block mb-1">
                                   {t('session.meaningLabel')}
                                 </span>
                                 <p className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 leading-snug">
@@ -1492,7 +1492,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
 
                               {constituentKanji.length > 0 && (
                                 <div className="pt-1.5 flex flex-col items-center gap-1.5">
-                                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                                  <span className="text-xs text-slate-500 dark:text-slate-400">
                                     {t('session.tapKanjiInspect')}
                                   </span>
                                   <div className="flex flex-wrap items-center justify-center gap-1.5">
@@ -1511,7 +1511,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                                           {k.char}
                                         </span>
                                         {!isEn && k.hanViet && (
-                                          <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                                          <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
                                             {k.hanViet}
                                           </span>
                                         )}
@@ -1531,7 +1531,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                             <div className="sm:my-auto py-1 sm:py-3 space-y-3 sm:space-y-3.5 w-full max-w-3xl mx-auto">
                               {!isEn && (
                                 <div className="p-3.5 sm:p-4 rounded-xl bg-teal-50/60 dark:bg-teal-950/60 border border-teal-100 dark:border-teal-800/70 text-center sm:text-left">
-                                  <span className="text-[11px] font-semibold text-teal-800 dark:text-teal-300 block mb-1">
+                                  <span className="text-xs font-semibold text-teal-800 dark:text-teal-300 block mb-1">
                                     {t('session.meaningViLabel')}
                                   </span>
                                   <p className="text-base sm:text-lg lg:text-xl font-bold text-slate-900 dark:text-slate-100 leading-snug">
@@ -1542,7 +1542,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
 
                               {resolvedExamples.length > 0 && (
                                 <div className="space-y-2 text-left">
-                                  <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                  <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                                     {t('session.examplesCount', {
                                       count: resolvedExamples.length,
                                     })}
@@ -1597,7 +1597,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                 </div>
 
                 {/* Card Footer Hint */}
-                <div className="flex items-center justify-center text-[11px] text-slate-400 shrink-0 pt-1.5 border-t border-slate-100/80 dark:border-slate-800 select-none">
+                <div className="flex items-center justify-center text-xs text-slate-400 shrink-0 pt-1.5 border-t border-slate-100/80 dark:border-slate-800 select-none">
                   {isFlipped ? (
                     autoGradedInfo?.cardId === currentCard.cardId ? (
                       <span>{t('session.footerAutoGraded')}</span>
@@ -1686,7 +1686,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1 text-[11px]">
+                    <div className="flex items-center gap-1 text-xs">
                       <span className="text-slate-500 dark:text-slate-400 mr-0.5">
                         {t('session.changeRating')}
                       </span>
@@ -1742,7 +1742,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                         <AlertTriangle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
                         <span>{t('session.rate1Hard')}</span>
                       </span>
-                      <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-rose-700 dark:text-rose-400">
+                      <span className="text-xs font-mono tabular-nums text-rose-700 dark:text-rose-400">
                         {intervals.hard}
                       </span>
                     </button>
@@ -1756,7 +1756,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                         <ThumbsUp className="w-3.5 h-3.5 text-sky-600" />
                         <span>{t('session.rate2Good')}</span>
                       </span>
-                      <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-sky-700 dark:text-sky-300">
+                      <span className="text-xs font-mono tabular-nums text-sky-700 dark:text-sky-300">
                         {intervals.good}
                       </span>
                     </button>
@@ -1770,7 +1770,7 @@ export const FlashcardSrsSession: React.FC<FlashcardSrsSessionProps> = ({
                         <Zap className="w-3.5 h-3.5 text-emerald-600" />
                         <span>{t('session.rate3Easy')}</span>
                       </span>
-                      <span className="text-[10px] sm:text-[11px] font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
+                      <span className="text-xs font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
                         {intervals.easy}
                       </span>
                     </button>

@@ -55,6 +55,15 @@ import {
   isDefaultFontConfig,
   FONT_CONFIG_UPDATED_EVENT,
 } from '../utils/fontLab';
+import {
+  DEFAULT_UI_SCALE,
+  UI_SCALE_OPTIONS,
+  UI_SCALE_UPDATED_EVENT,
+  UiScaleId,
+  applyUiScale,
+  readSavedUiScale,
+  resetUiScale,
+} from '../utils/uiScale';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -125,7 +134,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   });
 
-  // 5. Input & Romaji Font Size setting
+  // 5. Global UI Text Scale (rem-based)
+  const [uiScale, setUiScale] = useState<UiScaleId>(() => readSavedUiScale());
+
+  // 6. Input & Romaji Font Size setting
   const [fontSize, setFontSize] = useState<string>(() => {
     try {
       return localStorage.getItem('kanji_setting_input_font_size') || 'md';
@@ -215,8 +227,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
+    const handleUiScaleSync = (e: Event) => {
+      const next = (e as CustomEvent<UiScaleId>).detail;
+      if (next) setUiScale(next);
+    };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener(UI_SCALE_UPDATED_EVENT, handleUiScaleSync);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener(UI_SCALE_UPDATED_EVENT, handleUiScaleSync);
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -296,6 +316,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     applyGlobalFontLabConfig(next, true);
     if (notify && showToast) {
       showToast(t('toastFontUpdated'), 'info');
+    }
+  };
+
+  const getUiScaleLabel = (id: UiScaleId) => {
+    if (id === 'sm') return t('uiScaleSm');
+    if (id === 'lg') return t('uiScaleLg');
+    if (id === 'xl') return t('uiScaleXl');
+    return t('uiScaleMd');
+  };
+
+  const handleSelectUiScale = (scale: UiScaleId) => {
+    setUiScale(scale);
+    applyUiScale(scale, true);
+    if (showToast) {
+      showToast(t('toastUiScale', { label: getUiScaleLabel(scale) }), 'info');
     }
   };
 
@@ -416,6 +451,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setSingleColor('#dc2626');
       setDefaultStrokeSpeed(1.0);
       setShowListFurigana(false);
+      setUiScale(DEFAULT_UI_SCALE);
+      resetUiScale();
       setFontSize('md');
       setFontConfig(resetGlobalFontLabConfig());
       onChangeHistoryLimit?.(50);
@@ -479,11 +516,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <Languages className="w-4 h-4 text-teal-600 dark:text-teal-400" />
                 <span>{t('languageTitle')}</span>
               </div>
-              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 {t('brandBadge')}
               </span>
             </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
               {t('languageDesc')}
             </p>
             <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/90 rounded-xl border border-slate-200/80 dark:border-slate-700/70">
@@ -524,7 +561,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 )}
                 <span>{t('themeTitle')}</span>
               </div>
-              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 {themeMode === 'system'
                   ? t('themeSystemResolved', {
                       theme:
@@ -580,13 +617,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onClose();
                   navigate(toLocalePath('/fonts'));
                 }}
-                className="text-[11px] font-bold text-teal-700 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 inline-flex items-center gap-0.5 cursor-pointer"
+                className="text-xs font-bold text-teal-700 dark:text-teal-400 hover:text-teal-800 dark:hover:text-teal-300 inline-flex items-center gap-0.5 cursor-pointer whitespace-nowrap"
               >
                 <span>{t('fontCompareBtn')}</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </button>
             </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
               {t('fontDesc')}
             </p>
 
@@ -646,7 +683,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         syncFallback: preset.syncFallback,
                       })
                     }
-                    className={`lk-preview-pair-${preset.uiId}--${preset.jpId} px-2.5 py-1.5 min-h-[34px] rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                    className={`lk-preview-pair-${preset.uiId}--${preset.jpId} px-2.5 py-1.5 min-h-[34px] rounded-lg text-xs font-bold border transition-all cursor-pointer whitespace-nowrap ${
                       active
                         ? 'bg-teal-700 border-teal-700 text-white shadow-2xs'
                         : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200/90 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:border-teal-400'
@@ -662,7 +699,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div ref={fontPickerRef} className="space-y-2.5">
               {/* UI Font Custom Select */}
               <div className="space-y-1">
-                <span className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                <span className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
                   {t('fontUiLabel')}
                 </span>
                 <button
@@ -684,7 +721,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     >
                       {t('fontDemoUi')}
                     </div>
-                    <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
                       {isEn
                         ? getUiFontById(fontConfig.uiId).tagEn
                         : getUiFontById(fontConfig.uiId).tag}
@@ -733,7 +770,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             <div className="text-xs sm:text-[13px] font-bold truncate">
                               {t('fontDemoUi')}
                             </div>
-                            <div className="text-[10px] font-sans font-medium text-slate-500 dark:text-slate-400 truncate">
+                            <div className="text-xs font-sans font-medium text-slate-500 dark:text-slate-400 truncate">
                               {isEn ? opt.tagEn : opt.tag}
                             </div>
                           </div>
@@ -749,7 +786,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
               {/* Japanese & Kanji Font Custom Select */}
               <div className="space-y-1">
-                <span className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                <span className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
                   {t('fontJpLabel')}
                 </span>
                 <button
@@ -771,7 +808,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     >
                       {t('fontDemoJp')}
                     </div>
-                    <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                    <div className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
                       {isEn
                         ? getJpFontById(fontConfig.jpId).tagEn
                         : getJpFontById(fontConfig.jpId).tag}
@@ -822,7 +859,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             >
                               {t('fontDemoJp')}
                             </div>
-                            <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                            <div className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
                               {isEn ? opt.tagEn : opt.tag}
                             </div>
                           </div>
@@ -839,7 +876,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             {/* Sync Examples Toggle */}
             <label className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-slate-50/80 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700/70 cursor-pointer">
-              <span className="text-[11px] font-medium text-slate-700 dark:text-slate-200">
+              <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
                 {t('fontSyncExamples')}
               </span>
               <input
@@ -863,7 +900,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   : `lk-preview-ui-${fontConfig.uiId}`
               } p-3 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-900/50 space-y-1.5`}
             >
-              <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              <div className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <span>{t('fontPreviewLabel')}</span>
                 {!isDefaultFontConfig(fontConfig) && (
                   <button
@@ -916,7 +953,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </span>
                   {colorMode === 'multi' && <Check className="w-4 h-4 text-teal-600" />}
                 </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-normal leading-relaxed">
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-normal leading-relaxed">
                   {t('multiDesc')}
                 </p>
                 <div className="flex items-center gap-1 mt-1">
@@ -945,7 +982,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </span>
                   {colorMode === 'single' && <Check className="w-4 h-4 text-teal-600" />}
                 </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-normal leading-relaxed">
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-normal leading-relaxed">
                   {t('singleDesc')}
                 </p>
                 <div className="flex items-center gap-1.5 mt-1">
@@ -953,7 +990,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     className="w-3.5 h-3.5 rounded-full border border-slate-300 dark:border-slate-600"
                     style={{ backgroundColor: singleColor }}
                   />
-                  <span className="text-[11px] text-slate-600 dark:text-slate-300 font-semibold">{singleColor}</span>
+                  <span className="text-xs text-slate-600 dark:text-slate-300 font-semibold">{singleColor}</span>
                 </div>
               </button>
             </div>
@@ -998,7 +1035,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <Gauge className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                     <span>{t('defaultSpeedTitle')}</span>
                   </span>
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                  <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
                     {t('defaultSpeedDesc')}
                   </span>
                 </div>
@@ -1032,7 +1069,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <span className="font-mono tabular-nums">{spd}x</span>
                       {subLabel && (
                         <span
-                          className={`text-[9px] font-medium leading-tight mt-0.5 ${
+                          className={`text-xs font-medium leading-tight mt-0.5 ${
                             isActive ? 'text-teal-100' : 'text-slate-400'
                           }`}
                         >
@@ -1053,18 +1090,93 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <span>{t('displaySectionTitle')}</span>
             </div>
 
+            {/* Global UI Text Scale Selector (4 tiers, rem-based) */}
+            <div className="p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <span className="font-bold text-sm text-slate-800 dark:text-slate-100 block">
+                    {t('uiScaleTitle')}
+                  </span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5 leading-relaxed">
+                    {t('uiScaleDesc')}
+                  </span>
+                </div>
+                {uiScale !== DEFAULT_UI_SCALE && (
+                  <button
+                    type="button"
+                    onClick={() => handleSelectUiScale(DEFAULT_UI_SCALE)}
+                    className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    {t('uiScaleDefaultBadge')}
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-0.5">
+                {UI_SCALE_OPTIONS.map((opt) => {
+                  const isActive = uiScale === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => handleSelectUiScale(opt.id)}
+                      aria-pressed={isActive}
+                      className={`py-2 px-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer text-center border flex flex-col items-center justify-center gap-0.5 whitespace-nowrap ${
+                        isActive
+                          ? 'bg-teal-700 text-white border-teal-700 shadow-2xs'
+                          : 'bg-white dark:bg-[#131c2e] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <span>{getUiScaleLabel(opt.id)}</span>
+                      <span
+                        className={`text-xs font-medium tabular-nums ${
+                          isActive ? 'text-teal-100' : 'text-slate-500 dark:text-slate-400'
+                        }`}
+                      >
+                        <span className="lg:hidden">{opt.mobilePercent}</span>
+                        <span className="hidden lg:inline">{opt.desktopPercent}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Compact live reading preview */}
+              <div className="p-3 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-[#131c2e] space-y-1.5">
+                <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  {t('uiScalePreviewLabel')}
+                </div>
+                <div className="flex items-start gap-3">
+                  <span className="font-kanji text-3xl font-bold text-slate-900 dark:text-slate-100 leading-none shrink-0">
+                    歴
+                  </span>
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="text-sm font-extrabold text-slate-900 dark:text-slate-100 truncate">
+                      {t('uiScalePreviewTitle')}
+                    </div>
+                    <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                      {t('uiScalePreviewMeaning')}
+                    </div>
+                    <div className="text-xs font-medium text-teal-700 dark:text-teal-300">
+                      {t('uiScalePreviewWord')}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             {/* Font size selector for input & romaji text */}
-            <div className="p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl space-y-2">
+            <div className="p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl space-y-2">
               <div>
-                <span className="font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100 block">
+                <span className="font-bold text-sm text-slate-800 dark:text-slate-100 block">
                   {t('fontSizeTitle')}
                 </span>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
                   {t('fontSizeDesc')}
                 </span>
               </div>
 
-              <div className="grid grid-cols-4 gap-1.5 pt-1">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1">
                 {[
                   { id: 'sm', label: t('fontSm') },
                   { id: 'md', label: t('fontMd') },
@@ -1075,7 +1187,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     key={opt.id}
                     type="button"
                     onClick={() => handleSelectFontSize(opt.id)}
-                    className={`py-1.5 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-center border ${
+                    className={`py-1.5 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer text-center border whitespace-nowrap ${
                       fontSize === opt.id
                         ? 'bg-teal-700 text-white border-teal-700 shadow-2xs'
                         : 'bg-white dark:bg-[#131c2e] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -1087,12 +1199,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
             </div>
 
-            <div className="p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl flex items-center justify-between gap-3">
+            <div className="p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl flex items-center justify-between gap-3">
               <div>
-                <span className="font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100 block">
+                <span className="font-bold text-sm text-slate-800 dark:text-slate-100 block">
                   {t('furiganaTitle')}
                 </span>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
                   {t('furiganaDesc')}
                 </span>
               </div>
@@ -1246,7 +1358,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 ) : (
                   <div className="space-y-2.5 pt-2 border-t border-amber-200/80 dark:border-amber-800/70">
-                    <div className="flex items-center justify-between gap-2 flex-wrap text-[11px]">
+                    <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
                       <span className="font-semibold text-amber-950 dark:text-amber-100 tabular-nums">
                         {t('selectedPrefix')}
                         <strong
@@ -1308,11 +1420,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               {hItem.kanji}
                             </span>
                             <div className="min-w-0 flex-1">
-                              <div className="text-[10px] font-semibold truncate">
+                              <div className="text-xs font-semibold truncate">
                                 {isEn ? `#${idx + 1}` : hItem.detail?.hanViet || `#${idx + 1}`}
                               </div>
                               {isOverLimit && (
-                                <div className="text-[9px] text-amber-700 dark:text-amber-300 font-semibold">
+                                <div className="text-xs text-amber-700 dark:text-amber-300 font-semibold">
                                   {t('oldTag')}
                                 </div>
                               )}
@@ -1379,7 +1491,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <div className="font-semibold text-slate-800 dark:text-slate-100 text-xs sm:text-sm">
                     {t('eveningReminderTitle')}
                   </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <div className="text-xs text-slate-500 dark:text-slate-400">
                     {t('eveningReminderDesc')}
                   </div>
                 </div>
@@ -1429,7 +1541,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     )}
                     <span>{t('pushTitle')}</span>
                   </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <div className="text-xs text-slate-500 dark:text-slate-400">
                     {!pushSupported
                       ? t('pushUnsupported')
                       : pushPermission === 'denied'
@@ -1469,7 +1581,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               {needsIosHomeScreenInstall && (
-                <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-[11px] text-amber-900 dark:text-amber-200 flex items-start gap-2">
+                <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
                   <Smartphone className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
                   <span>
                     <Trans

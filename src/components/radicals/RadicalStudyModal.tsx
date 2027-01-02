@@ -538,17 +538,17 @@ export const RadicalStudyModal: React.FC<RadicalStudyModalProps> = ({
                         {opt.label}
                       </span>
                       {opt.subLabel && (
-                        <span className="text-[11px] font-medium opacity-80">
+                        <span className="text-xs font-medium opacity-80">
                           {opt.subLabel}
                         </span>
                       )}
                       {selectedOptId && isRight && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 pt-0.5">
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 dark:text-emerald-400 pt-0.5">
                           <CheckCircle2 className="w-3 h-3" /> Đáp án đúng
                         </span>
                       )}
                       {selectedOptId && isPicked && !isRight && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 dark:text-rose-400 pt-0.5">
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-rose-700 dark:text-rose-400 pt-0.5">
                           <XCircle className="w-3 h-3" /> Chưa đúng
                         </span>
                       )}

@@ -521,7 +521,7 @@ export const KanjiByLevelPage: React.FC = () => {
                   </span>
                 </div>
                 <div
-                  className={`text-[11px] mt-0.5 truncate ${
+                  className={`text-xs mt-0.5 truncate ${
                     isActive ? 'text-teal-100/90' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
@@ -735,12 +735,12 @@ export const KanjiByLevelPage: React.FC = () => {
                         : 'border-slate-200/90 dark:border-slate-700/80 hover:border-teal-400'
                     }`}
                   >
-                    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1 text-[11px]">
+                    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1 text-xs">
                       <span className="justify-self-start min-w-0 font-mono text-slate-400 tabular-nums truncate">
                         #{idx + 1}
                         {activeLevel === 'JOYO' ? ` · ${entry.lv}` : ''}
                       </span>
-                      <span className="justify-self-center font-sans text-[10px] text-slate-500 dark:text-slate-400 font-medium tabular-nums whitespace-nowrap text-center">
+                      <span className="justify-self-center font-sans text-xs text-slate-500 dark:text-slate-400 font-medium tabular-nums whitespace-nowrap text-center">
                         {t('common:strokeCount', { count: entry.st })}
                       </span>
                       <button
@@ -799,7 +799,7 @@ export const KanjiByLevelPage: React.FC = () => {
                           <Volume2 className="w-3 h-3" />
                         </button>
                       </div>
-                      <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+                      <div className="text-xs text-slate-600 dark:text-slate-300 truncate">
                         {isEn
                           ? (enReady ? getEnglishMeaningsSync(entry.c).join(', ') : '')
                           : entry.vi.join(', ')}
@@ -849,7 +849,7 @@ export const KanjiByLevelPage: React.FC = () => {
                       <div className="flex flex-col items-center justify-center font-mono text-xs font-bold text-slate-400 tabular-nums bg-slate-50 dark:bg-slate-900 px-2 py-1.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 min-w-[48px]">
                         <span>#{idx + 1}</span>
                         <span className="text-teal-800 dark:text-teal-300 font-extrabold mt-0.5">{entry.lv}</span>
-                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-sans font-medium mt-0.5">{t('common:strokeCount', { count: entry.st })}</span>
+                        <span className="text-xs text-slate-500 dark:text-slate-400 font-sans font-medium mt-0.5">{t('common:strokeCount', { count: entry.st })}</span>
                       </div>
 
                       {/* Kanji Character + Hán-Việt centered together + Audio */}
@@ -914,7 +914,7 @@ export const KanjiByLevelPage: React.FC = () => {
                         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-slate-700 dark:text-slate-200">
                           {entry.on.length > 0 && (
                             <div className="flex items-center gap-1.5">
-                              <span className="px-1.5 py-0.2 rounded font-bold text-[10px] text-blue-800 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/45 border border-blue-200 dark:border-blue-800/70">
+                              <span className="px-1.5 py-0.2 rounded font-bold text-xs text-blue-800 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/45 border border-blue-200 dark:border-blue-800/70">
                                 On
                               </span>
                               <span className="font-kanji font-medium text-slate-800 dark:text-slate-100">
@@ -924,7 +924,7 @@ export const KanjiByLevelPage: React.FC = () => {
                           )}
                           {entry.kun.length > 0 && (
                             <div className="flex items-center gap-1.5">
-                              <span className="px-1.5 py-0.2 rounded font-bold text-[10px] text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70">
+                              <span className="px-1.5 py-0.2 rounded font-bold text-xs text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70">
                                 Kun
                               </span>
                               <span className="font-kanji font-medium text-slate-800 dark:text-slate-100">
@@ -938,11 +938,11 @@ export const KanjiByLevelPage: React.FC = () => {
                       {/* Primary Focus: 3-4 Common Compound Words Grid */}
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                             {t('levels.commonCompounds')}
                           </span>
                           {isLoadingCompounds && (
-                            <span className="inline-flex items-center gap-1 text-[11px] text-teal-700 dark:text-teal-400 font-medium">
+                            <span className="inline-flex items-center gap-1 text-xs text-teal-700 dark:text-teal-400 font-medium">
                               <Loader2 className="w-3 h-3 animate-spin" />
                               <span>{t('levels.loadingCompounds')}</span>
                             </span>
@@ -990,10 +990,10 @@ export const KanjiByLevelPage: React.FC = () => {
 
                                     {!isEn && ex.hanViet && (
                                       <>
-                                        <span className="text-slate-300 dark:text-slate-600 text-[11px]" aria-hidden="true">
+                                        <span className="text-slate-300 dark:text-slate-600 text-xs" aria-hidden="true">
                                           ·
                                         </span>
-                                        <span className="text-[11px] font-bold uppercase tracking-wide text-teal-800 dark:text-teal-300">
+                                        <span className="text-xs font-bold uppercase tracking-wide text-teal-800 dark:text-teal-300">
                                           {ex.hanViet}
                                         </span>
                                       </>
@@ -1052,7 +1052,7 @@ export const KanjiByLevelPage: React.FC = () => {
                                   ))}
                                 </p>
                                 {topExample.kana && (
-                                  <p className="text-[11px] font-kanji text-teal-800 dark:text-teal-300 font-semibold leading-snug">
+                                  <p className="text-xs font-kanji text-teal-800 dark:text-teal-300 font-semibold leading-snug">
                                     {topExample.kana}
                                   </p>
                                 )}
@@ -1092,7 +1092,7 @@ export const KanjiByLevelPage: React.FC = () => {
                                 [entry.c]: !prev[entry.c],
                               }))
                             }
-                            className="shrink-0 inline-flex items-center gap-0.5 text-[11px] font-semibold text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 px-1.5 py-1 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer transition-colors"
+                            className="shrink-0 inline-flex items-center gap-0.5 text-xs font-semibold text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 px-1.5 py-1 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800/70 cursor-pointer transition-colors"
                             title={
                               isExampleExpanded
                                 ? t('levels.collapseExample')
@@ -1193,7 +1193,7 @@ export const KanjiByLevelPage: React.FC = () => {
                 </span>
               ))}
               {selectedEntries.length > 8 && (
-                <span className="text-[11px] text-slate-400 font-mono shrink-0">
+                <span className="text-xs text-slate-400 font-mono shrink-0">
                   +{selectedEntries.length - 8}
                 </span>
               )}

@@ -478,7 +478,7 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
           <p className="text-xs font-bold">
             {t('animation.loadErrorTitle', { char: kanji })}
           </p>
-          <p className="text-[11px] text-rose-600/85 dark:text-rose-400 leading-relaxed">
+          <p className="text-xs text-rose-600/85 dark:text-rose-400 leading-relaxed">
             {error || t('animation.loadErrorFallback')}
           </p>
         </div>
@@ -616,7 +616,7 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
         </svg>
 
         {/* Step Indicator Pill Bottom Corner */}
-        <div className="absolute bottom-3 right-3 bg-white/90 dark:bg-[#131c2e] backdrop-blur-xs px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700/80 text-[11px] font-mono font-bold text-slate-700 dark:text-slate-200 shadow-2xs">
+        <div className="absolute bottom-3 right-3 bg-white/90 dark:bg-[#131c2e] backdrop-blur-xs px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700/80 text-xs font-mono font-bold text-slate-700 dark:text-slate-200 shadow-2xs">
           {Math.round(((currentStrokeIdx + currentProgress) / total) * 100)}%
         </div>
       </div>
@@ -689,7 +689,7 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
             <Repeat className={`w-3.5 h-3.5 ${isLooping ? 'text-teal-700 dark:text-teal-400 animate-spin-slow' : 'text-slate-400'}`} />
             <span>{t('animation.loop')}</span>
             <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
+              className={`px-1.5 py-0.2 rounded-full text-xs font-black ${
                 isLooping ? 'bg-teal-700 text-white shadow-2xs' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
               }`}
             >
@@ -710,7 +710,7 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
             <Palette className={`w-3.5 h-3.5 ${showColorConfig || colorMode === 'multi' ? 'text-teal-700 dark:text-teal-400' : 'text-slate-400'}`} />
             <span>{t('animation.colors')}</span>
             <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
+              className={`px-1.5 py-0.2 rounded-full text-xs font-black ${
                 showColorConfig || colorMode === 'multi'
                   ? 'bg-teal-700 text-white shadow-2xs'
                   : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
@@ -734,7 +734,7 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
               <Grid className={`w-3.5 h-3.5 ${showGrid ? 'text-teal-700 dark:text-teal-400' : 'text-slate-400'}`} />
               <span>{t('animation.gridLabel')}</span>
               <span
-                className={`px-1 py-0.2 rounded text-[9px] font-black ${
+                className={`px-1 py-0.2 rounded text-[10px] font-black ${
                   showGrid ? 'bg-teal-700 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
                 }`}
               >
@@ -755,7 +755,7 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
               <Hash className={`w-3.5 h-3.5 ${showNumbers ? 'text-teal-700 dark:text-teal-400' : 'text-slate-400'}`} />
               <span>{t('animation.numbersLabel')}</span>
               <span
-                className={`px-1 py-0.2 rounded text-[9px] font-black ${
+                className={`px-1 py-0.2 rounded text-[10px] font-black ${
                   showNumbers ? 'bg-teal-700 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
                 }`}
               >
@@ -824,7 +824,7 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
                 </div>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <span className="w-3 h-3 rounded-full border border-slate-300 dark:border-slate-600" style={{ backgroundColor: singleColor }} />
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
+                  <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                     {t('animation.singleSub')}
                   </span>
                 </div>
@@ -834,7 +834,7 @@ export const StrokeAnimation: React.FC<StrokeAnimationProps> = ({
             {/* Single color swatches palette if single color mode is active */}
             {colorMode === 'single' && (
               <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
-                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                   {t('animation.pickSingleColor')}
                 </span>
                 <div className="flex items-center gap-2 flex-wrap">

@@ -434,11 +434,11 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                   {builderFamily.stem}
                 </span>
                 {showHanViet ? (
-                  <span className="block text-[11px] font-bold text-sky-700 dark:text-sky-300 leading-tight mt-0.5">
+                  <span className="block text-xs font-bold text-sky-700 dark:text-sky-300 leading-tight mt-0.5">
                     {formatHanVietLabel(builderFamily.stemHanViet) || builderFamily.stem}
                   </span>
                 ) : (
-                  <span className="block text-[11px] font-mono font-bold text-sky-700 dark:text-sky-300 leading-tight mt-0.5">
+                  <span className="block text-xs font-mono font-bold text-sky-700 dark:text-sky-300 leading-tight mt-0.5">
                     {builderFamily.coreOnyomi[0] || builderFamily.stem}
                   </span>
                 )}
@@ -502,7 +502,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                           {member.semanticPart}
                         </span>
                         <span
-                          className={`text-[11px] font-semibold leading-tight mt-0.5 whitespace-nowrap ${
+                          className={`text-xs font-semibold leading-tight mt-0.5 whitespace-nowrap ${
                             isCurrent ? 'text-teal-100' : 'text-slate-600 dark:text-slate-300'
                           }`}
                         >
@@ -586,7 +586,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                           {semanticPartDisplay}
                         </span>
                         <div className="text-left leading-tight">
-                          <span className="block text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400">
+                          <span className="block text-xs font-bold uppercase text-emerald-700 dark:text-emerald-400">
                             {t('decoder.semanticPartLabel')} →
                           </span>
                           <span className="block text-xs font-bold text-emerald-950 dark:text-emerald-100">
@@ -600,7 +600,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                           {semanticPartDisplay}
                         </span>
                         <div className="text-left leading-tight">
-                          <span className="block text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400">
+                          <span className="block text-xs font-bold uppercase text-emerald-700 dark:text-emerald-400">
                             {t('decoder.semanticPartLabel')}
                           </span>
                           <span className="block text-xs font-bold text-emerald-950 dark:text-emerald-100">
@@ -627,7 +627,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                       </span>
                       <div className="text-left leading-tight">
                         <span
-                          className={`block text-[10px] font-bold uppercase ${
+                          className={`block text-xs font-bold uppercase ${
                             activeMember?.rikusho === 'hoi_y' ? 'text-amber-700' : 'text-sky-700 dark:text-sky-300'
                           }`}
                         >
@@ -770,7 +770,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                       </span>
                       <span className="font-mono text-xs font-bold text-sky-700 dark:text-sky-300">{twin.on}</span>
                     </div>
-                    <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 mt-1 truncate">
+                    <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400 mt-1 truncate">
                       {showHanViet ? `${twin.radical} · ${twin.radicalMeaning}` : radEn ? `${twin.radical} · ${radEn}` : twin.radical}
                     </p>
                     <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
@@ -841,7 +841,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                       <span className="font-kanji text-xl font-black leading-none">
                         {fam.stem}
                       </span>
-                      <span className="text-[10px] font-bold text-sky-800 dark:text-sky-300 mt-1">
+                      <span className="text-xs font-bold text-sky-800 dark:text-sky-300 mt-1">
                         {fam.coreOnyomi[0]}
                       </span>
                     </button>
@@ -905,7 +905,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                                   ? `${member.hanViet} · ${member.meaning}`
                                   : mEn || member.on[0] || member.kanji}
                               </span>
-                              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
+                              <span className="text-xs text-slate-500 dark:text-slate-400 block">
                                 {member.semanticPart} + {member.phoneticPart} · {member.jlpt}
                               </span>
                             </div>
@@ -1021,7 +1021,7 @@ export const RadicalWorkshopPanel: React.FC<RadicalWorkshopPanelProps> = ({
                   </option>
                 </select>
                 {targetFolder && dupChars.length > 0 && newChars.length === 0 && (
-                  <p className="text-[11px] text-amber-700 dark:text-amber-300 font-medium">
+                  <p className="text-xs text-amber-700 dark:text-amber-300 font-medium">
                     {t('decoder.allDupWarning', { folder: targetFolder.name })}
                   </p>
                 )}

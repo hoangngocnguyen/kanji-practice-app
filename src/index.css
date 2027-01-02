@@ -195,6 +195,50 @@
 
 /* 3. BASE STYLES */
 @layer base {
+  html {
+    font-size: 100%;
+  }
+
+  @media (min-width: 1024px) {
+    html {
+      font-size: 106.25%; /* 17px default on PC for comfortable reading */
+    }
+  }
+
+  html[data-ui-scale="sm"] {
+    font-size: 95%;
+  }
+
+  html[data-ui-scale="md"] {
+    font-size: 100%;
+  }
+
+  html[data-ui-scale="lg"] {
+    font-size: 107.5%;
+  }
+
+  html[data-ui-scale="xl"] {
+    font-size: 112.5%;
+  }
+
+  @media (min-width: 1024px) {
+    html[data-ui-scale="sm"] {
+      font-size: 95%; /* ~15.2px */
+    }
+
+    html[data-ui-scale="md"] {
+      font-size: 106.25%; /* 17px */
+    }
+
+    html[data-ui-scale="lg"] {
+      font-size: 115%; /* 18.4px */
+    }
+
+    html[data-ui-scale="xl"] {
+      font-size: 122.5%; /* 19.6px */
+    }
+  }
+
   body {
     background-color: var(--color-surface-bg-val);
     color: var(--color-text-main-val);
@@ -205,12 +249,12 @@
   }
 
   button {
-    font-size: 12px;
+    font-size: 0.8125rem;
   }
 
   @media (min-width: 640px) {
     button {
-      font-size: 13px;
+      font-size: 0.875rem;
     }
   }
 }

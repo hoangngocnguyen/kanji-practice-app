@@ -60,7 +60,7 @@ export const RadicalChunkToast: React.FC<RadicalChunkToastProps> = ({
       <div
         key={`${chunk.canonical}-${chunk.index}`}
         className={`lk-chunk-pop-toast inline-flex items-center gap-1.5 rounded-full border bg-white/95 dark:bg-[#131c2e]/95 backdrop-blur-xs shadow-sm max-w-full ${
-          compact ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'
+          compact ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-xs sm:text-sm'
         } ${chunk.palette.borderLight} ${chunk.palette.borderDark} ${chunk.palette.textLight} ${chunk.palette.textDark}`}
       >
         <span
@@ -171,7 +171,7 @@ export const RadicalChunkBar: React.FC<RadicalChunkBarProps> = ({
                   }
                   title={tooltipParts.join(' · ')}
                   className={`inline-flex items-center gap-1.5 rounded-lg border transition-all duration-150 cursor-pointer whitespace-nowrap tabular-nums ${
-                    compact ? 'px-1.5 py-0.5 text-[11px]' : 'px-2 py-1 text-xs'
+                    compact ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-1 text-xs sm:text-sm'
                   } ${
                     isActive || isHighlighted
                       ? `${chunk.palette.bgLight} ${chunk.palette.bgDark} ${chunk.palette.borderLight} ${chunk.palette.borderDark} ${chunk.palette.textLight} ${chunk.palette.textDark} font-bold`
@@ -204,10 +204,10 @@ export const RadicalChunkBar: React.FC<RadicalChunkBarProps> = ({
                   )}
 
                   {reveal && !isEn && chunk.hanViet && !compact && (
-                    <span className="text-[11px] font-semibold opacity-90">{chunk.hanViet}</span>
+                    <span className="text-xs font-semibold opacity-90">{chunk.hanViet}</span>
                   )}
 
-                  <span className="font-mono text-[10px] opacity-75">
+                  <span className="font-mono text-xs opacity-75">
                     {doneCount}/{totalInChunk}
                   </span>
                 </button>
@@ -221,7 +221,7 @@ export const RadicalChunkBar: React.FC<RadicalChunkBarProps> = ({
       {showStrokeLine && (
         <div
           className={`flex items-center flex-wrap gap-x-1.5 gap-y-0.5 text-slate-600 dark:text-slate-300 leading-snug ${
-            compact ? 'text-[11px]' : 'text-xs'
+            compact ? 'text-xs' : 'text-xs sm:text-sm'
           }`}
         >
           {currentStrokeInfo && (
@@ -263,7 +263,7 @@ export const RadicalChunkBar: React.FC<RadicalChunkBarProps> = ({
           )}
 
           {currentStrokeInfo && !compact && (!isBlindMode || showHintStroke) && (
-            <span className="text-[11px] text-slate-400 dark:text-slate-500">
+            <span className="text-xs text-slate-500 dark:text-slate-400">
               — {isEn ? currentStrokeInfo.tipEn : currentStrokeInfo.tipVi}
             </span>
           )}

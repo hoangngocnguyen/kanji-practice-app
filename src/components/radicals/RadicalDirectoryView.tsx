@@ -298,7 +298,7 @@ export const RadicalDirectoryView: React.FC<RadicalDirectoryViewProps> = ({ onNa
                             : 'border-slate-200 dark:border-slate-700/80 hover:border-teal-400'
                         }`}
                       >
-                        <div className="w-full flex items-center justify-between text-[10px] leading-none">
+                        <div className="w-full flex items-center justify-between text-xs leading-none">
                           <span className="font-mono text-slate-400 font-medium tabular-nums">
                             #{rad.number}
                           </span>
@@ -324,7 +324,7 @@ export const RadicalDirectoryView: React.FC<RadicalDirectoryViewProps> = ({ onNa
                               <span className="text-xs font-extrabold text-slate-900 dark:text-slate-100 block truncate uppercase">
                                 {rad.hanViet}
                               </span>
-                              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block truncate">
+                              <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block truncate">
                                 {rad.meaning}
                               </span>
                             </>
@@ -336,7 +336,7 @@ export const RadicalDirectoryView: React.FC<RadicalDirectoryViewProps> = ({ onNa
                                 </span>
                               )}
                               {radEn && (
-                                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block truncate">
+                                <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block truncate">
                                   {radEn}
                                 </span>
                               )}

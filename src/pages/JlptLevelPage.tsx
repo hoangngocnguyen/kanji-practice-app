@@ -251,7 +251,7 @@ export const JlptLevelPage: React.FC = () => {
                   <span className="font-kanji font-black text-3xl sm:text-4xl text-slate-900 dark:text-slate-100 group-hover:text-teal-800 leading-none">
                     {entry.c}
                   </span>
-                  <span className="text-[10px] font-mono font-semibold text-slate-400 tabular-nums">
+                  <span className="text-xs font-mono font-semibold text-slate-400 tabular-nums">
                     {entry.st}{isEn ? 's' : 'n'}
                   </span>
                 </div>
@@ -268,7 +268,7 @@ export const JlptLevelPage: React.FC = () => {
                       </div>
                     )
                   )}
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2 leading-snug">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-snug">
                     {meaningsText}
                   </p>
                 </div>

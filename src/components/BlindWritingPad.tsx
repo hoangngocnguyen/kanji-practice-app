@@ -633,7 +633,7 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
         } w-full flex flex-col items-center lg:items-start text-center lg:text-left space-y-3`}
       >
         <div className="space-y-1.5 w-full">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
+          <div className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
             {t('srs:blindWrite.eyebrow')}
           </div>
           {showHanViet && hanViet && (
@@ -666,7 +666,7 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
         {/* Multi-character progress indicator chips (only reveals glyph AFTER slot finishes) */}
         {isMultiChar && (
           <div className="flex items-center flex-wrap gap-1.5 justify-center lg:justify-start">
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+            <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
               {t('srs:blindWrite.charProgress')}{' '}
               <strong className="text-teal-800 dark:text-teal-300">
                 {finishedCharCount}/{availableChars.length}
@@ -749,7 +749,7 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
               )}
 
               {activeProg.isAutoHintActive && activeProg.showNextHint && !activeProg.finished && (
-                <span className="text-[11px] font-medium text-teal-700 dark:text-teal-300">
+                <span className="text-xs font-medium text-teal-700 dark:text-teal-300">
                   · {t('srs:blindWrite.autoHintActive')}
                 </span>
               )}
@@ -948,7 +948,7 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
                 {/* Top-left slot badge: conceals Kanji until slot is finished */}
                 {isMultiChar && (
                   <span
-                    className={`absolute top-2 left-2 px-1.5 py-0.5 rounded-md text-[10px] font-bold pointer-events-none z-20 tabular-nums ${
+                    className={`absolute top-2 left-2 px-1.5 py-0.5 rounded-md text-[11px] font-bold pointer-events-none z-20 tabular-nums ${
                       prog.finished
                         ? 'bg-emerald-100/95 dark:bg-emerald-950/90 text-emerald-700 dark:text-emerald-300'
                         : isActive
@@ -968,14 +968,14 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
 
                 {/* Subtle inactive prompt on uncompleted sibling slot */}
                 {isMultiChar && !isActive && !prog.finished && !data?.loading && !data?.error && (
-                  <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-slate-900/55 dark:bg-slate-800/85 text-white/90 text-[10px] font-semibold pointer-events-none z-20">
+                  <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-slate-900/55 dark:bg-slate-800/85 text-white/90 text-[11px] font-semibold pointer-events-none z-20">
                     {t('srs:blindWrite.tapToWrite')}
                   </span>
                 )}
 
                 {/* Completed slot badge */}
                 {prog.finished && (
-                  <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-bold inline-flex items-center gap-1 pointer-events-none z-20 tabular-nums shadow-2xs">
+                  <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[11px] font-bold inline-flex items-center gap-1 pointer-events-none z-20 tabular-nums shadow-2xs">
                     <Check className="w-2.5 h-2.5 stroke-[3]" />
                     {!isMultiChar && <span className="font-kanji">{char}</span>}
                     {slotAvg}%
@@ -992,7 +992,7 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
                 {/* Per-slot error state */}
                 {data && !data.loading && data.error && (
                   <div className="absolute inset-0 bg-white/95 dark:bg-[#131c2e]/95 flex flex-col items-center justify-center p-3 text-center gap-2 z-20">
-                    <p className="text-[11px] text-slate-600 dark:text-slate-300 font-medium">
+                    <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">
                       {t('srs:blindWrite.loadError')}
                     </p>
                     {anyLoadableError && (
@@ -1002,7 +1002,7 @@ export const BlindWritingPad: React.FC<BlindWritingPadProps> = ({
                           e.stopPropagation();
                           onCompleteOrReveal();
                         }}
-                        className="px-2.5 py-1 text-[11px] font-bold text-white bg-teal-700 rounded-lg cursor-pointer"
+                        className="px-2.5 py-1 text-xs font-bold text-white bg-teal-700 rounded-lg cursor-pointer"
                       >
                         {t('srs:blindWrite.openAnswer')}
                       </button>

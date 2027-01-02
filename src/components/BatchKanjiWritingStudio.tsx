@@ -891,7 +891,7 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
               <h3 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-slate-100 truncate">
                 {title}
               </h3>
-              <span className="text-[11px] font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 px-2 py-0.5 rounded-lg tabular-nums shrink-0">
+              <span className="text-xs font-bold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 px-2 py-0.5 rounded-lg tabular-nums shrink-0">
                 {t('kanji:studio.progressCount', {
                   done: completedCount,
                   total: practiceEntries.length,
@@ -920,7 +920,7 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
             <Zap className={`w-3.5 h-3.5 ${autoAdvance ? 'text-teal-700 dark:text-teal-400' : 'text-slate-400'}`} />
             <span>{t('kanji:studio.autoNextLabel')}</span>
             <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+              className={`px-1.5 py-0.5 rounded-full text-xs font-bold ${
                 autoAdvance
                   ? 'bg-teal-700 text-white'
                   : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
@@ -988,7 +988,7 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
                 </span>
                 {isDone ? (
                   <span
-                    className={`text-[9px] font-bold font-mono tabular-nums mt-0.5 leading-none ${
+                    className={`text-[11px] font-bold font-mono tabular-nums mt-0.5 leading-none ${
                       isActive
                         ? 'text-teal-100'
                         : hasLowScore
@@ -1000,7 +1000,7 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
                   </span>
                 ) : (
                   <span
-                    className={`text-[9px] font-mono tabular-nums mt-0.5 leading-none ${
+                    className={`text-[11px] font-mono tabular-nums mt-0.5 leading-none ${
                       isActive ? 'text-teal-100' : 'text-slate-400'
                     }`}
                   >
@@ -1064,7 +1064,7 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
                     >
                       <span className="font-kanji text-base">{entry.kanji}</span>
                       {res && (
-                        <span className="text-[11px] font-mono tabular-nums text-amber-700 dark:text-amber-400">
+                        <span className="text-xs font-mono tabular-nums text-amber-700 dark:text-amber-400">
                           {res.bestScore}%
                         </span>
                       )}
@@ -1329,14 +1329,14 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
                         </div>
 
                         {practiceChunks.length >= 2 && (
-                          <p className="text-[11px] font-bold text-slate-700 dark:text-slate-200 font-kanji">
+                          <p className="text-xs font-bold text-slate-700 dark:text-slate-200 font-kanji">
                             {formatChunkFormula(practiceChunks, currentChar, isEn)}
                           </p>
                         )}
 
                         {isAutoAdvancing && (
                           <div className="space-y-1">
-                            <div className="text-[11px] font-medium text-teal-700 dark:text-teal-300">
+                            <div className="text-xs font-medium text-teal-700 dark:text-teal-300">
                               {activeIndex + 1 < practiceEntries.length
                                 ? t('kanji:studio.advancingNext')
                                 : t('kanji:studio.advancingSummary')}
@@ -1356,7 +1356,7 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
                           <button
                             type="button"
                             onClick={resetCharacterCanvasState}
-                            className="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                            className="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
                           >
                             <RotateCcw className="w-3 h-3" />
                             <span>
@@ -1369,7 +1369,7 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
                           <button
                             type="button"
                             onClick={handleGoNext}
-                            className="flex-1 py-1.5 px-2.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                            className="flex-1 py-1.5 px-2.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
                           >
                             <span>
                               {activeIndex + 1 < practiceEntries.length
@@ -1479,13 +1479,13 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
                                     : lastEvaluation.feedback}
                                 </div>
                                 {!lastEvaluation.isPass && isAutoHintActive && (
-                                  <div className="text-[11px] font-medium text-teal-700 dark:text-teal-300">
+                                  <div className="text-xs font-medium text-teal-700 dark:text-teal-300">
                                     {t('kanji:practice.autoHintActive')}
                                   </div>
                                 )}
                               </div>
                             </div>
-                            <span className="font-mono font-bold tabular-nums shrink-0 text-[11px]">
+                            <span className="font-mono font-bold tabular-nums shrink-0 text-xs">
                               {lastEvaluation.score}%
                             </span>
                           </>
@@ -1505,7 +1505,7 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
                       </div>
 
                       <div className="space-y-2">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
                           {t('kanji:practice.inkColor')}
                         </span>
                         <div className="flex items-center gap-2 flex-wrap">
@@ -1670,11 +1670,11 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         {showHanViet && resolvedInfo?.hanViet ? (
-                          <div className="text-base sm:text-lg font-black uppercase tracking-wide text-slate-900 dark:text-slate-100 truncate">
+                          <div className="text-xl sm:text-2xl font-black uppercase tracking-wide text-slate-900 dark:text-slate-100 truncate">
                             {resolvedInfo.hanViet}
                           </div>
                         ) : (
-                          <div className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100 line-clamp-2">
+                          <div className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100 line-clamp-2">
                             {resolvedInfo?.meanings?.[0] || currentChar}
                           </div>
                         )}
@@ -1691,7 +1691,7 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
                       </button>
                     </div>
 
-                    <div className="flex items-center flex-wrap gap-1.5 text-[11px]">
+                    <div className="flex items-center flex-wrap gap-1.5 text-xs">
                       {resolvedInfo?.jlptLevel && (
                         <span
                           className={`px-2 py-0.5 rounded-md font-bold border ${getJlptBadgeClass(
@@ -1711,7 +1711,7 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
                     <button
                       type="button"
                       onClick={handleOpenDetailModal}
-                      className="text-[11px] font-semibold text-teal-700 dark:text-teal-400 hover:underline cursor-pointer inline-flex items-center gap-1"
+                      className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline cursor-pointer inline-flex items-center gap-1"
                     >
                       <span>{t('kanji:studio.tapKanjiForDetail')}</span>
                     </button>
@@ -1719,35 +1719,35 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
                 </div>
 
                 {/* Readings & Meanings */}
-                <div className="space-y-2 pt-2.5 border-t border-slate-200/80 dark:border-slate-700/70 text-xs">
+                <div className="space-y-2.5 pt-3 border-t border-slate-200/80 dark:border-slate-700/70">
                   {resolvedInfo?.meanings && resolvedInfo.meanings.length > 0 && (
                     <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-0.5">
                         {t('srs:session.meaningLabel')}
                       </span>
-                      <p className="text-slate-800 dark:text-slate-100 font-semibold leading-relaxed">
+                      <p className="text-sm sm:text-[0.95rem] text-slate-800 dark:text-slate-100 font-semibold leading-relaxed">
                         {resolvedInfo.meanings.slice(0, 5).join(', ')}
                       </p>
                     </div>
                   )}
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
-                    <div className="bg-white dark:bg-[#131c2e] rounded-xl border border-slate-200/80 dark:border-slate-700/80 px-2.5 py-2">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
+                    <div className="bg-white dark:bg-[#131c2e] rounded-xl border border-slate-200/80 dark:border-slate-700/80 px-3 py-2.5">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-0.5">
                         {t('srs:session.onyomiShort')}
                       </span>
-                      <span className="font-kanji font-bold text-slate-800 dark:text-slate-100 break-words">
+                      <span className="font-kanji text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 break-words leading-snug">
                         {resolvedInfo?.onReadings && resolvedInfo.onReadings.length > 0
                           ? resolvedInfo.onReadings.slice(0, 4).join('、')
                           : '—'}
                       </span>
                     </div>
 
-                    <div className="bg-white dark:bg-[#131c2e] rounded-xl border border-slate-200/80 dark:border-slate-700/80 px-2.5 py-2">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                    <div className="bg-white dark:bg-[#131c2e] rounded-xl border border-slate-200/80 dark:border-slate-700/80 px-3 py-2.5">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-0.5">
                         {t('srs:session.kunyomiShort')}
                       </span>
-                      <span className="font-kanji font-bold text-slate-800 dark:text-slate-100 break-words">
+                      <span className="font-kanji text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 break-words leading-snug">
                         {resolvedInfo?.kunReadings && resolvedInfo.kunReadings.length > 0
                           ? resolvedInfo.kunReadings.slice(0, 4).join('、')
                           : '—'}
@@ -1758,30 +1758,30 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
 
                 {/* Compound Samples (if available) */}
                 {resolvedInfo?.compounds && resolvedInfo.compounds.length > 0 && (
-                  <div className="space-y-1.5 pt-2 border-t border-slate-200/80 dark:border-slate-700/70">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                  <div className="space-y-2 pt-2.5 border-t border-slate-200/80 dark:border-slate-700/70">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
                       {t('kanji:examples')}
                     </span>
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       {resolvedInfo.compounds.map((c, i) => (
                         <button
                           key={`${c.word}-${i}`}
                           type="button"
                           onClick={() => speakJapanese(c.word)}
-                          className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200/80 dark:border-slate-700/80 hover:border-teal-300 flex items-center justify-between gap-2 text-left text-xs cursor-pointer transition-colors"
+                          className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#131c2e] border border-slate-200/80 dark:border-slate-700/80 hover:border-teal-300 flex items-center justify-between gap-2.5 text-left cursor-pointer transition-colors"
                           title={t('srs:session.listenTitle')}
                         >
                           <div className="flex items-center gap-2 min-w-0">
-                            <span className="font-kanji font-bold text-sm text-slate-900 dark:text-slate-100 shrink-0">
+                            <span className="font-kanji font-bold text-base text-slate-900 dark:text-slate-100 shrink-0">
                               {c.word}
                             </span>
                             {c.reading && (
-                              <span className="text-[11px] text-teal-700 dark:text-teal-400 font-medium truncate">
+                              <span className="text-sm text-teal-700 dark:text-teal-400 font-medium truncate">
                                 {c.reading}
                               </span>
                             )}
                           </div>
-                          <span className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+                          <span className="text-sm text-slate-600 dark:text-slate-300 truncate">
                             {c.meaning}
                           </span>
                         </button>
@@ -1795,10 +1795,10 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
               {sourceMode === 'deck' && currentEntry.srsItem && srsIntervals && (
                 <div className="bg-slate-50/80 dark:bg-slate-900/70 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-3.5 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       {t('kanji:studio.optionalSrsTitle')}
                     </span>
-                    <span className="text-[11px] font-semibold tabular-nums text-slate-500 dark:text-slate-400">
+                    <span className="text-xs font-semibold tabular-nums text-slate-500 dark:text-slate-400">
                       {currentEntry.srsItem.srsState.dueAt <= Date.now()
                         ? t('srs:kanjiTable.dueBullet')
                         : t('srs:kanjiTable.reviewAfter', {
@@ -1820,11 +1820,11 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
                           : 'border-rose-200 dark:border-rose-800/70 bg-rose-50 dark:bg-rose-950/45 hover:bg-rose-100 text-rose-900 dark:text-rose-200'
                       }`}
                     >
-                      <span className="flex items-center gap-1 text-xs font-bold">
+                      <span className="flex items-center gap-1 text-xs sm:text-sm font-bold whitespace-nowrap">
                         <AlertTriangle className="w-3.5 h-3.5" />
                         <span>{t('srs:hard')}</span>
                       </span>
-                      <span className="text-[10px] font-mono tabular-nums opacity-80">
+                      <span className="text-xs font-mono tabular-nums opacity-85">
                         {srsIntervals.hard}
                       </span>
                     </button>
@@ -1838,11 +1838,11 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
                           : 'border-sky-200 dark:border-sky-800/70 bg-sky-50 dark:bg-sky-950/45 hover:bg-sky-100 text-sky-900 dark:text-sky-200'
                       }`}
                     >
-                      <span className="flex items-center gap-1 text-xs font-bold">
+                      <span className="flex items-center gap-1 text-xs sm:text-sm font-bold whitespace-nowrap">
                         <ThumbsUp className="w-3.5 h-3.5" />
                         <span>{t('srs:good')}</span>
                       </span>
-                      <span className="text-[10px] font-mono tabular-nums opacity-80">
+                      <span className="text-xs font-mono tabular-nums opacity-85">
                         {srsIntervals.good}
                       </span>
                     </button>
@@ -1856,18 +1856,18 @@ export const BatchKanjiWritingStudio: React.FC<BatchKanjiWritingStudioProps> = (
                           : 'border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 text-emerald-900 dark:text-emerald-200'
                       }`}
                     >
-                      <span className="flex items-center gap-1 text-xs font-bold">
+                      <span className="flex items-center gap-1 text-xs sm:text-sm font-bold whitespace-nowrap">
                         <Zap className="w-3.5 h-3.5" />
                         <span>{t('srs:easy')}</span>
                       </span>
-                      <span className="text-[10px] font-mono tabular-nums opacity-80">
+                      <span className="text-xs font-mono tabular-nums opacity-85">
                         {srsIntervals.easy}
                       </span>
                     </button>
                   </div>
 
                   {srsNotice && (
-                    <div className="text-[11px] font-semibold text-teal-800 dark:text-teal-300 flex items-center gap-1.5">
+                    <div className="text-xs font-semibold text-teal-800 dark:text-teal-300 flex items-center gap-1.5">
                       <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                       <span>{srsNotice}</span>
                     </div>

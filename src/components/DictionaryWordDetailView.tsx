@@ -255,12 +255,12 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                 {!showHanViet ? doc.kanji : doc.hanViet || doc.kanji}
               </span>
               {hasLevel && (
-                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
                   {doc.level}
                 </span>
               )}
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate tabular-nums">
+            <div className="text-xs text-slate-500 dark:text-slate-400 truncate tabular-nums">
               {strokeLabel}
               {strokeLabel && primaryMeaning ? ' · ' : ''}
               {primaryMeaning}
@@ -270,7 +270,7 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
           <button
             type="button"
             onClick={() => onSaveKanji(doc)}
-            className="w-full min-h-[34px] px-2.5 py-1 rounded-xl bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-teal-800 dark:text-teal-300 text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
+            className="w-full min-h-[34px] px-2.5 py-1 rounded-xl bg-teal-50 dark:bg-teal-950/60 hover:bg-teal-100 dark:hover:bg-teal-900/50 text-teal-800 dark:text-teal-300 text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
             title={t('saveKanjiTitle', { char: doc.kanji })}
           >
             <FolderPlus className="w-3.5 h-3.5 shrink-0" />
@@ -375,7 +375,7 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3.5">
             <div className="space-y-1.5 min-w-0 flex-1">
               {activeWord.matchedConjugation && (
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/60 text-[11px] font-semibold text-amber-800 dark:text-amber-300 mb-1">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/60 text-xs font-semibold text-amber-800 dark:text-amber-300 mb-1">
                   <span>
                     {t('matchedFormLabel', {
                       query: activeWord.matchedConjugation.query,
@@ -499,7 +499,7 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
               </h3>
               <div className="flex items-center gap-3">
                 {isLoadingOnline && (
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-teal-700 dark:text-teal-400">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-teal-700 dark:text-teal-400">
                     <Loader2 className="w-3 h-3 animate-spin" />
                     {t('loadingMore')}
                   </span>
@@ -508,7 +508,7 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                   <button
                     type="button"
                     onClick={() => setShowOriginalEn((v) => !v)}
-                    className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 underline decoration-slate-300 dark:decoration-slate-600 underline-offset-2 cursor-pointer transition-colors"
+                    className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 underline decoration-slate-300 dark:decoration-slate-600 underline-offset-2 cursor-pointer transition-colors"
                   >
                     {showOriginalEn ? t('hideOriginalEn') : t('showOriginalEn')}
                   </button>
@@ -556,7 +556,7 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                 }`}
               >
                 {showPrimaryViList && (
-                  <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-400">
                     {t('originalEnLabel')}
                   </div>
                 )}
@@ -647,7 +647,7 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                 <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 tracking-wide">
                   {t('conjugation.title')}
                 </h3>
-                <span className="text-[11px] font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 border border-teal-200/70 dark:border-teal-800/70 px-2 py-0.5 rounded-md">
+                <span className="text-xs font-semibold text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60 border border-teal-200/70 dark:border-teal-800/70 px-2 py-0.5 rounded-md">
                   {isEn ? conjugationTable.classLabelEn : conjugationTable.classLabelVi}
                 </span>
               </div>
@@ -657,7 +657,7 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                   value={conjGroupOverride}
                   onChange={(e) => setConjGroupOverride(e.target.value as ConjugationGroupOverride)}
                   aria-label={t('conjugation.groupAuto')}
-                  className="h-7 px-2 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 text-[11px] font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-700/20 cursor-pointer"
+                  className="h-7 px-2 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-700/20 cursor-pointer"
                 >
                   <option value="auto">{t('conjugation.groupAuto')}</option>
                   <option value="v5">{t('conjugation.groupV5')}</option>
@@ -667,7 +667,7 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                   <option value="adj-na">{t('conjugation.groupAdjNa')}</option>
                 </select>
 
-                <div className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg text-[11px] font-semibold">
+                <div className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg text-xs font-semibold">
                   {(['kanji', 'kana', 'romaji'] as const).map((mode) => (
                     <button
                       key={mode}
@@ -721,7 +721,7 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                       <div className="text-xs sm:text-[13px] font-bold text-slate-800 dark:text-slate-100 truncate">
                         {isEn ? row.labelEn : row.labelVi}
                       </div>
-                      <div className="text-[11px] font-medium text-slate-400 tabular-nums">
+                      <div className="text-xs font-medium text-slate-400 tabular-nums">
                         {row.patternHint}
                       </div>
                     </div>
@@ -735,7 +735,7 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                         {primaryFormText}
                       </div>
                       {secondarySubText && (
-                        <div className="text-[11px] text-teal-700 dark:text-teal-400 font-medium">
+                        <div className="text-xs text-teal-700 dark:text-teal-400 font-medium">
                           {secondarySubText}
                         </div>
                       )}
@@ -792,7 +792,7 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
               <h3 className="text-xs font-bold text-slate-500 dark:text-slate-400 tracking-wide">
                 {t('examplesTitle')} ({activeWord.examples.length})
               </h3>
-              <div className="inline-flex items-center gap-1 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg text-[11px] font-semibold">
+              <div className="inline-flex items-center gap-1 p-0.5 bg-slate-100 dark:bg-slate-800 rounded-lg text-xs font-semibold">
                 <button
                   type="button"
                   onClick={() => setShowFurigana((v) => !v)}
@@ -896,7 +896,7 @@ export const DictionaryWordDetailView: React.FC<DictionaryWordDetailViewProps> =
                       )}
                     </div>
                     {w.jlpt && (
-                      <span className="text-[11px] font-semibold text-slate-400 shrink-0 tabular-nums">
+                      <span className="text-xs font-semibold text-slate-400 shrink-0 tabular-nums">
                         {w.jlpt}
                       </span>
                     )}

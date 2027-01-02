@@ -303,7 +303,7 @@ export const HomeView: React.FC = () => {
       <section className="bg-white dark:bg-[#131c2e] rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-700/80 p-4 sm:p-6 shadow-xs space-y-3 sm:space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
           <div className="space-y-0.5">
-            <div className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
+            <div className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
               {t('reviewedToday')}
             </div>
             <h2 className="text-base sm:text-xl font-bold text-slate-900 dark:text-slate-100 leading-snug">
@@ -321,7 +321,7 @@ export const HomeView: React.FC = () => {
               <BookOpen className="w-4 h-4 shrink-0" />
               <span>{t('reviewNow')}</span>
               {totalDueCount > 0 && (
-                <span className="tabular-nums px-1.5 py-0.5 rounded-md bg-white/20 text-[11px] leading-none">
+                <span className="tabular-nums px-1.5 py-0.5 rounded-md bg-white/20 text-xs leading-none">
                   {totalDueCount}
                 </span>
               )}
@@ -356,7 +356,7 @@ export const HomeView: React.FC = () => {
             to={toLocalePath('/leaderboard')}
             className="rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 hover:bg-white dark:hover:bg-[#131c2e] hover:border-amber-300 p-3 sm:p-4 transition-colors space-y-1.5 sm:space-y-2 min-w-0"
           >
-            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
               <span className="truncate">
                 <span className="sm:hidden">{t('streakShort')}</span>
                 <span className="hidden sm:inline">{t('streakFull')}</span>
@@ -372,13 +372,13 @@ export const HomeView: React.FC = () => {
                 {streakMetrics.currentStreak}{' '}
                 {t('dayUnit', { count: streakMetrics.currentStreak })}
               </span>
-              <span className="inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-semibold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/45 border border-sky-200 dark:border-sky-800/70 px-1.5 sm:px-2 py-0.5 rounded-lg tabular-nums whitespace-nowrap">
+              <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/45 border border-sky-200 dark:border-sky-800/70 px-1.5 sm:px-2 py-0.5 rounded-lg tabular-nums whitespace-nowrap">
                 <Snowflake className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
                 {streakMetrics.streakFreezes}
                 <span className="hidden sm:inline">{t('freezeSuffix')}</span>
               </span>
             </div>
-            <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">
+            <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
               {streakMetrics.isStreakActiveToday
                 ? t('streakActiveToday')
                 : streakMetrics.currentStreak > 0
@@ -392,7 +392,7 @@ export const HomeView: React.FC = () => {
             to={toLocalePath('/profile')}
             className="rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 hover:bg-white dark:hover:bg-[#131c2e] hover:border-teal-300 dark:hover:border-teal-700 p-3 sm:p-4 transition-colors space-y-1.5 sm:space-y-2 min-w-0"
           >
-            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
               <span className="truncate">
                 <span className="sm:hidden">{t('goalShort')}</span>
                 <span className="hidden sm:inline">{t('goalFull')}</span>
@@ -403,7 +403,7 @@ export const HomeView: React.FC = () => {
               <span className="text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums whitespace-nowrap">
                 {streakMetrics.todayReviewed}/{streakMetrics.dailyGoal}
               </span>
-              <span className="text-[11px] sm:text-xs font-bold text-teal-700 dark:text-teal-400 tabular-nums shrink-0">
+              <span className="text-xs font-bold text-teal-700 dark:text-teal-400 tabular-nums shrink-0">
                 {streakMetrics.goalProgressPercent}%
               </span>
             </div>
@@ -420,7 +420,7 @@ export const HomeView: React.FC = () => {
             to={toLocalePath(primaryReviewPath)}
             className="rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 hover:bg-white dark:hover:bg-[#131c2e] hover:border-teal-300 dark:hover:border-teal-700 p-3 sm:p-4 transition-colors space-y-1.5 sm:space-y-2 min-w-0"
           >
-            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="flex items-center justify-between gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
               <span className="truncate">
                 <span className="sm:hidden">{t('dueShort')}</span>
                 <span className="hidden sm:inline">{t('dueFull')}</span>
@@ -434,11 +434,11 @@ export const HomeView: React.FC = () => {
                   {t('cardUnit', { count: totalDueCount })}
                 </span>
               </span>
-              <span className="hidden sm:inline text-[11px] font-semibold text-teal-700 dark:text-teal-400 whitespace-nowrap">
+              <span className="hidden sm:inline text-xs font-semibold text-teal-700 dark:text-teal-400 whitespace-nowrap">
                 {totalDueCount > 0 ? t('readyToReview') : t('allCaughtUp')}
               </span>
             </div>
-            <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 tabular-nums truncate">
+            <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums truncate">
               {kanjiDueCount} Kanji · {vocabDueCount} {t('wordsLabel')}
             </div>
           </Link>
@@ -452,7 +452,7 @@ export const HomeView: React.FC = () => {
                 : 'border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900 hover:bg-white dark:hover:bg-[#131c2e] hover:border-teal-300 dark:hover:border-teal-700'
             }`}
           >
-            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <div className="flex items-center justify-between gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
               <span className="truncate">
                 <span className="sm:hidden">{t('mistakesShort')}</span>
                 <span className="hidden sm:inline">{t('mistakesFull')}</span>
@@ -470,11 +470,11 @@ export const HomeView: React.FC = () => {
                   {t('itemUnit', { count: totalMistakeCount })}
                 </span>
               </span>
-              <span className="hidden sm:inline text-[11px] font-semibold text-amber-800 dark:text-amber-300 whitespace-nowrap">
+              <span className="hidden sm:inline text-xs font-semibold text-amber-800 dark:text-amber-300 whitespace-nowrap">
                 {totalMistakeCount > 0 ? t('drillNow') : t('mistakesClear')}
               </span>
             </div>
-            <div className="text-[10px] sm:text-[11px] text-slate-600 dark:text-slate-300 tabular-nums truncate">
+            <div className="text-xs text-slate-600 dark:text-slate-300 tabular-nums truncate">
               {kanjiMistakeCount} Kanji · {vocabMistakeCount} {t('wordsLabel')}
             </div>
           </Link>
@@ -562,7 +562,7 @@ export const HomeView: React.FC = () => {
                     <div className={`w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br ${card.color} text-white flex items-center justify-center shadow-sm sm:shadow-md group-hover:scale-105 transition-transform shrink-0`}>
                       <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
                     </div>
-                    <span className={`hidden sm:inline-flex text-[11px] font-semibold px-2.5 py-1 rounded-full border ${card.bgLight} whitespace-nowrap`}>
+                    <span className={`hidden sm:inline-flex text-xs font-semibold px-2.5 py-1 rounded-full border ${card.bgLight} whitespace-nowrap`}>
                       {card.badge}
                     </span>
                   </div>
@@ -571,7 +571,7 @@ export const HomeView: React.FC = () => {
                     <h3 className="text-xs sm:text-base font-bold text-slate-900 dark:text-slate-100 group-hover:text-teal-700 dark:group-hover:text-teal-300 transition-colors leading-snug line-clamp-2 sm:line-clamp-none">
                       {card.title}
                     </h3>
-                    <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
                       {card.desc}
                     </p>
                   </div>

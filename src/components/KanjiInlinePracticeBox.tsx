@@ -768,13 +768,13 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                                 : lastEvaluation.feedback}
                             </div>
                             {!lastEvaluation.isPass && isAutoHintActive && (
-                              <div className="text-[11px] font-medium text-teal-700 dark:text-teal-300">
+                              <div className="text-xs font-medium text-teal-700 dark:text-teal-300">
                                 {t('practice.autoHintActive')}
                               </div>
                             )}
                           </div>
                         </div>
-                        <span className="font-mono font-bold tabular-nums shrink-0 text-[11px]">
+                        <span className="font-mono font-bold tabular-nums shrink-0 text-xs">
                           {lastEvaluation.score}%
                         </span>
                       </>
@@ -794,7 +794,7 @@ export const KanjiInlinePracticeBox: React.FC<KanjiInlinePracticeBoxProps> = ({
                   </div>
 
                   <div className="space-y-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
                       {t('practice.inkColor')}
                     </span>
                     <div className="flex items-center gap-2.5 flex-wrap">

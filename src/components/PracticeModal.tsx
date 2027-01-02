@@ -771,7 +771,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                       : t('modal.headingChar', { char: item.kanji })}
                   </h4>
                   {detail?.jlpt && (
-                    <span className={`px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-bold rounded-md border shrink-0 ${getJlptBadgeClass(detail.jlpt)}`}>
+                    <span className={`px-1.5 sm:px-2 py-0.5 text-xs font-bold rounded-md border shrink-0 ${getJlptBadgeClass(detail.jlpt)}`}>
                       {detail.jlpt}
                     </span>
                   )}
@@ -785,7 +785,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                     <Volume2 className="w-4 h-4" />
                   </button>
                 </div>
-                <p className="text-[11px] sm:text-xs font-mono text-slate-400 mt-0.5 truncate">
+                <p className="text-xs font-mono text-slate-400 mt-0.5 truncate">
                   U+{item.hex.toUpperCase()} • #{item.id}
                   {detail?.strokeCount
                     ? ` • ${t('common:strokeCount', { count: detail.strokeCount })}`
@@ -926,7 +926,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                 </button>
               </div>
 
-              <span className="text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums px-1">
+              <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 shrink-0 tabular-nums px-1">
                 {currentIndex + 1}/{kanjiList.length}
               </span>
             </div>
@@ -1037,7 +1037,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
               {/* Meaning & Readings Box */}
               <div className="bg-slate-50 dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 rounded-2xl p-4 sm:p-5 space-y-3">
                 <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     {t('modal.meaningsLabel')}
                   </span>
                   <p className="text-base font-bold text-slate-800 dark:text-slate-100 mt-0.5">
@@ -1049,7 +1049,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
 
                 <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200/60 dark:border-slate-700/80 text-xs">
                   <div>
-                    <span className="text-[11px] font-bold text-blue-900 dark:text-blue-200 bg-blue-50 dark:bg-blue-950/45 border border-blue-200 dark:border-blue-800/70 px-2 py-0.5 rounded-md">
+                    <span className="text-xs font-bold text-blue-900 dark:text-blue-200 bg-blue-50 dark:bg-blue-950/45 border border-blue-200 dark:border-blue-800/70 px-2 py-0.5 rounded-md">
                       {t('modal.onyomiLabel')}
                     </span>
                     <div className="font-kanji font-bold text-slate-800 dark:text-slate-100 text-sm mt-1">
@@ -1058,7 +1058,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                   </div>
 
                   <div>
-                    <span className="text-[11px] font-bold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 px-2 py-0.5 rounded-md">
+                    <span className="text-xs font-bold text-emerald-900 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 px-2 py-0.5 rounded-md">
                       {t('modal.kunyomiLabel')}
                     </span>
                     <div className="font-kanji font-bold text-slate-800 dark:text-slate-100 text-sm mt-1">
@@ -1102,7 +1102,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                       {t('modal.compoundsHeading', { count: detail?.examples.length || 0 })}
                     </span>
                   </h5>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
                     {t('modal.compoundsHint')}
                   </span>
                 </div>
@@ -1198,7 +1198,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                       {t('modal.sentencesHeading', { count: exampleSentences.length })}
                     </span>
                   </h5>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
                     {t('modal.sentencesHint')}
                   </span>
                 </div>
@@ -1227,12 +1227,12 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                               ))}
                             </p>
                             {furiganaNote && furiganaNote !== sent.jp && (
-                              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-sans truncate">
+                              <p className="text-xs text-slate-500 dark:text-slate-400 font-sans truncate">
                                 {furiganaNote}
                               </p>
                             )}
                             {sent.kana && (
-                              <p className="text-[11px] font-kanji text-teal-800 dark:text-teal-300 font-semibold leading-none">
+                              <p className="text-xs font-kanji text-teal-800 dark:text-teal-300 font-semibold leading-none">
                                 {sent.kana}
                               </p>
                             )}
@@ -1676,13 +1676,13 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
                                     : lastEvaluation.feedback}
                                 </div>
                                 {!lastEvaluation.isPass && isAutoHintActive && (
-                                  <div className="text-[11px] font-medium text-teal-700 dark:text-teal-300">
+                                  <div className="text-xs font-medium text-teal-700 dark:text-teal-300">
                                     {t('practice.autoHintActive')}
                                   </div>
                                 )}
                               </div>
                             </div>
-                            <span className="font-mono font-bold tabular-nums shrink-0 text-[11px]">
+                            <span className="font-mono font-bold tabular-nums shrink-0 text-xs">
                               {lastEvaluation.score}%
                             </span>
                           </>
@@ -1883,7 +1883,7 @@ export const PracticeModal: React.FC<PracticeModalProps> = ({
         </div>
 
         {/* Footer info & Navigation */}
-        <div className="shrink-0 px-4 sm:px-6 py-2.5 sm:py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
+        <div className="shrink-0 px-4 sm:px-6 py-2.5 sm:py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span>{t('modal.footerTitle')}</span>
             <span className="hidden sm:inline text-slate-400 font-mono">
